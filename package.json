@@ -1,0 +1,20 @@
+{
+  "name": "shanhesuishi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "set \"ASTRO_TELEMETRY_DISABLED=1\"&& astro dev",
+    "build": "set \"ASTRO_TELEMETRY_DISABLED=1\"&& astro build",
+    "preview": "set \"ASTRO_TELEMETRY_DISABLED=1\"&& astro preview",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "verify": "npm run test:unit && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "astro": "^5.13.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

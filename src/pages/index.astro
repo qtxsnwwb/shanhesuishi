@@ -1,0 +1,191 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadEraEvents } from '../lib/timeline/eras';
+import { dynastyCatalog } from '../lib/timeline/catalog';
+import { formatHistoricDate } from '../lib/timeline/date';
+
+const eraSources = import.meta.glob('../eras/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const events = loadEraEvents(eraSources);
+const primaryEventIds = new Set<string>();
+const primaryYears = new Set<number>();
+for (const event of events) {
+  const eventId = `${event.year}-${event.displayOrder}`;
+  if (!primaryYears.has(event.year)) {
+    primaryYears.add(event.year);
+    primaryEventIds.add(eventId);
+  }
+}
+const displayYears = [...new Set(events.map((event) => event.year))];
+const positionFor = (year: number) => 8 + (displayYears.indexOf(year) / Math.max(displayYears.length - 1, 1)) * 82;
+const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
+---
+
+<BaseLayout title="山河岁时">
+  <main class="spacetime-app">
+    <header class="site-header">
+      <p>中国历史时空探索</p>
+      <h1>山河岁时</h1>
+      <button type="button" aria-label="搜索历史" data-search-toggle>⌕</button>
+    </header>
+
+    <section class="column-scene" aria-label="中国历史时空柱">
+      <p class="current-date" data-current-date>唐 · 天宝十四载<br /><strong>公元 755 年</strong></p>
+      <div class="chronology-spine" data-chronology-spine aria-label="年份刻度">
+        <span>747</span><span>750</span><span class="current">755</span><span>760</span><span>763</span>
+      </div>
+      <div class="spacetime-column" data-column aria-label="历史时空柱">
+        <span class="dynasty-band" data-current-dynasty>唐</span>
+      </div>
+      <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`} style={`top: ${positionFor(defaultEvent.year)}%`}>{defaultEvent.year}</button>
+      {events.map((event) => (
+        <button
+          class:list={['event-plaque', primaryEventIds.has(`${event.year}-${event.displayOrder}`) ? 'primary' : 'secondary']}
+          data-event-id={`${event.year}-${event.displayOrder}`}
+          data-primary={primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
+          data-year={event.year}
+          data-dynasty={event.dynasty}
+          data-date-label={formatHistoricDate(event.date)}
+          data-position={positionFor(event.year)}
+          data-title={event.title}
+          data-background={event.background}
+          data-narrative={event.narrative}
+          data-impact={event.impact}
+          data-categories={event.categories.join(',')}
+          data-people={event.people.join(',')}
+          hidden={!primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
+          style={`--event-top: ${positionFor(event.year)}%`}
+        >
+          <small>{formatHistoricDate(event.date)} · {event.categories[0]} · {String.fromCharCode(64 + event.displayOrder)}</small>
+          {event.title}
+        </button>
+      ))}
+    </section>
+
+    <nav class="bottom-tools" aria-label="时空柱工具">
+      <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型</button><button type="button" data-scale-toggle aria-pressed="false">刻度</button>
+    </nav>
+    <nav class="dynasty-index" aria-label="朝代索引" hidden>
+      {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
+    </nav>
+    <fieldset class="category-filter" hidden aria-label="事件类型筛选">
+      <legend>选择事件类型</legend>
+      {['政治', '军事', '经济', '文化', '科技', '社会', '外交'].map((category) => (
+        <label><input type="checkbox" value={category} />{category}</label>
+      ))}
+    </fieldset>
+    <dialog class="search-layer" aria-label="搜索历史">
+      <form data-search-form>
+        <button type="button" data-close-search aria-label="关闭搜索">×</button>
+        <label>搜索历史事件、人物或朝代<input name="query" /></label>
+        <button type="submit" aria-label="开始搜索">开始搜索</button>
+      </form>
+      <div data-search-results></div>
+    </dialog>
+    <dialog class="reading-layer" aria-label="事件详情">
+      <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
+      <p class="reading-kicker">时空柱中的史事</p>
+      <h2 data-reading-title></h2>
+      <section><h3>背景</h3><p data-reading-background></p></section>
+      <section><h3>事件经过</h3><p data-reading-narrative></p></section>
+      <section><h3>历史影响</h3><p data-reading-impact></p></section>
+    </dialog>
+  </main>
+  <script>
+    const reading = document.querySelector<HTMLDialogElement>('.reading-layer');
+    const title = document.querySelector<HTMLElement>('[data-reading-title]');
+    const background = document.querySelector<HTMLElement>('[data-reading-background]');
+    const narrative = document.querySelector<HTMLElement>('[data-reading-narrative]');
+    const impact = document.querySelector<HTMLElement>('[data-reading-impact]');
+    const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
+    const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
+    const currentDynasty = document.querySelector<HTMLElement>('[data-current-dynasty]');
+    const setYearExpanded = (year: string, expanded: boolean) => {
+      document.querySelectorAll<HTMLButtonElement>(`[data-event-id][data-year="${year}"]`).forEach((event) => {
+        if (event.dataset.primary !== 'true') event.hidden = !expanded;
+      });
+    };
+    const focusYear = (button: HTMLButtonElement) => {
+      if (!yearRing) return;
+      const previousYear = yearRing.dataset.yearRing;
+      if (previousYear && previousYear !== button.dataset.year) setYearExpanded(previousYear, false);
+      yearRing.textContent = button.dataset.year ?? '';
+      yearRing.setAttribute('data-year-ring', button.dataset.year ?? '');
+      yearRing.setAttribute('aria-expanded', 'false');
+      yearRing.setAttribute('aria-label', `展开${button.dataset.dateLabel ?? ''}事件`);
+      yearRing.style.top = `${button.dataset.position}%`;
+      if (currentDate) currentDate.textContent = `${button.dataset.dynasty} · ${button.dataset.dateLabel}`;
+      if (currentDynasty) currentDynasty.textContent = button.dataset.dynasty ?? '';
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!reading || !title || !background || !narrative || !impact) return;
+        if (button.hidden) {
+          setYearExpanded(button.dataset.year ?? '', true);
+          yearRing?.setAttribute('aria-expanded', 'true');
+        }
+        title.textContent = button.dataset.title ?? '';
+        background.textContent = button.dataset.background ?? '';
+        narrative.textContent = button.dataset.narrative ?? '';
+        impact.textContent = button.dataset.impact ?? '';
+        focusYear(button);
+        reading.showModal();
+      });
+    });
+    yearRing?.addEventListener('click', () => {
+      const expanded = yearRing.getAttribute('aria-expanded') === 'true';
+      yearRing.setAttribute('aria-expanded', String(!expanded));
+      setYearExpanded(yearRing.dataset.yearRing ?? '', !expanded);
+    });
+    document.querySelector<HTMLButtonElement>('[data-close-reading]')?.addEventListener('click', () => reading?.close());
+    const filter = document.querySelector<HTMLFieldSetElement>('.category-filter');
+    document.querySelector<HTMLButtonElement>('[data-filter-toggle]')?.addEventListener('click', () => {
+      if (filter) filter.hidden = !filter.hidden;
+    });
+    const dynastyIndex = document.querySelector<HTMLElement>('.dynasty-index');
+    document.querySelector<HTMLButtonElement>('[data-dynasty-toggle]')?.addEventListener('click', () => {
+      if (dynastyIndex) dynastyIndex.hidden = !dynastyIndex.hidden;
+    });
+    dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item) => item.addEventListener('click', () => {
+      const target = document.querySelector<HTMLButtonElement>(`[data-event-id][data-dynasty="${item.dataset.dynasty}"]`);
+      target?.click();
+      dynastyIndex.hidden = true;
+    }));
+    document.querySelector<HTMLButtonElement>('[data-scale-toggle]')?.addEventListener('click', (scaleButton) => {
+      const modes = ['overview', 'dynasty', 'year'];
+      const current = document.querySelector<HTMLElement>('.spacetime-app')?.dataset.scale ?? 'year';
+      const next = modes[(modes.indexOf(current) + 1) % modes.length];
+      const app = document.querySelector<HTMLElement>('.spacetime-app');
+      if (app) app.dataset.scale = next;
+      scaleButton.currentTarget.setAttribute('aria-pressed', String(next !== 'year'));
+      scaleButton.currentTarget.textContent = next === 'overview' ? '全景' : next === 'dynasty' ? '朝代刻度' : '年份刻度';
+    });
+    filter?.addEventListener('change', () => {
+      const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
+      document.querySelectorAll<HTMLElement>('[data-event-id]').forEach((button) => {
+        const matches = selected.size === 0 || button.dataset.categories?.split(',').some((category) => selected.has(category));
+        button.classList.toggle('is-filtered-out', !matches);
+      });
+    });
+    const search = document.querySelector<HTMLDialogElement>('.search-layer');
+    const searchForm = document.querySelector<HTMLFormElement>('[data-search-form]');
+    const results = document.querySelector<HTMLElement>('[data-search-results]');
+    document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.addEventListener('click', () => search?.showModal());
+    document.querySelector<HTMLButtonElement>('[data-close-search]')?.addEventListener('click', () => search?.close());
+    searchForm?.addEventListener('submit', (formEvent) => {
+      formEvent.preventDefault();
+      if (!results) return;
+      const query = new FormData(searchForm).get('query')?.toString().trim() ?? '';
+      results.replaceChildren();
+      document.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((event) => {
+        const haystack = `${event.dataset.title} ${event.dataset.dynasty} ${event.dataset.categories} ${event.dataset.people} ${event.dataset.background} ${event.dataset.narrative}`;
+        if (query && haystack.includes(query)) {
+          const result = document.createElement('button');
+          result.type = 'button'; result.textContent = event.dataset.title ?? '';
+          result.addEventListener('click', () => { search?.close(); event.click(); });
+          results.append(result);
+        }
+      });
+      if (!results.children.length) results.textContent = '未找到相关事件';
+    });
+  </script>
+</BaseLayout>

@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+
+test('renders an accessible spacetime column with a chronology spine', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: '山河岁时' })).toBeVisible();
+  await expect(page.locator('[data-column]')).toBeVisible();
+  await expect(page.locator('[data-chronology-spine]')).toBeVisible();
+});
+
+test('opens an event reading layer from a column plaque', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
+});
+
+test('expands sibling events for whichever year is focused', async ({ page }) => {
+  await page.goto('/');
+  const sibling = page.locator('[data-event-id="755-2"]');
+  await expect(sibling).toBeHidden();
+
+  await page.locator('[data-year-ring]').click({ force: true });
+  await expect(sibling).toBeVisible();
+  await expect(sibling).toContainText('颜真卿');
+});
+
+test('filters plaques with multi-category OR semantics', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '类型' }).click({ force: true });
+  await page.getByRole('checkbox', { name: '军事' }).check();
+  await expect(page.getByRole('button', { name: /安史之乱爆发/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /玄宗离开长安/ })).toBeVisible();
+});
+
+test('only searches after explicit submission', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '搜索历史' }).click();
+  await page.getByLabel('搜索历史事件、人物或朝代').fill('安禄山');
+  await expect(page.getByRole('button', { name: '安史之乱爆发' })).toHaveCount(1);
+  await page.getByRole('button', { name: '开始搜索' }).click();
+  await expect(page.getByRole('button', { name: '安史之乱爆发' })).toHaveCount(2);
+});
+
+test('exposes every confirmed dynasty in the navigation index', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '朝代' }).click({ force: true });
+  await expect(page.getByRole('navigation', { name: '朝代索引' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '远古' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '中华人民共和国', exact: true })).toBeVisible();
+});
