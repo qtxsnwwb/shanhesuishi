@@ -18,6 +18,7 @@ for (const event of events) {
 const displayYears = [...new Set(events.map((event) => event.year))];
 const positionFor = (year: number) => 8 + (displayYears.indexOf(year) / Math.max(displayYears.length - 1, 1)) * 82;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
+const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.year}-${event.displayOrder}`));
 ---
 
 <BaseLayout title="山河岁时">
@@ -31,10 +32,16 @@ const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
     <section class="column-scene" aria-label="中国历史时空柱">
       <p class="current-date" data-current-date>唐 · 天宝十四载<br /><strong>公元 755 年</strong></p>
       <div class="chronology-spine" data-chronology-spine aria-label="年份刻度">
-        <span>747</span><span>750</span><span class="current">755</span><span>760</span><span>763</span>
+        {chronologyEvents.map((event) => (
+          <span
+            class:list={{ current: event.year === defaultEvent.year }}
+            data-year-tick={event.year}
+            style={`--tick-top: ${(positionFor(event.year) - 8) / 82 * 100}%`}
+          >{formatHistoricDate(event.date)}</span>
+        ))}
       </div>
       <div class="spacetime-column" data-column aria-label="历史时空柱">
-        <span class="dynasty-band" data-current-dynasty>唐</span>
+        <span class="dynasty-band" data-current-dynasty style={`--dynasty-top: ${positionFor(defaultEvent.year)}%`}>唐</span>
       </div>
       <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`} style={`top: ${positionFor(defaultEvent.year)}%`}>{defaultEvent.year}</button>
       {events.map((event) => (
@@ -99,6 +106,11 @@ const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
     const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
     const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
     const currentDynasty = document.querySelector<HTMLElement>('[data-current-dynasty]');
+    const updateCurrentTick = (year: string) => {
+      document.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
+        tick.classList.toggle('current', tick.dataset.yearTick === year);
+      });
+    };
     const setYearExpanded = (year: string, expanded: boolean) => {
       document.querySelectorAll<HTMLButtonElement>(`[data-event-id][data-year="${year}"]`).forEach((event) => {
         if (event.dataset.primary !== 'true') event.hidden = !expanded;
@@ -114,7 +126,11 @@ const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
       yearRing.setAttribute('aria-label', `展开${button.dataset.dateLabel ?? ''}事件`);
       yearRing.style.top = `${button.dataset.position}%`;
       if (currentDate) currentDate.textContent = `${button.dataset.dynasty} · ${button.dataset.dateLabel}`;
-      if (currentDynasty) currentDynasty.textContent = button.dataset.dynasty ?? '';
+      if (currentDynasty) {
+        currentDynasty.textContent = button.dataset.dynasty ?? '';
+        currentDynasty.style.setProperty('--dynasty-top', `${button.dataset.position}%`);
+      }
+      updateCurrentTick(button.dataset.year ?? '');
     };
     document.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((button) => {
       button.addEventListener('click', () => {

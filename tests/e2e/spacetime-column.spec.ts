@@ -6,6 +6,8 @@ test('renders an accessible spacetime column with a chronology spine', async ({ 
   await expect(page.getByRole('heading', { name: '山河岁时' })).toBeVisible();
   await expect(page.locator('[data-column]')).toBeVisible();
   await expect(page.locator('[data-chronology-spine]')).toBeVisible();
+  await expect(page.locator('[data-year-tick="755"]')).toHaveAttribute('style', /--tick-top:/);
+  await expect(page.locator('[data-event-id="755-1"]')).toHaveAttribute('data-position');
 });
 
 test('opens an event reading layer from a column plaque', async ({ page }) => {
