@@ -56,6 +56,8 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
           class:list={['event-plaque', primaryEventIds.has(`${event.year}-${event.displayOrder}`) ? 'primary' : 'secondary']}
           data-event-id={`${event.year}-${event.displayOrder}`}
           data-primary={primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
+          data-sibling-index={event.displayOrder}
+          data-sibling-count={eventCountByYear.get(event.year)}
           data-year={event.year}
           data-dynasty={event.dynasty}
           data-date-label={formatHistoricDate(event.date)}
@@ -67,7 +69,7 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
           data-categories={event.categories.join(',')}
           data-people={event.people.join(',')}
           hidden={!primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
-          style={`--event-top: ${positionFor(event.year)}%`}
+          style={`--event-top: ${positionFor(event.year)}%; --branch-offset: ${Math.max(event.displayOrder - 2, 0) * 5.5}rem; --branch-depth: ${Math.max((eventCountByYear.get(event.year) ?? 1) - 2, 0) * 5.5}rem`}
         >
           <small>{formatHistoricDate(event.date)} · {event.categories.join('、')} · {String.fromCharCode(64 + event.displayOrder)}</small>
           {event.title}
@@ -121,6 +123,7 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     };
     const setYearExpanded = (year: string, expanded: boolean) => {
       document.querySelectorAll<HTMLButtonElement>(`[data-event-id][data-year="${year}"]`).forEach((event) => {
+        event.classList.toggle('is-year-expanded', expanded);
         if (event.dataset.primary !== 'true') event.hidden = !expanded;
       });
     };
@@ -143,15 +146,16 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     document.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((button) => {
       button.addEventListener('click', () => {
         if (!reading || !title || !background || !narrative || !impact) return;
-        if (button.hidden) {
+        const wasHidden = button.hidden;
+        if (wasHidden) {
           setYearExpanded(button.dataset.year ?? '', true);
-          yearRing?.setAttribute('aria-expanded', 'true');
         }
         title.textContent = button.dataset.title ?? '';
         background.textContent = button.dataset.background ?? '';
         narrative.textContent = button.dataset.narrative ?? '';
         impact.textContent = button.dataset.impact ?? '';
         focusYear(button);
+        if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
         reading.showModal();
       });
     });

@@ -25,6 +25,12 @@ test('expands sibling events for whichever year is focused', async ({ page }) =>
   await page.locator('[data-year-ring]').click({ force: true });
   await expect(sibling).toBeVisible();
   await expect(sibling).toContainText('颜真卿');
+  await expect(sibling).toHaveClass(/is-year-expanded/);
+  const [primaryBox, siblingBox] = await Promise.all([
+    page.locator('[data-event-id="755-1"]').boundingBox(),
+    sibling.boundingBox(),
+  ]);
+  expect(siblingBox?.x).toBeGreaterThan(primaryBox?.x ?? 0);
 });
 
 test('makes a same-year group and all event categories discoverable', async ({ page }) => {
