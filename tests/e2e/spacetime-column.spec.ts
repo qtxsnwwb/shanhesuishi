@@ -27,9 +27,19 @@ test('expands sibling events for whichever year is focused', async ({ page }) =>
   await expect(sibling).toContainText('颜真卿');
 });
 
+test('makes a same-year group and all event categories discoverable', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '前往并展开' })).toBeVisible();
+  await expect(page.getByText('同年 2 件事件 · 军事、政治、社会', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-event-id="755-1"]')).toContainText('军事、政治、社会');
+
+  await page.getByRole('button', { name: '前往并展开' }).click();
+  await expect(page.locator('[data-event-id="755-2"]')).toBeVisible();
+});
+
 test('filters plaques with multi-category OR semantics', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '类型' }).click({ force: true });
+  await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
   await page.getByRole('checkbox', { name: '军事' }).check();
   await expect(page.getByRole('button', { name: /安史之乱爆发/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /玄宗离开长安/ })).toBeVisible();

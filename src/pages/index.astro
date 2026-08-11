@@ -19,6 +19,8 @@ const displayYears = [...new Set(events.map((event) => event.year))];
 const positionFor = (year: number) => 8 + (displayYears.indexOf(year) / Math.max(displayYears.length - 1, 1)) * 82;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.year}-${event.displayOrder}`));
+const eventCountByYear = new Map<number, number>();
+for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.get(event.year) ?? 0) + 1);
 ---
 
 <BaseLayout title="山河岁时">
@@ -28,6 +30,11 @@ const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.y
       <h1>山河岁时</h1>
       <button type="button" aria-label="搜索历史" data-search-toggle>⌕</button>
     </header>
+    <aside class="explore-hint" aria-label="探索提示">
+      <strong>从唐·755 年开始</strong>
+      <span>同年 {eventCountByYear.get(defaultEvent.year)} 件事件 · {defaultEvent.categories.join('、')}</span>
+      <button type="button" data-focus-example>前往并展开</button>
+    </aside>
 
     <section class="column-scene" aria-label="中国历史时空柱">
       <p class="current-date" data-current-date>唐 · 天宝十四载<br /><strong>公元 755 年</strong></p>
@@ -62,20 +69,21 @@ const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.y
           hidden={!primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
           style={`--event-top: ${positionFor(event.year)}%`}
         >
-          <small>{formatHistoricDate(event.date)} · {event.categories[0]} · {String.fromCharCode(64 + event.displayOrder)}</small>
+          <small>{formatHistoricDate(event.date)} · {event.categories.join('、')} · {String.fromCharCode(64 + event.displayOrder)}</small>
           {event.title}
+          {eventCountByYear.get(event.year)! > 1 && event.displayOrder === 1 && <span class="same-year-count">同年 {eventCountByYear.get(event.year)} 件</span>}
         </button>
       ))}
     </section>
 
     <nav class="bottom-tools" aria-label="时空柱工具">
-      <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型</button><button type="button" data-scale-toggle aria-pressed="false">刻度</button>
+      <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-scale-toggle aria-pressed="false">刻度</button>
     </nav>
     <nav class="dynasty-index" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
     </nav>
     <fieldset class="category-filter" hidden aria-label="事件类型筛选">
-      <legend>选择事件类型</legend>
+      <legend>可多选 · 命中任一类型</legend>
       {['政治', '军事', '经济', '文化', '科技', '社会', '外交'].map((category) => (
         <label><input type="checkbox" value={category} />{category}</label>
       ))}
@@ -151,6 +159,11 @@ const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.y
       const expanded = yearRing.getAttribute('aria-expanded') === 'true';
       yearRing.setAttribute('aria-expanded', String(!expanded));
       setYearExpanded(yearRing.dataset.yearRing ?? '', !expanded);
+    });
+    document.querySelector<HTMLButtonElement>('[data-focus-example]')?.addEventListener('click', () => {
+      const target = document.querySelector<HTMLButtonElement>(`[data-event-id="${yearRing?.dataset.yearRing ?? ''}-1"]`);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (yearRing?.getAttribute('aria-expanded') !== 'true') yearRing?.click();
     });
     document.querySelector<HTMLButtonElement>('[data-close-reading]')?.addEventListener('click', () => reading?.close());
     const filter = document.querySelector<HTMLFieldSetElement>('.category-filter');
