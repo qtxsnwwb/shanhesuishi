@@ -37,6 +37,34 @@ test('expands the 755 mind map from the card-side plus control', async ({ page }
   expect(siblingBox?.x).toBeGreaterThan(primaryBox?.x ?? 0);
 });
 
+test('expands 755 into curved XMind branches without moving earlier years', async ({ page }) => {
+  await page.goto('/');
+  const primary = page.locator('[data-event-id="755-1"]');
+  const sibling = page.locator('[data-event-id="755-2"]');
+  const earlierTick = page.locator('[data-year-tick="589"]');
+  const laterTick = page.locator('[data-year-tick="756"]');
+  const top = (locator: typeof laterTick) => locator.evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
+  const [earlierBefore, laterBefore] = await Promise.all([top(earlierTick), top(laterTick)]);
+
+  await page.locator('[data-year-toggle="755"]').click();
+  await page.waitForTimeout(320);
+
+  await expect(page.locator('[data-mindmap-layer]')).toBeVisible();
+  await expect(page.locator('[data-mindmap-branch="755-2"]')).toHaveAttribute('d', /^M /);
+  const [primaryBox, siblingBox, earlierAfter, laterAfter] = await Promise.all([
+    primary.boundingBox(), sibling.boundingBox(), top(earlierTick), top(laterTick),
+  ]);
+  expect(siblingBox?.x).toBeGreaterThan(primaryBox?.x ?? 0);
+  expect(siblingBox?.y).not.toBe(primaryBox?.y);
+  expect(earlierAfter).toBeCloseTo(earlierBefore, 1);
+  expect(laterAfter).toBeGreaterThan(laterBefore);
+
+  await page.locator('[data-year-toggle="755"]').click();
+  await page.waitForTimeout(320);
+  await expect(sibling).toBeHidden();
+  await expect.poll(() => top(laterTick)).toBeCloseTo(laterBefore, 1);
+});
+
 test('moves the following year together with its tick when a group expands', async ({ page }) => {
   await page.goto('/');
   const tick756 = page.locator('[data-year-tick="756"]');

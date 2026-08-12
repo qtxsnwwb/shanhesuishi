@@ -50,6 +50,9 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       <div class="spacetime-column" data-column aria-label="历史时空柱">
         <span class="dynasty-band" data-current-dynasty style={`--dynasty-top: ${positionFor(defaultEvent.year)}%`}>唐</span>
       </div>
+      <svg class="mindmap-layer" data-mindmap-layer aria-hidden="true">
+        <g data-mindmap-branches></g>
+      </svg>
       <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`} style={`top: ${positionFor(defaultEvent.year)}%`}>{defaultEvent.year}</button>
       {events.map((event) => (
         <article
@@ -121,8 +124,16 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
     const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
     const currentDynasty = document.querySelector<HTMLElement>('[data-current-dynasty]');
+    const spacetimeApp = document.querySelector<HTMLElement>('.spacetime-app');
+    const columnScene = document.querySelector<HTMLElement>('.column-scene');
+    const mindmapLayer = document.querySelector<SVGSVGElement>('[data-mindmap-layer]');
+    const mindmapBranches = document.querySelector<SVGGElement>('[data-mindmap-branches]');
     const eventNodes = [...document.querySelectorAll<HTMLElement>('[data-event-id]')];
     const expandedYears = new Set<string>();
+    const BASE_TOP = 240;
+    const BASE_STEP = 104;
+    const EXPANDED_UNIT = 120;
+    const TRANSITION_DURATION = 280;
     const yearGroups = eventNodes
       .filter((event) => event.dataset.primary === 'true')
       .map((event) => ({ year: event.dataset.year ?? '', count: Number(event.dataset.siblingCount ?? 1) }));
@@ -131,24 +142,73 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
         tick.classList.toggle('current', tick.dataset.yearTick === year);
       });
     };
+    const branchOffsetFor = (event: HTMLElement, count: number) => {
+      const branchCount = count - 1;
+      if (branchCount <= 0) return 0;
+      if (branchCount === 1) return 68;
+      const branchIndex = Number(event.dataset.siblingIndex ?? 2) - 2;
+      return (branchIndex - (branchCount - 1) / 2) * 112;
+    };
+    const syncMindmapBranches = () => {
+      if (!columnScene || !mindmapLayer || !mindmapBranches) return;
+      const sceneBox = columnScene.getBoundingClientRect();
+      const width = Math.max(columnScene.clientWidth, 1);
+      const height = Math.max(columnScene.scrollHeight, 1);
+      mindmapLayer.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      mindmapBranches.replaceChildren();
+      eventNodes
+        .filter((event) => event.dataset.primary !== 'true' && event.classList.contains('is-year-expanded'))
+        .forEach((child) => {
+          const root = eventNodes.find((event) => event.dataset.year === child.dataset.year && event.dataset.primary === 'true');
+          if (!root || child.hidden || root.hidden) return;
+          const rootBox = root.getBoundingClientRect();
+          const childBox = child.getBoundingClientRect();
+          if (!rootBox.width || !childBox.width) return;
+          const fromX = rootBox.right - sceneBox.left;
+          const fromY = rootBox.top + rootBox.height / 2 - sceneBox.top;
+          const toX = childBox.left - sceneBox.left;
+          const toY = childBox.top + childBox.height / 2 - sceneBox.top;
+          const control = Math.max(30, Math.min(96, Math.abs(toX - fromX) * .46));
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.dataset.mindmapBranch = child.dataset.eventId ?? '';
+          path.setAttribute('d', `M ${fromX} ${fromY} C ${fromX + control} ${fromY}, ${toX - control} ${toY}, ${toX} ${toY}`);
+          mindmapBranches.append(path);
+        });
+    };
+    let branchSyncFrame = 0;
+    const scheduleMindmapSync = () => {
+      cancelAnimationFrame(branchSyncFrame);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const startedAt = performance.now();
+      const syncDuringTransition = () => {
+        syncMindmapBranches();
+        if (!reducedMotion && performance.now() - startedAt < TRANSITION_DURATION + 40) {
+          branchSyncFrame = requestAnimationFrame(syncDuringTransition);
+        }
+      };
+      branchSyncFrame = requestAnimationFrame(syncDuringTransition);
+    };
     const layoutTimeline = () => {
-      const totalUnits = yearGroups.reduce((sum, group) => sum + 1 + (expandedYears.has(group.year) ? Math.max(group.count - 1, 0) * 1.15 : 0), 0);
-      let cursor = 0;
-      yearGroups.forEach((group) => {
+      if (currentDynasty && !currentDynasty.dataset.currentYear) currentDynasty.dataset.currentYear = yearRing?.dataset.yearRing ?? '';
+      let offset = 0;
+      yearGroups.forEach((group, index) => {
         const expanded = expandedYears.has(group.year);
-        const position = 8 + cursor / Math.max(totalUnits - 1, 1) * 82;
+        const timelineTop = BASE_TOP + index * BASE_STEP + offset;
         eventNodes.filter((event) => event.dataset.year === group.year).forEach((event) => {
           event.hidden = false;
-          event.style.setProperty('--event-top', `${position}%`);
+          event.style.setProperty('--timeline-top', `${timelineTop}px`);
+          event.style.setProperty('--branch-offset', `${branchOffsetFor(event, group.count)}px`);
           event.classList.toggle('is-year-expanded', expanded);
           event.classList.toggle('is-year-collapsed', event.dataset.primary !== 'true' && !expanded);
         });
         const tick = document.querySelector<HTMLElement>(`[data-year-tick="${group.year}"]`);
-        tick?.style.setProperty('--tick-top', `${(position - 8) / 82 * 100}%`);
-        if (yearRing?.dataset.yearRing === group.year) yearRing.style.top = `${position}%`;
-        if (currentDynasty?.dataset.currentYear === group.year) currentDynasty.style.setProperty('--dynasty-top', `${position}%`);
-        cursor += 1 + (expanded ? Math.max(group.count - 1, 0) * 1.15 : 0);
+        tick?.style.setProperty('--tick-top', `${timelineTop}px`);
+        if (yearRing?.dataset.yearRing === group.year) yearRing.style.top = `${timelineTop}px`;
+        if (currentDynasty?.dataset.currentYear === group.year) currentDynasty.style.setProperty('--dynasty-top', `${timelineTop}px`);
+        offset += expanded ? Math.max(group.count - 1, 0) * EXPANDED_UNIT : 0;
       });
+      columnScene?.style.setProperty('--scene-height', `${Math.max(3000, BASE_TOP * 2 + (yearGroups.length - 1) * BASE_STEP + offset)}px`);
+      scheduleMindmapSync();
     };
     const setYearExpanded = (year: string, expanded: boolean) => {
       expanded ? expandedYears.add(year) : expandedYears.delete(year);
@@ -165,16 +225,20 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       yearRing.setAttribute('data-year-ring', button.dataset.year ?? '');
       yearRing.setAttribute('aria-expanded', 'false');
       yearRing.setAttribute('aria-label', `展开${button.dataset.dateLabel ?? ''}事件`);
-      yearRing.style.top = `${button.dataset.position}%`;
+      const timelineTop = button.style.getPropertyValue('--timeline-top') || `${button.dataset.position}%`;
+      yearRing.style.top = timelineTop;
       if (currentDate) currentDate.textContent = `${button.dataset.dynasty} · ${button.dataset.dateLabel}`;
       if (currentDynasty) {
         currentDynasty.textContent = button.dataset.dynasty ?? '';
         currentDynasty.dataset.currentYear = button.dataset.year ?? '';
-        currentDynasty.style.setProperty('--dynasty-top', `${button.dataset.position}%`);
+        currentDynasty.style.setProperty('--dynasty-top', timelineTop);
       }
       updateCurrentTick(button.dataset.year ?? '');
     };
     layoutTimeline();
+    requestAnimationFrame(() => spacetimeApp?.setAttribute('data-timeline-ready', 'true'));
+    if (columnScene && 'ResizeObserver' in window) new ResizeObserver(scheduleMindmapSync).observe(columnScene);
+    window.addEventListener('resize', scheduleMindmapSync);
     document.querySelectorAll<HTMLButtonElement>('[data-event-action]').forEach((button) => {
       button.addEventListener('click', () => {
         const event = button.closest<HTMLElement>('[data-event-id]');
