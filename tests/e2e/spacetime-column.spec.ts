@@ -17,20 +17,38 @@ test('opens an event reading layer from a column plaque', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
 });
 
-test('expands sibling events for whichever year is focused', async ({ page }) => {
+test('expands the 755 mind map from the card-side plus control', async ({ page }) => {
   await page.goto('/');
+  const toggle = page.locator('[data-year-toggle="755"]');
+  const primary = page.locator('[data-event-id="755-1"]');
   const sibling = page.locator('[data-event-id="755-2"]');
   await expect(sibling).toBeHidden();
 
-  await page.locator('[data-year-ring]').click({ force: true });
+  await expect(toggle).toHaveText('+');
+  await toggle.click();
+  await expect(toggle).toHaveText('−');
   await expect(sibling).toBeVisible();
   await expect(sibling).toContainText('颜真卿');
   await expect(sibling).toHaveClass(/is-year-expanded/);
   const [primaryBox, siblingBox] = await Promise.all([
-    page.locator('[data-event-id="755-1"]').boundingBox(),
+    primary.boundingBox(),
     sibling.boundingBox(),
   ]);
   expect(siblingBox?.x).toBeGreaterThan(primaryBox?.x ?? 0);
+});
+
+test('moves the following year together with its tick when a group expands', async ({ page }) => {
+  await page.goto('/');
+  const tick756 = page.locator('[data-year-tick="756"]');
+  const card756 = page.locator('[data-event-id="756-1"]');
+  const pageTop = (locator: typeof tick756) => locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+  const before = await Promise.all([pageTop(tick756), pageTop(card756)]);
+
+  await page.locator('[data-year-toggle="755"]').click();
+  await page.waitForTimeout(350);
+  const after = await Promise.all([pageTop(tick756), pageTop(card756)]);
+  expect(after[0]).toBeGreaterThan(before[0]);
+  expect(after[1]).toBeGreaterThan(before[1]);
 });
 
 test('makes a same-year group and all event categories discoverable', async ({ page }) => {

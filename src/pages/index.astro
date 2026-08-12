@@ -52,8 +52,8 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       </div>
       <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`} style={`top: ${positionFor(defaultEvent.year)}%`}>{defaultEvent.year}</button>
       {events.map((event) => (
-        <button
-          class:list={['event-plaque', primaryEventIds.has(`${event.year}-${event.displayOrder}`) ? 'primary' : 'secondary']}
+        <article
+          class:list={['event-node', primaryEventIds.has(`${event.year}-${event.displayOrder}`) ? 'primary' : 'secondary']}
           data-event-id={`${event.year}-${event.displayOrder}`}
           data-primary={primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
           data-sibling-index={event.displayOrder}
@@ -69,12 +69,17 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
           data-categories={event.categories.join(',')}
           data-people={event.people.join(',')}
           hidden={!primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
-          style={`--event-top: ${positionFor(event.year)}%; --branch-offset: ${Math.max(event.displayOrder - 2, 0) * 5.5}rem; --branch-depth: ${Math.max((eventCountByYear.get(event.year) ?? 1) - 2, 0) * 5.5}rem`}
+          style={`--event-top: ${positionFor(event.year)}%; --branch-offset: ${Math.max(event.displayOrder - 1, 0) * 5.5}rem; --branch-depth: ${Math.max((eventCountByYear.get(event.year) ?? 1) - 1, 0) * 5.5}rem`}
         >
-          <small>{formatHistoricDate(event.date)} · {event.categories.join('、')} · {String.fromCharCode(64 + event.displayOrder)}</small>
-          {event.title}
-          {eventCountByYear.get(event.year)! > 1 && event.displayOrder === 1 && <span class="same-year-count">同年 {eventCountByYear.get(event.year)} 件</span>}
-        </button>
+          <button class="event-plaque" data-event-action type="button">
+            <small>{formatHistoricDate(event.date)} · {event.categories.join('、')} · {String.fromCharCode(64 + event.displayOrder)}</small>
+            {event.title}
+            {eventCountByYear.get(event.year)! > 1 && event.displayOrder === 1 && <span class="same-year-count">同年 {eventCountByYear.get(event.year)} 件</span>}
+          </button>
+          {eventCountByYear.get(event.year)! > 1 && event.displayOrder === 1 && (
+            <button class="year-toggle" type="button" data-year-toggle={event.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(event.date)}同年事件`}>+</button>
+          )}
+        </article>
       ))}
     </section>
 
@@ -116,21 +121,46 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
     const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
     const currentDynasty = document.querySelector<HTMLElement>('[data-current-dynasty]');
+    const eventNodes = [...document.querySelectorAll<HTMLElement>('[data-event-id]')];
+    const expandedYears = new Set<string>();
+    const yearGroups = eventNodes
+      .filter((event) => event.dataset.primary === 'true')
+      .map((event) => ({ year: event.dataset.year ?? '', count: Number(event.dataset.siblingCount ?? 1) }));
     const updateCurrentTick = (year: string) => {
       document.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
         tick.classList.toggle('current', tick.dataset.yearTick === year);
       });
     };
-    const setYearExpanded = (year: string, expanded: boolean) => {
-      document.querySelectorAll<HTMLButtonElement>(`[data-event-id][data-year="${year}"]`).forEach((event) => {
-        event.classList.toggle('is-year-expanded', expanded);
-        if (event.dataset.primary !== 'true') event.hidden = !expanded;
+    const layoutTimeline = () => {
+      const totalUnits = yearGroups.reduce((sum, group) => sum + 1 + (expandedYears.has(group.year) ? Math.max(group.count - 1, 0) * 1.15 : 0), 0);
+      let cursor = 0;
+      yearGroups.forEach((group) => {
+        const expanded = expandedYears.has(group.year);
+        const position = 8 + cursor / Math.max(totalUnits - 1, 1) * 82;
+        eventNodes.filter((event) => event.dataset.year === group.year).forEach((event) => {
+          event.hidden = false;
+          event.style.setProperty('--event-top', `${position}%`);
+          event.classList.toggle('is-year-expanded', expanded);
+          event.classList.toggle('is-year-collapsed', event.dataset.primary !== 'true' && !expanded);
+        });
+        const tick = document.querySelector<HTMLElement>(`[data-year-tick="${group.year}"]`);
+        tick?.style.setProperty('--tick-top', `${(position - 8) / 82 * 100}%`);
+        if (yearRing?.dataset.yearRing === group.year) yearRing.style.top = `${position}%`;
+        if (currentDynasty?.dataset.currentYear === group.year) currentDynasty.style.setProperty('--dynasty-top', `${position}%`);
+        cursor += 1 + (expanded ? Math.max(group.count - 1, 0) * 1.15 : 0);
       });
     };
-    const focusYear = (button: HTMLButtonElement) => {
+    const setYearExpanded = (year: string, expanded: boolean) => {
+      expanded ? expandedYears.add(year) : expandedYears.delete(year);
+      document.querySelectorAll<HTMLButtonElement>(`[data-year-toggle="${year}"]`).forEach((toggle) => {
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.textContent = expanded ? '−' : '+';
+        toggle.setAttribute('aria-label', `${expanded ? '收起' : '展开'}${year}年同年事件`);
+      });
+      layoutTimeline();
+    };
+    const focusYear = (button: HTMLElement) => {
       if (!yearRing) return;
-      const previousYear = yearRing.dataset.yearRing;
-      if (previousYear && previousYear !== button.dataset.year) setYearExpanded(previousYear, false);
       yearRing.textContent = button.dataset.year ?? '';
       yearRing.setAttribute('data-year-ring', button.dataset.year ?? '');
       yearRing.setAttribute('aria-expanded', 'false');
@@ -139,35 +169,42 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       if (currentDate) currentDate.textContent = `${button.dataset.dynasty} · ${button.dataset.dateLabel}`;
       if (currentDynasty) {
         currentDynasty.textContent = button.dataset.dynasty ?? '';
+        currentDynasty.dataset.currentYear = button.dataset.year ?? '';
         currentDynasty.style.setProperty('--dynasty-top', `${button.dataset.position}%`);
       }
       updateCurrentTick(button.dataset.year ?? '');
     };
-    document.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((button) => {
+    layoutTimeline();
+    document.querySelectorAll<HTMLButtonElement>('[data-event-action]').forEach((button) => {
       button.addEventListener('click', () => {
+        const event = button.closest<HTMLElement>('[data-event-id]');
+        if (!event) return;
         if (!reading || !title || !background || !narrative || !impact) return;
-        const wasHidden = button.hidden;
+        const wasHidden = event.classList.contains('is-year-collapsed');
         if (wasHidden) {
-          setYearExpanded(button.dataset.year ?? '', true);
+          setYearExpanded(event.dataset.year ?? '', true);
         }
-        title.textContent = button.dataset.title ?? '';
-        background.textContent = button.dataset.background ?? '';
-        narrative.textContent = button.dataset.narrative ?? '';
-        impact.textContent = button.dataset.impact ?? '';
-        focusYear(button);
+        title.textContent = event.dataset.title ?? '';
+        background.textContent = event.dataset.background ?? '';
+        narrative.textContent = event.dataset.narrative ?? '';
+        impact.textContent = event.dataset.impact ?? '';
+        focusYear(event);
         if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
         reading.showModal();
       });
     });
-    yearRing?.addEventListener('click', () => {
-      const expanded = yearRing.getAttribute('aria-expanded') === 'true';
-      yearRing.setAttribute('aria-expanded', String(!expanded));
-      setYearExpanded(yearRing.dataset.yearRing ?? '', !expanded);
+    document.querySelectorAll<HTMLButtonElement>('[data-year-toggle]').forEach((toggle) => {
+      toggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const year = toggle.dataset.yearToggle ?? '';
+        setYearExpanded(year, !expandedYears.has(year));
+      });
     });
     document.querySelector<HTMLButtonElement>('[data-focus-example]')?.addEventListener('click', () => {
-      const target = document.querySelector<HTMLButtonElement>(`[data-event-id="${yearRing?.dataset.yearRing ?? ''}-1"]`);
+      const year = yearRing?.dataset.yearRing ?? '';
+      const target = document.querySelector<HTMLElement>(`[data-event-id="${year}-1"]`);
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (yearRing?.getAttribute('aria-expanded') !== 'true') yearRing?.click();
+      setYearExpanded(year, true);
     });
     document.querySelector<HTMLButtonElement>('[data-close-reading]')?.addEventListener('click', () => reading?.close());
     const filter = document.querySelector<HTMLFieldSetElement>('.category-filter');
@@ -179,8 +216,8 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       if (dynastyIndex) dynastyIndex.hidden = !dynastyIndex.hidden;
     });
     dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item) => item.addEventListener('click', () => {
-      const target = document.querySelector<HTMLButtonElement>(`[data-event-id][data-dynasty="${item.dataset.dynasty}"]`);
-      target?.click();
+      const target = document.querySelector<HTMLElement>(`[data-event-id][data-dynasty="${item.dataset.dynasty}"]`);
+      target?.querySelector<HTMLButtonElement>('[data-event-action]')?.click();
       dynastyIndex.hidden = true;
     }));
     document.querySelector<HTMLButtonElement>('[data-scale-toggle]')?.addEventListener('click', (scaleButton) => {
@@ -194,9 +231,9 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     });
     filter?.addEventListener('change', () => {
       const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
-      document.querySelectorAll<HTMLElement>('[data-event-id]').forEach((button) => {
-        const matches = selected.size === 0 || button.dataset.categories?.split(',').some((category) => selected.has(category));
-        button.classList.toggle('is-filtered-out', !matches);
+      eventNodes.forEach((event) => {
+        const matches = selected.size === 0 || event.dataset.categories?.split(',').some((category) => selected.has(category));
+        event.classList.toggle('is-filtered-out', !matches);
       });
     });
     const search = document.querySelector<HTMLDialogElement>('.search-layer');
@@ -209,12 +246,12 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       if (!results) return;
       const query = new FormData(searchForm).get('query')?.toString().trim() ?? '';
       results.replaceChildren();
-      document.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((event) => {
+      eventNodes.forEach((event) => {
         const haystack = `${event.dataset.title} ${event.dataset.dynasty} ${event.dataset.categories} ${event.dataset.people} ${event.dataset.background} ${event.dataset.narrative}`;
         if (query && haystack.includes(query)) {
           const result = document.createElement('button');
           result.type = 'button'; result.textContent = event.dataset.title ?? '';
-          result.addEventListener('click', () => { search?.close(); event.click(); });
+          result.addEventListener('click', () => { search?.close(); event.querySelector<HTMLButtonElement>('[data-event-action]')?.click(); });
           results.append(result);
         }
       });
