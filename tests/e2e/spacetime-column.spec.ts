@@ -76,6 +76,36 @@ test('renders all four 755 events as three XMind branches', async ({ page }) => 
   await expect(page.locator('[data-mindmap-branch^="755-"]')).toHaveCount(3);
 });
 
+test('keeps adjacent 755 and 756 groups expanded independently', async ({ page }) => {
+  await page.goto('/');
+  const root755 = page.locator('[data-event-id="755-1"]');
+  const root756 = page.locator('[data-event-id="756-1"]');
+  const laterTick = page.locator('[data-year-tick="907"]');
+  const top = (locator: typeof laterTick) => locator.evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
+
+  await expect(root756).toContainText('同年 3 件');
+  const before = await top(laterTick);
+  await page.locator('[data-year-toggle="755"]').click();
+  await page.waitForTimeout(320);
+  const after755 = await top(laterTick);
+  const root755AfterFirst = await top(root755);
+
+  await page.locator('[data-year-toggle="756"]').click();
+  await page.waitForTimeout(320);
+  await expect(page.locator('[data-event-id="756-2"]')).toContainText('马嵬驿');
+  await expect(page.locator('[data-event-id="756-3"]')).toContainText('灵武');
+  await expect(page.locator('[data-mindmap-branch^="755-"]')).toHaveCount(3);
+  await expect(page.locator('[data-mindmap-branch^="756-"]')).toHaveCount(2);
+  expect(await top(laterTick)).toBeGreaterThan(after755);
+  expect(Math.abs((await top(root755)) - root755AfterFirst)).toBeLessThan(8);
+
+  await page.locator('[data-year-toggle="755"]').click();
+  await page.waitForTimeout(320);
+  await expect(page.locator('[data-event-id="755-2"]')).toBeHidden();
+  await expect(page.locator('[data-event-id="756-2"]')).toBeVisible();
+  expect(await top(laterTick)).toBeGreaterThan(before);
+});
+
 test('moves the following year together with its tick when a group expands', async ({ page }) => {
   await page.goto('/');
   const tick756 = page.locator('[data-year-tick="756"]');
