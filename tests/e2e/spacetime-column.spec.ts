@@ -65,6 +65,17 @@ test('expands 755 into curved XMind branches without moving earlier years', asyn
   await expect.poll(() => top(laterTick)).toBeCloseTo(laterBefore, 1);
 });
 
+test('renders all four 755 events as three XMind branches', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-event-id="755-1"]')).toContainText('同年 4 件');
+
+  await page.locator('[data-year-toggle="755"]').click();
+
+  await expect(page.locator('[data-event-id="755-3"]')).toContainText('封常清');
+  await expect(page.locator('[data-event-id="755-4"]')).toContainText('高仙芝');
+  await expect(page.locator('[data-mindmap-branch^="755-"]')).toHaveCount(3);
+});
+
 test('moves the following year together with its tick when a group expands', async ({ page }) => {
   await page.goto('/');
   const tick756 = page.locator('[data-year-tick="756"]');
@@ -82,7 +93,7 @@ test('moves the following year together with its tick when a group expands', asy
 test('makes a same-year group and all event categories discoverable', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: '前往并展开' })).toBeVisible();
-  await expect(page.getByText('同年 2 件事件 · 军事、政治、社会', { exact: true })).toBeVisible();
+  await expect(page.getByText('同年 4 件事件 · 军事、政治、社会', { exact: true })).toBeVisible();
   await expect(page.locator('[data-event-id="755-1"]')).toContainText('军事、政治、社会');
 
   await page.getByRole('button', { name: '前往并展开' }).click();
