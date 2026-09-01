@@ -16,6 +16,9 @@ for (const event of events) {
   }
 }
 const displayYears = [...new Set(events.map((event) => event.year))];
+const timelineStartYear = Math.min(...displayYears);
+const timelineEndYear = Math.max(...displayYears, new Date().getFullYear());
+
 const positionFor = (year: number) => 8 + (displayYears.indexOf(year) / Math.max(displayYears.length - 1, 1)) * 82;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.year}-${event.displayOrder}`));
@@ -36,21 +39,22 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       <button type="button" data-focus-example>前往并展开</button>
     </aside>
 
-    <section class="column-scene" aria-label="中国历史时空柱">
+    <section class="column-scene" aria-label="中国历史时空柱" data-timeline-start={timelineStartYear} data-timeline-end={timelineEndYear}>
       <p class="current-date" data-current-date>唐 · 天宝十四载<br /><strong>公元 755 年</strong></p>
-      <div class="chronology-spine" data-chronology-spine aria-label="年份刻度">
-        {chronologyEvents.map((event) => (
-          <span
-            class:list={{ current: event.year === defaultEvent.year }}
-            data-year-tick={event.year}
-            style={`--tick-top: ${(positionFor(event.year) - 8) / 82 * 100}%`}
-          >{formatHistoricDate(event.date)}</span>
+      <div class="chronology-spine" data-chronology-spine aria-label="年份刻度"></div>
+
+      <div class="spacetime-column" data-column aria-label="历史时空柱">
+        {dynastyCatalog.map((dynasty) => (
+          <span class="dynasty-band" data-dynasty-band={dynasty} data-current={dynasty === defaultEvent.dynasty ? 'true' : undefined}></span>
         ))}
       </div>
-      <div class="spacetime-column" data-column aria-label="历史时空柱">
-        <span class="dynasty-band" data-current-dynasty style={`--dynasty-top: ${positionFor(defaultEvent.year)}%`}>唐</span>
-      </div>
-      <svg class="mindmap-layer" data-mindmap-layer aria-hidden="true">
+      <div class="dynasty-label-layer" aria-label="朝代分段">
+        {dynastyCatalog.map((dynasty) => (
+          <span class="dynasty-label-anchor" data-dynasty-label={dynasty} data-current={dynasty === defaultEvent.dynasty ? 'true' : undefined}>
+            <span class="dynasty-label">{dynasty}</span>
+          </span>
+        ))}
+      </div>      <svg class="mindmap-layer" data-mindmap-layer aria-hidden="true">
         <g data-mindmap-branches></g>
       </svg>
       <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`} style={`top: ${positionFor(defaultEvent.year)}%`}>{defaultEvent.year}</button>
@@ -87,7 +91,7 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     </section>
 
     <nav class="bottom-tools" aria-label="时空柱工具">
-      <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-scale-toggle aria-pressed="false">刻度</button>
+      <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><div class="timeline-zoom" aria-label="时间轴缩放"><button type="button" data-zoom-out aria-label="缩小时间轴">−</button><output data-zoom-status role="status" aria-label="时间轴缩放比例">100%</output><button type="button" data-zoom-in aria-label="放大时间轴">+</button></div>
     </nav>
     <nav class="dynasty-index" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
@@ -100,11 +104,20 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     </fieldset>
     <dialog class="search-layer" aria-label="搜索历史">
       <form data-search-form>
-        <button type="button" data-close-search aria-label="关闭搜索">×</button>
-        <label>搜索历史事件、人物或朝代<input name="query" /></label>
-        <button type="submit" aria-label="开始搜索">开始搜索</button>
+        <div class="search-heading">
+          <div>
+            <p class="search-kicker">山河岁时 · 史料检索</p>
+            <h2>检索史事</h2>
+            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索。</p>
+          </div>
+          <button type="button" data-close-search aria-label="关闭搜索">×</button>
+        </div>
+        <div class="search-controls">
+          <label class="search-field"><span>关键词</span><input name="query" placeholder="如：安禄山、唐、玄宗" autocomplete="off" aria-describedby="search-assist" /></label>
+          <button type="submit">检索</button>
+        </div>
       </form>
-      <div data-search-results></div>
+      <div data-search-results aria-live="polite"></div>
     </dialog>
     <dialog class="reading-layer" aria-label="事件详情">
       <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
@@ -123,9 +136,13 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     const impact = document.querySelector<HTMLElement>('[data-reading-impact]');
     const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
     const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
-    const currentDynasty = document.querySelector<HTMLElement>('[data-current-dynasty]');
+    const dynastyBands = [...document.querySelectorAll<HTMLElement>('[data-dynasty-band]')];
+    const dynastyLabelAnchors = [...document.querySelectorAll<HTMLElement>('[data-dynasty-label]')];
+    const chronologySpine = document.querySelector<HTMLElement>('[data-chronology-spine]');
     const spacetimeApp = document.querySelector<HTMLElement>('.spacetime-app');
     const columnScene = document.querySelector<HTMLElement>('.column-scene');
+    const timelineStartYear = Number(columnScene?.dataset.timelineStart ?? 0);
+    const timelineEndYear = Number(columnScene?.dataset.timelineEnd ?? timelineStartYear);
     const mindmapLayer = document.querySelector<SVGSVGElement>('[data-mindmap-layer]');
     const mindmapBranches = document.querySelector<SVGGElement>('[data-mindmap-branches]');
     const eventNodes = [...document.querySelectorAll<HTMLElement>('[data-event-id]')];
@@ -133,16 +150,120 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     const BASE_TOP = 240;
     const BASE_STEP = 104;
     const EXPANDED_UNIT = 120;
+    const ZOOM_LEVELS = [.75, .8, .85, .9, .95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5];
+    const ANNUAL_PIXELS = [.08, .1, .14, .18, .22, .28, .38, .52, .72, 1, 1.4, 2, 3, 4.5, 8, 160];
+    const YEAR_LABEL_STEPS = [1000, 1000, 500, 500, 200, 100, 100, 100, 50, 50, 50, 20, 20, 10, 5, 1];
+
+    let zoomLevelIndex = 5;
+    let focusedYear = Number(yearRing?.dataset.yearRing ?? 0);
+    let tickTops = new Map<number, number>();
+
+    let zoomRestoreId = 0;
+    let zoomRestoreTimer = 0;
     const TRANSITION_DURATION = 280;
+    const DRAWER_CLOSE_DELAY = TRANSITION_DURATION + 40;
+    const closeReading = () => {
+      if (!reading?.open || reading.dataset.closing === 'true') return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        reading.close();
+        return;
+      }
+      reading.dataset.closing = 'true';
+      const finish = () => {
+        window.clearTimeout(timeout);
+        reading.removeEventListener('transitionend', onTransitionEnd);
+        delete reading.dataset.closing;
+        reading.close();
+      };
+      const onTransitionEnd = (event: TransitionEvent) => {
+        if (event.target === reading && event.propertyName === 'transform') finish();
+      };
+      reading.addEventListener('transitionend', onTransitionEnd);
+      const timeout = window.setTimeout(finish, DRAWER_CLOSE_DELAY);
+    };
     const yearGroups = eventNodes
       .filter((event) => event.dataset.primary === 'true')
-      .map((event) => ({ year: event.dataset.year ?? '', count: Number(event.dataset.siblingCount ?? 1) }));
-    const updateCurrentTick = (year: string) => {
-      document.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
-        tick.classList.toggle('current', tick.dataset.yearTick === year);
+      .map((event) => ({ year: event.dataset.year ?? '', dynasty: event.dataset.dynasty ?? '', count: Number(event.dataset.siblingCount ?? 1) }));
+    const updateTickDensity = () => {
+      const labelStep = YEAR_LABEL_STEPS[zoomLevelIndex];
+      chronologySpine?.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
+        const year = Number(tick.dataset.yearTick);
+        tick.classList.toggle('current', year === focusedYear);
+        tick.classList.toggle('is-label-visible', year === focusedYear || Math.abs(year) % labelStep === 0);
       });
     };
-    const branchOffsetFor = (event: HTMLElement, count: number) => {
+    const renderAnnualTicks = () => {
+      if (!chronologySpine) return;
+
+      const renderedTicks = chronologySpine.querySelectorAll<HTMLElement>('[data-year-tick]');
+      if (renderedTicks.length === timelineEndYear - timelineStartYear + 1) {
+        renderedTicks.forEach((tick) => {
+          const year = Number(tick.dataset.yearTick);
+          tick.style.setProperty('--tick-top', (tickTops.get(year) ?? 0) + 'px');
+        });
+        updateTickDensity();
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      for (let year = timelineStartYear; year <= timelineEndYear; year += 1) {
+        const tick = document.createElement('span');
+        tick.className = 'year-tick';
+        tick.dataset.yearTick = String(year);
+        tick.style.setProperty('--tick-top', `${tickTops.get(year) ?? 0}px`);
+        const label = document.createElement('span');
+        label.className = 'year-label';
+        label.textContent = year < 0 ? `公元前${Math.abs(year)}年` : `公元${year}年`;
+        tick.append(label);
+        fragment.append(tick);
+      }
+      chronologySpine.replaceChildren(fragment);
+      updateTickDensity();
+    };
+    const updateCurrentTick = (year: string) => {
+      focusedYear = Number(year);
+      renderAnnualTicks();
+    };
+    const nearestTimelineYear = (sceneOffset: number) => {
+      let nearestYear = timelineStartYear;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      tickTops.forEach((tickTop, year) => {
+        const distance = Math.abs(tickTop - sceneOffset);
+        if (distance < nearestDistance) {
+          nearestYear = year;
+          nearestDistance = distance;
+        }
+      });
+      return nearestYear;
+    };
+    const captureViewportAnchor = () => {
+      if (!chronologySpine) return null;
+      const viewportCenter = window.innerHeight / 2;
+      let closestTick: HTMLElement | null = null;
+      let closestDistance = Number.POSITIVE_INFINITY;
+      chronologySpine.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
+        const bounds = tick.getBoundingClientRect();
+        const distance = Math.abs(bounds.top + bounds.height / 2 - viewportCenter);
+        if (distance < closestDistance) {
+          closestTick = tick;
+          closestDistance = distance;
+        }
+      });
+      if (!closestTick) return null;
+      const bounds = closestTick.getBoundingClientRect();
+      return {
+        year: Number(closestTick.dataset.yearTick),
+        offset: bounds.top + bounds.height / 2 - viewportCenter,
+      };
+    };
+    const restoreViewportAnchor = (anchor: { year: number; offset: number } | null) => {
+      if (!anchor || !chronologySpine) return;
+      const tick = chronologySpine.querySelector<HTMLElement>('[data-year-tick="' + anchor.year + '"]');
+      if (!tick) return;
+      const bounds = tick.getBoundingClientRect();
+      const currentOffset = bounds.top + bounds.height / 2 - window.innerHeight / 2;
+      window.scrollTo({ top: Math.max(0, window.scrollY + currentOffset - anchor.offset) });
+    };    const branchOffsetFor = (event: HTMLElement, count: number) => {
       const branchCount = count - 1;
       if (branchCount <= 0) return 0;
       if (branchCount === 1) return 68;
@@ -188,12 +309,38 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       };
       branchSyncFrame = requestAnimationFrame(syncDuringTransition);
     };
+    const layoutDynastyBands = (timelineTops: Map<string, number>, sceneHeight: number, timelineStep: number) => {
+      const starts = dynastyBands.map((band) => {
+        const group = yearGroups.find((item) => item.dynasty === band.dataset.dynastyBand);
+        const timelineTop = group ? timelineTops.get(group.year) : undefined;
+        return timelineTop === undefined ? null : Math.max(timelineStep / 2, timelineTop - timelineStep / 2);
+      });
+      dynastyBands.forEach((band, index) => {
+        const start = starts[index] ?? timelineStep / 2;
+        const end = starts.slice(index + 1).find((value): value is number => value !== null) ?? sceneHeight - timelineStep / 2;
+        const height = Math.max(timelineStep, end - start);
+        [band, dynastyLabelAnchors[index]].forEach((layer) => {
+          layer?.style.setProperty('--dynasty-top', `${start}px`);
+          layer?.style.setProperty('--dynasty-height', `${height}px`);
+        });      });
+    };
     const layoutTimeline = () => {
-      if (currentDynasty && !currentDynasty.dataset.currentYear) currentDynasty.dataset.currentYear = yearRing?.dataset.yearRing ?? '';
-      let offset = 0;
+      const zoom = ZOOM_LEVELS[zoomLevelIndex];
+      const baseTop = BASE_TOP * zoom;
+      const timelineStep = BASE_STEP * zoom;
+      const expandedUnit = EXPANDED_UNIT * zoom;
+      const annualPixels = ANNUAL_PIXELS[zoomLevelIndex];
+      let cursor = baseTop;
+      const timelineTops = new Map<string, number>();
       yearGroups.forEach((group, index) => {
         const expanded = expandedYears.has(group.year);
-        const timelineTop = BASE_TOP + index * BASE_STEP + offset;
+        if (index > 0) {
+          const previous = yearGroups[index - 1];
+          const yearGap = Math.max(Number(group.year) - Number(previous.year), 1);
+          cursor += Math.max(timelineStep, yearGap * annualPixels);
+        }
+        const timelineTop = cursor;
+        timelineTops.set(group.year, timelineTop);
         eventNodes.filter((event) => event.dataset.year === group.year).forEach((event) => {
           event.hidden = false;
           event.style.setProperty('--timeline-top', `${timelineTop}px`);
@@ -201,13 +348,30 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
           event.classList.toggle('is-year-expanded', expanded);
           event.classList.toggle('is-year-collapsed', event.dataset.primary !== 'true' && !expanded);
         });
-        const tick = document.querySelector<HTMLElement>(`[data-year-tick="${group.year}"]`);
-        tick?.style.setProperty('--tick-top', `${timelineTop}px`);
         if (yearRing?.dataset.yearRing === group.year) yearRing.style.top = `${timelineTop}px`;
-        if (currentDynasty?.dataset.currentYear === group.year) currentDynasty.style.setProperty('--dynasty-top', `${timelineTop}px`);
-        offset += expanded ? Math.max(group.count - 1, 0) * EXPANDED_UNIT : 0;
+        cursor += expanded ? Math.max(group.count - 1, 0) * expandedUnit : 0;
       });
-      columnScene?.style.setProperty('--scene-height', `${Math.max(3000, BASE_TOP * 2 + (yearGroups.length - 1) * BASE_STEP + offset)}px`);
+      const lastGroup = yearGroups[yearGroups.length - 1];
+      const trailingGap = Math.max(timelineEndYear - Number(lastGroup.year), 0);
+      const trailingTop = cursor + Math.max(timelineStep, trailingGap * annualPixels);
+      const calculatedTickTops = new Map<number, number>();
+      yearGroups.forEach((group, index) => {
+        const startYear = Number(group.year);
+        const nextGroup = yearGroups[index + 1];
+        const endYear = nextGroup ? Number(nextGroup.year) : timelineEndYear;
+        const startTop = timelineTops.get(group.year) ?? baseTop;
+        const endTop = nextGroup ? timelineTops.get(nextGroup.year) ?? startTop : trailingTop;
+        const span = Math.max(endYear - startYear, 1);
+        for (let year = startYear; year <= endYear; year += 1) {
+          calculatedTickTops.set(year, startTop + (year - startYear) / span * (endTop - startTop));
+        }
+      });
+      tickTops = calculatedTickTops;
+
+      const sceneHeight = Math.max(2200, trailingTop + baseTop);
+      columnScene?.style.setProperty('--scene-height', `${sceneHeight}px`);
+      layoutDynastyBands(timelineTops, sceneHeight, timelineStep);
+      renderAnnualTicks();
       scheduleMindmapSync();
     };
     const setYearExpanded = (year: string, expanded: boolean) => {
@@ -228,17 +392,15 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       const timelineTop = button.style.getPropertyValue('--timeline-top') || `${button.dataset.position}%`;
       yearRing.style.top = timelineTop;
       if (currentDate) currentDate.textContent = `${button.dataset.dynasty} · ${button.dataset.dateLabel}`;
-      if (currentDynasty) {
-        currentDynasty.textContent = button.dataset.dynasty ?? '';
-        currentDynasty.dataset.currentYear = button.dataset.year ?? '';
-        currentDynasty.style.setProperty('--dynasty-top', timelineTop);
-      }
+      dynastyBands.forEach((band) => band.dataset.current = String(band.dataset.dynastyBand === button.dataset.dynasty));
+      dynastyLabelAnchors.forEach((anchor) => anchor.dataset.current = String(anchor.dataset.dynastyLabel === button.dataset.dynasty));
       updateCurrentTick(button.dataset.year ?? '');
     };
     layoutTimeline();
     requestAnimationFrame(() => spacetimeApp?.setAttribute('data-timeline-ready', 'true'));
     if (columnScene && 'ResizeObserver' in window) new ResizeObserver(scheduleMindmapSync).observe(columnScene);
     window.addEventListener('resize', scheduleMindmapSync);
+
     document.querySelectorAll<HTMLButtonElement>('[data-event-action]').forEach((button) => {
       button.addEventListener('click', () => {
         const event = button.closest<HTMLElement>('[data-event-id]');
@@ -254,6 +416,7 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
         impact.textContent = event.dataset.impact ?? '';
         focusYear(event);
         if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
+        delete reading.dataset.closing;
         reading.showModal();
       });
     });
@@ -270,7 +433,8 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setYearExpanded(year, true);
     });
-    document.querySelector<HTMLButtonElement>('[data-close-reading]')?.addEventListener('click', () => reading?.close());
+    document.querySelector<HTMLButtonElement>('[data-close-reading]')?.addEventListener('click', closeReading);
+    reading?.addEventListener('cancel', (event) => { event.preventDefault(); closeReading(); });
     const filter = document.querySelector<HTMLFieldSetElement>('.category-filter');
     document.querySelector<HTMLButtonElement>('[data-filter-toggle]')?.addEventListener('click', () => {
       if (filter) filter.hidden = !filter.hidden;
@@ -281,17 +445,37 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     });
     dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item) => item.addEventListener('click', () => {
       const target = document.querySelector<HTMLElement>(`[data-event-id][data-dynasty="${item.dataset.dynasty}"]`);
-      target?.querySelector<HTMLButtonElement>('[data-event-action]')?.click();
+      if (target) {
+        focusedYear = Number(target.dataset.year ?? focusedYear);
+        renderAnnualTicks();
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       dynastyIndex.hidden = true;
     }));
-    document.querySelector<HTMLButtonElement>('[data-scale-toggle]')?.addEventListener('click', (scaleButton) => {
-      const modes = ['overview', 'dynasty', 'year'];
-      const current = document.querySelector<HTMLElement>('.spacetime-app')?.dataset.scale ?? 'year';
-      const next = modes[(modes.indexOf(current) + 1) % modes.length];
-      const app = document.querySelector<HTMLElement>('.spacetime-app');
-      if (app) app.dataset.scale = next;
-      scaleButton.currentTarget.setAttribute('aria-pressed', String(next !== 'year'));
-      scaleButton.currentTarget.textContent = next === 'overview' ? '全景' : next === 'dynasty' ? '朝代刻度' : '年份刻度';
+    const zoomStatus = document.querySelector<HTMLOutputElement>('[data-zoom-status]');
+    const zoomOut = document.querySelector<HTMLButtonElement>('[data-zoom-out]');
+    const zoomIn = document.querySelector<HTMLButtonElement>('[data-zoom-in]');
+    const updateTimelineZoom = () => {
+      const viewportAnchor = captureViewportAnchor();
+      const restoreId = ++zoomRestoreId;
+      window.clearTimeout(zoomRestoreTimer);
+      const percentage = Math.round(ZOOM_LEVELS[zoomLevelIndex] * 100);
+      if (zoomStatus) zoomStatus.textContent = `${percentage}%`;
+      if (zoomOut) zoomOut.disabled = zoomLevelIndex === 0;
+      if (zoomIn) zoomIn.disabled = zoomLevelIndex === ZOOM_LEVELS.length - 1;
+      layoutTimeline();
+      restoreViewportAnchor(viewportAnchor);
+
+      zoomRestoreTimer = window.setTimeout(() => {
+        if (restoreId === zoomRestoreId) restoreViewportAnchor(viewportAnchor);
+      }, TRANSITION_DURATION + 20);
+    };    zoomOut?.addEventListener('click', () => {
+      zoomLevelIndex = Math.max(0, zoomLevelIndex - 1);
+      updateTimelineZoom();
+    });
+    zoomIn?.addEventListener('click', () => {
+      zoomLevelIndex = Math.min(ZOOM_LEVELS.length - 1, zoomLevelIndex + 1);
+      updateTimelineZoom();
     });
     filter?.addEventListener('change', () => {
       const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
