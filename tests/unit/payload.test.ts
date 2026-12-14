@@ -1,0 +1,54 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { dynastyCatalog } from '../../src/lib/timeline/catalog';
+import { loadEraEvents } from '../../src/lib/timeline/eras';
+import { eraDataPath, initialPayloads, payloadsByDynasty, serializeForScript, splitEraTiers, toEventPayloads } from '../../src/lib/timeline/payload';
+
+const erasDir = join(__dirname, '../../src/eras');
+const sources = Object.fromEntries(readdirSync(erasDir).map((file) => [`../eras/${file}`, readFileSync(join(erasDir, file), 'utf8')]));
+const payloads = toEventPayloads(loadEraEvents(sources));
+
+describe('按需加载的数据分包', () => {
+  it('splits every event into exactly one dynasty bundle', () => {
+    const grouped = payloadsByDynasty(payloads);
+    expect([...grouped.keys()]).toEqual([...dynastyCatalog]);
+    expect([...grouped.values()].reduce((sum, list) => sum + list.length, 0)).toBe(payloads.length);
+    grouped.forEach((list, dynasty) => list.forEach((event) => expect(event.dynasty).toBe(dynasty)));
+    expect(eraDataPath('唐', 'major')).toBe(`/data/era-${dynastyCatalog.indexOf('唐')}-major.json`);
+  });
+
+  it('puts only dynasty-level year leaders in the major tier', () => {
+    const tang = payloadsByDynasty(payloads).get('唐') ?? [];
+    const { major, minor } = splitEraTiers(tang);
+    expect(major.length + minor.length).toBe(tang.length);
+    major.forEach((event) => {
+      expect(event.order).toBe(1);
+      expect(event.importance).toBeLessThanOrEqual(2);
+    });
+    minor.forEach((event) => expect(event.order > 1 || event.importance === 3).toBe(true));
+    // 朝代级只拉 major：它应当只占全部数据的一小部分。
+    expect(major.length).toBeLessThan(tang.length / 4);
+  });
+
+  it('inlines only overview-level years, together with their same-year events', () => {
+    const initial = initialPayloads(payloads);
+    const years = new Set(initial.map((event) => event.year));
+    expect(initial.length).toBeLessThan(payloads.length / 10);
+    years.forEach((year) => {
+      const all = payloads.filter((event) => event.year === year);
+      expect(all.find((event) => event.order === 1)?.importance).toBe(1);
+      expect(initial.filter((event) => event.year === year)).toHaveLength(all.length);
+    });
+    // 每个朝代都至少有一件一级事件，全景级不会因为没拉数据而缺朝代。
+    dynastyCatalog.forEach((dynasty) => expect(initial.some((event) => event.dynasty === dynasty)).toBe(true));
+  });
+
+  it('keeps ids, same-year counts and the inline JSON safe', () => {
+    const tang = payloads.filter((event) => event.year === 755);
+    expect(tang.map((event) => event.id)).toEqual(tang.map((_, index) => `755-${index + 1}`));
+    tang.forEach((event) => expect(event.count).toBe(tang.length));
+    expect(serializeForScript([{ title: '</script><b>' }])).not.toContain('</script>');
+    expect(JSON.parse(serializeForScript([{ title: '</script>' }]))[0].title).toBe('</script>');
+  });
+});
