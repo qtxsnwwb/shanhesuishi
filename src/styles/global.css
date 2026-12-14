@@ -147,23 +147,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 /* ---------- 主场景 ---------- */
 .column-scene { min-height: var(--scene-height, 3000px); position: relative; display: grid; place-items: center; }
 
-.current-date {
-  position: absolute;
-  z-index: 3;
-  top: 5.5rem;
-  margin: 0;
-  padding: .35rem 1.1rem .45rem;
-  border: 1px solid var(--line);
-  background: rgba(251, 246, 233, .92);
-  box-shadow: inset 0 0 0 3px rgba(251, 246, 233, .92), inset 0 0 0 4px var(--line-soft);
-  color: var(--ink-faint);
-  font-family: var(--font-kai);
-  font-size: .8rem;
-  letter-spacing: .18em;
-  line-height: 1.7;
-  text-align: center;
-}
-.current-date strong { color: var(--ink); font-size: 1.12rem; letter-spacing: .12em; }
 
 /* ---------- 青铜柱 ---------- */
 .spacetime-column {
@@ -747,6 +730,148 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .reading-layer p { margin: 0; font-size: 1.02rem; line-height: 2.05; text-align: justify; text-indent: 2em; }
 .reading-layer .reading-source { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line-soft); color: var(--ink-faint); font-family: var(--font-kai); font-size: .85rem; letter-spacing: .08em; text-align: right; text-indent: 0; }
 
+/* ---------- 立体时空柱（一期） ---------- */
+/* 立体模式下整页固定，滚轮交给镜头；平面时空柱让位给全屏场景，工具栏、检索、阅读卷仍浮在上方。 */
+html.is-3d, html.is-3d body { overflow: hidden; }
+.spacetime-app.is-3d .column-scene,
+.spacetime-app.is-3d .explore-hint { display: none; }
+.zoom-levels button:disabled { opacity: .35; cursor: default; }
+.tool-group button[data-view-toggle][aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
+.scene-3d {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.scene-3d.is-dragging { cursor: grabbing; }
+.scene-3d-canvas { display: block; width: 100%; height: 100%; }
+.scene-3d-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.scene-3d-labels, .scene-3d-cards { position: absolute; inset: 0; }
+/* 碑片与面名由 CSS3D 贴在七棱柱的面上：转到背面的靠 backface-visibility 自然隐去，侧面稍暗。 */
+.scene-3d-plaques { position: absolute; inset: 0; pointer-events: none; }
+.scene-3d-plaques > div > div > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.plaque-3d-wrap { position: relative; width: 9rem; }
+/* 同一面上收起的事件数，点了放大到分开为止；样式与平面版的「+N」一致。 */
+.fold-badge-3d {
+  position: absolute;
+  right: -.6rem;
+  bottom: -.6rem;
+  min-width: 1.8rem;
+  height: 1.3rem;
+  padding: 0 .4rem;
+  border: 1px solid #8c7046;
+  border-radius: .65rem;
+  background: var(--lacquer);
+  box-shadow: .1rem .15rem .4rem rgba(30, 20, 10, .3);
+  color: #ead6a6;
+  font-family: var(--font-song);
+  font-size: .68rem;
+  line-height: 1;
+  pointer-events: auto;
+}
+.fold-badge-3d:hover { background: var(--cinnabar); border-color: var(--cinnabar-deep); color: #fdf1dc; }
+/* 年份级：同年几件事展开 / 收起。 */
+/* 挂在碑片上沿：展开后同年事件排在下面，按钮不会被它们压住。 */
+.year-toggle-3d {
+  position: absolute;
+  right: .5rem;
+  top: -.65rem;
+  padding: .1rem .45rem;
+  border: 1px solid var(--cinnabar);
+  border-radius: 2px;
+  background: var(--cinnabar);
+  color: #fdf1dc;
+  font-family: var(--font-song);
+  font-size: .62rem;
+  letter-spacing: .1em;
+  pointer-events: auto;
+}
+.year-toggle-3d[aria-expanded="true"] { background: var(--paper-light); color: var(--cinnabar); }
+.plaque-3d[data-primary="false"] { border-style: dashed; }
+/* 读屏用：正面换到哪一类时报一声，视觉上不显示。 */
+.scene-3d-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 默认立体：首帧前先藏起平面时空柱，立体场景准备好后再显示，免得闪一下平面版。 */
+html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint) { visibility: hidden; }
+.plaque-3d { width: 100%; pointer-events: auto; transition: filter 200ms ease, opacity 200ms ease; }
+.plaque-3d[data-importance="1"] { border-color: var(--cinnabar); font-weight: 600; }
+.plaque-3d[data-tone="side"] { filter: brightness(.9) saturate(.85); }
+.plaque-3d[data-tone="back"] { pointer-events: none; }
+.face-title-3d {
+  padding: .3rem 1.1rem;
+  border: 1px solid rgba(214, 180, 110, .6);
+  background: rgba(35, 29, 23, .88);
+  color: #ead6a6;
+  font-family: var(--font-kai);
+  font-size: 1rem;
+  letter-spacing: .5em;
+  text-indent: .5em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.face-title-3d[data-front="true"] { border-color: var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; }
+@media (max-width: 600px) {
+  .plaque-3d-wrap { width: 6.6rem; }
+  .plaque-3d { padding: .4rem .5rem; font-size: .8rem; }
+  .scene-3d-year { top: 5.2rem; left: .75rem; font-size: .95rem; }
+  .scene-3d-hint { display: none; }
+}
+.dynasty-label-3d {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: .45rem .2rem;
+  border: 1px solid rgba(214, 180, 110, .55);
+  background: rgba(35, 29, 23, .82);
+  color: #ead6a6;
+  font-family: var(--font-kai);
+  font-size: .95rem;
+  letter-spacing: .3em;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+.dynasty-label-3d[data-current="true"] { border-color: var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; }
+.year-label-3d {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 84px;
+  color: var(--ink-soft);
+  font-family: var(--font-song);
+  font-size: .72rem;
+  letter-spacing: .04em;
+  line-height: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+.scene-3d-year {
+  position: absolute;
+  top: 6.2rem;
+  left: 1.5rem;
+  margin: 0;
+  padding: .35rem .7rem;
+  border-left: 3px solid var(--cinnabar);
+  background: rgba(251, 246, 233, .85);
+  color: var(--ink);
+  font-family: var(--font-kai);
+  font-size: 1.1rem;
+  letter-spacing: .12em;
+}
+.scene-3d-hint {
+  position: absolute;
+  bottom: 5.2rem;
+  left: 50%;
+  margin: 0;
+  color: var(--ink-faint);
+  font-family: var(--font-kai);
+  font-size: .8rem;
+  letter-spacing: .12em;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
 /* ---------- 减弱动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
@@ -765,8 +890,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   .chronology-spine { left: calc(50% - 5.2rem); font-size: .66rem; }
   .year-label { right: .85rem; }
   .year-ring { width: 10.5rem; height: 2.4rem; }
-  .current-date { top: 5.8rem; font-size: .7rem; }
-  .current-date strong { font-size: .98rem; }
 
   .event-node { left: calc(50% + 4.6rem); width: 8rem; transform: translateY(-50%) scale(.82); transform-origin: left center; }
   .event-node::before { left: -1.1rem; width: 1.1rem; }

@@ -499,7 +499,7 @@ test.describe('探索提示', () => {
 
     await page.locator('[data-dynasty-toggle]').click({ force: true });
     await page.getByRole('navigation', { name: '朝代索引' }).getByRole('button', { name: '唐', exact: true }).click();
-    await expect(page.locator('[data-current-date]')).toContainText('618');
+    await expect(page.locator('.year-tick.current')).toHaveAttribute('data-year-tick', '618');
     await expect(hint).toContainText('当前：唐·618 年');
     await expect(hint).not.toContainText('755');
   });

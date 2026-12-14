@@ -13,8 +13,12 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",
+    "@types/three": "^0.170.0",
     "astro": "^5.13.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
   }
 }

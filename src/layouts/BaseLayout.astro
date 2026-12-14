@@ -16,6 +16,17 @@ const { title } = Astro.props;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
+    <script is:inline>
+      // 打开时用立体还是平面：先看用户上次的选择；没选过时，桌面默认立体，手机、减少动效默认平面。
+      // 在首帧之前判断，默认立体时先藏起平面时空柱，免得闪一下平面版再切换。
+      (function () {
+        var choice = null;
+        try { choice = localStorage.getItem('shanhesuishi:view'); } catch (error) { choice = null; }
+        var wide = window.matchMedia('(min-width: 600px)').matches;
+        var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (choice === '3d' || (choice === null && wide && !calm)) document.documentElement.classList.add('view-3d-pending');
+      })();
+    </script>
   </head>
   <body>
     <slot />

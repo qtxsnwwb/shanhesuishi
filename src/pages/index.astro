@@ -39,7 +39,6 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       data-timeline-end={timelineEndYear}
       data-segments={JSON.stringify(segments)}
     >
-      <p class="current-date" data-current-date>唐 · 天宝十四载<br /><strong>公元 755 年</strong></p>
       <div class="chronology-spine" data-chronology-spine aria-label="年份刻度"></div>
 
       <div class="spacetime-column" data-column aria-label="历史时空柱">
@@ -64,7 +63,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
 
     <nav class="bottom-tools" aria-label="时空柱工具">
       <div class="tool-group">
-        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button>
+        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-view-toggle aria-pressed="false" aria-label="切换到立体时空柱" hidden>立体</button>
       </div>
       <div class="zoom-levels" role="group" aria-label="缩放层级">
         {zoomLevels.map(([level, label]) => (
@@ -75,6 +74,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
         <button type="button" data-zoom-out aria-label="缩小时间轴" disabled>−</button><output data-zoom-status role="status" aria-label="时间轴缩放档位">第 1 档</output><button type="button" data-zoom-in aria-label="放大时间轴">+</button>
       </div>
     </nav>
+    <div class="scene-3d" data-scene-3d hidden></div>
     <nav class="dynasty-index" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
     </nav>
@@ -116,6 +116,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
     import { eraDataPath, eraTiers, type EraTier, type EventPayload } from '../lib/timeline/payload';
+    import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import {
       ANNUAL_PIXELS, LEVEL_FIRST_STEP, MAX_STEP, clampStep, isVisibleAtLevel, labelStepFor, levelForStep, levelRank,
       type ZoomLevel,
@@ -130,7 +131,6 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     const impact = document.querySelector<HTMLElement>('[data-reading-impact]');
     const source = document.querySelector<HTMLElement>('[data-reading-source]');
     const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
-    const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
     const dynastyBands = [...document.querySelectorAll<HTMLElement>('[data-dynasty-band]')];
     const dynastyLabelAnchors = [...document.querySelectorAll<HTMLElement>('[data-dynasty-label]')];
     const chronologySpine = document.querySelector<HTMLElement>('[data-chronology-spine]');
@@ -291,12 +291,19 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
         });
       }));
       if (!addEvents(batches.flat())) return;
+      if (is3d) {
+        // 立体模式下平面时空柱是隐藏的，不必重排；切回平面时会整体重排一次。
+        applyFilter();
+        scene3d?.refresh();
+        return;
+      }
       // 先在屏幕外量好新卡片在当前层级的高度，避免重排时逐张在页面里强制量取造成长帧；
       // 更深的层级留到空闲时补量，第一次进入年份级时不用临时量几百张卡片。
       measureLevelOffscreen(level);
       layoutTimeline();
       applyFilter();
       prewarmCardHeights((['dynasty', 'year'] as ZoomLevel[]).filter((target) => levelRank(target) > levelRank(level)));
+      scene3d?.refresh();
     };
     /** 跳转前先挂上目标朝代及其前后相邻的朝代，避免定位后邻近卡片才陆续出现、把目标挤进 +N。 */
     const mountAround = (dynasty: string) => {
@@ -312,6 +319,10 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     let level: ZoomLevel = levelForStep(step);
     let axis: Axis | null = null;
     let focusedYear = Number(yearRing?.dataset.yearRing ?? 0);
+    /** 立体模式：七棱柱，与平面版共用档位和按需加载的数据。 */
+    let is3d = false;
+    let scene3d: Scene3DHandle | null = null;
+    const VIEW_KEY = 'shanhesuishi:view';
 
     const closeReading = () => {
       if (!reading?.open || reading.dataset.closing === 'true') return;
@@ -413,7 +424,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     const DATA_SCREENS_BELOW = 0.75;
     const mountVisibleEras = () => {
       const current = axis;
-      if (!current || level === 'overview') return;
+      if (!current || level === 'overview' || is3d) return;
       const viewTop = window.scrollY - sceneOffset;
       const from = viewTop - window.innerHeight * DATA_SCREENS_ABOVE;
       const to = viewTop + window.innerHeight * (1 + DATA_SCREENS_BELOW);
@@ -666,6 +677,16 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       renderViewport();
     };
     const setStep = (next: number, anchor: Anchor = viewportAnchor()) => {
+      if (is3d) {
+        const clamped3d = clampStep(next);
+        if (clamped3d === step) return;
+        step = clamped3d;
+        level = levelForStep(step);
+        app?.setAttribute('data-level', level);
+        updateZoomControls();
+        scene3d?.setStep(step);
+        return;
+      }
       const clamped = clampStep(next);
       if (clamped === step) return;
       step = clamped;
@@ -716,7 +737,6 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       yearRing.setAttribute('aria-expanded', 'false');
       yearRing.setAttribute('aria-label', `展开${node.dataset.dateLabel ?? ''}事件`);
       yearRing.style.top = node.style.getPropertyValue('--timeline-top');
-      if (currentDate) currentDate.textContent = `${node.dataset.dynasty} · ${node.dataset.dateLabel}`;
       dynastyBands.forEach((band) => band.dataset.current = String(band.dataset.dynastyBand === node.dataset.dynasty));
       dynastyLabelAnchors.forEach((anchor) => anchor.dataset.current = String(anchor.dataset.dynastyLabel === node.dataset.dynasty));
       focusedYear = Number(year);
@@ -788,6 +808,10 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       const group = groupOf(yearRing?.dataset.yearRing ?? '');
       if (!group) return;
       await mountAround(group.node.dataset.dynasty ?? '');
+      if (is3d) {
+        scene3d?.goTo(Number(group.year), (group.node.dataset.categories ?? '').split(','));
+        return;
+      }
       revealGroup(group);
       setYearExpanded(group.year, true);
       focusYear(group.node);
@@ -804,6 +828,12 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       if (dynastyIndex) dynastyIndex.hidden = !dynastyIndex.hidden;
     });
     dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item, index) => item.addEventListener('click', async () => {
+      if (is3d) {
+        dynastyIndex.hidden = true;
+        const segment = segments[index];
+        if (segment) scene3d?.goTo(Math.round((segment.start + Math.min(segment.end, timelineEndYear)) / 2));
+        return;
+      }
       // 先定位（首屏已有该朝代的一级事件），数据到了再把焦点移到该朝代最早的事件上。
       ensureLevel('dynasty');
       const segment = axis?.segments[index];
@@ -826,7 +856,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     let wheelBudget = 0;
     let lastWheelStep = 0;
     window.addEventListener('wheel', (event) => {
-      if (!event.ctrlKey) return;
+      if (!event.ctrlKey || is3d) return;
       event.preventDefault();
       wheelBudget += event.deltaY;
       const now = performance.now();
@@ -849,6 +879,90 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       }
     });
 
+    /* ---------- 立体 / 平面切换 ---------- */
+    const viewToggle = document.querySelector<HTMLButtonElement>('[data-view-toggle]');
+    const sceneHost = document.querySelector<HTMLElement>('[data-scene-3d]');
+    const webglSupported = (() => {
+      try {
+        const canvas = document.createElement('canvas');
+        return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+      } catch {
+        return false;
+      }
+    })();
+    if (viewToggle && sceneHost && webglSupported) viewToggle.hidden = false;
+    const syncViewToggle = () => {
+      if (!viewToggle) return;
+      viewToggle.textContent = is3d ? '平面' : '立体';
+      viewToggle.setAttribute('aria-pressed', String(is3d));
+      viewToggle.setAttribute('aria-label', is3d ? '切换到平面时空柱' : '切换到立体时空柱');
+    };
+    const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** 切换时保持当前年份和档位：平面取视口中心的年份，立体取镜头对准的年份。 */
+    /** 进入立体模式；startup 时（桌面默认立体）停在推荐的唐 · 755 年、朝代级，不看平面的滚动位置。 */
+    const enter3D = async (startup = false) => {
+      if (!sceneHost || is3d) return;
+      const year = startup ? focusedYear : nearestTimelineYear(viewportCenterInScene());
+      if (startup) step = LEVEL_FIRST_STEP.dynasty;
+      const { createScene3D } = await import('../lib/timeline/scene3d');
+      scene3d ??= createScene3D({
+        host: sceneHost,
+        segments,
+        minSegmentHeight: MIN_SEGMENT_HEIGHT,
+        timelineEndYear,
+        events: () => [...eventData.values()],
+        onOpen: (id) => {
+          const node = eventNodes.find((item) => item.dataset.eventId === id);
+          if (node) openEvent(node);
+        },
+        // 朝代级拉主档，年份级再拉次档（三级事件与同年事件），和平面版一致。
+        onNeedEras: (names) => {
+          if (level !== 'overview') void mountEras(names as DynastyName[]);
+        },
+        onZoom: (direction) => setStep(step + direction),
+        reducedMotion,
+      });
+      is3d = true;
+      app?.classList.add('is-3d');
+      document.documentElement.classList.add('is-3d');
+      level = levelForStep(step);
+      app?.setAttribute('data-level', level);
+      expandedYears.forEach((expandedYear) => syncToggle(expandedYear, false));
+      expandedYears.clear();
+      updateZoomControls();
+      syncViewToggle();
+      applyFilter();
+      scene3d.enter(year, step);
+      document.documentElement.classList.remove('view-3d-pending');
+      if (startup) void mountAround(dynastyOfYear(year));
+    };
+    const exit3D = () => {
+      if (!is3d || !scene3d) return;
+      const { year } = scene3d.exit();
+      is3d = false;
+      app?.classList.remove('is-3d');
+      document.documentElement.classList.remove('is-3d');
+      syncViewToggle();
+      layoutTimeline();
+      measureSceneOffset();
+      settleOn({ year, offset: 0 });
+    };
+    // 记住用户最后的选择；下次打开按它来（桌面默认立体，手机、无 WebGL、减少动效默认平面，判断在页面 <head> 里）。
+    viewToggle?.addEventListener('click', () => {
+      try {
+        localStorage.setItem(VIEW_KEY, is3d ? 'flat' : '3d');
+      } catch {
+        /* 隐私模式下存不了，不影响切换 */
+      }
+      if (is3d) exit3D();
+      else void enter3D();
+    });
+    const dynastyOfYear = (year: number) => segments.find((segment) => year >= segment.start && year < segment.end)?.name ?? '';
+    if (document.documentElement.classList.contains('view-3d-pending')) {
+      if (webglSupported) void enter3D(true).catch(() => document.documentElement.classList.remove('view-3d-pending'));
+      else document.documentElement.classList.remove('view-3d-pending');
+    }
+
     /* ---------- 筛选与搜索 ---------- */
     const applyFilter = () => {
       if (!filter) return;
@@ -857,6 +971,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
         const matches = selected.size === 0 || event.dataset.categories?.split(',').some((category) => selected.has(category));
         event.classList.toggle('is-filtered-out', !matches);
       });
+      scene3d?.setFilter(selected);
     };
     filter?.addEventListener('change', applyFilter);
     const search = document.querySelector<HTMLDialogElement>('.search-layer');
@@ -895,6 +1010,12 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
           filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
           applyFilter();
           await mountAround(event.dynasty);
+          if (is3d) {
+            scene3d?.goTo(event.year, event.categories);
+            const target = eventNodes.find((item) => item.dataset.eventId === event.id);
+            if (target) openEvent(target);
+            return;
+          }
           const group = groupOf(String(event.year));
           if (group) revealGroup(group);
           settleOn({ year: event.year, offset: 0 });
