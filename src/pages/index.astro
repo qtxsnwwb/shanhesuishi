@@ -109,6 +109,11 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       <section><h3>事件经过</h3><p data-reading-narrative></p></section>
       <section><h3>历史影响</h3><p data-reading-impact></p></section>
       <p class="reading-source" data-reading-source hidden></p>
+      <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
+        <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
+        <span data-reading-position aria-live="polite"></span>
+        <button type="button" data-reading-next aria-label="下一件同年同类事件">›</button>
+      </nav>
     </dialog>
   </main>
   <script>
@@ -760,11 +765,14 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     });
 
     /* ---------- 事件卡 ---------- */
-    const openEvent = (node: HTMLElement) => {
-      const data = eventData.get(node.dataset.eventId ?? '');
-      if (!data || !reading || !title || !background || !narrative || !impact) return;
-      const wasHidden = node.classList.contains('is-year-collapsed');
-      if (wasHidden) setYearExpanded(node.dataset.year ?? '', true);
+    /* 阅读卷：同一年、同一类型（立体柱上叠在同一叠里）的几件事可以在卷内前后翻看，顺序与叠放一致。 */
+    const pager = document.querySelector<HTMLElement>('[data-reading-pager]');
+    const pagerPosition = document.querySelector<HTMLElement>('[data-reading-position]');
+    let readingGroup: EventPayload[] = [];
+    let readingIndex = 0;
+    const firstCategory = (event: EventPayload) => event.categories[0] ?? '';
+    const renderReading = (data: EventPayload) => {
+      if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
       background.textContent = data.background;
       narrative.textContent = data.narrative;
@@ -773,6 +781,36 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
         source.textContent = data.source ? `出处：${data.source}` : '';
         source.hidden = !data.source;
       }
+    };
+    const syncPager = () => {
+      if (!pager || !pagerPosition) return;
+      pager.hidden = readingGroup.length < 2;
+      pagerPosition.textContent = `同年同类 ${readingIndex + 1} / ${readingGroup.length}`;
+    };
+    const showReadingAt = (index: number) => {
+      if (readingGroup.length < 2) return;
+      readingIndex = (index + readingGroup.length) % readingGroup.length;
+      renderReading(readingGroup[readingIndex]);
+      syncPager();
+    };
+    document.querySelector('[data-reading-prev]')?.addEventListener('click', () => showReadingAt(readingIndex - 1));
+    document.querySelector('[data-reading-next]')?.addEventListener('click', () => showReadingAt(readingIndex + 1));
+    reading?.addEventListener('keydown', (event) => {
+      if (readingGroup.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+      event.preventDefault();
+      showReadingAt(readingIndex + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+    const openEvent = (node: HTMLElement) => {
+      const data = eventData.get(node.dataset.eventId ?? '');
+      if (!data || !reading || !title || !background || !narrative || !impact) return;
+      const wasHidden = node.classList.contains('is-year-collapsed');
+      if (wasHidden) setYearExpanded(node.dataset.year ?? '', true);
+      readingGroup = [...eventData.values()]
+        .filter((event) => event.year === data.year && firstCategory(event) === firstCategory(data))
+        .sort((a, b) => a.importance - b.importance || a.order - b.order);
+      readingIndex = Math.max(0, readingGroup.findIndex((event) => event.id === data.id));
+      renderReading(data);
+      syncPager();
       focusYear(node);
       if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
       delete reading.dataset.closing;

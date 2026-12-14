@@ -149,29 +149,104 @@ test.describe('立体时空柱', () => {
     expect(after).toBeLessThan(before);
   });
 
-  test('shows third-tier events at the year level and expands a year down its face', async ({ page }) => {
+  test('layers same-year events of one face like a deck of cards, each floating with a shadow', async ({ page }) => {
     await open3D(page);
     await dynastyLevelAtTang(page);
     await levelButton(page, '年份').click();
     await expect(zoomStatus(page)).toHaveText('第 12 档');
     await page.waitForLoadState('networkidle');
-    // 安史之乱（755 年，同年 4 件）在军事面上。
+    // 755 年的四件事都属军事，在军事面上叠成一叠；年份级也出现三级事件。
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('[data-scene-3d]')).toHaveAttribute('data-front-face', '军事');
     await expect.poll(() => page.locator('.plaque-3d[data-tone="front"][data-importance="3"]').evaluateAll((nodes) => nodes
       .some((node) => node.checkVisibility()))).toBe(true);
+    const ids = ['755-1', '755-2', '755-3', '755-4'];
+    await expect.poll(() => page.evaluate((list) => list
+      .every((id) => document.querySelector(`.plaque-3d[data-event-id="${id}"]`)?.checkVisibility() ?? false), ids)).toBe(true);
+    await page.waitForTimeout(300); // 等量到实际高度后的那次重排
+    const layout = await page.evaluate((list) => list.map((id) => {
+      const card = document.querySelector<HTMLElement>(`.plaque-3d[data-event-id="${id}"]`)!;
+      const box = card.getBoundingClientRect();
+      const shadow = document.querySelector<HTMLElement>(`[data-shadow-for="${id}"]`);
+      return {
+        layer: card.dataset.layer, left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+        shadow: Boolean(shadow?.checkVisibility()),
+      };
+    }), ids);
+    // 最重要的一张在最外层（第 0 层），其余依次往里。
+    expect(layout.map((box) => box.layer)).toEqual(['0', '1', '2', '3']);
+    layout.slice(1).forEach((box, index) => {
+      const front = layout[index];
+      // 往里一层就往右上错开一点，但仍和外层大部分重叠（叠在一起，而不是往下排开）。
+      expect(box.left).toBeGreaterThan(front.left);
+      expect(box.top).toBeLessThan(front.top);
+      expect(box.bottom).toBeGreaterThan(front.top + (front.bottom - front.top) / 2);
+    });
+    // 最外层压在最上面：它中心那一点点到的是它自己。
+    const lead = layout[0];
+    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.plaque-3d')?.dataset.eventId, {
+      x: (lead.left + lead.right) / 2, y: (lead.top + lead.bottom) / 2,
+    });
+    expect(hit).toBe('755-1');
+    layout.forEach((box) => expect(box.shadow).toBe(true));
+  });
 
-    const toggle = page.locator('[data-year-toggle-3d="755"]');
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveText('同年 4 件 +');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const sibling = page.locator('.plaque-3d[data-event-id="755-2"]');
-    await expect.poll(() => sibling.evaluate((node) => node.checkVisibility())).toBe(true);
-    // 同年事件排在主事件下面，同一面上。
-    expect(await centerY(page, '.plaque-3d[data-event-id="755-2"]')).toBeGreaterThan(await centerY(page, '.plaque-3d[data-event-id="755-1"]'));
-    await toggle.click();
-    await expect.poll(() => sibling.evaluate((node) => node.checkVisibility())).toBe(false);
+  test('fans a stack out on hover or tap, and pages through it in the reading drawer', async ({ page, isMobile }) => {
+    await open3D(page);
+    await dynastyLevelAtTang(page);
+    await levelButton(page, '年份').click();
+    await page.waitForLoadState('networkidle');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-scene-3d]')).toHaveAttribute('data-front-face', '军事');
+    const ids = ['755-1', '755-2', '755-3', '755-4'];
+    await expect.poll(() => page.evaluate((list) => list
+      .every((id) => document.querySelector(`.plaque-3d[data-event-id="${id}"]`)?.checkVisibility() ?? false), ids)).toBe(true);
+    await expect(page.locator('.plaque-3d[data-event-id="755-1"] ~ .stack-count-3d')).toHaveText('同年 4 件');
+    const tops = () => page.evaluate((list) => list.map((id) => document.querySelector(`.plaque-3d[data-event-id="${id}"]`)!.getBoundingClientRect().top), ids);
+    const touch = isMobile;
+
+    if (touch) {
+      // 手机：第一次点只展开，不打开阅读卷。按屏幕坐标点：locator.tap 会先滚动元素所在的容器，
+      // 而立体场景的图层是 overflow: hidden 的，滚动它会让整组碑片错位。
+      const lead = (await page.locator('.plaque-3d[data-event-id="755-1"]').boundingBox())!;
+      await page.touchscreen.tap(lead.x + lead.width / 2, lead.y + lead.height / 2);
+      await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+    } else {
+      // 同理按坐标移过去，不用 locator.hover（它也会先滚动容器）。
+      const lead = (await page.locator('.plaque-3d[data-event-id="755-1"]').boundingBox())!;
+      await page.mouse.move(lead.x + lead.width / 2, lead.y + lead.height / 2);
+    }
+    // 展开后在原地往下排成一列，后一张在前一张下面。
+    await expect.poll(async () => {
+      const values = await tops();
+      return values.slice(1).every((top, index) => top > values[index] + 20);
+    }).toBe(true);
+
+    if (!touch) {
+      // 指针移开后收回成一叠：往里各层又压回第一张后面、略高一点。
+      await page.mouse.move(5, 5);
+      await expect.poll(async () => {
+        const values = await tops();
+        return values.slice(1).every((top) => top < values[0]);
+      }).toBe(true);
+      const lead = (await page.locator('.plaque-3d[data-event-id="755-1"]').boundingBox())!;
+      await page.mouse.move(lead.x + lead.width / 2, lead.y + lead.height / 2);
+      await expect.poll(async () => (await tops())[2] > (await tops())[1]).toBe(true);
+    }
+
+    // 打开第三张，阅读卷里可以在这一叠的四件之间前后翻。
+    const third = (await page.locator('.plaque-3d[data-event-id="755-3"]').boundingBox())!;
+    if (touch) await page.touchscreen.tap(third.x + third.width / 2, third.y + third.height / 2);
+    else await page.mouse.click(third.x + third.width / 2, third.y + third.height / 2);
+    const dialog = page.getByRole('dialog', { name: '事件详情' });
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('[data-reading-position]')).toHaveText('同年同类 3 / 4');
+    await page.getByRole('button', { name: '下一件同年同类事件' }).click();
+    await expect(page.locator('[data-reading-position]')).toHaveText('同年同类 4 / 4');
+    await expect(page.locator('[data-reading-title]')).toHaveText('高仙芝率新募兵东出应战');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-reading-position]')).toHaveText('同年同类 1 / 4');
+    await expect(page.locator('[data-reading-title]')).toHaveText('安史之乱爆发');
   });
 
   test('opens a plaque in the reading drawer and returns to the same year in 2D', async ({ page }) => {

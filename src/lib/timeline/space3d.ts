@@ -17,8 +17,9 @@ export const COLUMN_RADIUS = 1.95;
 export const FACE_APOTHEM = COLUMN_RADIUS * Math.cos(Math.PI / 7);
 /** 每一面的宽度。 */
 export const FACE_WIDTH = 2 * COLUMN_RADIUS * Math.sin(Math.PI / 7);
-/** 碑片贴在面上，略微浮起一点，避免和柱面重叠闪烁。 */
-export const CARD_RING_RADIUS = FACE_APOTHEM + 0.02;
+/** 碑片悬空在所属那一面前方约 30px，阴影投在柱面上。 */
+export const CARD_FLOAT = 0.3;
+export const CARD_RING_RADIUS = FACE_APOTHEM + CARD_FLOAT;
 export const CAMERA_FOV = 50;
 export const PITCH_MIN = (-10 * Math.PI) / 180;
 export const PITCH_MAX = (45 * Math.PI) / 180;
@@ -95,12 +96,13 @@ export const pixelsPerUnitAt = (distance: number, viewportHeight: number) =>
   viewportHeight / (2 * distance * Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180));
 
 /**
- * 镜头离柱心的距离：让正对镜头那一面上的碑片在屏幕上正好 1:1 像素显示（1 单位 = 100px），字最清楚；
+ * 镜头离柱心的距离：让正对镜头那一面前方的碑片在屏幕上正好 1:1 像素显示（1 单位 = 100px），字最清楚；
  * 窄屏（手机竖屏）放不下整根七棱柱时再拉远，此时碑片略小于 1:1。
  */
 export function fittingDistance(aspect: number, viewportHeight = 800) {
   const tanHalf = Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180);
-  const oneToOne = FACE_APOTHEM + viewportHeight / (2 * PX_PER_UNIT * tanHalf);
+  // 按碑片所在的平面（悬空在柱面前）算 1:1。
+  const oneToOne = CARD_RING_RADIUS + viewportHeight / (2 * PX_PER_UNIT * tanHalf);
   const fitWidth = (COLUMN_RADIUS + 0.6) / (aspect * tanHalf);
   return Math.max(oneToOne, fitWidth);
 }

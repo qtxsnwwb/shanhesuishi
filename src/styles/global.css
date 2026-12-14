@@ -685,6 +685,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .reading-layer[data-closing="true"] { transform: translateX(100%); }
 @keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 .reading-layer::backdrop { background: rgba(31, 26, 20, .32); }
+/* 同年同类事件的翻页：上一件、第几件、下一件。 */
+.reading-pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.4rem; font-family: var(--font-kai); color: var(--ink-soft); letter-spacing: .1em; }
+.reading-pager[hidden] { display: none; }
+.reading-pager button { width: 2.2rem; height: 2.2rem; border: 1px solid var(--line); border-radius: 50%; background: var(--paper-light); color: var(--cinnabar); font-size: 1.2rem; line-height: 1; }
+.reading-pager button:hover { background: var(--cinnabar); color: #fdf1dc; border-color: var(--cinnabar); }
 .reading-layer [data-close-reading] {
   position: absolute;
   top: 1.3rem;
@@ -773,12 +778,11 @@ html.is-3d, html.is-3d body { overflow: hidden; }
   pointer-events: auto;
 }
 .fold-badge-3d:hover { background: var(--cinnabar); border-color: var(--cinnabar-deep); color: #fdf1dc; }
-/* 年份级：同年几件事展开 / 收起。 */
-/* 挂在碑片上沿：展开后同年事件排在下面，按钮不会被它们压住。 */
-.year-toggle-3d {
+/* 一叠的最外层右上角：这一年这一面压着几件事，指向（手机上点一下）即可展开。 */
+.stack-count-3d {
   position: absolute;
-  right: .5rem;
   top: -.65rem;
+  right: .5rem;
   padding: .1rem .45rem;
   border: 1px solid var(--cinnabar);
   border-radius: 2px;
@@ -787,17 +791,31 @@ html.is-3d, html.is-3d body { overflow: hidden; }
   font-family: var(--font-song);
   font-size: .62rem;
   letter-spacing: .1em;
-  pointer-events: auto;
+  pointer-events: none;
 }
-.year-toggle-3d[aria-expanded="true"] { background: var(--paper-light); color: var(--cinnabar); }
-.plaque-3d[data-primary="false"] { border-style: dashed; }
+.stack-count-3d[hidden], .plaque-3d-wrap[data-fanned="true"] .stack-count-3d { display: none; }
+/* 碑片悬空在柱面前，背后一块模糊暗影投在柱面上；同一年同一面叠放的几张，阴影自然叠在一起更深。 */
+.plaque-shadow-3d {
+  width: 9rem;
+  border-radius: 3px;
+  background: rgba(8, 4, 0, .72);
+  filter: blur(9px);
+  pointer-events: none;
+}
 /* 读屏用：正面换到哪一类时报一声，视觉上不显示。 */
 .scene-3d-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 默认立体：首帧前先藏起平面时空柱，立体场景准备好后再显示，免得闪一下平面版。 */
 html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint) { visibility: hidden; }
+/* 立体版的碑片自带的小投影去掉，由投在柱面上的阴影表现悬空。 */
+.scene-3d-plaques .plaque-3d { box-shadow: inset 0 0 0 3px var(--paper-light), inset 0 0 0 4px var(--line-soft); }
 .plaque-3d { width: 100%; pointer-events: auto; transition: filter 200ms ease, opacity 200ms ease; }
 .plaque-3d[data-importance="1"] { border-color: var(--cinnabar); font-weight: 600; }
-.plaque-3d[data-tone="side"] { filter: brightness(.9) saturate(.85); }
+/* 侧面稍暗；叠在后面的几层被外层挡住光，越往里越暗。两者相乘。 */
+.plaque-3d { filter: brightness(calc(var(--tone-shade, 1) * var(--layer-shade, 1))); }
+.plaque-3d[data-tone="side"] { --tone-shade: .9; }
+.plaque-3d[data-layer="1"] { --layer-shade: .9; }
+.plaque-3d[data-layer="2"] { --layer-shade: .82; }
+.plaque-3d[data-layer="3"], .plaque-3d[data-layer="4"], .plaque-3d[data-layer="5"] { --layer-shade: .75; }
 .plaque-3d[data-tone="back"] { pointer-events: none; }
 .face-title-3d {
   padding: .3rem 1.1rem;
@@ -813,7 +831,7 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 }
 .face-title-3d[data-front="true"] { border-color: var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; }
 @media (max-width: 600px) {
-  .plaque-3d-wrap { width: 6.6rem; }
+  .plaque-3d-wrap, .plaque-shadow-3d { width: 6.6rem; }
   .plaque-3d { padding: .4rem .5rem; font-size: .8rem; }
   .scene-3d-year { top: 5.2rem; left: .75rem; font-size: .95rem; }
   .scene-3d-hint { display: none; }

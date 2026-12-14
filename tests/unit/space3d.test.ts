@@ -52,11 +52,11 @@ describe('立体时空柱的空间编码', () => {
 });
 
 describe('镜头距离', () => {
-  it('shows the front face at one-to-one pixels, and backs off on narrow screens', async () => {
-    const { fittingDistance, pixelsPerUnitAt, FACE_APOTHEM, PX_PER_UNIT } = await import('../../src/lib/timeline/space3d');
+  it('shows the floating front plaques at one-to-one pixels, and backs off on narrow screens', async () => {
+    const { fittingDistance, pixelsPerUnitAt, CARD_RING_RADIUS, PX_PER_UNIT } = await import('../../src/lib/timeline/space3d');
     [600, 800, 1100].forEach((height) => {
       const distance = fittingDistance(1.6, height);
-      expect(pixelsPerUnitAt(distance - FACE_APOTHEM, height)).toBeCloseTo(PX_PER_UNIT, 5);
+      expect(pixelsPerUnitAt(distance - CARD_RING_RADIUS, height)).toBeCloseTo(PX_PER_UNIT, 5);
     });
     expect(fittingDistance(390 / 664, 664)).toBeGreaterThan(fittingDistance(1.6, 664));
   });

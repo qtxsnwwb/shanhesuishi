@@ -4,7 +4,7 @@ import { buildAxis, type Axis, type AxisSegmentInput } from './axis';
 import { resolveCollisions } from './collision';
 import type { EventPayload } from './payload';
 import {
-  CAMERA_FOV, CARD_RING_RADIUS, CATEGORY_ORDER, COLUMN_RADIUS, DEFAULT_DISTANCE, DEFAULT_PITCH, DEFAULT_THETA, FACE_APOTHEM,
+  CAMERA_FOV, CARD_FLOAT, CARD_RING_RADIUS, CATEGORY_ORDER, COLUMN_RADIUS, DEFAULT_DISTANCE, DEFAULT_PITCH, DEFAULT_THETA, FACE_APOTHEM,
   PITCH_MAX, PITCH_MIN, PX_PER_UNIT, SECTOR_SPAN, cameraPosition, cardPosition, columnRange, facing, fittingDistance,
   heightOf, isClickable, nearestFace, pixelsPerUnitAt, sectorIndex, visibleHeightRange, yearAtHeight,
   type Orbit,
@@ -52,8 +52,23 @@ const BRONZE_A = 0x6b5838;
 const BRONZE_B = 0x5a4a2f;
 const GOLD = 0xd6b46e;
 const CINNABAR = 0xa8322a;
-/** 同一面上相邻碑片至少相隔的高度（像素，即碑片高度加留白）；同年展开时每件占一格。 */
-const CARD_SLOT_HEIGHT = 84;
+/** 碑片高度还没量到时的估计值（像素）。 */
+const CARD_FALLBACK_HEIGHT = 74;
+/** 同一年同一面的几张碑片像一叠牌那样沿柱面向外分层：相邻两层之间悬空的距离（世界单位）。 */
+const LAYER_DEPTH = 0.16;
+/** 越往里的一层越往右上错开一点，露出边角，看得出后面还压着几张（世界单位）。 */
+const LAYER_PEEK = 0.1;
+/** 指向一叠时临时展开：整叠往外浮起的距离（世界单位）、相邻两张之间的空隙（像素）、展开 / 收起用时（毫秒）。 */
+const FAN_LIFT = 0.22;
+const FAN_GAP = 10;
+const FAN_MS = 200;
+/** 指针离开一叠后稍等再收起，指针在展开的几张之间移动时不会一闪一闪。 */
+const FAN_CLOSE_DELAY = 160;
+/** 不同年份的碑片（或叠）之间至少留的空隙（像素）。 */
+const GROUP_GAP = 14;
+/** 阴影相对碑片的偏移：光从左上方来，影子落在右下方（世界单位）。 */
+const SHADOW_SHIFT_X = 0.16;
+const SHADOW_SHIFT_Y = -0.18;
 const MAX_TICKS = 48;
 const TWEEN_MS = 520;
 const INTRO_MS = 2600;
@@ -102,9 +117,12 @@ function mountainTexture() {
 type Plaque = {
   event: EventPayload;
   object: CSS3DObject;
+  /** 投在柱面上的阴影，随碑片一起摆放、显隐。 */
+  shadow: CSS3DObject;
   card: HTMLButtonElement;
-  badge: HTMLButtonElement | null;
-  toggle: HTMLButtonElement | null;
+  badge: HTMLButtonElement;
+  /** 最外层那张右上角的「同年 N 件」角标。 */
+  count: HTMLSpanElement;
 };
 
 export function createScene3D(options: Scene3DOptions): Scene3DHandle {
@@ -200,12 +218,11 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
   /* ---------- 状态 ---------- */
   const orbit: Orbit = { theta: DEFAULT_THETA, pitch: DEFAULT_PITCH, distance: DEFAULT_DISTANCE, height: 0 };
   let step = 0;
-  const expandedYears = new Set<number>();
   let axis: Axis = buildAxisFor(0);
   let active = false;
   let introPlayed = false;
   let filter: ReadonlySet<string> = new Set();
-  /** 当前要显示的碑片：年份主事件，以及展开年份里的同年事件。 */
+  /** 当前要显示的碑片（含同一年同一面叠放的几张）。 */
   let shownIds = new Set<string>();
   let lastLayoutHeight = Number.NaN;
   let layoutDirty = true;
@@ -220,21 +237,12 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
   const eventById = new Map<string, EventPayload>();
   const project = new THREE.Vector3();
 
-  /** 某一年有几件事（取那一年主事件上记的件数）。 */
-  const countOf = (year: number) => options.events().find((event) => event.year === year && event.order === 1)?.count ?? 1;
-
   function buildAxisFor(target: number) {
-    // 年份级展开同年事件时，展开的那一年之后插入额外高度，后面的年份整体下移，和平面版一致。
-    const expansions = new Map<number, number>();
-    if (levelForStep(target) === 'year') {
-      expandedYears.forEach((year) => expansions.set(year, (countOf(year) - 1) * CARD_SLOT_HEIGHT));
-    }
     return buildAxis({
       segments: options.segments,
       annualPixels: ANNUAL_PIXELS[target],
       minSegmentHeight: options.minSegmentHeight,
       baseTop: 0,
-      expansions,
     });
   }
 
@@ -311,7 +319,7 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     layoutDirty = true;
   };
 
-  /* ---------- 碑片：贴在所属类型那一面上 ---------- */
+  /* ---------- 碑片：悬空在所属类型那一面前方，阴影投在柱面上 ---------- */
   const plaqueFor = (event: EventPayload) => {
     let plaque = plaques.get(event.id);
     if (plaque) return plaque;
@@ -328,122 +336,269 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     const meta = document.createElement('small');
     meta.textContent = `${event.dateLabel} · ${event.categories.join('、')}`;
     card.append(meta, event.title);
-    card.addEventListener('click', () => openCard(event.id));
-    wrap.append(card);
-    let badge: HTMLButtonElement | null = null;
-    let toggle: HTMLButtonElement | null = null;
-    if (event.order === 1) {
-      badge = document.createElement('button');
-      badge.type = 'button';
-      badge.className = 'fold-badge-3d';
-      badge.hidden = true;
-      badge.addEventListener('click', () => revealFolded(event.id));
-      wrap.append(badge);
-      if (event.count > 1) {
-        toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'year-toggle-3d';
-        toggle.setAttribute('data-year-toggle-3d', String(event.year));
-        toggle.hidden = true;
-        toggle.addEventListener('click', () => toggleYear(event.year));
-        wrap.append(toggle);
+    // 按下时记下：用的是触屏还是鼠标，以及这一叠当时是否已经展开。
+    // 触屏点一下会先触发 focus（它会展开这一叠）再触发 click，所以要以按下那一刻的状态为准。
+    let pressedWith = 'mouse';
+    let fannedWhenPressed = false;
+    card.addEventListener('pointerdown', (press) => {
+      pressedWith = press.pointerType;
+      const lead = stackLeadOf.get(event.id);
+      fannedWhenPressed = Boolean(lead && (fanTarget.get(lead) ?? 0) >= 1);
+    });
+    card.addEventListener('click', () => {
+      // 手机上点一叠：第一次先展开，展开后再点某一张才打开它。
+      const lead = stackLeadOf.get(event.id);
+      if (pressedWith === 'touch' && lead && (stacks.get(lead)?.ids.length ?? 1) > 1 && !fannedWhenPressed) {
+        openFan(lead);
+        return;
       }
-    }
+      openCard(event.id);
+    });
+    // 桌面上指向或用 Tab 选中一叠里的任何一张，整叠临时展开；离开后收回。
+    card.addEventListener('pointerenter', (enter) => {
+      if (enter.pointerType !== 'touch') openFan(stackLeadOf.get(event.id));
+    });
+    card.addEventListener('pointerleave', (leave) => {
+      if (leave.pointerType !== 'touch') closeFanSoon(stackLeadOf.get(event.id));
+    });
+    card.addEventListener('focus', () => openFan(stackLeadOf.get(event.id)));
+    card.addEventListener('blur', () => closeFanSoon(stackLeadOf.get(event.id)));
+    const count = document.createElement('span');
+    count.className = 'stack-count-3d';
+    count.hidden = true;
+    const badge = document.createElement('button');
+    badge.type = 'button';
+    badge.className = 'fold-badge-3d';
+    badge.hidden = true;
+    badge.addEventListener('click', () => revealFolded(event.id));
+    wrap.append(card, count, badge);
     const object = new CSS3DObject(wrap);
     object.visible = false;
-    cssScene.add(object);
-    plaque = { event, object, card, badge, toggle };
+    const shadowElement = document.createElement('div');
+    shadowElement.className = 'plaque-shadow-3d';
+    shadowElement.dataset.shadowFor = event.id;
+    shadowElement.setAttribute('aria-hidden', 'true');
+    const shadow = new CSS3DObject(shadowElement);
+    shadow.visible = false;
+    cssScene.add(shadow, object);
+    plaque = { event, object, shadow, card, badge, count };
     plaques.set(event.id, plaque);
     return plaque;
   };
-  /** 把碑片钉到第 face 面、高度 height（世界单位）处。 */
-  const pin = (plaque: Plaque, face: number, height: number) => {
+  /** 碑片高度：显示出来量到过就用实际高度（内容不变，量一次即可），没量到前先用估计值。 */
+  const cardHeights = new Map<string, number>();
+  const heightOfCard = (plaque: Plaque) => cardHeights.get(plaque.event.id) ?? CARD_FALLBACK_HEIGHT;
+  /** 渲染后补量刚显示出来的碑片；量到新的高度就返回 true，需要按实际高度再排一次。 */
+  const measureShown = () => {
+    let changed = false;
+    shownIds.forEach((id) => {
+      if (cardHeights.has(id)) return;
+      const height = plaques.get(id)?.card.offsetHeight ?? 0;
+      if (height <= 0) return;
+      cardHeights.set(id, height);
+      if (Math.abs(height - CARD_FALLBACK_HEIGHT) > 1) changed = true;
+    });
+    return changed;
+  };
+  /**
+   * 把碑片挂到第 face 面前方：radius 是离柱心的距离（越大越悬在外层），height 是高度，
+   * lateral 是沿柱面切线（面正对镜头时就是屏幕右方）的错开量，都是世界单位。
+   * 阴影投在柱面上、落在右下方；碑片离柱面越远，影子挪得越开、越淡越虚，几层的影子在柱面上叠在一起。
+   */
+  const pin = (plaque: Plaque, face: number, height: number, cardHeight: number, radius: number, lateral = 0, layer = 0) => {
     const angle = face * SECTOR_SPAN;
-    const position = cardPosition(angle, height);
+    const along = (point: { x: number; y: number; z: number }, shift: number) => ({
+      x: point.x + shift * Math.cos(angle), y: point.y, z: point.z - shift * Math.sin(angle),
+    });
+    const position = along(cardPosition(angle, height, radius), lateral);
     plaque.object.position.set(toPx(position.x), toPx(position.y), toPx(position.z));
     plaque.object.rotation.y = angle; // 面朝外，随柱子一起转
+    const elevation = (radius - FACE_APOTHEM) / CARD_FLOAT;
+    const onFace = along(cardPosition(angle, height + SHADOW_SHIFT_Y * elevation, FACE_APOTHEM + 0.012), lateral + SHADOW_SHIFT_X * elevation);
+    plaque.shadow.position.set(toPx(onFace.x), toPx(onFace.y), toPx(onFace.z));
+    plaque.shadow.rotation.y = angle;
+    const shadowElement = plaque.shadow.element as HTMLElement;
+    put(shadowElement, 'height', String(cardHeight), () => { shadowElement.style.height = `${cardHeight}px`; });
+    const layerText = String(layer);
+    put(plaque.card, 'layer', layerText, () => { plaque.card.dataset.layer = layerText; });
   };
-  /** 被收进「+N」的事件：留下的主事件 id → 收进去的主事件 id。 */
+  /* ---------- 一叠：同一年同一面的几张碑片 ---------- */
+  type Stack = { face: number; year: number; ids: string[]; heights: number[] };
+  /** 当前显示的每一叠（按最外层那张的 id），以及每张碑片属于哪一叠。 */
+  let stacks = new Map<string, Stack>();
+  let stackLeadOf = new Map<string, string>();
+  /** 每一叠的展开程度：0 = 叠着，1 = 展开；target 是要去的状态，value 是动画中的当前值。 */
+  const fanTarget = new Map<string, number>();
+  const fanValue = new Map<string, number>();
+  let fanCloseTimer = 0;
+  let lastFanAt = 0;
+  const openFan = (lead: string | undefined) => {
+    window.clearTimeout(fanCloseTimer);
+    if (!lead || (stacks.get(lead)?.ids.length ?? 1) < 2) return;
+    // 同一时间只展开一叠。
+    fanTarget.forEach((_, other) => { if (other !== lead) fanTarget.set(other, 0); });
+    fanTarget.set(lead, 1);
+    requestRender();
+  };
+  const closeFanSoon = (lead: string | undefined) => {
+    if (!lead) return;
+    window.clearTimeout(fanCloseTimer);
+    fanCloseTimer = window.setTimeout(() => {
+      // 焦点还在这一叠里（键盘用户）就不收。
+      const focused = document.activeElement as HTMLElement | null;
+      if (focused && stackLeadOf.get(focused.dataset.eventId ?? '') === lead) return;
+      fanTarget.set(lead, 0);
+      requestRender();
+    }, FAN_CLOSE_DELAY);
+  };
+  /**
+   * 按展开程度摆放一叠：叠着时像一叠牌（最外层对准那一年，往里各层悬空、向右上错开）；
+   * 展开时整叠往外浮起，在原地向下排成一列，盖在旁边的碑片上方，不推动其他年份。
+   */
+  const placeStack = (lead: string) => {
+    const stack = stacks.get(lead);
+    if (!stack) return;
+    const progress = fanValue.get(lead) ?? 0;
+    const t = easeOut(progress);
+    const layers = stack.ids.length;
+    const base = heightOf(axis, stack.year);
+    const lifted = CARD_RING_RADIUS + (layers - 1) * LAYER_DEPTH + FAN_LIFT;
+    let offset = 0;
+    stack.ids.forEach((id, index) => {
+      const plaque = plaques.get(id);
+      if (!plaque) return;
+      const height = stack.heights[index];
+      const stackedRadius = CARD_RING_RADIUS + (layers - 1 - index) * LAYER_DEPTH;
+      const stackedY = base + index * LAYER_PEEK;
+      const fannedY = base - (offset + height / 2 - stack.heights[0] / 2) / PX_PER_UNIT;
+      offset += height + FAN_GAP;
+      pin(
+        plaque, stack.face,
+        stackedY + (fannedY - stackedY) * t, height,
+        stackedRadius + (lifted - stackedRadius) * t,
+        index * LAYER_PEEK * (1 - t),
+        t > 0.5 ? 0 : index,
+      );
+    });
+    const lead0 = plaques.get(lead);
+    if (lead0) {
+      const fanned = String(progress > 0.5);
+      put(lead0.card, 'fanned', fanned, () => {
+        stack.ids.forEach((id) => plaques.get(id)?.card.closest('.plaque-3d-wrap')?.setAttribute('data-fanned', fanned));
+      });
+    }
+  };
+  /** 推进各叠的展开 / 收起动画；返回是否还有叠在动。 */
+  const stepFans = (now: number) => {
+    const elapsed = lastFanAt ? now - lastFanAt : 16;
+    lastFanAt = now;
+    let moving = false;
+    fanTarget.forEach((target, lead) => {
+      const current = fanValue.get(lead) ?? 0;
+      if (current === target) return;
+      const step = options.reducedMotion() ? 1 : elapsed / FAN_MS;
+      const next = target > current ? Math.min(target, current + step) : Math.max(target, current - step);
+      fanValue.set(lead, next);
+      placeStack(lead);
+      if (next !== target) moving = true;
+    });
+    if (!moving) lastFanAt = 0;
+    return moving;
+  };
+
+  /** 被收进「+N」的事件：留下的那叠最上面一张的 id → 收进去的事件 id。 */
   let foldedInto = new Map<string, string[]>();
 
   /**
-   * 挑出当前档位、视野内要显示的碑片：每一面单独避让，同一面上年份太近的收进留下那张的「+N」；
-   * 展开的年份优先，并占住它全部同年事件的高度。只在换档、上下移动较多或数据变化时重算。
+   * 挑出当前档位、视野内要显示的碑片：先把同一年、同一面的事件叠成一叠（最上面一张对准那一年，其余往下悬空叠放），
+   * 再在每一面上按叠避让，年份太近、放不下的整叠收进留下那叠最上面一张的「+N」。
+   * 只在换档、上下移动较多或数据变化时重算，转动柱子不改挑选结果。
    */
   const layoutCards = () => {
     const level = levelForStep(step);
-    const yearLevel = level === 'year';
     const range = visibleHeightRange(orbit, 1.6);
     const all = options.events();
     all.forEach((event) => eventById.set(event.id, event));
     const candidates = all.filter((event) => {
-      if (event.order !== 1 || !isVisibleAtLevel(event.importance, level)) return false;
+      if (!isVisibleAtLevel(event.importance, level)) return false;
       if (filter.size > 0 && !event.categories.some((category) => filter.has(category))) return false;
       const height = heightOf(axis, event.year);
       return height >= range.from && height <= range.to;
     });
-    const byFace = new Map<number, EventPayload[]>();
+    // 面 → 年份 → 这一年这一面上的事件（按重要度、同年顺序排）
+    const byFaceYear = new Map<number, Map<number, EventPayload[]>>();
     candidates.forEach((event) => {
       const face = sectorIndex(event.categories);
-      byFace.set(face, [...(byFace.get(face) ?? []), event]);
+      const byYear = byFaceYear.get(face) ?? new Map<number, EventPayload[]>();
+      byYear.set(event.year, [...(byYear.get(event.year) ?? []), event]);
+      byFaceYear.set(face, byYear);
     });
     const shown = new Set<string>();
     const folded = new Map<string, string[]>();
-    byFace.forEach((list, face) => {
-      const { kept } = resolveCollisions(list.map((event) => {
-        const expanded = yearLevel && expandedYears.has(event.year);
-        const span = expanded ? event.count : 1;
+    const nextStacks = new Map<string, Stack>();
+    const nextLeadOf = new Map<string, string>();
+    byFaceYear.forEach((byYear, face) => {
+      const groups = [...byYear.values()].map((list) => {
+        const members = [...list].sort((a, b) => a.importance - b.importance || a.order - b.order);
+        const heights = members.map((event) => heightOfCard(plaqueFor(event)));
+        // 整叠只占一张碑片的高度，再加上往里几层向上错开露出的那一点。
+        const peek = toPx(LAYER_PEEK) * (members.length - 1);
+        return { members, heights, peek, lead: members[0] };
+      });
+      const byLead = new Map(groups.map((group) => [group.lead.id, group]));
+      const { kept } = resolveCollisions(groups.map((group) => {
+        const tallest = Math.max(...group.heights);
         return {
-          id: event.id,
-          center: axis.yOf(event.year) + ((span - 1) * CARD_SLOT_HEIGHT) / 2,
-          height: span * CARD_SLOT_HEIGHT,
-          importance: expanded ? 0 : event.importance,
-          year: event.year,
+          id: group.lead.id,
+          center: axis.yOf(group.lead.year) - group.peek / 2,
+          height: tallest + group.peek + GROUP_GAP,
+          importance: group.lead.importance,
+          year: group.lead.year,
           order: 1,
         };
       }));
-      kept.forEach((foldedIds, id) => {
-        const event = eventById.get(id);
-        if (!event) return;
-        shown.add(id);
-        folded.set(id, foldedIds.map(String));
-        const plaque = plaqueFor(event);
-        pin(plaque, face, heightOf(axis, event.year));
-        // 展开的年份：同年其余事件依次排在它下面，同一面上，各占一格。
-        if (yearLevel && expandedYears.has(event.year)) {
-          all.filter((item) => item.year === event.year && item.order > 1).forEach((sibling) => {
-            const siblingPlaque = plaqueFor(sibling);
-            pin(siblingPlaque, face, heightOf(axis, event.year) - ((sibling.order - 1) * CARD_SLOT_HEIGHT) / PX_PER_UNIT);
-            shown.add(sibling.id);
-          });
-        }
+      kept.forEach((foldedLeads, leadId) => {
+        const group = byLead.get(String(leadId));
+        if (!group) return;
+        folded.set(group.lead.id, foldedLeads.flatMap((id) => byLead.get(String(id))?.members.map((event) => event.id) ?? []));
+        // 像一叠牌：最重要的一张在最外层、对准那一年，其余依次往柱面方向一层层悬空叠在后面，
+        // 每往里一层就往右上错开一点露出边角；指向时临时展开（见 placeStack）。
+        const ids = group.members.map((event) => event.id);
+        nextStacks.set(group.lead.id, { face, year: group.lead.year, ids, heights: group.heights });
+        ids.forEach((id) => {
+          nextLeadOf.set(id, group.lead.id);
+          shown.add(id);
+        });
       });
     });
     shownIds = shown;
     foldedInto = folded;
+    stacks = nextStacks;
+    stackLeadOf = nextLeadOf;
+    stacks.forEach((_, lead) => placeStack(lead));
+    // 已经不在画面里的叠，展开状态一并清掉。
+    [...fanTarget.keys()].forEach((lead) => {
+      if (stacks.has(lead)) return;
+      fanTarget.delete(lead);
+      fanValue.delete(lead);
+    });
     plaques.forEach((plaque, id) => {
-      if (!shown.has(id)) plaque.object.visible = false;
-      // 「+N」与同年展开按钮
-      const { badge, toggle } = plaque;
-      if (badge) {
-        const foldedIds = folded.get(id) ?? [];
-        const text = `+${foldedIds.length}`;
-        show(badge, foldedIds.length > 0);
-        put(badge, 'text', text, () => {
-          badge.textContent = text;
-          const titles = foldedIds.map((foldedId) => eventById.get(foldedId)?.title ?? '').filter(Boolean).join('、');
-          badge.setAttribute('aria-label', `附近还有 ${foldedIds.length} 件事件：${titles}。放大查看`);
-        });
+      if (!shown.has(id)) {
+        plaque.object.visible = false;
+        plaque.shadow.visible = false;
       }
-      if (toggle) {
-        const expanded = expandedYears.has(plaque.event.year);
-        show(toggle, yearLevel);
-        put(toggle, 'expanded', String(expanded), () => {
-          toggle.textContent = expanded ? '收起同年 −' : `同年 ${plaque.event.count} 件 +`;
-          toggle.setAttribute('aria-expanded', String(expanded));
-          toggle.setAttribute('aria-label', `${expanded ? '收起' : '展开'}${plaque.event.dateLabel}同年事件`);
-        });
-      }
+      const { badge, count } = plaque;
+      const size = stacks.get(id)?.ids.length ?? 1;
+      show(count, size > 1);
+      put(count, 'text', String(size), () => { count.textContent = `同年 ${size} 件`; });
+      const foldedIds = folded.get(id) ?? [];
+      const text = `+${foldedIds.length}`;
+      show(badge, foldedIds.length > 0);
+      put(badge, 'text', text, () => {
+        badge.textContent = text;
+        const titles = foldedIds.map((foldedId) => eventById.get(foldedId)?.title ?? '').filter(Boolean).join('、');
+        badge.setAttribute('aria-label', `附近还有 ${foldedIds.length} 件事件：${titles}。放大查看`);
+      });
     });
     lastLayoutHeight = orbit.height;
     layoutDirty = false;
@@ -469,20 +624,6 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     requestRender();
   };
 
-  /** 年份级：展开 / 收起某一年的同年事件。 */
-  const toggleYear = (year: number) => {
-    if (levelForStep(step) !== 'year') return;
-    if (expandedYears.has(year)) expandedYears.delete(year);
-    else expandedYears.add(year);
-    // 以被点的这一年为锚：它在屏幕上不动，同年事件在它下面展开、后面的年份往下让。
-    const offset = orbit.height - heightOf(axis, year);
-    axis = buildAxisFor(step);
-    rebuildColumn();
-    orbit.height = clampHeight(heightOf(axis, year) + offset);
-    layoutDirty = true;
-    requestRender();
-  };
-
   const toScreen = (x: number, y: number, z: number, width: number, height: number) => {
     project.set(x, y, z).project(camera);
     return { x: ((project.x + 1) / 2) * width, y: ((1 - project.y) / 2) * height };
@@ -503,20 +644,21 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     shownIds.forEach((id) => {
       const plaque = plaques.get(id);
       if (!plaque) return;
-      // 进入面顶类型名那一条的碑片先隐去，免得被名字压住；往下滚就会重新出现。
+      // 进入面顶类型名那一条的碑片先隐去，免得被名字压住；往下滚就会重新出现。阴影跟着碑片走。
       plaque.object.visible = plaque.object.position.y < titleY - toPx(0.62);
+      plaque.shadow.visible = plaque.object.visible;
       const face = facing(plaque.object.rotation.y, orbit.theta);
       const tone = face > 0.9 ? 'front' : face > 0.1 ? 'side' : 'back';
       put(plaque.card, 'tone', tone, () => {
         plaque.card.dataset.tone = tone;
         const tabIndex = String(isClickable(face) ? 0 : -1);
-        [plaque.card, plaque.badge, plaque.toggle].forEach((button) => button?.setAttribute('tabindex', tabIndex));
+        [plaque.card, plaque.badge].forEach((button) => button.setAttribute('tabindex', tabIndex));
       });
     });
 
     faceTitles.forEach((object, index) => {
       const angle = index * SECTOR_SPAN;
-      const position = cardPosition(angle, 0, CARD_RING_RADIUS + 0.01);
+      const position = cardPosition(angle, 0, FACE_APOTHEM + 0.03);
       object.position.set(toPx(position.x), titleY, toPx(position.z));
       const element = object.element as HTMLElement;
       const front = facing(angle, orbit.theta) > 0.9;
@@ -623,9 +765,15 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     cssCamera.updateMatrixWorld();
     const half = visibleHeightRange(orbit, 1).to - orbit.height;
     if (layoutDirty || Math.abs(orbit.height - lastLayoutHeight) > half * 0.35) layoutCards();
+    if (stepFans(now)) moving = true;
     updateOverlay();
     renderer.render(scene, camera);
     cssRenderer.render(cssScene, cssCamera);
+    // 新碑片第一次渲染后才量得到高度：量到了就按实际高度再排一次叠放和避让。
+    if (measureShown()) {
+      layoutDirty = true;
+      requestRender();
+    }
     if (moving) requestRender();
   };
   const requestRender = () => {
@@ -671,6 +819,9 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     const [a, b] = [...touches.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
+  // 操作提示压在画面下方，用户动过一次就收起，不再挡住碑片。
+  const dismissHint = () => { hint.hidden = true; };
+  ['pointerdown', 'wheel'].forEach((type) => host.addEventListener(type, dismissHint, { once: true, passive: true }));
   host.addEventListener('pointerdown', (event) => {
     if ((event.target as HTMLElement).closest('.plaque-3d-wrap')) return;
     tween = null;
@@ -856,7 +1007,6 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
       // 换档时保持视野中心的年份不动，柱子按新比例伸缩；离开年份级时收起所有同年展开。
       const year = yearAtHeight(axis, orbit.height);
       step = nextStep;
-      if (levelForStep(step) !== 'year') expandedYears.clear();
       if (tween) {
         // 换档会重建柱子、旧的高度不再适用：直接转到原本要转到的那一面，再按新比例定位。
         orbit.theta = tween.to.theta;
