@@ -94,9 +94,13 @@ test.describe('历史舆图 · 年份、路线、地区', () => {
     await expect(caption.locator('span')).toContainText('唐');
     await expect(caption.locator('span')).toContainText('吐蕃');
     await expect(page.locator('.map-polity.kind-central')).toHaveCount(1);
-    await expect.poll(() => page.locator('.map-halo').count()).toBeGreaterThan(3);
-    // 不画任何边界线：舆图里只有陆地轮廓这一个面。
-    await expect(page.locator('.history-map path:not(.map-land):not(.map-river):not(.map-route):not(.map-capital-move)')).toHaveCount(0);
+    // 势力范围是软边淡彩：每个政权一块，不描边（没有边界线）。
+    await expect.poll(() => page.locator('.history-map .map-territory').count()).toBeGreaterThan(2);
+    const strokes = await page.locator('.history-map .map-territory').evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke));
+    strokes.forEach((stroke) => expect(stroke).toBe('none'));
+    await expect(page.locator('.history-map .map-territories')).toHaveAttribute('filter', /blur/);
+    // 除了陆地、河流、势力范围、路线、迁都，地图上没有别的线或面。
+    await expect(page.locator('.history-map path:not(.map-land):not(.map-river):not(.map-route):not(.map-capital-move):not(.map-territory):not(.map-land-clip)')).toHaveCount(0);
   });
 
   test('指向有路线的事件，路线高亮', async ({ page, isMobile }) => {

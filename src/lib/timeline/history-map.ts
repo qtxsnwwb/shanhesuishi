@@ -1,6 +1,7 @@
 import { geoAzimuthalEqualArea, geoConicEqualArea, geoPath, type GeoProjection } from 'd3-geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { EventRoute, RouteKind } from './markdown';
+import { polygonsToPath, territoryShapes, type Shape, type TerritorySpan } from './territory';
 
 /**
  * 历史舆图：仿古舆图风格的东亚地图，与时空柱联动。
@@ -33,6 +34,8 @@ export type Polity = {
   to: number;
   capitals: Array<Span & { place: string; lon: number; lat: number }>;
   cores: Array<Span & { lon: number; lat: number; spread: number }>;
+  /** 各时期控制的城池/据点（public/data/territories.json），用来推算势力范围；没有时只画核心地区的淡晕。 */
+  territory?: TerritorySpan[];
 };
 export type Geo = {
   land: FeatureCollection<Geometry>;
@@ -118,7 +121,13 @@ export function loadGeo(): Promise<Geo> {
     fetch('/geo/rivers.json').then((response) => response.json()),
     fetch('/data/places.json').then((response) => (response.ok ? response.json() : {})),
     fetch('/data/polities.json').then((response) => (response.ok ? response.json() : [])).catch(() => []),
-  ]).then(([land, rivers, table, polities]) => {
+    fetch('/data/territories.json').then((response) => (response.ok ? response.json() : [])).catch(() => []),
+  ]).then(([land, rivers, table, polities, territories]) => {
+    // 势力范围挂到政权上：同名的几条（如前后两个「秦」）用 polityFrom 区分。
+    (territories as Array<{ name: string; polityFrom?: number; spans: TerritorySpan[] }>).forEach((entry) => {
+      const polity = (polities as Polity[]).find((item) => item.name === entry.name && (entry.polityFrom === undefined || item.from === entry.polityFrom));
+      if (polity) polity.territory = entry.spans;
+    });
     const places = new Map<string, Place>();
     Object.entries(table as Record<string, { modern: string; lon: number; lat: number }>)
       .forEach(([name, value]) => places.set(name, { name, ...value }));
@@ -153,6 +162,13 @@ export function politiesAt(polities: Polity[], year: number) {
     }))
     .filter((entry) => entry.core)
     .sort((a, b) => order[a.polity.kind] - order[b.polity.kind] || b.core.spread - a.core.spread);
+}
+
+/** 某一年各政权的势力范围（按控制城池推算），以及用来判断要不要重画的标记。 */
+export function shapesAt(polities: Polity[], year: number, project: (lon: number, lat: number) => [number, number]) {
+  const alive = polities.filter((polity) => within(polity, year));
+  const key = alive.map((polity) => `${polity.name}:${polity.territory?.find((span) => within(span, year))?.from ?? '-'}`).join('|');
+  return { shapes: territoryShapes(alive, year, project) as Array<Shape<Polity>>, key };
 }
 
 /** 迁都：year 往前 CAPITAL_MOVE_YEARS 年内换过都城的政权，返回旧都 → 新都。 */
@@ -209,9 +225,27 @@ function haloGradients(svg: SVGSVGElement, prefix: string) {
     );
     defs.append(gradient);
   });
+  // 势力范围的软边：整层糊开，看不出格子的直边，也就没有「边界线」。
+  const blur = element('filter', { id: `${prefix}-blur`, x: '-10%', y: '-10%', width: '120%', height: '120%' });
+  blur.append(element('feGaussianBlur', { stdDeviation: 4 }));
+  defs.append(blur);
+  const clip = element('clipPath', { id: `${prefix}-land` });
+  clip.append(element('path', { class: 'map-land-clip' }));
+  defs.append(clip);
   svg.append(defs);
+  return defs;
 }
 let gradientSerial = 0;
+
+/** 势力范围画成一层淡彩：每个政权一条路径，裁到陆地以内、整层糊开边缘。 */
+function drawTerritories(layer: SVGGElement, shapes: Array<Shape<Polity>>) {
+  layer.replaceChildren();
+  shapes.forEach((shape) => {
+    const path = element('path', { class: `map-territory kind-${shape.polity.kind}`, d: polygonsToPath(shape.polygons), fill: shape.color });
+    path.dataset.polity = shape.polity.name;
+    layer.append(path);
+  });
+}
 
 type PointGroup = { place: Place; events: MapEvent[]; importance: number; year: number; emphasis: boolean };
 /** 把事件按地点合成标点：一件事有几个地点就出现在几个点上。 */
@@ -235,14 +269,16 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   host.replaceChildren();
   const svg = element('svg', { class: 'history-map-svg', role: 'group', 'aria-label': '历史舆图' });
   const gradientId = `map-halo-${++gradientSerial}`;
-  haloGradients(svg, gradientId);
+  const defs = haloGradients(svg, gradientId);
+  const landClip = defs.querySelector<SVGPathElement>('.map-land-clip');
   // 随缩放一起放大的图层：底图、政权晕染、地区晕染、路线与迁都弧线。
   const world = element('g', { class: 'map-world' });
   const base = element('g', { class: 'map-base' });
+  const territories = element('g', { class: 'map-territories', filter: `url(#${gradientId}-blur)`, 'clip-path': `url(#${gradientId}-land)` });
   const halos = element('g', { class: 'map-halos' });
   const regionLayer = element('g', { class: 'map-region' });
   const routes = element('g', { class: 'map-routes' });
-  world.append(base, halos, regionLayer, routes);
+  world.append(base, territories, halos, regionLayer, routes);
   // 不随缩放变大、只挪位置的图层：政权名、都城小印、事件标点。
   const polityLabels = element('g', { class: 'map-polities' });
   const points = element('g', { class: 'map-points' });
@@ -267,7 +303,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
 
   const note = document.createElement('p');
   note.className = 'history-map-note';
-  note.textContent = '山川据 Natural Earth 绘制；政权只标核心地区，不示疆界；地点为示意';
+  note.textContent = '山川据 Natural Earth 绘制；势力范围按控制城池推算，为示意，不示疆界；地点为示意';
   const popover = document.createElement('div');
   popover.className = 'history-map-popover';
   popover.hidden = true;
@@ -285,7 +321,8 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   let activeId: string | null = null;
   let region: Region | null = null;
   const nodes = new Map<string, SVGGElement>();
-  const labelNodes: Array<{ node: SVGGElement; lon: number; lat: number }> = [];
+  /** 政权名、都城小印：按经纬度（lon、lat）或投影平面上的点（at，势力范围的中心）定位。 */
+  const labelNodes: Array<{ node: SVGGElement; lon: number; lat: number; at?: [number, number] }> = [];
 
   const project = (lon: number, lat: number) => projection([lon, lat]) ?? [Number.NaN, Number.NaN];
   /** 地理坐标 → 屏幕上（相对地图左上角）的位置，含当前的缩放和拖动。 */
@@ -303,8 +340,8 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       const { x, y } = screenOf(group.place);
       node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     });
-    labelNodes.forEach(({ node, lon, lat }) => {
-      const { x, y } = screenAt(lon, lat);
+    labelNodes.forEach(({ node, lon, lat, at }) => {
+      const { x, y } = at ? { x: at[0] * zoom + panX, y: at[1] * zoom + panY } : screenAt(lon, lat);
       node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     });
     layoutPolityLabels();
@@ -321,7 +358,8 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   const renderPolities = () => {
     const entries = Number.isFinite(year) ? politiesAt(geo.polities, year) : [];
     const moves = Number.isFinite(year) ? capitalMovesAt(geo.polities, year) : [];
-    const key = `${entries.map(({ polity, core, capital }) => `${polity.name}@${core.lon},${core.lat},${capital?.place}`).join('|')}#${moves.map((move) => move.polity.name).join('|')}#${width}x${height}`;
+    const territory = Number.isFinite(year) ? shapesAt(geo.polities, year, project) : { shapes: [], key: '' };
+    const key = `${entries.map(({ polity, core, capital }) => `${polity.name}@${core.lon},${core.lat},${capital?.place}`).join('|')}#${moves.map((move) => move.polity.name).join('|')}#${territory.key}#${width}x${height}`;
     // 只在内容变了时才写：每次写都会让地图重画一遍，软件渲染下很慢。
     const setText = (node: HTMLElement, text: string) => {
       if (node.textContent !== text) node.textContent = text;
@@ -336,8 +374,11 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     halos.replaceChildren();
     polityLabels.replaceChildren();
     labelNodes.length = 0;
+    // 有势力范围数据的政权铺淡彩；没有的退回核心地区的淡晕。
+    drawTerritories(territories, territory.shapes);
+    const shapeOf = new Map(territory.shapes.map((shape) => [shape.polity, shape]));
     // 大的晕染先画，小的压在上面。
-    [...entries].sort((a, b) => b.core.spread - a.core.spread).forEach(({ polity, core }) => {
+    [...entries].filter(({ polity }) => !shapeOf.has(polity)).sort((a, b) => b.core.spread - a.core.spread).forEach(({ polity, core }) => {
       const [cx, cy] = project(core.lon, core.lat);
       halos.append(element('circle', {
         class: `map-halo kind-${polity.kind}`, cx: cx.toFixed(1), cy: cy.toFixed(1),
@@ -346,13 +387,14 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     });
     entries.forEach(({ polity, core, capital }) => {
       const label = element('g', { class: `map-polity kind-${polity.kind}` });
-      // 名字写在核心地区上方一点，不和都城、事件标点挤在一起；中原王朝字大，再往上一些。
-      const text = element('text', { 'text-anchor': 'middle', y: polity.kind === 'central' ? -30 : -14 });
+      const shape = shapeOf.get(polity);
+      // 有势力范围时名字写在范围中心；没有时写在核心地区上方一点，不和都城、事件标点挤在一起。
+      const text = element('text', { 'text-anchor': 'middle', y: shape ? 5 : polity.kind === 'central' ? -30 : -14 });
       text.textContent = polity.name;
       label.append(text);
       label.dataset.spread = String(core.spread);
       polityLabels.append(label);
-      labelNodes.push({ node: label, lon: core.lon, lat: core.lat });
+      labelNodes.push({ node: label, lon: core.lon, lat: core.lat, at: shape?.center });
       if (capital) {
         const seal = element('g', { class: `map-capital kind-${polity.kind}` });
         const title = element('title');
@@ -379,13 +421,13 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
    */
   const layoutPolityLabels = () => {
     const placed: Array<{ left: number; right: number; top: number; bottom: number }> = [];
-    labelNodes.forEach(({ node, lon, lat }) => {
+    labelNodes.forEach(({ node, lon, lat, at }) => {
       if (!node.classList.contains('map-polity')) return;
       const central = node.classList.contains('kind-central');
       const size = central ? 19 : 15;
-      const { x, y } = screenAt(lon, lat);
+      const { x, y } = at ? { x: at[0] * zoom + panX, y: at[1] * zoom + panY } : screenAt(lon, lat);
       const half = ((node.textContent ?? '').length * size * 1.3) / 2;
-      const top = y + (central ? -30 : -14) - size;
+      const top = y + Number(node.querySelector('text')?.getAttribute('y') ?? 0) - size;
       const box = { left: x - half, right: x + half, top, bottom: top + size * 1.2 };
       const hidden = placed.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
       node.classList.toggle('is-hidden', hidden);
@@ -623,6 +665,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     projection = projectionFor().fitExtent([[24, 24], [width - 24, height - 24]], VIEW_BOX);
     drawBase(base, geo, projection);
+    landClip?.setAttribute('d', geoPath(projection)(geo.land) ?? '');
     polityKey = '';
     renderPolities();
     renderRegion();
@@ -705,19 +748,26 @@ export function renderMiniMap(svg: SVGSVGElement, geo: Geo, names: string[], opt
   const projection = projectionFor().fitExtent([[8, 8], [width - 8, height - 8]], box);
   const at = (lon: number, lat: number) => projection([lon, lat]) ?? [0, 0];
   const prefix = `mini-halo-${++gradientSerial}`;
-  haloGradients(svg, prefix);
+  const defs = haloGradients(svg, prefix);
+  defs.querySelector('.map-land-clip')?.setAttribute('d', geoPath(projection)(geo.land) ?? '');
   const base = element('g', { class: 'map-base' });
   drawBase(base, geo, projection);
   svg.append(base);
   if (options.year !== undefined) {
     const entries = politiesAt(geo.polities, options.year);
-    entries.forEach(({ polity, core }) => {
+    const { shapes } = shapesAt(geo.polities, options.year, (lon, lat) => at(lon, lat) as [number, number]);
+    const layer = element('g', { class: 'map-territories', filter: `url(#${prefix}-blur)`, 'clip-path': `url(#${prefix}-land)` });
+    drawTerritories(layer, shapes);
+    svg.append(layer);
+    const drawn = new Set(shapes.map((shape) => shape.polity));
+    entries.filter(({ polity }) => !drawn.has(polity)).forEach(({ polity, core }) => {
       const [cx, cy] = at(core.lon, core.lat);
       const [ex] = at(core.lon + core.spread, core.lat);
       svg.append(element('circle', { class: `map-halo kind-${polity.kind}`, cx: cx.toFixed(1), cy: cy.toFixed(1), r: Math.abs(ex - cx).toFixed(1), fill: `url(#${prefix}-${polity.kind})` }));
     });
     entries.forEach(({ polity, core }) => {
-      const [cx, cy] = at(core.lon, core.lat);
+      const shape = shapes.find((item) => item.polity === polity);
+      const [cx, cy] = shape ? shape.center : at(core.lon, core.lat);
       if (cx < 0 || cx > width || cy < 0 || cy > height) return;
       const label = element('text', { class: `map-polity-mini kind-${polity.kind}`, x: cx.toFixed(1), y: cy.toFixed(1), 'text-anchor': 'middle' });
       label.textContent = polity.name;
@@ -800,7 +850,21 @@ export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapE
   // 政权：核心地区一圈淡晕，名字写在上方；都城画一枚小印。
   const colors: Record<PolityKind, string> = { central: '184,72,60', regional: '138,106,60', steppe: '109,127,79', neighbor: '111,127,143' };
   const entries = politiesAt(geo.polities, options.year);
-  entries.forEach(({ polity, core }) => {
+  // 势力范围：裁到陆地、糊开边缘的淡彩。
+  const { shapes } = shapesAt(geo.polities, options.year, (lon, lat) => at(lon, lat) as [number, number]);
+  context.save();
+  context.beginPath();
+  path(geo.land);
+  context.clip();
+  context.filter = 'blur(10px)';
+  context.globalAlpha = 0.34;
+  shapes.forEach((shape) => {
+    context.fillStyle = shape.color;
+    context.fill(new Path2D(polygonsToPath(shape.polygons)));
+  });
+  context.restore();
+  const drawnShapes = new Map(shapes.map((shape) => [shape.polity, shape]));
+  entries.filter(({ polity }) => !drawnShapes.has(polity)).forEach(({ polity, core }) => {
     const [x, y] = at(core.lon, core.lat);
     const [ex, ey] = at(core.lon + core.spread, core.lat);
     const r = Math.hypot(ex - x, ey - y);
@@ -872,13 +936,14 @@ export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapE
       context.strokeRect(-7, -7, 14, 14);
       context.restore();
     }
-    const [x, y] = at(core.lon, core.lat);
+    const shape = drawnShapes.get(polity);
+    const [x, y] = shape ? shape.center : at(core.lon, core.lat);
     const fontSize = polity.kind === 'central' ? 60 : polity.kind === 'neighbor' ? 34 : 42;
     context.font = `${polity.kind === 'central' ? 700 : 400} ${fontSize}px ${options.font}`;
     context.lineWidth = 10;
     context.strokeStyle = 'rgba(246,238,220,.85)';
     const label = [...polity.name].join(' ');
-    const ty = y - (polity.kind === 'central' ? 70 : 40);
+    const ty = shape ? y + fontSize * 0.35 : y - (polity.kind === 'central' ? 70 : 40);
     context.strokeText(label, x, ty);
     context.fillStyle = polity.kind === 'central' ? '#9c2f26' : polity.kind === 'steppe' ? '#55663c' : '#6b4f2f';
     context.fillText(label, x, ty);

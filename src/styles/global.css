@@ -1021,6 +1021,9 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .map-polity.kind-neighbor text { fill: #5d6b78; font-size: 13px; }
 .map-polity.is-hidden { display: none; }
 .map-halo { pointer-events: none; animation: map-fade-in 600ms ease both; }
+/* 势力范围：每个政权一种淡彩，整层糊开边缘，不画边界线。 */
+.map-territories { pointer-events: none; opacity: .42; }
+.map-territory { animation: map-fade-in 500ms ease both; }
 .map-capital rect { fill: #fdf1dc; stroke: #8a6a3c; stroke-width: 1.4; }
 .map-capital.kind-central rect { stroke: var(--cinnabar); fill: var(--cinnabar); }
 .map-route, .map-capital-move { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
