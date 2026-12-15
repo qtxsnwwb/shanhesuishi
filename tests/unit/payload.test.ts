@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dynastyCatalog } from '../../src/lib/timeline/catalog';
 import { loadEraEvents } from '../../src/lib/timeline/eras';
-import { eraDataPath, initialPayloads, payloadsByDynasty, serializeForScript, splitEraTiers, toEventPayloads } from '../../src/lib/timeline/payload';
+import { eraDataPath, eraTextPath, initialPayloads, payloadsByDynasty, serializeForScript, splitEraTiers, textBucket, toCard, toEraTexts, toEventPayloads } from '../../src/lib/timeline/payload';
 
 const erasDir = join(__dirname, '../../src/eras');
 const sources = Object.fromEntries(readdirSync(erasDir).map((file) => [`../eras/${file}`, readFileSync(join(erasDir, file), 'utf8')]));
@@ -42,6 +42,23 @@ describe('按需加载的数据分包', () => {
     });
     // 每个朝代都至少有一件一级事件，全景级不会因为没拉数据而缺朝代。
     dynastyCatalog.forEach((dynasty) => expect(initial.some((event) => event.dynasty === dynasty)).toBe(true));
+  });
+
+  it('keeps long texts out of card payloads and splits them into 50-year text bundles', () => {
+    const card = toCard(payloads[0]) as Record<string, unknown>;
+    ['background', 'narrative', 'impact'].forEach((key) => expect(card).not.toHaveProperty(key));
+    expect(card).toHaveProperty('title');
+    payloadsByDynasty(payloads).forEach((records, dynasty) => {
+      const buckets = toEraTexts(records);
+      expect([...buckets.values()].reduce((sum, texts) => sum + Object.keys(texts).length, 0)).toBe(records.length);
+      records.forEach((record) => {
+        expect(buckets.get(textBucket(record.year))?.[record.id]).toEqual([record.background, record.narrative, record.impact]);
+      });
+      expect(eraTextPath(dynasty, records[0]?.year ?? 0)).toMatch(/^\/data\/era-\d+-text--?\d+\.json$/);
+    });
+    expect(textBucket(-1)).toBe(-1);
+    expect(textBucket(49)).toBe(0);
+    expect(textBucket(755)).toBe(15);
   });
 
   it('keeps ids, same-year counts and the inline JSON safe', () => {

@@ -1,5 +1,5 @@
 import { loadEraEvents } from './eras';
-import { toEventPayloads, type EventPayload } from './payload';
+import { toEventPayloads, type EventRecord } from './payload';
 import type { ParsedMarkdownEvent } from './markdown';
 
 const rawSources = import.meta.glob('../../eras/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
@@ -8,7 +8,7 @@ const eraSources = Object.fromEntries(
   Object.entries(rawSources).map(([path, source]) => [`../eras/${path.split('/').pop()}`, source]),
 );
 
-let cached: { events: ParsedMarkdownEvent[]; payloads: EventPayload[] } | undefined;
+let cached: { events: ParsedMarkdownEvent[]; payloads: EventRecord[] } | undefined;
 
 /** 构建期读取全部朝代文件；页面和按朝代分包的数据接口共用一份解析结果。 */
 export function siteEvents() {
