@@ -107,9 +107,9 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
       <p class="reading-kicker">时空柱中的史事</p>
       <h2 data-reading-title></h2>
-      <section><h3>背景</h3><p data-reading-background></p></section>
-      <section><h3>事件经过</h3><p data-reading-narrative></p></section>
-      <section><h3>历史影响</h3><p data-reading-impact></p></section>
+      <section><h3>背景</h3><div class="reading-body" data-reading-background></div></section>
+      <section><h3>事件经过</h3><div class="reading-body" data-reading-narrative></div></section>
+      <section><h3>历史影响</h3><div class="reading-body" data-reading-impact></div></section>
       <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
@@ -778,9 +778,15 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     const renderReading = (data: EventPayload) => {
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
-      background.textContent = data.background;
-      narrative.textContent = data.narrative;
-      impact.textContent = data.impact;
+      // 正文按空行分段，每段一个 <p>（扩写后的背景、经过常有好几段）。
+      const fill = (host: HTMLElement, text: string) => host.replaceChildren(...text.split(/\n\s*\n/).map((part) => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = part.replace(/\s*\n\s*/g, '');
+        return paragraph;
+      }));
+      fill(background, data.background);
+      fill(narrative, data.narrative);
+      fill(impact, data.impact);
       if (source) {
         source.textContent = data.source ? `出处：${data.source}` : '';
         source.hidden = !data.source;

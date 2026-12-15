@@ -733,6 +733,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   writing-mode: vertical-rl;
 }
 .reading-layer p { margin: 0; font-size: 1.02rem; line-height: 2.05; text-align: justify; text-indent: 2em; }
+.reading-body p + p { margin-top: .75em; }
 .reading-layer .reading-source { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line-soft); color: var(--ink-faint); font-family: var(--font-kai); font-size: .85rem; letter-spacing: .08em; text-align: right; text-indent: 0; }
 
 /* ---------- 立体时空柱（一期） ---------- */
