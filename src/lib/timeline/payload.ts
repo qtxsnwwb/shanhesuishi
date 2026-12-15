@@ -1,3 +1,4 @@
+import type { EventRoute } from './markdown';
 import { dynastyCatalog, type DynastyName } from './catalog';
 import { formatHistoricDate } from './date';
 import type { ParsedMarkdownEvent } from './markdown';
@@ -18,6 +19,9 @@ export type EventPayload = {
   narrative: string;
   impact: string;
   source: string;
+  /** 发生地点（地名），坐标在地图模块里查地名表。 */
+  places: string[];
+  route: EventRoute | null;
 };
 
 /** 每个朝代分两档数据：major 是朝代级就要显示的年份主事件（重要度一、二级），minor 是其余事件，年份级才拉取。 */
@@ -53,6 +57,8 @@ export function toEventPayloads(events: ParsedMarkdownEvent[]): EventPayload[] {
     narrative: event.narrative,
     impact: event.impact,
     source: event.source,
+    places: event.places,
+    route: event.route,
   }));
 }
 

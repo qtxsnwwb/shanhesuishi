@@ -63,7 +63,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
 
     <nav class="bottom-tools" aria-label="时空柱工具">
       <div class="tool-group">
-        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-view-toggle aria-pressed="false" aria-label="切换到立体时空柱" hidden>立体</button>
+        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-view-toggle aria-pressed="false" aria-label="切换到立体时空柱" hidden>立体</button><button type="button" data-map-toggle aria-pressed="false" aria-label="显示历史舆图">舆图</button><button type="button" data-ground-toggle aria-pressed="false" aria-label="柱立山河：把舆图铺在立体时空柱脚下" hidden>山河</button>
       </div>
       <div class="zoom-levels" role="group" aria-label="缩放层级">
         {zoomLevels.map(([level, label]) => (
@@ -75,6 +75,8 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       </div>
     </nav>
     <div class="scene-3d" data-scene-3d hidden></div>
+    <aside class="history-map" data-history-map aria-label="历史舆图" hidden></aside>
+    <svg class="map-link" data-map-link aria-hidden="true"><path d="" /></svg>
     <nav class="dynasty-index" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
     </nav>
@@ -108,6 +110,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       <section><h3>背景</h3><p data-reading-background></p></section>
       <section><h3>事件经过</h3><p data-reading-narrative></p></section>
       <section><h3>历史影响</h3><p data-reading-impact></p></section>
+      <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
         <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
@@ -122,6 +125,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
     import { eraDataPath, eraTiers, type EraTier, type EventPayload } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
+    import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
     import {
       ANNUAL_PIXELS, LEVEL_FIRST_STEP, MAX_STEP, clampStep, isVisibleAtLevel, labelStepFor, levelForStep, levelRank,
       type ZoomLevel,
@@ -792,6 +796,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       readingIndex = (index + readingGroup.length) % readingGroup.length;
       renderReading(readingGroup[readingIndex]);
       syncPager();
+      void renderReadingMap(readingGroup[readingIndex]);
     };
     document.querySelector('[data-reading-prev]')?.addEventListener('click', () => showReadingAt(readingIndex - 1));
     document.querySelector('[data-reading-next]')?.addEventListener('click', () => showReadingAt(readingIndex + 1));
@@ -811,6 +816,10 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       readingIndex = Math.max(0, readingGroup.findIndex((event) => event.id === data.id));
       renderReading(data);
       syncPager();
+      // 小地图要加载底图、画海岸线，等阅读卷滑进来以后再画，免得滑入时卡一下。
+      void renderReadingMap(data, 360);
+      // 阅读卷盖在地图上，直接到位、不做动画：动画每帧重画整张地图，会拖慢阅读卷滑入。
+      if (mapOn && data.places.length) historyMap?.flyTo(data.route ? [...data.places, ...data.route.stops] : data.places, false);
       focusYear(node);
       if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
       delete reading.dataset.closing;
@@ -1001,15 +1010,262 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       else document.documentElement.classList.remove('view-3d-pending');
     }
 
+    /* ---------- 历史舆图：右侧地图与时空柱联动 ---------- */
+    const mapHost = document.querySelector<HTMLElement>('[data-history-map]');
+    const mapToggle = document.querySelector<HTMLButtonElement>('[data-map-toggle]');
+    const mapLink = document.querySelector<SVGSVGElement>('[data-map-link]');
+    const mapLinkPath = mapLink?.querySelector('path');
+    const readingMap = document.querySelector<HTMLElement>('[data-reading-map]');
+    const MAP_KEY = 'shanhesuishi:map';
+    let historyMap: HistoryMapHandle | null = null;
+    /** 地图上选的地区：时空柱只留下发生在那一带的事件。 */
+    let mapRegion: Region | null = null;
+    let mapPlaces: Map<string, { lon: number; lat: number }> = new Map();
+    let regionModule: typeof import('../lib/timeline/history-map') | null = null;
+    const inMapRegion = (event: { places: string[] }) => {
+      if (!mapRegion || !regionModule) return true;
+      const region = mapRegion;
+      const test = regionModule.placeInRegion;
+      return event.places.some((name) => {
+        const place = mapPlaces.get(name);
+        return place ? test(place, region) : false;
+      });
+    };
+    let mapOn = false;
+    let mapModule: Promise<typeof import('../lib/timeline/history-map')> | null = null;
+    /** 地图模块和底图数据只在第一次用到时加载。 */
+    const loadMap = async () => {
+      mapModule ??= import('../lib/timeline/history-map');
+      const module = await mapModule;
+      regionModule = module;
+      return { module, geo: await module.loadGeo() };
+    };
+
+    /** 时空柱上某件事的元素：平面版是卡片，立体版是碑片。 */
+    const elementOfEvent = (id: string) => document.querySelector<HTMLElement>(
+      is3d ? `.plaque-3d[data-event-id="${id}"]` : `.event-node[data-event-id="${id}"]`,
+    );
+    /** 时空柱视野里看得见的事件（只看柱子那一侧，不算被地图盖住的部分）。 */
+    const visibleEventIds = () => {
+      // 地图在右侧时只看它左边；手机上地图是底部抽屉，只看它上面。
+      const mapBox = mapOn && mapHost?.checkVisibility() ? mapHost.getBoundingClientRect() : null;
+      const sideBySide = mapBox ? mapBox.left > window.innerWidth * 0.3 : false;
+      const right = mapBox && sideBySide ? mapBox.left : window.innerWidth;
+      const bottom = mapBox && !sideBySide ? mapBox.top : window.innerHeight;
+      const candidates = is3d
+        ? [...document.querySelectorAll<HTMLElement>('.plaque-3d[data-tone="front"], .plaque-3d[data-tone="side"]')]
+        : eventNodes;
+      return candidates.filter((node) => {
+        if (!node.checkVisibility()) return false;
+        const box = node.getBoundingClientRect();
+        return box.bottom > 0 && box.top < bottom && box.left < right && box.width > 0;
+      }).map((node) => node.dataset.eventId ?? '');
+    };
+    const toMapEvent = (event: EventPayload, emphasis = true): MapEvent => ({
+      id: event.id, title: event.title, year: event.year, dateLabel: event.dateLabel, importance: event.importance,
+      places: event.places, route: event.route, emphasis,
+    });
+    /** 柱子当前对准的年份：立体版取镜头对准的年份，平面版取视口中心的年份。 */
+    const columnYear = () => (is3d && scene3d ? Math.round(scene3d.centerYear()) : nearestTimelineYear(viewportCenterInScene()));
+    const syncMap = () => {
+      if (!historyMap || !mapOn) return;
+      // 立体版转到某一面时，正面那一类突出，侧面的淡一些。
+      const front = new Set(is3d ? [...document.querySelectorAll<HTMLElement>('.plaque-3d[data-tone="front"]')].map((node) => node.dataset.eventId) : []);
+      historyMap.setEvents(visibleEventIds().map((id) => eventData.get(id)).filter((event): event is EventPayload => Boolean(event))
+        .filter((event) => event.places.length > 0 || event.route).map((event) => toMapEvent(event, !is3d || front.has(event.id))), columnYear());
+    };
+
+    /* 连线：指向碑片（或地图上的地点）时，从碑片画一条朱砂虚线到地图上它的地点。 */
+    let linkedId: string | null = null;
+    let linkFrame = 0;
+    const drawLink = () => {
+      linkFrame = 0;
+      if (!mapLinkPath) return;
+      const point = linkedId && historyMap ? historyMap.pointOf(linkedId) : null;
+      const card = linkedId ? elementOfEvent(linkedId) : null;
+      if (!point || !card || !card.checkVisibility()) {
+        if (mapLinkPath.getAttribute('d')) mapLinkPath.setAttribute('d', '');
+        return;
+      }
+      const box = card.getBoundingClientRect();
+      const fromX = box.right;
+      const fromY = box.top + box.height / 2;
+      const bend = Math.max(60, (point.x - fromX) * 0.45);
+      const d = `M${fromX.toFixed(1)} ${fromY.toFixed(1)} C${(fromX + bend).toFixed(1)} ${fromY.toFixed(1)}, ${(point.x - bend).toFixed(1)} ${point.y.toFixed(1)}, ${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+      // 位置没变就不写，免得每帧都重画整屏的连线层。
+      if (mapLinkPath.getAttribute('d') !== d) mapLinkPath.setAttribute('d', d);
+      // 立体版转动、平面版滚动时碑片在动，连线逐帧跟着。
+      linkFrame = requestAnimationFrame(drawLink);
+    };
+    const linkTo = (id: string | null) => {
+      linkedId = id;
+      historyMap?.highlight(id);
+      cancelAnimationFrame(linkFrame);
+      drawLink();
+    };
+    const eventIdFrom = (target: EventTarget | null) => {
+      const node = (target as Element | null)?.closest?.<HTMLElement>('.event-node[data-event-id], .plaque-3d[data-event-id]');
+      return node?.dataset.eventId ?? null;
+    };
+    ['pointerover', 'focusin'].forEach((type) => document.addEventListener(type, (event) => {
+      if (!mapOn) return;
+      const id = eventIdFrom(event.target);
+      if (id && id !== linkedId && eventData.get(id)?.places.length) linkTo(id);
+    }));
+    ['pointerout', 'focusout'].forEach((type) => document.addEventListener(type, (event) => {
+      if (!mapOn || !linkedId) return;
+      const from = eventIdFrom(event.target);
+      const to = eventIdFrom((event as PointerEvent | FocusEvent).relatedTarget);
+      if (from === linkedId && to !== linkedId) linkTo(null);
+    }));
+
+    /** 跳到某件事：拉齐它所在的朝代，平面版展开到能看见它，立体版转到它那一面，再打开阅读卷。 */
+    const jumpToEvent = async (event: EventPayload) => {
+      await mountAround(event.dynasty);
+      if (is3d) {
+        scene3d?.goTo(event.year, event.categories);
+      } else {
+        const group = groupOf(String(event.year));
+        if (group) revealGroup(group);
+        settleOn({ year: event.year, offset: 0 });
+      }
+      const node = eventNodes.find((item) => item.dataset.eventId === event.id);
+      if (node) openEvent(node);
+    };
+
+    let mapTimer = 0;
+    const setMap = async (on: boolean, remember = true) => {
+      if (!mapHost || !mapToggle) return;
+      mapOn = on;
+      // 版面类挂在 <html> 上：页面头部的脚本在首帧前就按上次的选择挂好了，这里只在真正变了时才重排。
+      const layoutChanged = document.documentElement.classList.contains('has-map') !== on;
+      document.documentElement.classList.toggle('has-map', on);
+      mapHost.hidden = !on;
+      mapToggle.setAttribute('aria-pressed', String(on));
+      mapToggle.setAttribute('aria-label', on ? '收起历史舆图' : '显示历史舆图');
+      if (remember) {
+        try {
+          localStorage.setItem(MAP_KEY, on ? 'on' : 'off');
+        } catch {
+          /* 隐私模式下存不了，不影响显示 */
+        }
+      }
+      window.clearInterval(mapTimer);
+      linkTo(null);
+      if (!on && mapRegion) {
+        mapRegion = null;
+        historyMap?.setRegion(null);
+        applyFilter();
+      }
+      // 版面宽度变了：平面版和立体版都按新的宽度重排。
+      if (layoutChanged) window.dispatchEvent(new Event('resize'));
+      if (!on) return;
+      // 第一次打开时等浏览器空下来再拉地图：不和时空柱自己的数据、渲染抢资源（版面已经先分好了，不会跳）。
+      if (!historyMap) await new Promise<void>((done) => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 1200 }) : window.setTimeout(done, 300)));
+      if (!mapOn) return;
+      const { module, geo } = await loadMap();
+      historyMap ??= module.createHistoryMap(mapHost, geo, {
+        onPick: (id) => {
+          const event = eventData.get(id);
+          if (event) void jumpToEvent(event);
+        },
+        onHover: (ids) => linkTo(ids?.find((id) => elementOfEvent(id)?.checkVisibility()) ?? null),
+        onRegion: (region) => {
+          mapRegion = region;
+          mapPlaces = geo.places;
+          applyFilter();
+        },
+        reducedMotion,
+      });
+      syncMap();
+      // 柱子滚动、缩放、转动，数据陆续到达：定时把视野里的事件同步到地图上。
+      mapTimer = window.setInterval(syncMap, 400);
+    };
+    mapToggle?.addEventListener('click', () => void setMap(!mapOn));
+    {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(MAP_KEY);
+      } catch {
+        stored = null;
+      }
+      // 宽屏默认打开地图；用户关过就记住。窄屏默认收起，手机上暂不提供（阅读卷里有小地图）。
+      if (document.documentElement.classList.contains('has-map') || stored === 'on') void setMap(true, false);
+    }
+
+    /* ---------- 柱立山河：立体版里把舆图铺在柱脚下，柱子立在当年都城上 ---------- */
+    const groundToggle = document.querySelector<HTMLButtonElement>('[data-ground-toggle]');
+    let groundOn = false;
+    let groundTimer = 0;
+    let groundKey = '';
+    const syncGround = async () => {
+      if (!groundOn || !is3d || !scene3d) return;
+      const { module, geo } = await loadMap();
+      if (!groundOn) return;
+      const year = columnYear();
+      const events = visibleEventIds().map((id) => eventData.get(id)).filter((event): event is EventPayload => Boolean(event))
+        .filter((event) => event.places.length > 0 || event.route).map((event) => toMapEvent(event));
+      const center = module.groundCenter(geo, year);
+      const key = `${center.name}|${module.politiesAt(geo.polities, year).map((entry) => entry.polity.name).join(',')}|${events.map((event) => event.id).join(',')}`;
+      if (key === groundKey) return;
+      groundKey = key;
+      const font = getComputedStyle(document.documentElement).getPropertyValue('--font-kai').trim() || 'serif';
+      scene3d.setGround(module.drawGroundCanvas(geo, { year, events, font }).canvas);
+    };
+    const setGround = (on: boolean) => {
+      if (!groundToggle) return;
+      groundOn = on && is3d;
+      groundToggle.setAttribute('aria-pressed', String(groundOn));
+      groundToggle.setAttribute('aria-label', groundOn ? '收起柱脚下的舆图' : '柱立山河：把舆图铺在立体时空柱脚下');
+      app?.classList.toggle('is-ground', groundOn);
+      window.clearInterval(groundTimer);
+      groundKey = '';
+      linkTo(null);
+      window.dispatchEvent(new Event('resize'));
+      if (!groundOn) {
+        scene3d?.setGround(null);
+        return;
+      }
+      void syncGround();
+      groundTimer = window.setInterval(() => void syncGround(), 500);
+    };
+    groundToggle?.addEventListener('click', () => setGround(!groundOn));
+    /** 「山河」按钮只在立体版出现；回到平面版时收起柱脚下的舆图。 */
+    const syncGroundToggle = () => {
+      if (!groundToggle) return;
+      groundToggle.hidden = !is3d;
+      if (!is3d && groundOn) setGround(false);
+    };
+    new MutationObserver(syncGroundToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    syncGroundToggle();
+
+    /** 阅读卷里的小地图：标出这件事的地点；没有地点就不显示。 */
+    let readingMapToken = 0;
+    const renderReadingMap = async (data: EventPayload, delay = 0) => {
+      if (!readingMap) return;
+      const token = ++readingMapToken;
+      if (data.places.length === 0 && !data.route) {
+        readingMap.hidden = true;
+        return;
+      }
+      if (delay) await new Promise((done) => window.setTimeout(done, delay));
+      if (token !== readingMapToken) return;
+      const { module, geo } = await loadMap();
+      if (token !== readingMapToken) return;
+      const svg = readingMap.querySelector('svg');
+      readingMap.hidden = !(svg && module.renderMiniMap(svg, geo, data.places, { year: data.year, route: data.route }));
+    };
+
     /* ---------- 筛选与搜索 ---------- */
     const applyFilter = () => {
       if (!filter) return;
       const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
       eventNodes.forEach((event) => {
         const matches = selected.size === 0 || event.dataset.categories?.split(',').some((category) => selected.has(category));
-        event.classList.toggle('is-filtered-out', !matches);
+        const data = mapRegion ? eventData.get(event.dataset.eventId ?? '') : null;
+        event.classList.toggle('is-filtered-out', !matches || (data ? !inMapRegion(data) : false));
       });
-      scene3d?.setFilter(selected);
+      scene3d?.setFilter(selected, mapRegion ? inMapRegion : null);
     };
     filter?.addEventListener('change', applyFilter);
     const search = document.querySelector<HTMLDialogElement>('.search-layer');
@@ -1047,18 +1303,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
           search?.close();
           filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
           applyFilter();
-          await mountAround(event.dynasty);
-          if (is3d) {
-            scene3d?.goTo(event.year, event.categories);
-            const target = eventNodes.find((item) => item.dataset.eventId === event.id);
-            if (target) openEvent(target);
-            return;
-          }
-          const group = groupOf(String(event.year));
-          if (group) revealGroup(group);
-          settleOn({ year: event.year, offset: 0 });
-          const node = eventNodes.find((item) => item.dataset.eventId === event.id);
-          if (node) openEvent(node);
+          await jumpToEvent(event);
         });
         results.append(result);
       });

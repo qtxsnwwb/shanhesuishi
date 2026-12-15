@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// 其他测试默认把舆图关掉（减轻负担）；这里只记住「平面」，舆图按屏宽走默认（宽屏打开）。
+test.use({
+  storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4321', localStorage: [{ name: 'shanhesuishi:view', value: 'flat' }] }] },
+});
+
+/** 平面版一开始在远古；点探索提示「前往并展开」，到唐 755 年（安史之乱）。 */
+const gotoTang755 = async (page: Page) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /前往并展开/ }).click();
+  await expect(page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first()).toBeInViewport();
+};
+
+/* 历史舆图一期：宽屏左柱右图，指向碑片连线到地点，点地点跳到那件事，阅读卷里有小地图。 */
+test.describe('历史舆图', () => {
+  test('宽屏默认打开右侧舆图，标出视野里事件的地点，可收起并记住', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机一期不提供右侧舆图');
+    await gotoTang755(page);
+    const map = page.locator('[data-history-map]');
+    await expect(map).toBeVisible();
+    await expect(map.locator('.map-land')).toHaveCount(1);
+    await expect.poll(() => map.locator('.map-point').count()).toBeGreaterThan(3);
+    // 柱子让到左边：柱子中心在地图左边。
+    const column = await page.locator('.column-scene').boundingBox();
+    const mapBox = await map.boundingBox();
+    expect(column!.x + column!.width).toBeLessThanOrEqual(mapBox!.x + 1);
+
+    const toggle = page.locator('[data-map-toggle]');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(map).toBeHidden();
+    await page.reload();
+    await expect(page.locator('[data-history-map]')).toBeHidden();
+    await expect(page.locator('[data-map-toggle]')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('指向时空柱上的事件，地图上对应地点高亮并连线', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机一期不提供右侧舆图');
+    await gotoTang755(page);
+    await expect.poll(() => page.locator('.map-point').count()).toBeGreaterThan(3);
+    const card = page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first();
+    await card.hover();
+    await expect(page.locator('.map-point.is-active')).toHaveCount(1);
+    await expect(page.locator('.map-point.is-active')).toHaveAttribute('data-place', /范阳/);
+    await expect.poll(() => page.locator('[data-map-link] path').getAttribute('d')).toMatch(/^M/);
+    await page.mouse.move(5, 400);
+    await expect(page.locator('.map-point.is-active')).toHaveCount(0);
+    await expect.poll(() => page.locator('[data-map-link] path').getAttribute('d')).toBe('');
+  });
+
+  test('点地图上的地点，跳到那件事并打开阅读卷，阅读卷里有小地图', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机一期不提供右侧舆图');
+    await gotoTang755(page);
+    await page.keyboard.press('Escape');
+    const point = page.locator('.map-point[data-place="范阳"]');
+    await expect(point).toHaveCount(1);
+    await point.locator('circle').click();
+    const dialog = page.locator('.reading-layer');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('[data-reading-title]')).toHaveText('安史之乱爆发');
+    const mini = page.locator('[data-reading-map]');
+    await expect(mini).toBeVisible();
+    await expect(mini.locator('.map-point text').first()).toContainText('范阳（今');
+  });
+
+  test('键盘可以在地图上选地点', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机一期不提供右侧舆图');
+    await gotoTang755(page);
+    const point = page.locator('.map-point[data-place="范阳"]');
+    await expect(point).toHaveAttribute('aria-label', /范阳（今.+）：.*安史之乱爆发/);
+    await point.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-reading-title]')).toHaveText('安史之乱爆发');
+  });
+
+  test('手机上舆图默认收起，阅读卷里有小地图', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '只测手机');
+    await page.goto('/');
+    await expect(page.locator('[data-map-toggle]')).toBeVisible();
+    await expect(page.locator('[data-history-map]')).toBeHidden();
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await expect(page.locator('[data-reading-map]')).toBeVisible();
+  });
+});
+
+/* 二期、三期：年份与并立政权、路线、按地区筛选、手机抽屉、柱立山河。 */
+test.describe('历史舆图 · 年份、路线、地区', () => {
+  test('左上角写柱子当前的年份和并立政权，政权只标名字与淡晕，不画边界', async ({ page, isMobile }) => {
+    test.skip(isMobile, '桌面');
+    await gotoTang755(page);
+    const caption = page.locator('.history-map-caption');
+    await expect(caption.locator('strong')).toHaveText(/公元 7\d\d 年/);
+    await expect(caption.locator('span')).toContainText('唐');
+    await expect(caption.locator('span')).toContainText('吐蕃');
+    await expect(page.locator('.map-polity.kind-central')).toHaveCount(1);
+    await expect.poll(() => page.locator('.map-halo').count()).toBeGreaterThan(3);
+    // 不画任何边界线：舆图里只有陆地轮廓这一个面。
+    await expect(page.locator('.history-map path:not(.map-land):not(.map-river):not(.map-route):not(.map-capital-move)')).toHaveCount(0);
+  });
+
+  test('指向有路线的事件，路线高亮', async ({ page, isMobile }) => {
+    test.skip(isMobile, '桌面');
+    await gotoTang755(page);
+    await expect.poll(() => page.locator('.map-route').count()).toBeGreaterThan(0);
+    await page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first().hover();
+    await expect(page.locator('.map-route.is-active title')).toContainText('范阳 → 定州');
+  });
+
+  test('按地区筛选：时空柱只留那一带的事件，选回全部地区后恢复', async ({ page, isMobile }) => {
+    test.skip(isMobile, '桌面');
+    await gotoTang755(page);
+    const filteredOut = () => page.locator('.event-node.is-filtered-out').count();
+    expect(await filteredOut()).toBe(0);
+    await page.locator('.history-map-controls select').selectOption('关中');
+    await expect.poll(filteredOut).toBeGreaterThan(10);
+    await expect(page.locator('.map-region-halo')).toHaveCount(1);
+    const kept = await page.locator('.event-node:not(.is-filtered-out)').evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''));
+    expect(kept.some((text) => text.includes('马嵬'))).toBe(true);
+    await page.locator('.history-map-controls select').selectOption('');
+    await expect.poll(filteredOut).toBe(0);
+  });
+
+  test('打开事件时舆图飞到它的地点，「全图」回到全图', async ({ page, isMobile }) => {
+    test.skip(isMobile, '桌面');
+    await gotoTang755(page);
+    const zoom = () => page.locator('.map-world').getAttribute('transform');
+    const before = await zoom();
+    await page.getByRole('button', { name: /安史之乱爆发/ }).first().click();
+    await expect(page.locator('.reading-layer')).toBeVisible();
+    await expect.poll(zoom).not.toBe(before);
+    await expect(page.locator('[data-reading-map] .map-route')).toHaveCount(1);
+    await expect(page.locator('[data-reading-map] .map-polity-mini').first()).toBeAttached();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '地图回到全图' }).click();
+    await expect.poll(zoom).toBe('translate(0 0) scale(1)');
+  });
+
+  test('手机上「舆图」是底部抽屉，标出视野里的事件', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '只测手机');
+    await page.goto('/');
+    await page.getByRole('button', { name: /前往并展开/ }).click();
+    await page.locator('[data-map-toggle]').click();
+    const map = page.locator('[data-history-map]');
+    await expect(map).toBeVisible();
+    const box = await map.boundingBox();
+    const viewport = page.viewportSize()!;
+    expect(box!.y).toBeGreaterThan(viewport.height * 0.3);
+    await expect(page.locator('.history-map-caption span')).toContainText('唐');
+    await expect.poll(() => map.locator('.map-point').count()).toBeGreaterThan(0);
+  });
+});

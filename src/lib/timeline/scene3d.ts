@@ -42,9 +42,15 @@ export type Scene3DHandle = {
   exit: () => { year: number; step: number };
   setStep: (step: number) => void;
   goTo: (year: number, categories?: readonly string[]) => void;
-  setFilter: (categories: ReadonlySet<string>) => void;
+  /** 类型筛选；extra 是另加的条件（如按地区），两者都满足才显示。 */
+  setFilter: (categories: ReadonlySet<string>, extra?: ((event: EventPayload) => boolean) | null) => void;
   refresh: () => void;
   centerYear: () => number;
+  /**
+   * 「柱立山河」：把一张画好的舆图（canvas）平铺在柱脚下，柱子立在图的中心；传 null 收起。
+   * 舆图跟着镜头转，北方始终朝里，看起来是柱子在转、山河不动；镜头同时俯下来一些。
+   */
+  setGround: (canvas: HTMLCanvasElement | null) => void;
 };
 
 const PAPER = 0xf3ead6;
@@ -54,6 +60,10 @@ const GOLD = 0xd6b46e;
 const CINNABAR = 0xa8322a;
 /** 碑片高度还没量到时的估计值（像素）。 */
 const CARD_FALLBACK_HEIGHT = 74;
+/** 「柱立山河」地面的边长（世界单位）与它在视野下方的位置（视野半高的倍数）、此时镜头俯视的角度。 */
+const GROUND_SIZE = 30;
+const GROUND_DROP = 0.62;
+const GROUND_PITCH = (28 * Math.PI) / 180;
 /** 同一年同一面的几张碑片像一叠牌那样沿柱面向外分层：相邻两层之间悬空的距离（世界单位）。 */
 const LAYER_DEPTH = 0.16;
 /** 越往里的一层越往右上错开一点，露出边角，看得出后面还压着几张（世界单位）。 */
@@ -181,6 +191,10 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
 
   const column = new THREE.Group();
   scene.add(column);
+
+  /* 「柱立山河」的地面：一张随镜头转动的舆图，放在视野下缘附近，柱子从图心穿出。 */
+  let ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  let pitchBeforeGround: number | null = null;
   const prismBand = (radius: number, height: number) => new THREE.CylinderGeometry(radius, radius, height, 7, 1, true, PRISM_THETA_START);
   const tickGeometry = prismBand(COLUMN_RADIUS * 1.003, 0.012);
   const tickMaterial = new THREE.MeshBasicMaterial({ color: GOLD, side: THREE.DoubleSide });
@@ -222,6 +236,7 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
   let active = false;
   let introPlayed = false;
   let filter: ReadonlySet<string> = new Set();
+  let extraFilter: ((event: EventPayload) => boolean) | null = null;
   /** 当前要显示的碑片（含同一年同一面叠放的几张）。 */
   let shownIds = new Set<string>();
   let lastLayoutHeight = Number.NaN;
@@ -522,6 +537,7 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     const candidates = all.filter((event) => {
       if (!isVisibleAtLevel(event.importance, level)) return false;
       if (filter.size > 0 && !event.categories.some((category) => filter.has(category))) return false;
+      if (extraFilter && !extraFilter(event)) return false;
       const height = heightOf(axis, event.year);
       return height >= range.from && height <= range.to;
     });
@@ -758,6 +774,18 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     if (mountains) {
       mountains.position.y = position.y + 8;
       mountains.rotation.y = orbit.theta;
+    }
+    if (ground) {
+      // 地面放在视野下方约三成处，柱子上下移动时一起走。
+      ground.position.y = orbit.height - (visibleHeightRange(orbit, 1).to - orbit.height) * GROUND_DROP;
+      ground.rotation.y = orbit.theta;
+      // 埋到地面以下的碑片不再浮在图上。
+      const groundPx = toPx(ground.position.y);
+      plaques.forEach((plaque) => {
+        const below = plaque.object.position.y < groundPx;
+        plaque.object.element.style.visibility = below ? 'hidden' : '';
+        plaque.shadow.element.style.visibility = below ? 'hidden' : '';
+      });
     }
     // CSS3D 镜头与 WebGL 镜头同位，坐标放大 100 倍（像素单位）：透视投影对等比缩放不变，碑片与柱面严丝合缝。
     cssCamera.position.set(toPx(position.x), toPx(position.y), toPx(position.z));
@@ -1022,8 +1050,9 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
       layoutDirty = true;
       animateTo(target);
     },
-    setFilter(categories) {
+    setFilter(categories, extra = null) {
       filter = categories;
+      extraFilter = extra;
       layoutDirty = true;
       requestRender();
     },
@@ -1032,5 +1061,43 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
       requestRender();
     },
     centerYear: () => yearAtHeight(axis, orbit.height),
+    setGround(canvas) {
+      if (!canvas) {
+        if (!ground) return;
+        scene.remove(ground);
+        ground.material.map?.dispose();
+        ground.material.dispose();
+        ground.geometry.dispose();
+        ground = null;
+        plaques.forEach((plaque) => {
+          plaque.object.element.style.visibility = '';
+          plaque.shadow.element.style.visibility = '';
+        });
+        if (pitchBeforeGround !== null) animateTo({ pitch: pitchBeforeGround });
+        pitchBeforeGround = null;
+        requestRender();
+        return;
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      if (ground) {
+        ground.material.map?.dispose();
+        ground.material.map = texture;
+        ground.material.needsUpdate = true;
+      } else {
+        ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
+          new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: true }),
+        );
+        ground.rotation.order = 'YXZ';
+        ground.rotation.x = -Math.PI / 2;
+        ground.renderOrder = 0;
+        scene.add(ground);
+        pitchBeforeGround = orbit.pitch;
+        animateTo({ pitch: GROUND_PITCH });
+      }
+      requestRender();
+    },
   };
 }

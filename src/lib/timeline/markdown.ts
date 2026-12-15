@@ -11,6 +11,10 @@ export type ParsedMarkdownEvent = {
   importance: Importance;
   /** 史料出处，例如「《资治通鉴》卷七」；未写时为空字符串。 */
   source: string;
+  /** 发生地点（当时的通行地名），坐标由地名表查得；未写时为空数组。 */
+  places: string[];
+  /** 行军、出使、逃亡、航海、迁徙的路线：按顺序的地名；没有路线时为 null。 */
+  route: EventRoute | null;
   displayOrder: number;
   background: string;
   narrative: string;
@@ -65,6 +69,8 @@ export function parseEraDocument(dynasty: string, source: string): ParsedMarkdow
           .filter((item) => item && item !== '无' && item !== '[]') ?? [],
         importance: parseImportance(title.trim(), content),
         source: content.match(/- 出处：(.+)/)?.[1]?.trim() ?? '',
+        places: content.match(/- 地点：(.+)/)?.[1]?.split('、').map((item) => item.trim()).filter(Boolean) ?? [],
+        route: parseRoute(content.match(/- 路线：(.+)/)?.[1]),
         displayOrder: index + 1,
         background: section(content, '背景'),
         narrative: section(content, '事件经过'),
@@ -77,4 +83,17 @@ export function parseEraDocument(dynasty: string, source: string): ParsedMarkdow
     }
     return yearEvents;
   });
+}
+
+export type RouteKind = 'march' | 'mission' | 'flight' | 'voyage' | 'move';
+export type EventRoute = { kind: RouteKind; stops: string[] };
+const ROUTE_KINDS: Record<string, RouteKind> = { 行军: 'march', 出使: 'mission', 逃亡: 'flight', 航海: 'voyage', 迁徙: 'move' };
+
+/** 解析「- 路线：长安→马嵬驿→成都（逃亡）」：至少两站，括号里是路线类型（行军、出使、逃亡、航海、迁徙）。 */
+export function parseRoute(text: string | undefined): EventRoute | null {
+  const match = text?.trim().match(/^(.+?)（(.+?)）$/);
+  if (!match) return null;
+  const stops = match[1].split('→').map((item) => item.trim()).filter(Boolean);
+  const kind = ROUTE_KINDS[match[2]];
+  return stops.length >= 2 && kind ? { kind, stops } : null;
 }

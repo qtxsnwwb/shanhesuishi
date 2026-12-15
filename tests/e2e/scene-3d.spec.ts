@@ -2,10 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 // 立体模式需要 WebGL：无头 Chromium 默认禁用软件渲染的 WebGL。只在这个文件里打开，
 // 软件渲染会拖慢整个浏览器，放在全局会让平面版里对时序敏感的动画测试不稳定。
-// 这里不带「记住平面」的存储：桌面默认打开立体版。
+// 这里不带「记住平面」的存储：桌面默认打开立体版。舆图先关着（软件渲染下负担重），只在舆图相关的测试里打开。
+const withMap = (on: boolean) => ({
+  cookies: [],
+  origins: [{ origin: 'http://127.0.0.1:4321', localStorage: [{ name: 'shanhesuishi:map', value: on ? 'on' : 'off' }] }],
+});
 test.use({
   launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
-  storageState: { cookies: [], origins: [] },
+  storageState: withMap(false),
 });
 
 const zoomStatus = (page: Page) => page.getByRole('status', { name: '时间轴缩放档位' });
@@ -265,5 +269,41 @@ test.describe('立体时空柱', () => {
     await expect(page.locator('.column-scene')).toBeVisible();
     await expect(page.locator(`[data-year-tick="${year}"]`)).toBeAttached();
     expect(Math.abs(await centerY(page, `[data-year-tick="${year}"]`) - (await page.evaluate(() => innerHeight / 2)))).toBeLessThan(4);
+  });
+});
+
+test.describe('立体版与历史舆图', () => {
+  test.use({ storageState: withMap(true) });
+  // 立体柱加舆图是最重的组合：软件渲染的 GPU 在并行跑测试时偶尔建不出 WebGL、或出点较慢，放宽等待并允许重试一次。
+  test.describe.configure({ retries: 1 });
+
+  test('立体版旁的舆图标出正面与侧面的事件，正面突出', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机上舆图是底部抽屉');
+    await open3D(page);
+    await expect(page.locator('[data-history-map]')).toBeVisible();
+    await expect.poll(() => page.locator('.map-point').count(), { timeout: 15000 }).toBeGreaterThan(3);
+    await expect.poll(() => page.locator('.map-point:not(.is-dim)').count(), { timeout: 15000 }).toBeGreaterThan(0);
+  });
+
+  test('柱立山河：舆图铺到柱脚下，右侧面板收起，再点恢复；回到平面版自动收起', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机上不提供');
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await open3D(page);
+    const ground = page.getByRole('button', { name: /柱立山河/ });
+    await expect(ground).toBeVisible();
+    await ground.click();
+    await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-history-map]')).toBeHidden();
+    await expect(page.locator('.spacetime-app')).toHaveClass(/is-ground/);
+    await page.waitForTimeout(800);
+    await page.locator('[data-ground-toggle]').click();
+    await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-history-map]')).toBeVisible();
+    await page.locator('[data-ground-toggle]').click();
+    await page.getByRole('button', { name: '切换到平面时空柱' }).click({ force: true });
+    await expect(page.locator('[data-ground-toggle]')).toBeHidden();
+    await expect(page.locator('.spacetime-app')).not.toHaveClass(/is-ground/);
+    expect(errors).toEqual([]);
   });
 });

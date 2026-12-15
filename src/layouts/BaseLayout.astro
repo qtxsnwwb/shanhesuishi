@@ -25,6 +25,10 @@ const { title } = Astro.props;
         var wide = window.matchMedia('(min-width: 600px)').matches;
         var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (choice === '3d' || (choice === null && wide && !calm)) document.documentElement.classList.add('view-3d-pending');
+        // 宽屏默认打开右侧舆图（用户关过就记住）。同样在首帧之前定下，时空柱一开始就按左半屏排，不会排完再挪。
+        var map = null;
+        try { map = localStorage.getItem('shanhesuishi:map'); } catch (error) { map = null; }
+        if (map === 'on' || (map === null && window.matchMedia('(min-width: 1100px)').matches)) document.documentElement.classList.add('has-map');
       })();
     </script>
   </head>
