@@ -735,6 +735,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .reading-layer p { margin: 0; font-size: 1.02rem; line-height: 2.05; text-align: justify; text-indent: 2em; }
 .reading-body p + p { margin-top: .75em; }
 .reading-layer .reading-source { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line-soft); color: var(--ink-faint); font-family: var(--font-kai); font-size: .85rem; letter-spacing: .08em; text-align: right; text-indent: 0; }
+.reading-layer .reading-source a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-soft); text-underline-offset: .25em; transition: color .2s, text-decoration-color .2s; }
+.reading-layer .reading-source a:hover, .reading-layer .reading-source a:focus-visible { color: var(--cinnabar); text-decoration-color: currentColor; }
 
 /* ---------- 立体时空柱（一期） ---------- */
 /* 立体模式下整页固定，滚轮交给镜头；平面时空柱让位给全屏场景，工具栏、检索、阅读卷仍浮在上方。 */

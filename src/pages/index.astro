@@ -125,6 +125,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
     import { eraDataPath, eraTiers, type EraTier, type EventPayload } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
+    import { sourceUrl } from '../lib/timeline/source-link';
     import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
     import {
       ANNUAL_PIXELS, LEVEL_FIRST_STEP, MAX_STEP, clampStep, isVisibleAtLevel, labelStepFor, levelForStep, levelRank,
@@ -788,7 +789,19 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       fill(narrative, data.narrative);
       fill(impact, data.impact);
       if (source) {
-        source.textContent = data.source ? `出处：${data.source}` : '';
+        // 出处认得出卷次的，书名卷次做成维基文库原文的链接，方便读者核对。
+        const url = data.source ? sourceUrl(data.source) : null;
+        if (url) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.title = '在维基文库查看原文';
+          link.textContent = data.source;
+          source.replaceChildren('出处：', link);
+        } else {
+          source.textContent = data.source ? `出处：${data.source}` : '';
+        }
         source.hidden = !data.source;
       }
     };
