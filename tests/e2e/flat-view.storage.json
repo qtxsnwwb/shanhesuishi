@@ -1,0 +1,18 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:4321",
+      "localStorage": [
+        {
+          "name": "shanhesuishi:view",
+          "value": "flat"
+        },
+        {
+          "name": "shanhesuishi:map",
+          "value": "off"
+        }
+      ]
+    }
+  ]
+}

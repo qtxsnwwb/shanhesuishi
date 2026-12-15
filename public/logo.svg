@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="山河岁时">
+  <rect x="2" y="2" width="60" height="60" rx="9" fill="#A8322A"/>
+  <rect x="6" y="6" width="52" height="52" rx="6" fill="none" stroke="#FBEED8" stroke-opacity=".55" stroke-width="1.2"/>
+  <path d="M8 50L18 37 25 45 32 34 39 45 46 37 56 50Z" fill="#FBEED8" fill-opacity=".45"/>
+  <path d="M18 25a14 4.5 0 0 1 28 0" fill="none" stroke="#FBEED8" stroke-opacity=".7" stroke-width="2.4"/>
+  <rect x="28" y="10" width="8" height="38" rx="1.5" fill="#FBEED8"/>
+  <path d="M18 25a14 4.5 0 0 0 28 0" fill="none" stroke="#FBEED8" stroke-width="2.6"/>
+  <path d="M28 29.3a14 4.5 0 0 0 8 0" fill="none" stroke="#A8322A" stroke-width="1"/>
+  <path d="M10 55q5.5-3.2 11 0t11 0 11 0 11 0" fill="none" stroke="#FBEED8" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

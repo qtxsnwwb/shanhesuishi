@@ -1,46 +1,44 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { loadEraEvents } from '../lib/timeline/eras';
-import { dynastyCatalog } from '../lib/timeline/catalog';
+import { buildDynastySegments, dynastyCatalog } from '../lib/timeline/catalog';
 import { formatHistoricDate } from '../lib/timeline/date';
+import { initialPayloads, serializeForScript } from '../lib/timeline/payload';
+import { siteEvents } from '../lib/timeline/site-data';
+import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
-const eraSources = import.meta.glob('../eras/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
-const events = loadEraEvents(eraSources);
-const primaryEventIds = new Set<string>();
-const primaryYears = new Set<number>();
-for (const event of events) {
-  const eventId = `${event.year}-${event.displayOrder}`;
-  if (!primaryYears.has(event.year)) {
-    primaryYears.add(event.year);
-    primaryEventIds.add(eventId);
-  }
-}
-const displayYears = [...new Set(events.map((event) => event.year))];
-const timelineStartYear = Math.min(...displayYears);
-const timelineEndYear = Math.max(...displayYears, new Date().getFullYear());
-
-const positionFor = (year: number) => 8 + (displayYears.indexOf(year) / Math.max(displayYears.length - 1, 1)) * 82;
-const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
-const chronologyEvents = events.filter((event) => primaryEventIds.has(`${event.year}-${event.displayOrder}`));
+// 首屏只内嵌全景级就会出现的事件，其余事件按朝代分包（/data/era-N.json），缩放、滚动到时再拉取。
+const { events, payloads } = siteEvents();
 const eventCountByYear = new Map<number, number>();
 for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.get(event.year) ?? 0) + 1);
+const timelineEndYear = Math.max(...events.map((event) => event.year), new Date().getFullYear());
+const segments = buildDynastySegments(timelineEndYear);
+const timelineStartYear = segments[0].start;
+const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
+const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
+const initialEventsJson = serializeForScript(initialPayloads(payloads));
 ---
 
 <BaseLayout title="山河岁时">
-  <main class="spacetime-app">
+  <main class="spacetime-app" data-level="overview">
     <header class="site-header">
       <p>中国历史时空探索</p>
+      <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
-      <button type="button" aria-label="搜索历史" data-search-toggle>⌕</button>
+      <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
     </header>
     <aside class="explore-hint" aria-label="探索提示">
-      <strong>从唐·755 年开始</strong>
-      <span>同年 {eventCountByYear.get(defaultEvent.year)} 件事件 · {defaultEvent.categories.join('、')}</span>
+      <strong data-hint-title>从唐·755 年开始</strong>
+      <span data-hint-detail>同年 {eventCountByYear.get(defaultEvent.year)} 件事件 · {defaultEvent.categories.join('、')}</span>
       <button type="button" data-focus-example>前往并展开</button>
     </aside>
 
-    <section class="column-scene" aria-label="中国历史时空柱" data-timeline-start={timelineStartYear} data-timeline-end={timelineEndYear}>
-      <p class="current-date" data-current-date>唐 · 天宝十四载<br /><strong>公元 755 年</strong></p>
+    <section
+      class="column-scene"
+      aria-label="中国历史时空柱"
+      data-timeline-start={timelineStartYear}
+      data-timeline-end={timelineEndYear}
+      data-segments={JSON.stringify(segments)}
+    >
       <div class="chronology-spine" data-chronology-spine aria-label="年份刻度"></div>
 
       <div class="spacetime-column" data-column aria-label="历史时空柱">
@@ -54,45 +52,31 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
             <span class="dynasty-label">{dynasty}</span>
           </span>
         ))}
-      </div>      <svg class="mindmap-layer" data-mindmap-layer aria-hidden="true">
+      </div>
+      <div class="axis-break" data-axis-break aria-hidden="true"><span class="axis-break-note">史前段按 1:20 绘制</span></div>
+      <svg class="mindmap-layer" data-mindmap-layer aria-hidden="true">
         <g data-mindmap-branches></g>
       </svg>
-      <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`} style={`top: ${positionFor(defaultEvent.year)}%`}>{defaultEvent.year}</button>
-      {events.map((event) => (
-        <article
-          class:list={['event-node', primaryEventIds.has(`${event.year}-${event.displayOrder}`) ? 'primary' : 'secondary']}
-          data-event-id={`${event.year}-${event.displayOrder}`}
-          data-primary={primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
-          data-sibling-index={event.displayOrder}
-          data-sibling-count={eventCountByYear.get(event.year)}
-          data-year={event.year}
-          data-dynasty={event.dynasty}
-          data-date-label={formatHistoricDate(event.date)}
-          data-position={positionFor(event.year)}
-          data-title={event.title}
-          data-background={event.background}
-          data-narrative={event.narrative}
-          data-impact={event.impact}
-          data-categories={event.categories.join(',')}
-          data-people={event.people.join(',')}
-          hidden={!primaryEventIds.has(`${event.year}-${event.displayOrder}`)}
-          style={`--event-top: ${positionFor(event.year)}%; --branch-offset: ${Math.max(event.displayOrder - 1, 0) * 5.5}rem; --branch-depth: ${Math.max((eventCountByYear.get(event.year) ?? 1) - 1, 0) * 5.5}rem`}
-        >
-          <button class="event-plaque" data-event-action type="button">
-            <small>{formatHistoricDate(event.date)} · {event.categories.join('、')} · {String.fromCharCode(64 + event.displayOrder)}</small>
-            {event.title}
-            {eventCountByYear.get(event.year)! > 1 && event.displayOrder === 1 && <span class="same-year-count">同年 {eventCountByYear.get(event.year)} 件</span>}
-          </button>
-          {eventCountByYear.get(event.year)! > 1 && event.displayOrder === 1 && (
-            <button class="year-toggle" type="button" data-year-toggle={event.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(event.date)}同年事件`}>+</button>
-          )}
-        </article>
-      ))}
+      <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`}>{defaultEvent.year}</button>
+      <script is:inline type="application/json" data-initial-events set:html={initialEventsJson}></script>
     </section>
 
     <nav class="bottom-tools" aria-label="时空柱工具">
-      <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><div class="timeline-zoom" aria-label="时间轴缩放"><button type="button" data-zoom-out aria-label="缩小时间轴">−</button><output data-zoom-status role="status" aria-label="时间轴缩放比例">100%</output><button type="button" data-zoom-in aria-label="放大时间轴">+</button></div>
+      <div class="tool-group">
+        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-view-toggle aria-pressed="false" aria-label="切换到立体时空柱" hidden>立体</button><button type="button" data-map-toggle aria-pressed="false" aria-label="显示历史舆图">舆图</button><button type="button" data-ground-toggle aria-pressed="false" aria-label="柱立山河：把舆图铺在立体时空柱脚下" hidden>山河</button>
+      </div>
+      <div class="zoom-levels" role="group" aria-label="缩放层级">
+        {zoomLevels.map(([level, label]) => (
+          <button type="button" data-zoom-level={level} aria-label={`切换到${label}级`} aria-pressed={level === 'overview' ? 'true' : 'false'}>{label}</button>
+        ))}
+      </div>
+      <div class="timeline-zoom" aria-label="时间轴缩放">
+        <button type="button" data-zoom-out aria-label="缩小时间轴" disabled>−</button><output data-zoom-status role="status" aria-label="时间轴缩放档位">第 1 档</output><button type="button" data-zoom-in aria-label="放大时间轴">+</button>
+      </div>
     </nav>
+    <div class="scene-3d" data-scene-3d hidden></div>
+    <aside class="history-map" data-history-map aria-label="历史舆图" hidden></aside>
+    <svg class="map-link" data-map-link aria-hidden="true"><path d="" /></svg>
     <nav class="dynasty-index" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
     </nav>
@@ -113,7 +97,7 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
           <button type="button" data-close-search aria-label="关闭搜索">×</button>
         </div>
         <div class="search-controls">
-          <label class="search-field"><span>关键词</span><input name="query" placeholder="如：安禄山、唐、玄宗" autocomplete="off" aria-describedby="search-assist" /></label>
+          <label class="search-field"><span>关键词</span><input name="query" placeholder="如：安禄山、唐、玄宗" autocomplete="off" aria-describedby="search-assist" autofocus /></label>
           <button type="submit">检索</button>
         </div>
       </form>
@@ -123,45 +107,232 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
       <p class="reading-kicker">时空柱中的史事</p>
       <h2 data-reading-title></h2>
-      <section><h3>背景</h3><p data-reading-background></p></section>
-      <section><h3>事件经过</h3><p data-reading-narrative></p></section>
-      <section><h3>历史影响</h3><p data-reading-impact></p></section>
+      <section><h3>背景</h3><div class="reading-body" data-reading-background></div></section>
+      <section><h3>事件经过</h3><div class="reading-body" data-reading-narrative></div></section>
+      <section><h3>历史影响</h3><div class="reading-body" data-reading-impact></div></section>
+      <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
+      <p class="reading-source" data-reading-source hidden></p>
+      <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
+        <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
+        <span data-reading-position aria-live="polite"></span>
+        <button type="button" data-reading-next aria-label="下一件同年同类事件">›</button>
+      </nav>
     </dialog>
   </main>
   <script>
+    import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
+    import { resolveCollisions } from '../lib/timeline/collision';
+    import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
+    import { eraDataPath, eraTiers, type EraTier, type EventPayload } from '../lib/timeline/payload';
+    import type { Scene3DHandle } from '../lib/timeline/scene3d';
+    import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
+    import {
+      ANNUAL_PIXELS, LEVEL_FIRST_STEP, MAX_STEP, clampStep, isVisibleAtLevel, labelStepFor, levelForStep, levelRank,
+      type ZoomLevel,
+    } from '../lib/timeline/zoom';
+
+    const app = document.querySelector<HTMLElement>('.spacetime-app');
+    const columnScene = document.querySelector<HTMLElement>('.column-scene');
     const reading = document.querySelector<HTMLDialogElement>('.reading-layer');
     const title = document.querySelector<HTMLElement>('[data-reading-title]');
     const background = document.querySelector<HTMLElement>('[data-reading-background]');
     const narrative = document.querySelector<HTMLElement>('[data-reading-narrative]');
     const impact = document.querySelector<HTMLElement>('[data-reading-impact]');
+    const source = document.querySelector<HTMLElement>('[data-reading-source]');
     const yearRing = document.querySelector<HTMLButtonElement>('[data-year-ring]');
-    const currentDate = document.querySelector<HTMLElement>('[data-current-date]');
     const dynastyBands = [...document.querySelectorAll<HTMLElement>('[data-dynasty-band]')];
     const dynastyLabelAnchors = [...document.querySelectorAll<HTMLElement>('[data-dynasty-label]')];
     const chronologySpine = document.querySelector<HTMLElement>('[data-chronology-spine]');
-    const spacetimeApp = document.querySelector<HTMLElement>('.spacetime-app');
-    const columnScene = document.querySelector<HTMLElement>('.column-scene');
-    const timelineStartYear = Number(columnScene?.dataset.timelineStart ?? 0);
-    const timelineEndYear = Number(columnScene?.dataset.timelineEnd ?? timelineStartYear);
+    const axisBreak = document.querySelector<HTMLElement>('[data-axis-break]');
     const mindmapLayer = document.querySelector<SVGSVGElement>('[data-mindmap-layer]');
     const mindmapBranches = document.querySelector<SVGGElement>('[data-mindmap-branches]');
-    const eventNodes = [...document.querySelectorAll<HTMLElement>('[data-event-id]')];
-    const expandedYears = new Set<string>();
+    const zoomStatus = document.querySelector<HTMLOutputElement>('[data-zoom-status]');
+    const zoomOut = document.querySelector<HTMLButtonElement>('[data-zoom-out]');
+    const zoomIn = document.querySelector<HTMLButtonElement>('[data-zoom-in]');
+    const levelButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-zoom-level]')];
+    const filter = document.querySelector<HTMLFieldSetElement>('.category-filter');
+    const dynastyIndex = document.querySelector<HTMLElement>('.dynasty-index');
+
+    const segments = JSON.parse(columnScene?.dataset.segments ?? '[]') as AxisSegmentInput[];
+    const timelineStartYear = Number(columnScene?.dataset.timelineStart ?? 0);
+    const timelineEndYear = Number(columnScene?.dataset.timelineEnd ?? timelineStartYear);
+    const prehistoryEnd = segments[1]?.start ?? timelineStartYear;
+
     const BASE_TOP = 240;
-    const BASE_STEP = 104;
+    const MIN_SEGMENT_HEIGHT = 60;
     const EXPANDED_UNIT = 120;
-    const ZOOM_LEVELS = [.75, .8, .85, .9, .95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5];
-    const ANNUAL_PIXELS = [.08, .1, .14, .18, .22, .28, .38, .52, .72, 1, 1.4, 2, 3, 4.5, 8, 160];
-    const YEAR_LABEL_STEPS = [1000, 1000, 500, 500, 200, 100, 100, 100, 50, 50, 50, 20, 20, 10, 5, 1];
-
-    let zoomLevelIndex = 5;
-    let focusedYear = Number(yearRing?.dataset.yearRing ?? 0);
-    let tickTops = new Map<number, number>();
-
-    let zoomRestoreId = 0;
-    let zoomRestoreTimer = 0;
     const TRANSITION_DURATION = 280;
     const DRAWER_CLOSE_DELAY = TRANSITION_DURATION + 40;
+
+    /* ---------- 事件数据与卡片 ----------
+       首屏只带全景级事件；其余按朝代分包，进入朝代级、年份级时按视口所在的朝代拉取，
+       拉到后生成卡片并入布局。卡片、年份分组都随之增长，事件绑定统一委托在场景上。 */
+    type YearGroup = {
+      year: string;
+      count: number;
+      importance: number;
+      node: HTMLElement;
+      badge: HTMLButtonElement | null;
+      members: HTMLElement[];
+    };
+    const eventData = new Map<string, EventPayload>();
+    const eventNodes: HTMLElement[] = [];
+    const yearGroups: YearGroup[] = [];
+    const groupsByYear = new Map<string, YearGroup>();
+    const groupOf = (year: string) => groupsByYear.get(year);
+
+    const createEventNode = (event: EventPayload) => {
+      const isPrimary = event.order === 1;
+      const node = document.createElement('article');
+      node.className = `event-node ${isPrimary ? 'primary' : 'secondary'}`;
+      if (isPrimary && event.importance > 1) node.classList.add('is-level-hidden');
+      Object.assign(node.dataset, {
+        eventId: event.id,
+        primary: String(isPrimary),
+        importance: String(event.importance),
+        siblingIndex: String(event.order),
+        siblingCount: String(event.count),
+        year: String(event.year),
+        dynasty: event.dynasty,
+        dateLabel: event.dateLabel,
+        title: event.title,
+        categories: event.categories.join(','),
+        people: event.people.join(','),
+      });
+      node.hidden = !isPrimary;
+      const plaque = document.createElement('button');
+      plaque.className = 'event-plaque';
+      plaque.type = 'button';
+      plaque.dataset.eventAction = '';
+      const meta = document.createElement('small');
+      meta.textContent = `${event.dateLabel} · ${event.categories.join('、')} · ${String.fromCharCode(64 + event.order)}`;
+      plaque.append(meta, event.title);
+      node.append(plaque);
+      if (isPrimary && event.count > 1) {
+        const sameYear = document.createElement('span');
+        sameYear.className = 'same-year-count';
+        sameYear.textContent = `同年 ${event.count} 件`;
+        plaque.append(sameYear);
+        const toggle = document.createElement('button');
+        toggle.className = 'year-toggle';
+        toggle.type = 'button';
+        toggle.dataset.yearToggle = String(event.year);
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', `展开${event.dateLabel}同年事件`);
+        toggle.textContent = '+';
+        node.append(toggle);
+      }
+      if (isPrimary) {
+        const badge = document.createElement('button');
+        badge.className = 'fold-badge';
+        badge.type = 'button';
+        badge.dataset.foldBadge = '';
+        badge.hidden = true;
+        badge.textContent = '+0';
+        node.append(badge);
+      }
+      return node;
+    };
+
+    /** 把一批事件变成卡片并入年份分组；返回是否真的新增了卡片。 */
+    const addEvents = (events: EventPayload[]) => {
+      const fresh = events.filter((event) => !eventData.has(event.id));
+      if (fresh.length === 0) return false;
+      const fragment = document.createDocumentFragment();
+      const touchedYears = new Set<string>();
+      fresh.forEach((event) => {
+        eventData.set(event.id, event);
+        const node = createEventNode(event);
+        eventNodes.push(node);
+        fragment.append(node);
+        const year = String(event.year);
+        touchedYears.add(year);
+        if (event.order === 1) {
+          const group: YearGroup = {
+            year, count: event.count, importance: event.importance, node,
+            badge: node.querySelector<HTMLButtonElement>('[data-fold-badge]'), members: [],
+          };
+          yearGroups.push(group);
+          groupsByYear.set(year, group);
+        }
+      });
+      touchedYears.forEach((year) => {
+        const group = groupOf(year);
+        if (!group) return;
+        group.members = eventNodes
+          .filter((node) => node.dataset.year === year)
+          .sort((left, right) => Number(left.dataset.siblingIndex) - Number(right.dataset.siblingIndex));
+      });
+      yearGroups.sort((left, right) => Number(left.year) - Number(right.year));
+      columnScene?.append(fragment);
+      return true;
+    };
+
+    type EraKey = `${DynastyName}:${EraTier}`;
+    const eraRequests = new Map<EraKey, Promise<EventPayload[]>>();
+    const fetchEra = (dynasty: DynastyName, tier: EraTier) => {
+      const key: EraKey = `${dynasty}:${tier}`;
+      let request = eraRequests.get(key);
+      if (!request) {
+        request = fetch(eraDataPath(dynasty, tier))
+          .then((response) => (response.ok ? response.json() as Promise<EventPayload[]> : Promise.reject(new Error(`${response.status}`))))
+          .catch((error) => {
+            eraRequests.delete(key); // 失败的请求不缓存，下次滚动到时重试
+            throw error;
+          });
+        eraRequests.set(key, request);
+      }
+      return request;
+    };
+    const mountedEras = new Set<EraKey>();
+    /** 当前层级需要的数据档：朝代级只要 major，年份级还要 minor。 */
+    const tiersForLevel = (target: ZoomLevel): EraTier[] => (target === 'year' ? eraTiers : ['major']);
+    /** 拉取并挂上这些朝代在这些档位的卡片；已挂上的跳过。新增卡片后重排一次（坐标轴不变，视口不会跳）。 */
+    const mountEras = async (dynasties: DynastyName[], tiers: EraTier[] = tiersForLevel(level)) => {
+      const todo = dynasties.flatMap((dynasty) => tiers.map((tier): EraKey => `${dynasty}:${tier}`)).filter((key) => !mountedEras.has(key));
+      if (todo.length === 0) return;
+      todo.forEach((key) => mountedEras.add(key));
+      const batches = await Promise.all(todo.map((key) => {
+        const [dynasty, tier] = key.split(':') as [DynastyName, EraTier];
+        return fetchEra(dynasty, tier).catch(() => {
+          mountedEras.delete(key);
+          return [] as EventPayload[];
+        });
+      }));
+      if (!addEvents(batches.flat())) return;
+      if (is3d) {
+        // 立体模式下平面时空柱是隐藏的，不必重排；切回平面时会整体重排一次。
+        applyFilter();
+        scene3d?.refresh();
+        return;
+      }
+      // 先在屏幕外量好新卡片在当前层级的高度，避免重排时逐张在页面里强制量取造成长帧；
+      // 更深的层级留到空闲时补量，第一次进入年份级时不用临时量几百张卡片。
+      measureLevelOffscreen(level);
+      layoutTimeline();
+      applyFilter();
+      prewarmCardHeights((['dynasty', 'year'] as ZoomLevel[]).filter((target) => levelRank(target) > levelRank(level)));
+      scene3d?.refresh();
+    };
+    /** 跳转前先挂上目标朝代及其前后相邻的朝代，避免定位后邻近卡片才陆续出现、把目标挤进 +N。 */
+    const mountAround = (dynasty: string) => {
+      const index = dynastyCatalog.indexOf(dynasty as DynastyName);
+      return mountEras(dynastyCatalog.slice(Math.max(0, index - 1), index + 2), eraTiers);
+    };
+
+    const initialData = document.querySelector<HTMLScriptElement>('[data-initial-events]');
+    addEvents(JSON.parse(initialData?.textContent ?? '[]') as EventPayload[]);
+
+    const expandedYears = new Set<string>();
+    let step = 0;
+    let level: ZoomLevel = levelForStep(step);
+    let axis: Axis | null = null;
+    let focusedYear = Number(yearRing?.dataset.yearRing ?? 0);
+    /** 立体模式：七棱柱，与平面版共用档位和按需加载的数据。 */
+    let is3d = false;
+    let scene3d: Scene3DHandle | null = null;
+    const VIEW_KEY = 'shanhesuishi:view';
+
     const closeReading = () => {
       if (!reading?.open || reading.dataset.closing === 'true') return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -181,89 +352,122 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       reading.addEventListener('transitionend', onTransitionEnd);
       const timeout = window.setTimeout(finish, DRAWER_CLOSE_DELAY);
     };
-    const yearGroups = eventNodes
-      .filter((event) => event.dataset.primary === 'true')
-      .map((event) => ({ year: event.dataset.year ?? '', dynasty: event.dataset.dynasty ?? '', count: Number(event.dataset.siblingCount ?? 1) }));
-    const updateTickDensity = () => {
-      const labelStep = YEAR_LABEL_STEPS[zoomLevelIndex];
-      chronologySpine?.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
-        const year = Number(tick.dataset.yearTick);
-        tick.classList.toggle('current', year === focusedYear);
-        tick.classList.toggle('is-label-visible', year === focusedYear || Math.abs(year) % labelStep === 0);
-      });
+
+    /* ---------- 视口窗口：刻度与事件卡 ----------
+       只渲染视口上下几屏内的刻度，并按局部密度稀疏（相邻至少 MINOR_TICK_GAP 像素）；
+       显示中的卡片年份与当前年份总会保留刻度。事件卡同样只在窗口内参与布局，
+       窗口外的加上 is-offscreen 退出布局，事件上千件时每次缩放也只需排版几十张卡片。 */
+    const CARD_MARGIN = 400;
+    const MINOR_TICK_GAP = 6;
+    const MINOR_STEPS = [1, 5, 10, 50, 100, 500, 1000, 5000];
+    const SCREENS_ABOVE = 2;
+    const SCREENS_BELOW = 3;
+    const renderedTicks = new Map<number, HTMLElement>();
+    let sceneOffset = 0;
+    let lastTickWindowTop = Number.NaN;
+    const measureSceneOffset = () => {
+      sceneOffset = (columnScene?.getBoundingClientRect().top ?? 0) + window.scrollY;
     };
-    const renderAnnualTicks = () => {
-      if (!chronologySpine) return;
+    const createTick = (year: number) => {
+      const tick = document.createElement('span');
+      tick.className = 'year-tick';
+      tick.dataset.yearTick = String(year);
+      const label = document.createElement('span');
+      label.className = 'year-label';
+      label.textContent = year < 0 ? `公元前${Math.abs(year)}年` : `公元${year}年`;
+      tick.append(label);
+      return tick;
+    };
+    const renderViewport = () => {
+      const current = axis;
+      if (!current || !chronologySpine) return;
+      const viewTop = window.scrollY - sceneOffset;
+      lastTickWindowTop = viewTop;
+      const from = viewTop - window.innerHeight * SCREENS_ABOVE;
+      const to = viewTop + window.innerHeight * SCREENS_BELOW;
+      const wanted = new Map<number, boolean>();
+      current.segments.forEach((segment) => {
+        if (segment.bottom < from || segment.top > to) return;
+        const pixels = segment.pixelsPerYear;
+        const minor = MINOR_STEPS.find((candidate) => candidate * pixels >= MINOR_TICK_GAP) ?? 5000;
+        const labelStep = labelStepFor(pixels);
+        const firstYear = Math.max(segment.start, Math.floor(segment.start + (from - segment.top) / pixels) - minor);
+        const lastYear = Math.min(segment.end - 1, timelineEndYear, Math.ceil(segment.start + (to - segment.top) / pixels) + minor);
+        for (let year = Math.ceil(firstYear / minor) * minor + 0; year <= lastYear; year += minor) {
+          if (year !== 0) wanted.set(year, year % labelStep === 0);
+        }
+      });
+      yearGroups.forEach((group) => {
+        const year = Number(group.year);
+        const top = current.yOf(year);
+        // 卡片较高、展开的分支还会上下伸出，窗口两端各放宽 CARD_MARGIN。
+        const offscreen = top < from - CARD_MARGIN || top > to + CARD_MARGIN;
+        group.members.forEach((member) => member.classList.toggle('is-offscreen', offscreen));
+        // 只给当前显示出来的卡片补上年份刻度，避免事件很多时全景下刻度成千上万。
+        if (isShown(group) && top >= from && top <= to && !wanted.has(year)) wanted.set(year, false);
+      });
+      if (!wanted.has(focusedYear)) wanted.set(focusedYear, true);
 
-      const renderedTicks = chronologySpine.querySelectorAll<HTMLElement>('[data-year-tick]');
-      if (renderedTicks.length === timelineEndYear - timelineStartYear + 1) {
-        renderedTicks.forEach((tick) => {
-          const year = Number(tick.dataset.yearTick);
-          tick.style.setProperty('--tick-top', (tickTops.get(year) ?? 0) + 'px');
-        });
-        updateTickDensity();
-        return;
-      }
-
+      renderedTicks.forEach((tick, year) => {
+        if (wanted.has(year)) return;
+        tick.remove();
+        renderedTicks.delete(year);
+      });
       const fragment = document.createDocumentFragment();
-      for (let year = timelineStartYear; year <= timelineEndYear; year += 1) {
-        const tick = document.createElement('span');
-        tick.className = 'year-tick';
-        tick.dataset.yearTick = String(year);
-        tick.style.setProperty('--tick-top', `${tickTops.get(year) ?? 0}px`);
-        const label = document.createElement('span');
-        label.className = 'year-label';
-        label.textContent = year < 0 ? `公元前${Math.abs(year)}年` : `公元${year}年`;
-        tick.append(label);
-        fragment.append(tick);
-      }
-      chronologySpine.replaceChildren(fragment);
-      updateTickDensity();
+      wanted.forEach((labelled, year) => {
+        let tick = renderedTicks.get(year);
+        if (!tick) {
+          tick = createTick(year);
+          renderedTicks.set(year, tick);
+          fragment.append(tick);
+        }
+        tick.style.top = `${current.yOf(year)}px`;
+        tick.classList.toggle('is-labelled', labelled);
+        tick.classList.toggle('current', year === focusedYear);
+      });
+      chronologySpine.append(fragment);
+      scheduleEraMount();
     };
-    const updateCurrentTick = (year: string) => {
-      focusedYear = Number(year);
-      renderAnnualTicks();
+    /** 全景级只显示一级事件，首屏已内嵌；朝代级、年份级才拉取视口附近（上方 1/4 屏、下方 3/4 屏）朝代的全部事件。 */
+    const DATA_SCREENS_ABOVE = 0.25;
+    const DATA_SCREENS_BELOW = 0.75;
+    const mountVisibleEras = () => {
+      const current = axis;
+      if (!current || level === 'overview' || is3d) return;
+      const viewTop = window.scrollY - sceneOffset;
+      const from = viewTop - window.innerHeight * DATA_SCREENS_ABOVE;
+      const to = viewTop + window.innerHeight * (1 + DATA_SCREENS_BELOW);
+      const visibleEras = dynastyCatalog.filter((_, index) => {
+        const segment = current.segments[index];
+        return segment && segment.bottom >= from && segment.top <= to;
+      });
+      void mountEras(visibleEras);
     };
+    // 推到下一帧再挂：切换层级后常紧跟着跳转滚动，等滚动落定再按最终位置拉取，避免顺带拉了起点附近的朝代。
+    let eraFrame = 0;
+    const scheduleEraMount = () => {
+      cancelAnimationFrame(eraFrame);
+      eraFrame = requestAnimationFrame(mountVisibleEras);
+    };
+    // 滚动超过一屏才重新计算刻度窗口。
+    let tickFrame = 0;
+    window.addEventListener('scroll', scheduleEraMount, { passive: true });
+    window.addEventListener('scroll', () => {
+      if (Math.abs(window.scrollY - sceneOffset - lastTickWindowTop) < window.innerHeight) return;
+      cancelAnimationFrame(tickFrame);
+      tickFrame = requestAnimationFrame(renderViewport);
+    }, { passive: true });
     const nearestTimelineYear = (sceneOffset: number) => {
-      let nearestYear = timelineStartYear;
-      let nearestDistance = Number.POSITIVE_INFINITY;
-      tickTops.forEach((tickTop, year) => {
-        const distance = Math.abs(tickTop - sceneOffset);
-        if (distance < nearestDistance) {
-          nearestYear = year;
-          nearestDistance = distance;
-        }
-      });
-      return nearestYear;
+      const current = axis;
+      if (!current) return timelineStartYear;
+      const segment = current.segments.find((item) => sceneOffset < item.bottom) ?? current.segments[current.segments.length - 1];
+      const year = segment.start + Math.round((sceneOffset - segment.top) / segment.pixelsPerYear);
+      return Math.min(Math.max(year, segment.start), Math.min(segment.end - 1, timelineEndYear));
     };
-    const captureViewportAnchor = () => {
-      if (!chronologySpine) return null;
-      const viewportCenter = window.innerHeight / 2;
-      let closestTick: HTMLElement | null = null;
-      let closestDistance = Number.POSITIVE_INFINITY;
-      chronologySpine.querySelectorAll<HTMLElement>('[data-year-tick]').forEach((tick) => {
-        const bounds = tick.getBoundingClientRect();
-        const distance = Math.abs(bounds.top + bounds.height / 2 - viewportCenter);
-        if (distance < closestDistance) {
-          closestTick = tick;
-          closestDistance = distance;
-        }
-      });
-      if (!closestTick) return null;
-      const bounds = closestTick.getBoundingClientRect();
-      return {
-        year: Number(closestTick.dataset.yearTick),
-        offset: bounds.top + bounds.height / 2 - viewportCenter,
-      };
-    };
-    const restoreViewportAnchor = (anchor: { year: number; offset: number } | null) => {
-      if (!anchor || !chronologySpine) return;
-      const tick = chronologySpine.querySelector<HTMLElement>('[data-year-tick="' + anchor.year + '"]');
-      if (!tick) return;
-      const bounds = tick.getBoundingClientRect();
-      const currentOffset = bounds.top + bounds.height / 2 - window.innerHeight / 2;
-      window.scrollTo({ top: Math.max(0, window.scrollY + currentOffset - anchor.offset) });
-    };    const branchOffsetFor = (event: HTMLElement, count: number) => {
+    const yearTop = (year: number) => axis?.yOf(year) ?? 0;
+
+    /* ---------- 脑图 ---------- */
+    const branchOffsetFor = (event: HTMLElement, count: number) => {
       const branchCount = count - 1;
       if (branchCount <= 0) return 0;
       if (branchCount === 1) return 68;
@@ -272,6 +476,10 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
     };
     const syncMindmapBranches = () => {
       if (!columnScene || !mindmapLayer || !mindmapBranches) return;
+      if (expandedYears.size === 0) {
+        if (mindmapBranches.childElementCount > 0) mindmapBranches.replaceChildren();
+        return;
+      }
       const sceneBox = columnScene.getBoundingClientRect();
       const width = Math.max(columnScene.clientWidth, 1);
       const height = Math.max(columnScene.scrollHeight, 1);
@@ -280,7 +488,7 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
       eventNodes
         .filter((event) => event.dataset.primary !== 'true' && event.classList.contains('is-year-expanded'))
         .forEach((child) => {
-          const root = eventNodes.find((event) => event.dataset.year === child.dataset.year && event.dataset.primary === 'true');
+          const root = groupOf(child.dataset.year ?? '')?.node;
           if (!root || child.hidden || root.hidden) return;
           const rootBox = root.getBoundingClientRect();
           const childBox = child.getBoundingClientRect();
@@ -297,211 +505,813 @@ for (const event of events) eventCountByYear.set(event.year, (eventCountByYear.g
         });
     };
     let branchSyncFrame = 0;
+    /** 位移动画进行中时逐帧跟随卡片重画连线，否则只画一次。 */
     const scheduleMindmapSync = () => {
       cancelAnimationFrame(branchSyncFrame);
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const animating = app?.classList.contains('is-animating') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const startedAt = performance.now();
       const syncDuringTransition = () => {
         syncMindmapBranches();
-        if (!reducedMotion && performance.now() - startedAt < TRANSITION_DURATION + 40) {
+        if (animating && performance.now() - startedAt < TRANSITION_DURATION + 40) {
           branchSyncFrame = requestAnimationFrame(syncDuringTransition);
         }
       };
       branchSyncFrame = requestAnimationFrame(syncDuringTransition);
     };
-    const layoutDynastyBands = (timelineTops: Map<string, number>, sceneHeight: number, timelineStep: number) => {
-      const starts = dynastyBands.map((band) => {
-        const group = yearGroups.find((item) => item.dynasty === band.dataset.dynastyBand);
-        const timelineTop = group ? timelineTops.get(group.year) : undefined;
-        return timelineTop === undefined ? null : Math.max(timelineStep / 2, timelineTop - timelineStep / 2);
-      });
-      dynastyBands.forEach((band, index) => {
-        const start = starts[index] ?? timelineStep / 2;
-        const end = starts.slice(index + 1).find((value): value is number => value !== null) ?? sceneHeight - timelineStep / 2;
-        const height = Math.max(timelineStep, end - start);
-        [band, dynastyLabelAnchors[index]].forEach((layer) => {
-          layer?.style.setProperty('--dynasty-top', `${start}px`);
-          layer?.style.setProperty('--dynasty-height', `${height}px`);
-        });      });
+    // 位移动画只在展开、收起同年脑图时开启；缩放时直接到位，避免整页逐帧重排。
+    let animatingTimer = 0;
+    const animateNextLayout = () => {
+      app?.classList.add('is-animating');
+      window.clearTimeout(animatingTimer);
+      animatingTimer = window.setTimeout(() => app?.classList.remove('is-animating'), TRANSITION_DURATION + 40);
     };
-    const layoutTimeline = () => {
-      const zoom = ZOOM_LEVELS[zoomLevelIndex];
-      const baseTop = BASE_TOP * zoom;
-      const timelineStep = BASE_STEP * zoom;
-      const expandedUnit = EXPANDED_UNIT * zoom;
-      const annualPixels = ANNUAL_PIXELS[zoomLevelIndex];
-      let cursor = baseTop;
-      const timelineTops = new Map<string, number>();
-      yearGroups.forEach((group, index) => {
-        const expanded = expandedYears.has(group.year);
-        if (index > 0) {
-          const previous = yearGroups[index - 1];
-          const yearGap = Math.max(Number(group.year) - Number(previous.year), 1);
-          cursor += Math.max(timelineStep, yearGap * annualPixels);
-        }
-        const timelineTop = cursor;
-        timelineTops.set(group.year, timelineTop);
-        eventNodes.filter((event) => event.dataset.year === group.year).forEach((event) => {
-          event.hidden = false;
-          event.style.setProperty('--timeline-top', `${timelineTop}px`);
-          event.style.setProperty('--branch-offset', `${branchOffsetFor(event, group.count)}px`);
-          event.classList.toggle('is-year-expanded', expanded);
-          event.classList.toggle('is-year-collapsed', event.dataset.primary !== 'true' && !expanded);
-        });
-        if (yearRing?.dataset.yearRing === group.year) yearRing.style.top = `${timelineTop}px`;
-        cursor += expanded ? Math.max(group.count - 1, 0) * expandedUnit : 0;
-      });
-      const lastGroup = yearGroups[yearGroups.length - 1];
-      const trailingGap = Math.max(timelineEndYear - Number(lastGroup.year), 0);
-      const trailingTop = cursor + Math.max(timelineStep, trailingGap * annualPixels);
-      const calculatedTickTops = new Map<number, number>();
-      yearGroups.forEach((group, index) => {
-        const startYear = Number(group.year);
-        const nextGroup = yearGroups[index + 1];
-        const endYear = nextGroup ? Number(nextGroup.year) : timelineEndYear;
-        const startTop = timelineTops.get(group.year) ?? baseTop;
-        const endTop = nextGroup ? timelineTops.get(nextGroup.year) ?? startTop : trailingTop;
-        const span = Math.max(endYear - startYear, 1);
-        for (let year = startYear; year <= endYear; year += 1) {
-          calculatedTickTops.set(year, startTop + (year - startYear) / span * (endTop - startTop));
-        }
-      });
-      tickTops = calculatedTickTops;
 
-      const sceneHeight = Math.max(2200, trailingTop + baseTop);
-      columnScene?.style.setProperty('--scene-height', `${sceneHeight}px`);
-      layoutDynastyBands(timelineTops, sceneHeight, timelineStep);
-      renderAnnualTicks();
-      scheduleMindmapSync();
+    /* ---------- 卡片避让 ---------- */
+    // 卡片高度只取决于层级和屏幕宽度，按层级缓存，避免每次缩放都强制重排整页。
+    const cardHeights = new Map<HTMLElement, Partial<Record<ZoomLevel, number>>>();
+    const cardHeight = (node: HTMLElement) => {
+      const cached = cardHeights.get(node)?.[level];
+      if (cached !== undefined) return cached;
+      const height = node.offsetHeight;
+      cardHeights.set(node, { ...cardHeights.get(node), [level]: height });
+      return height;
     };
-    const setYearExpanded = (year: string, expanded: boolean) => {
-      expanded ? expandedYears.add(year) : expandedYears.delete(year);
+    /** 在屏幕外用卡片副本测出某一层级下全部卡片的高度，提前填好缓存，避免第一次进入该层级时卡顿。 */
+    const measureLevelOffscreen = (target: ZoomLevel) => {
+      // 只量还没有缓存的卡片：按需挂上的新朝代只需补量新增的那部分。
+      const pending = yearGroups.filter((group) => cardHeights.get(group.node)?.[target] === undefined);
+      if (pending.length === 0) return;
+      const probe = document.createElement('div');
+      probe.className = 'spacetime-app';
+      probe.dataset.level = target;
+      probe.setAttribute('aria-hidden', 'true');
+      probe.inert = true;
+      Object.assign(probe.style, {
+        position: 'absolute', left: '-100000px', top: '0', minHeight: '0',
+        width: `${columnScene?.clientWidth ?? window.innerWidth}px`, visibility: 'hidden', pointerEvents: 'none',
+      });
+      const clones = pending.map((group) => {
+        const clone = document.createElement('article');
+        clone.className = 'event-node primary';
+        const plaque = group.node.querySelector('.event-plaque')?.cloneNode(true) as HTMLElement | undefined;
+        if (plaque) {
+          plaque.removeAttribute('data-event-action');
+          clone.append(plaque);
+        }
+        probe.append(clone);
+        return clone;
+      });
+      document.body.append(probe);
+      clones.forEach((clone, index) => {
+        const node = pending[index].node;
+        cardHeights.set(node, { ...cardHeights.get(node), [target]: clone.offsetHeight });
+      });
+      probe.remove();
+    };
+    const prewarmCardHeights = (targets: ZoomLevel[]) => {
+      const next = targets.at(0);
+      if (!next) return;
+      const run = () => {
+        measureLevelOffscreen(next);
+        prewarmCardHeights(targets.slice(1));
+      };
+      if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 3000 });
+      else window.setTimeout(run, 300);
+    };
+    const applyCollisions = () => {
+      const current = axis;
+      if (!current) return;
+      const candidates = yearGroups.filter((group) => !group.node.classList.contains('is-level-hidden'));
+      // 被收起或在窗口外的卡片已退出布局、量不到高度：本层级第一次测量前先一起放回布局，只触发一次重排。
+      const unmeasured = candidates.filter((group) => cardHeights.get(group.node)?.[level] === undefined);
+      unmeasured.forEach((group) => group.node.classList.remove('is-folded', 'is-offscreen'));
+      unmeasured.forEach((group) => cardHeight(group.node));
+      const { kept, folded } = resolveCollisions(candidates.map((group) => ({
+        id: group.year,
+        center: current.yOf(Number(group.year)),
+        height: cardHeight(group.node),
+        importance: expandedYears.has(group.year) ? 0 : group.importance,
+        year: Number(group.year),
+        order: 1,
+      })));
+      yearGroups.forEach((group) => {
+        group.node.classList.toggle('is-folded', folded.has(group.year));
+        const { badge } = group;
+        if (!badge) return;
+        const foldedYears = kept.get(group.year) ?? [];
+        if (foldedYears.length === 0 && badge.hidden) return;
+        const titles = foldedYears.map((year) => groupOf(year)?.node.dataset.title ?? '').filter(Boolean);
+        badge.hidden = foldedYears.length === 0;
+        badge.textContent = `+${foldedYears.length}`;
+        badge.dataset.foldedYears = foldedYears.join(',');
+        badge.title = titles.join('、');
+        badge.setAttribute('aria-label', `附近还有 ${foldedYears.length} 件事件：${titles.join('、')}。放大查看`);
+      });
+    };
+
+    /* ---------- 布局 ---------- */
+    const syncToggle = (year: string, expanded: boolean) => {
       document.querySelectorAll<HTMLButtonElement>(`[data-year-toggle="${year}"]`).forEach((toggle) => {
         toggle.setAttribute('aria-expanded', String(expanded));
         toggle.textContent = expanded ? '−' : '+';
         toggle.setAttribute('aria-label', `${expanded ? '收起' : '展开'}${year}年同年事件`);
       });
+    };
+    const updateZoomControls = () => {
+      if (zoomStatus) zoomStatus.textContent = `第 ${step + 1} 档`;
+      if (zoomOut) zoomOut.disabled = step === 0;
+      if (zoomIn) zoomIn.disabled = step === MAX_STEP;
+      levelButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.zoomLevel === level)));
+    };
+    const layoutTimeline = () => {
+      level = levelForStep(step);
+      app?.setAttribute('data-level', level);
+      if (level !== 'year' && expandedYears.size > 0) {
+        expandedYears.forEach((year) => syncToggle(year, false));
+        expandedYears.clear();
+      }
+      const expansions = new Map<number, number>();
+      yearGroups.forEach((group) => {
+        if (expandedYears.has(group.year)) expansions.set(Number(group.year), Math.max(group.count - 1, 0) * EXPANDED_UNIT);
+      });
+      const current = buildAxis({
+        segments,
+        annualPixels: ANNUAL_PIXELS[step],
+        minSegmentHeight: MIN_SEGMENT_HEIGHT,
+        baseTop: BASE_TOP,
+        expansions,
+      });
+      axis = current;
+
+      yearGroups.forEach((group) => {
+        const top = current.yOf(Number(group.year));
+        const expanded = expandedYears.has(group.year);
+        const visible = isVisibleAtLevel(group.importance, level);
+        group.members.forEach((event) => {
+          const isPrimary = event === group.node;
+          event.hidden = false;
+          event.style.setProperty('--timeline-top', `${top}px`);
+          event.style.setProperty('--branch-offset', `${branchOffsetFor(event, group.count)}px`);
+          event.classList.toggle('is-year-expanded', expanded);
+          event.classList.toggle('is-year-collapsed', !isPrimary && !expanded);
+          event.classList.toggle('is-level-hidden', isPrimary && !visible);
+        });
+        if (yearRing?.dataset.yearRing === group.year) yearRing.style.top = `${top}px`;
+      });
+
+      current.segments.forEach((segment, index) => {
+        [dynastyBands[index], dynastyLabelAnchors[index]].forEach((layer) => {
+          layer?.style.setProperty('--dynasty-top', `${segment.top}px`);
+          layer?.style.setProperty('--dynasty-height', `${segment.bottom - segment.top}px`);
+        });
+      });
+      axisBreak?.style.setProperty('--break-top', `${current.yOf(prehistoryEnd)}px`);
+      columnScene?.style.setProperty('--scene-height', `${current.bottom + BASE_TOP}px`);
+
+      applyCollisions();
+      renderViewport();
+      updateZoomControls();
+      scheduleMindmapSync();
+    };
+
+    /* ---------- 缩放与锚点 ---------- */
+    type Anchor = { year: number; offset: number };
+    const viewportCenterInScene = () => window.scrollY + window.innerHeight / 2 - sceneOffset;
+    /** 让某一年在缩放前后保持在屏幕上的同一位置。 */
+    const anchorAt = (year: number): Anchor => ({ year, offset: yearTop(year) - viewportCenterInScene() });
+    const viewportAnchor = (): Anchor => anchorAt(nearestTimelineYear(viewportCenterInScene()));
+    /** 缩放直接到位，场景高度立即生效，一次滚动即可回到锚点，随后按新位置渲染刻度。 */
+    const settleOn = (anchor: Anchor) => {
+      window.scrollTo({ top: Math.max(0, sceneOffset + yearTop(anchor.year) - window.innerHeight / 2 - anchor.offset) });
+      renderViewport();
+    };
+    const setStep = (next: number, anchor: Anchor = viewportAnchor()) => {
+      if (is3d) {
+        const clamped3d = clampStep(next);
+        if (clamped3d === step) return;
+        step = clamped3d;
+        level = levelForStep(step);
+        app?.setAttribute('data-level', level);
+        updateZoomControls();
+        scene3d?.setStep(step);
+        return;
+      }
+      const clamped = clampStep(next);
+      if (clamped === step) return;
+      step = clamped;
+      layoutTimeline();
+      settleOn(anchor);
+    };
+    const ensureLevel = (minimum: ZoomLevel) => {
+      if (levelRank(level) >= levelRank(minimum)) return;
+      step = LEVEL_FIRST_STEP[minimum];
       layoutTimeline();
     };
-    const focusYear = (button: HTMLElement) => {
-      if (!yearRing) return;
-      yearRing.textContent = button.dataset.year ?? '';
-      yearRing.setAttribute('data-year-ring', button.dataset.year ?? '');
-      yearRing.setAttribute('aria-expanded', 'false');
-      yearRing.setAttribute('aria-label', `展开${button.dataset.dateLabel ?? ''}事件`);
-      const timelineTop = button.style.getPropertyValue('--timeline-top') || `${button.dataset.position}%`;
-      yearRing.style.top = timelineTop;
-      if (currentDate) currentDate.textContent = `${button.dataset.dynasty} · ${button.dataset.dateLabel}`;
-      dynastyBands.forEach((band) => band.dataset.current = String(band.dataset.dynastyBand === button.dataset.dynasty));
-      dynastyLabelAnchors.forEach((anchor) => anchor.dataset.current = String(anchor.dataset.dynastyLabel === button.dataset.dynasty));
-      updateCurrentTick(button.dataset.year ?? '');
+    const zoomUntil = (isDone: () => boolean) => {
+      while (!isDone() && step < MAX_STEP) {
+        step += 1;
+        layoutTimeline();
+      }
     };
-    layoutTimeline();
-    requestAnimationFrame(() => spacetimeApp?.setAttribute('data-timeline-ready', 'true'));
-    if (columnScene && 'ResizeObserver' in window) new ResizeObserver(scheduleMindmapSync).observe(columnScene);
-    window.addEventListener('resize', scheduleMindmapSync);
+    const isShown = (group: YearGroup) => !group.node.classList.contains('is-folded') && !group.node.classList.contains('is-level-hidden');
+    const revealGroup = (group: YearGroup) => {
+      ensureLevel('year');
+      zoomUntil(() => isShown(group));
+    };
 
-    document.querySelectorAll<HTMLButtonElement>('[data-event-action]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const event = button.closest<HTMLElement>('[data-event-id]');
-        if (!event) return;
-        if (!reading || !title || !background || !narrative || !impact) return;
-        const wasHidden = event.classList.contains('is-year-collapsed');
-        if (wasHidden) {
-          setYearExpanded(event.dataset.year ?? '', true);
-        }
-        title.textContent = event.dataset.title ?? '';
-        background.textContent = event.dataset.background ?? '';
-        narrative.textContent = event.dataset.narrative ?? '';
-        impact.textContent = event.dataset.impact ?? '';
-        focusYear(event);
-        if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
-        delete reading.dataset.closing;
-        reading.showModal();
-      });
+    const setYearExpanded = (year: string, expanded: boolean) => {
+      ensureLevel('year');
+      if (expanded) expandedYears.add(year); else expandedYears.delete(year);
+      syncToggle(year, expanded);
+      animateNextLayout();
+      layoutTimeline();
+    };
+
+    /** 右上角提示跟随当前年份：首屏是推荐的 755 年，之后换成当前选中的年份，「前往并展开」也作用于这一年。 */
+    const hintTitle = document.querySelector<HTMLElement>('[data-hint-title]');
+    const hintDetail = document.querySelector<HTMLElement>('[data-hint-detail]');
+    const syncExploreHint = () => {
+      const group = groupOf(String(focusedYear));
+      if (!group || !hintTitle || !hintDetail) return;
+      const yearText = focusedYear < 0 ? `前 ${Math.abs(focusedYear)}` : String(focusedYear);
+      hintTitle.textContent = `当前：${group.node.dataset.dynasty}·${yearText} 年`;
+      const categories = (group.node.dataset.categories ?? '').split(',').filter(Boolean).join('、');
+      hintDetail.textContent = `${group.count > 1 ? `同年 ${group.count} 件事件` : '本年 1 件事件'} · ${categories}`;
+    };
+    const focusYear = (node: HTMLElement) => {
+      if (!yearRing) return;
+      const year = node.dataset.year ?? '';
+      yearRing.textContent = year;
+      yearRing.setAttribute('data-year-ring', year);
+      yearRing.setAttribute('aria-expanded', 'false');
+      yearRing.setAttribute('aria-label', `展开${node.dataset.dateLabel ?? ''}事件`);
+      yearRing.style.top = node.style.getPropertyValue('--timeline-top');
+      dynastyBands.forEach((band) => band.dataset.current = String(band.dataset.dynastyBand === node.dataset.dynasty));
+      dynastyLabelAnchors.forEach((anchor) => anchor.dataset.current = String(anchor.dataset.dynastyLabel === node.dataset.dynasty));
+      focusedYear = Number(year);
+      syncExploreHint();
+      renderViewport();
+    };
+
+    measureSceneOffset();
+    layoutTimeline();
+    requestAnimationFrame(() => app?.setAttribute('data-timeline-ready', 'true'));
+    prewarmCardHeights(['dynasty', 'year']);
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        cardHeights.clear();
+        measureSceneOffset();
+        layoutTimeline();
+        prewarmCardHeights(['overview', 'dynasty', 'year']);
+      }, 150);
     });
-    document.querySelectorAll<HTMLButtonElement>('[data-year-toggle]').forEach((toggle) => {
-      toggle.addEventListener('click', (event) => {
-        event.stopPropagation();
+
+    /* ---------- 事件卡 ---------- */
+    /* 阅读卷：同一年、同一类型（立体柱上叠在同一叠里）的几件事可以在卷内前后翻看，顺序与叠放一致。 */
+    const pager = document.querySelector<HTMLElement>('[data-reading-pager]');
+    const pagerPosition = document.querySelector<HTMLElement>('[data-reading-position]');
+    let readingGroup: EventPayload[] = [];
+    let readingIndex = 0;
+    const firstCategory = (event: EventPayload) => event.categories[0] ?? '';
+    const renderReading = (data: EventPayload) => {
+      if (!title || !background || !narrative || !impact) return;
+      title.textContent = data.title;
+      // 正文按空行分段，每段一个 <p>（扩写后的背景、经过常有好几段）。
+      const fill = (host: HTMLElement, text: string) => host.replaceChildren(...text.split(/\n\s*\n/).map((part) => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = part.replace(/\s*\n\s*/g, '');
+        return paragraph;
+      }));
+      fill(background, data.background);
+      fill(narrative, data.narrative);
+      fill(impact, data.impact);
+      if (source) {
+        source.textContent = data.source ? `出处：${data.source}` : '';
+        source.hidden = !data.source;
+      }
+    };
+    const syncPager = () => {
+      if (!pager || !pagerPosition) return;
+      pager.hidden = readingGroup.length < 2;
+      pagerPosition.textContent = `同年同类 ${readingIndex + 1} / ${readingGroup.length}`;
+    };
+    const showReadingAt = (index: number) => {
+      if (readingGroup.length < 2) return;
+      readingIndex = (index + readingGroup.length) % readingGroup.length;
+      renderReading(readingGroup[readingIndex]);
+      syncPager();
+      void renderReadingMap(readingGroup[readingIndex]);
+    };
+    document.querySelector('[data-reading-prev]')?.addEventListener('click', () => showReadingAt(readingIndex - 1));
+    document.querySelector('[data-reading-next]')?.addEventListener('click', () => showReadingAt(readingIndex + 1));
+    reading?.addEventListener('keydown', (event) => {
+      if (readingGroup.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+      event.preventDefault();
+      showReadingAt(readingIndex + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+    const openEvent = (node: HTMLElement) => {
+      const data = eventData.get(node.dataset.eventId ?? '');
+      if (!data || !reading || !title || !background || !narrative || !impact) return;
+      const wasHidden = node.classList.contains('is-year-collapsed');
+      if (wasHidden) setYearExpanded(node.dataset.year ?? '', true);
+      readingGroup = [...eventData.values()]
+        .filter((event) => event.year === data.year && firstCategory(event) === firstCategory(data))
+        .sort((a, b) => a.importance - b.importance || a.order - b.order);
+      readingIndex = Math.max(0, readingGroup.findIndex((event) => event.id === data.id));
+      renderReading(data);
+      syncPager();
+      // 小地图要加载底图、画海岸线，等阅读卷滑进来以后再画，免得滑入时卡一下。
+      void renderReadingMap(data, 360);
+      // 阅读卷盖在地图上，直接到位、不做动画：动画每帧重画整张地图，会拖慢阅读卷滑入。
+      if (mapOn && data.places.length) historyMap?.flyTo(data.route ? [...data.places, ...data.route.stops] : data.places, false);
+      focusYear(node);
+      if (wasHidden) yearRing?.setAttribute('aria-expanded', 'true');
+      delete reading.dataset.closing;
+      reading.showModal();
+    };
+    // 卡片会随数据陆续生成，点击统一委托在场景上处理。
+    columnScene?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      const badge = target.closest<HTMLButtonElement>('[data-fold-badge]');
+      if (badge) {
+        const group = groupOf(badge.closest<HTMLElement>('[data-event-id]')?.dataset.year ?? '');
+        if (!group) return;
+        const cluster = [group.year, ...(badge.dataset.foldedYears ?? '').split(',').filter(Boolean)]
+          .map((year) => groupOf(year))
+          .filter((item): item is YearGroup => Boolean(item));
+        // 以被点击的卡片为锚点：它留在原位，被收起的事件在周围展开。
+        const anchor = anchorAt(Number(group.year));
+        zoomUntil(() => cluster.every(isShown));
+        settleOn(anchor);
+        return;
+      }
+      const toggle = target.closest<HTMLButtonElement>('[data-year-toggle]');
+      if (toggle) {
         const year = toggle.dataset.yearToggle ?? '';
         setYearExpanded(year, !expandedYears.has(year));
-      });
+        return;
+      }
+      const action = target.closest<HTMLElement>('[data-event-action]');
+      const node = action?.closest<HTMLElement>('[data-event-id]');
+      if (node) openEvent(node);
     });
-    document.querySelector<HTMLButtonElement>('[data-focus-example]')?.addEventListener('click', () => {
-      const year = yearRing?.dataset.yearRing ?? '';
-      const target = document.querySelector<HTMLElement>(`[data-event-id="${year}-1"]`);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setYearExpanded(year, true);
+    document.querySelector<HTMLButtonElement>('[data-focus-example]')?.addEventListener('click', async () => {
+      const group = groupOf(yearRing?.dataset.yearRing ?? '');
+      if (!group) return;
+      await mountAround(group.node.dataset.dynasty ?? '');
+      if (is3d) {
+        scene3d?.goTo(Number(group.year), (group.node.dataset.categories ?? '').split(','));
+        return;
+      }
+      revealGroup(group);
+      setYearExpanded(group.year, true);
+      focusYear(group.node);
+      settleOn({ year: Number(group.year), offset: 0 });
     });
     document.querySelector<HTMLButtonElement>('[data-close-reading]')?.addEventListener('click', closeReading);
     reading?.addEventListener('cancel', (event) => { event.preventDefault(); closeReading(); });
-    const filter = document.querySelector<HTMLFieldSetElement>('.category-filter');
+
+    /* ---------- 工具栏 ---------- */
     document.querySelector<HTMLButtonElement>('[data-filter-toggle]')?.addEventListener('click', () => {
       if (filter) filter.hidden = !filter.hidden;
     });
-    const dynastyIndex = document.querySelector<HTMLElement>('.dynasty-index');
     document.querySelector<HTMLButtonElement>('[data-dynasty-toggle]')?.addEventListener('click', () => {
       if (dynastyIndex) dynastyIndex.hidden = !dynastyIndex.hidden;
     });
-    dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item) => item.addEventListener('click', () => {
-      const target = document.querySelector<HTMLElement>(`[data-event-id][data-dynasty="${item.dataset.dynasty}"]`);
-      if (target) {
-        focusedYear = Number(target.dataset.year ?? focusedYear);
-        renderAnnualTicks();
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item, index) => item.addEventListener('click', async () => {
+      if (is3d) {
+        dynastyIndex.hidden = true;
+        const segment = segments[index];
+        if (segment) scene3d?.goTo(Math.round((segment.start + Math.min(segment.end, timelineEndYear)) / 2));
+        return;
       }
+      // 先定位（首屏已有该朝代的一级事件），数据到了再把焦点移到该朝代最早的事件上。
+      ensureLevel('dynasty');
+      const segment = axis?.segments[index];
+      if (segment) settleOn({ year: nearestTimelineYear((segment.top + segment.bottom) / 2), offset: 0 });
       dynastyIndex.hidden = true;
+      const focusFirst = () => {
+        const firstEvent = yearGroups.find((group) => group.node.dataset.dynasty === item.dataset.dynasty);
+        if (firstEvent) focusYear(firstEvent.node);
+      };
+      focusFirst();
+      await mountAround(item.dataset.dynasty ?? '');
+      focusFirst();
     }));
-    const zoomStatus = document.querySelector<HTMLOutputElement>('[data-zoom-status]');
-    const zoomOut = document.querySelector<HTMLButtonElement>('[data-zoom-out]');
-    const zoomIn = document.querySelector<HTMLButtonElement>('[data-zoom-in]');
-    const updateTimelineZoom = () => {
-      const viewportAnchor = captureViewportAnchor();
-      const restoreId = ++zoomRestoreId;
-      window.clearTimeout(zoomRestoreTimer);
-      const percentage = Math.round(ZOOM_LEVELS[zoomLevelIndex] * 100);
-      if (zoomStatus) zoomStatus.textContent = `${percentage}%`;
-      if (zoomOut) zoomOut.disabled = zoomLevelIndex === 0;
-      if (zoomIn) zoomIn.disabled = zoomLevelIndex === ZOOM_LEVELS.length - 1;
-      layoutTimeline();
-      restoreViewportAnchor(viewportAnchor);
+    zoomOut?.addEventListener('click', () => setStep(step - 1));
+    zoomIn?.addEventListener('click', () => setStep(step + 1));
+    levelButtons.forEach((button) => button.addEventListener('click', () => {
+      const target = button.dataset.zoomLevel as ZoomLevel;
+      setStep(LEVEL_FIRST_STEP[target]);
+    }));
+    let wheelBudget = 0;
+    let lastWheelStep = 0;
+    window.addEventListener('wheel', (event) => {
+      if (!event.ctrlKey || is3d) return;
+      event.preventDefault();
+      wheelBudget += event.deltaY;
+      const now = performance.now();
+      if (Math.abs(wheelBudget) < 40 || now - lastWheelStep < 90) return;
+      const direction = wheelBudget < 0 ? 1 : -1;
+      wheelBudget = 0;
+      lastWheelStep = now;
+      setStep(step + direction);
+    }, { passive: false });
+    document.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        setStep(step + 1);
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        setStep(step - 1);
+      }
+    });
 
-      zoomRestoreTimer = window.setTimeout(() => {
-        if (restoreId === zoomRestoreId) restoreViewportAnchor(viewportAnchor);
-      }, TRANSITION_DURATION + 20);
-    };    zoomOut?.addEventListener('click', () => {
-      zoomLevelIndex = Math.max(0, zoomLevelIndex - 1);
-      updateTimelineZoom();
+    /* ---------- 立体 / 平面切换 ---------- */
+    const viewToggle = document.querySelector<HTMLButtonElement>('[data-view-toggle]');
+    const sceneHost = document.querySelector<HTMLElement>('[data-scene-3d]');
+    const webglSupported = (() => {
+      try {
+        const canvas = document.createElement('canvas');
+        return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+      } catch {
+        return false;
+      }
+    })();
+    if (viewToggle && sceneHost && webglSupported) viewToggle.hidden = false;
+    const syncViewToggle = () => {
+      if (!viewToggle) return;
+      viewToggle.textContent = is3d ? '平面' : '立体';
+      viewToggle.setAttribute('aria-pressed', String(is3d));
+      viewToggle.setAttribute('aria-label', is3d ? '切换到平面时空柱' : '切换到立体时空柱');
+    };
+    const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** 切换时保持当前年份和档位：平面取视口中心的年份，立体取镜头对准的年份。 */
+    /** 进入立体模式；startup 时（桌面默认立体）停在推荐的唐 · 755 年、朝代级，不看平面的滚动位置。 */
+    const enter3D = async (startup = false) => {
+      if (!sceneHost || is3d) return;
+      const year = startup ? focusedYear : nearestTimelineYear(viewportCenterInScene());
+      if (startup) step = LEVEL_FIRST_STEP.dynasty;
+      const { createScene3D } = await import('../lib/timeline/scene3d');
+      scene3d ??= createScene3D({
+        host: sceneHost,
+        segments,
+        minSegmentHeight: MIN_SEGMENT_HEIGHT,
+        timelineEndYear,
+        events: () => [...eventData.values()],
+        onOpen: (id) => {
+          const node = eventNodes.find((item) => item.dataset.eventId === id);
+          if (node) openEvent(node);
+        },
+        // 朝代级拉主档，年份级再拉次档（三级事件与同年事件），和平面版一致。
+        onNeedEras: (names) => {
+          if (level !== 'overview') void mountEras(names as DynastyName[]);
+        },
+        onZoom: (direction) => setStep(step + direction),
+        reducedMotion,
+      });
+      is3d = true;
+      app?.classList.add('is-3d');
+      document.documentElement.classList.add('is-3d');
+      level = levelForStep(step);
+      app?.setAttribute('data-level', level);
+      expandedYears.forEach((expandedYear) => syncToggle(expandedYear, false));
+      expandedYears.clear();
+      updateZoomControls();
+      syncViewToggle();
+      applyFilter();
+      scene3d.enter(year, step);
+      document.documentElement.classList.remove('view-3d-pending');
+      if (startup) void mountAround(dynastyOfYear(year));
+    };
+    const exit3D = () => {
+      if (!is3d || !scene3d) return;
+      const { year } = scene3d.exit();
+      is3d = false;
+      app?.classList.remove('is-3d');
+      document.documentElement.classList.remove('is-3d');
+      syncViewToggle();
+      layoutTimeline();
+      measureSceneOffset();
+      settleOn({ year, offset: 0 });
+    };
+    // 记住用户最后的选择；下次打开按它来（桌面默认立体，手机、无 WebGL、减少动效默认平面，判断在页面 <head> 里）。
+    viewToggle?.addEventListener('click', () => {
+      try {
+        localStorage.setItem(VIEW_KEY, is3d ? 'flat' : '3d');
+      } catch {
+        /* 隐私模式下存不了，不影响切换 */
+      }
+      if (is3d) exit3D();
+      else void enter3D();
     });
-    zoomIn?.addEventListener('click', () => {
-      zoomLevelIndex = Math.min(ZOOM_LEVELS.length - 1, zoomLevelIndex + 1);
-      updateTimelineZoom();
+    const dynastyOfYear = (year: number) => segments.find((segment) => year >= segment.start && year < segment.end)?.name ?? '';
+    if (document.documentElement.classList.contains('view-3d-pending')) {
+      if (webglSupported) void enter3D(true).catch(() => document.documentElement.classList.remove('view-3d-pending'));
+      else document.documentElement.classList.remove('view-3d-pending');
+    }
+
+    /* ---------- 历史舆图：右侧地图与时空柱联动 ---------- */
+    const mapHost = document.querySelector<HTMLElement>('[data-history-map]');
+    const mapToggle = document.querySelector<HTMLButtonElement>('[data-map-toggle]');
+    const mapLink = document.querySelector<SVGSVGElement>('[data-map-link]');
+    const mapLinkPath = mapLink?.querySelector('path');
+    const readingMap = document.querySelector<HTMLElement>('[data-reading-map]');
+    const MAP_KEY = 'shanhesuishi:map';
+    let historyMap: HistoryMapHandle | null = null;
+    /** 地图上选的地区：时空柱只留下发生在那一带的事件。 */
+    let mapRegion: Region | null = null;
+    let mapPlaces: Map<string, { lon: number; lat: number }> = new Map();
+    let regionModule: typeof import('../lib/timeline/history-map') | null = null;
+    const inMapRegion = (event: { places: string[] }) => {
+      if (!mapRegion || !regionModule) return true;
+      const region = mapRegion;
+      const test = regionModule.placeInRegion;
+      return event.places.some((name) => {
+        const place = mapPlaces.get(name);
+        return place ? test(place, region) : false;
+      });
+    };
+    let mapOn = false;
+    let mapModule: Promise<typeof import('../lib/timeline/history-map')> | null = null;
+    /** 地图模块和底图数据只在第一次用到时加载。 */
+    const loadMap = async () => {
+      mapModule ??= import('../lib/timeline/history-map');
+      const module = await mapModule;
+      regionModule = module;
+      return { module, geo: await module.loadGeo() };
+    };
+
+    /** 时空柱上某件事的元素：平面版是卡片，立体版是碑片。 */
+    const elementOfEvent = (id: string) => document.querySelector<HTMLElement>(
+      is3d ? `.plaque-3d[data-event-id="${id}"]` : `.event-node[data-event-id="${id}"]`,
+    );
+    /** 时空柱视野里看得见的事件（只看柱子那一侧，不算被地图盖住的部分）。 */
+    const visibleEventIds = () => {
+      // 地图在右侧时只看它左边；手机上地图是底部抽屉，只看它上面。
+      const mapBox = mapOn && mapHost?.checkVisibility() ? mapHost.getBoundingClientRect() : null;
+      const sideBySide = mapBox ? mapBox.left > window.innerWidth * 0.3 : false;
+      const right = mapBox && sideBySide ? mapBox.left : window.innerWidth;
+      const bottom = mapBox && !sideBySide ? mapBox.top : window.innerHeight;
+      const candidates = is3d
+        ? [...document.querySelectorAll<HTMLElement>('.plaque-3d[data-tone="front"], .plaque-3d[data-tone="side"]')]
+        : eventNodes;
+      return candidates.filter((node) => {
+        if (!node.checkVisibility()) return false;
+        const box = node.getBoundingClientRect();
+        return box.bottom > 0 && box.top < bottom && box.left < right && box.width > 0;
+      }).map((node) => node.dataset.eventId ?? '');
+    };
+    const toMapEvent = (event: EventPayload, emphasis = true): MapEvent => ({
+      id: event.id, title: event.title, year: event.year, dateLabel: event.dateLabel, importance: event.importance,
+      places: event.places, route: event.route, emphasis,
     });
-    filter?.addEventListener('change', () => {
+    /** 柱子当前对准的年份：立体版取镜头对准的年份，平面版取视口中心的年份。 */
+    const columnYear = () => (is3d && scene3d ? Math.round(scene3d.centerYear()) : nearestTimelineYear(viewportCenterInScene()));
+    const syncMap = () => {
+      if (!historyMap || !mapOn) return;
+      // 立体版转到某一面时，正面那一类突出，侧面的淡一些。
+      const front = new Set(is3d ? [...document.querySelectorAll<HTMLElement>('.plaque-3d[data-tone="front"]')].map((node) => node.dataset.eventId) : []);
+      historyMap.setEvents(visibleEventIds().map((id) => eventData.get(id)).filter((event): event is EventPayload => Boolean(event))
+        .filter((event) => event.places.length > 0 || event.route).map((event) => toMapEvent(event, !is3d || front.has(event.id))), columnYear());
+    };
+
+    /* 连线：指向碑片（或地图上的地点）时，从碑片画一条朱砂虚线到地图上它的地点。 */
+    let linkedId: string | null = null;
+    let linkFrame = 0;
+    const drawLink = () => {
+      linkFrame = 0;
+      if (!mapLinkPath) return;
+      const point = linkedId && historyMap ? historyMap.pointOf(linkedId) : null;
+      const card = linkedId ? elementOfEvent(linkedId) : null;
+      if (!point || !card || !card.checkVisibility()) {
+        if (mapLinkPath.getAttribute('d')) mapLinkPath.setAttribute('d', '');
+        return;
+      }
+      const box = card.getBoundingClientRect();
+      const fromX = box.right;
+      const fromY = box.top + box.height / 2;
+      const bend = Math.max(60, (point.x - fromX) * 0.45);
+      const d = `M${fromX.toFixed(1)} ${fromY.toFixed(1)} C${(fromX + bend).toFixed(1)} ${fromY.toFixed(1)}, ${(point.x - bend).toFixed(1)} ${point.y.toFixed(1)}, ${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+      // 位置没变就不写，免得每帧都重画整屏的连线层。
+      if (mapLinkPath.getAttribute('d') !== d) mapLinkPath.setAttribute('d', d);
+      // 立体版转动、平面版滚动时碑片在动，连线逐帧跟着。
+      linkFrame = requestAnimationFrame(drawLink);
+    };
+    const linkTo = (id: string | null) => {
+      linkedId = id;
+      historyMap?.highlight(id);
+      cancelAnimationFrame(linkFrame);
+      drawLink();
+    };
+    const eventIdFrom = (target: EventTarget | null) => {
+      const node = (target as Element | null)?.closest?.<HTMLElement>('.event-node[data-event-id], .plaque-3d[data-event-id]');
+      return node?.dataset.eventId ?? null;
+    };
+    ['pointerover', 'focusin'].forEach((type) => document.addEventListener(type, (event) => {
+      if (!mapOn) return;
+      const id = eventIdFrom(event.target);
+      if (id && id !== linkedId && eventData.get(id)?.places.length) linkTo(id);
+    }));
+    ['pointerout', 'focusout'].forEach((type) => document.addEventListener(type, (event) => {
+      if (!mapOn || !linkedId) return;
+      const from = eventIdFrom(event.target);
+      const to = eventIdFrom((event as PointerEvent | FocusEvent).relatedTarget);
+      if (from === linkedId && to !== linkedId) linkTo(null);
+    }));
+
+    /** 跳到某件事：拉齐它所在的朝代，平面版展开到能看见它，立体版转到它那一面，再打开阅读卷。 */
+    const jumpToEvent = async (event: EventPayload) => {
+      await mountAround(event.dynasty);
+      if (is3d) {
+        scene3d?.goTo(event.year, event.categories);
+      } else {
+        const group = groupOf(String(event.year));
+        if (group) revealGroup(group);
+        settleOn({ year: event.year, offset: 0 });
+      }
+      const node = eventNodes.find((item) => item.dataset.eventId === event.id);
+      if (node) openEvent(node);
+    };
+
+    let mapTimer = 0;
+    const setMap = async (on: boolean, remember = true) => {
+      if (!mapHost || !mapToggle) return;
+      mapOn = on;
+      // 版面类挂在 <html> 上：页面头部的脚本在首帧前就按上次的选择挂好了，这里只在真正变了时才重排。
+      const layoutChanged = document.documentElement.classList.contains('has-map') !== on;
+      document.documentElement.classList.toggle('has-map', on);
+      mapHost.hidden = !on;
+      mapToggle.setAttribute('aria-pressed', String(on));
+      mapToggle.setAttribute('aria-label', on ? '收起历史舆图' : '显示历史舆图');
+      if (remember) {
+        try {
+          localStorage.setItem(MAP_KEY, on ? 'on' : 'off');
+        } catch {
+          /* 隐私模式下存不了，不影响显示 */
+        }
+      }
+      window.clearInterval(mapTimer);
+      linkTo(null);
+      if (!on && mapRegion) {
+        mapRegion = null;
+        historyMap?.setRegion(null);
+        applyFilter();
+      }
+      // 版面宽度变了：平面版和立体版都按新的宽度重排。
+      if (layoutChanged) window.dispatchEvent(new Event('resize'));
+      if (!on) return;
+      // 第一次打开时等浏览器空下来再拉地图：不和时空柱自己的数据、渲染抢资源（版面已经先分好了，不会跳）。
+      if (!historyMap) await new Promise<void>((done) => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 1200 }) : window.setTimeout(done, 300)));
+      if (!mapOn) return;
+      const { module, geo } = await loadMap();
+      historyMap ??= module.createHistoryMap(mapHost, geo, {
+        onPick: (id) => {
+          const event = eventData.get(id);
+          if (event) void jumpToEvent(event);
+        },
+        onHover: (ids) => linkTo(ids?.find((id) => elementOfEvent(id)?.checkVisibility()) ?? null),
+        onRegion: (region) => {
+          mapRegion = region;
+          mapPlaces = geo.places;
+          applyFilter();
+        },
+        reducedMotion,
+      });
+      syncMap();
+      // 柱子滚动、缩放、转动，数据陆续到达：定时把视野里的事件同步到地图上。
+      mapTimer = window.setInterval(syncMap, 400);
+    };
+    mapToggle?.addEventListener('click', () => void setMap(!mapOn));
+    {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(MAP_KEY);
+      } catch {
+        stored = null;
+      }
+      // 宽屏默认打开地图；用户关过就记住。窄屏默认收起，手机上暂不提供（阅读卷里有小地图）。
+      if (document.documentElement.classList.contains('has-map') || stored === 'on') void setMap(true, false);
+    }
+
+    /* ---------- 柱立山河：立体版里把舆图铺在柱脚下，柱子立在当年都城上 ---------- */
+    const groundToggle = document.querySelector<HTMLButtonElement>('[data-ground-toggle]');
+    let groundOn = false;
+    let groundTimer = 0;
+    let groundKey = '';
+    const syncGround = async () => {
+      if (!groundOn || !is3d || !scene3d) return;
+      const { module, geo } = await loadMap();
+      if (!groundOn) return;
+      const year = columnYear();
+      const events = visibleEventIds().map((id) => eventData.get(id)).filter((event): event is EventPayload => Boolean(event))
+        .filter((event) => event.places.length > 0 || event.route).map((event) => toMapEvent(event));
+      const center = module.groundCenter(geo, year);
+      const key = `${center.name}|${module.politiesAt(geo.polities, year).map((entry) => entry.polity.name).join(',')}|${events.map((event) => event.id).join(',')}`;
+      if (key === groundKey) return;
+      groundKey = key;
+      const font = getComputedStyle(document.documentElement).getPropertyValue('--font-kai').trim() || 'serif';
+      scene3d.setGround(module.drawGroundCanvas(geo, { year, events, font }).canvas);
+    };
+    const setGround = (on: boolean) => {
+      if (!groundToggle) return;
+      groundOn = on && is3d;
+      groundToggle.setAttribute('aria-pressed', String(groundOn));
+      groundToggle.setAttribute('aria-label', groundOn ? '收起柱脚下的舆图' : '柱立山河：把舆图铺在立体时空柱脚下');
+      app?.classList.toggle('is-ground', groundOn);
+      window.clearInterval(groundTimer);
+      groundKey = '';
+      linkTo(null);
+      window.dispatchEvent(new Event('resize'));
+      if (!groundOn) {
+        scene3d?.setGround(null);
+        return;
+      }
+      void syncGround();
+      groundTimer = window.setInterval(() => void syncGround(), 500);
+    };
+    groundToggle?.addEventListener('click', () => setGround(!groundOn));
+    /** 「山河」按钮只在立体版出现；回到平面版时收起柱脚下的舆图。 */
+    const syncGroundToggle = () => {
+      if (!groundToggle) return;
+      groundToggle.hidden = !is3d;
+      if (!is3d && groundOn) setGround(false);
+    };
+    new MutationObserver(syncGroundToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    syncGroundToggle();
+
+    /** 阅读卷里的小地图：标出这件事的地点；没有地点就不显示。 */
+    let readingMapToken = 0;
+    const renderReadingMap = async (data: EventPayload, delay = 0) => {
+      if (!readingMap) return;
+      const token = ++readingMapToken;
+      if (data.places.length === 0 && !data.route) {
+        readingMap.hidden = true;
+        return;
+      }
+      if (delay) await new Promise((done) => window.setTimeout(done, delay));
+      if (token !== readingMapToken) return;
+      const { module, geo } = await loadMap();
+      if (token !== readingMapToken) return;
+      const svg = readingMap.querySelector('svg');
+      readingMap.hidden = !(svg && module.renderMiniMap(svg, geo, data.places, { year: data.year, route: data.route }));
+    };
+
+    /* ---------- 筛选与搜索 ---------- */
+    const applyFilter = () => {
+      if (!filter) return;
       const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
       eventNodes.forEach((event) => {
         const matches = selected.size === 0 || event.dataset.categories?.split(',').some((category) => selected.has(category));
-        event.classList.toggle('is-filtered-out', !matches);
+        const data = mapRegion ? eventData.get(event.dataset.eventId ?? '') : null;
+        event.classList.toggle('is-filtered-out', !matches || (data ? !inMapRegion(data) : false));
       });
-    });
+      scene3d?.setFilter(selected, mapRegion ? inMapRegion : null);
+    };
+    filter?.addEventListener('change', applyFilter);
     const search = document.querySelector<HTMLDialogElement>('.search-layer');
     const searchForm = document.querySelector<HTMLFormElement>('[data-search-form]');
     const results = document.querySelector<HTMLElement>('[data-search-results]');
     document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.addEventListener('click', () => search?.showModal());
     document.querySelector<HTMLButtonElement>('[data-close-search]')?.addEventListener('click', () => search?.close());
-    searchForm?.addEventListener('submit', (formEvent) => {
+    /** 搜索要查全部事件：第一次检索时拉齐所有朝代的数据（只检索、不生成卡片），之后走缓存。 */
+    const allEvents = async () => {
+      const batches = await Promise.all(dynastyCatalog.flatMap((dynasty) => eraTiers.map((tier) => fetchEra(dynasty, tier).catch(() => [] as EventPayload[]))));
+      return batches.flat();
+    };
+    let searchRun = 0;
+    searchForm?.addEventListener('submit', async (formEvent) => {
       formEvent.preventDefault();
       if (!results) return;
       const query = new FormData(searchForm).get('query')?.toString().trim() ?? '';
+      const run = ++searchRun;
       results.replaceChildren();
-      eventNodes.forEach((event) => {
-        const haystack = `${event.dataset.title} ${event.dataset.dynasty} ${event.dataset.categories} ${event.dataset.people} ${event.dataset.background} ${event.dataset.narrative}`;
-        if (query && haystack.includes(query)) {
-          const result = document.createElement('button');
-          result.type = 'button'; result.textContent = event.dataset.title ?? '';
-          result.addEventListener('click', () => { search?.close(); event.querySelector<HTMLButtonElement>('[data-event-action]')?.click(); });
-          results.append(result);
-        }
+      if (!query) {
+        results.textContent = '未找到相关事件';
+        return;
+      }
+      results.textContent = '检索中…';
+      const events = await allEvents();
+      if (run !== searchRun) return; // 连续检索时只保留最后一次的结果
+      results.replaceChildren();
+      events.forEach((event) => {
+        const haystack = `${event.title} ${event.dynasty} ${event.categories.join(',')} ${event.people.join(',')} ${event.background} ${event.narrative}`;
+        if (!haystack.includes(query)) return;
+        const result = document.createElement('button');
+        result.type = 'button';
+        result.textContent = event.title;
+        result.addEventListener('click', async () => {
+          search?.close();
+          filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
+          applyFilter();
+          await jumpToEvent(event);
+        });
+        results.append(result);
       });
       if (!results.children.length) results.textContent = '未找到相关事件';
     });
