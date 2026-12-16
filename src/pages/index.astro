@@ -79,7 +79,13 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     <aside class="history-map" data-history-map aria-label="历史舆图" hidden></aside>
     <svg class="map-link" data-map-link aria-hidden="true"><path d="" /></svg>
     <nav class="dynasty-index" aria-label="朝代索引" hidden>
-      {dynastyCatalog.map((dynasty) => <button type="button" data-dynasty={dynasty}>{dynasty}</button>)}
+      {dynastyCatalog.map((dynasty) => (
+        <div class="dynasty-row">
+          <button type="button" data-dynasty={dynasty}>{dynasty}</button>
+          <a href={`/d/${dynasty}/`} aria-label={`${dynasty}朝代总览`} title="朝代总览：大事、版图、人物">览</a>
+        </div>
+      ))}
+      <a class="dynasty-index-catalog" href="/catalog/">目录：专题与朝代 →</a>
     </nav>
     <fieldset class="category-filter" hidden aria-label="事件类型筛选">
       <legend>可多选 · 命中任一类型</legend>

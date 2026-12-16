@@ -36,6 +36,17 @@ test.describe('朝代页', () => {
     expect(await decodedHref(page.getByRole('link', { name: /下一朝：五代/ }))).toBe('/d/五代/');
     await expect(page.locator('.dp-maps svg text').first()).toBeVisible({ timeout: 15_000 });
   });
+
+  test('is reachable from the dynasty index in the column', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    const index = page.getByRole('navigation', { name: '朝代索引' });
+    const link = index.getByRole('link', { name: '唐朝代总览' });
+    expect(await decodedHref(link)).toBe('/d/唐/');
+    await expect(index.getByRole('link', { name: '目录：专题与朝代 →' })).toBeVisible();
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
+  });
 });
 
 test.describe('专题与目录', () => {
