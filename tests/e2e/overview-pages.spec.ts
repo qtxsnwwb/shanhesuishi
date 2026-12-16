@@ -26,6 +26,25 @@ test.describe('人物页', () => {
   });
 });
 
+test.describe('人物页与时空柱联动', () => {
+  test('person page opens the column filtered to that person, and the filter lives in the address', async ({ page }) => {
+    await page.goto(path('p', '唐玄宗'));
+    await page.getByRole('link', { name: '在时空柱上只看此人 →' }).click();
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐玄宗');
+    await expect(page.locator('.event-node[data-title="安史之乱爆发"]')).not.toHaveClass(/is-filtered-out/);
+    await expect(page.locator('[data-event-id="618-1"]')).toHaveClass(/is-filtered-out/);
+    expect(decodeURIComponent(page.url())).toContain('person=唐玄宗');
+
+    await page.getByRole('button', { name: '取消只看此人' }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).not.toContain('person=');
+  });
+
+  test('an alias in the address resolves to the same person', async ({ page }) => {
+    await page.goto(`/?person=${encodeURIComponent('李世民')}`);
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐太宗');
+  });
+});
+
 test.describe('朝代页', () => {
   test('shows the rhythm, key events, figures and neighbouring dynasties', async ({ page }) => {
     await page.goto(path('d', '唐'));

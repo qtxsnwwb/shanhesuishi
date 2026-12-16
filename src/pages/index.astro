@@ -1564,6 +1564,11 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         personChip.hidden = !person;
         personChipLabel.textContent = person ? `只看：${person}` : '';
       }
+      // 地址带上 ?person=人名：当前的筛选可以复制、分享，人物页也用它跳过来。
+      const url = new URL(location.href);
+      if (person) url.searchParams.set('person', person);
+      else url.searchParams.delete('person');
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
       applyFilter();
     }
     /** 打开人物线：按时间列出这个人参与的全部事件（数据与检索共用一份卡片包）。 */
@@ -1670,6 +1675,26 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     };
     window.addEventListener('hashchange', () => void openFromAddress());
     void openFromAddress();
+    /** 从人物页「在时空柱上只看此人」过来（地址带 ?person=）：打开筛选，镜头移到此人最重要的那件事。 */
+    const applyPersonFromAddress = async () => {
+      const written = new URLSearchParams(location.search).get('person');
+      if (!written || location.hash.length > 1) return; // 同时带了事件链接时以事件为准
+      const person = canonicalPerson(written);
+      const events = (await loadSearchCards().catch(() => [] as EventPayload[])).filter((event) => involvesPerson(event.people, person));
+      if (events.length === 0) return;
+      await startupView;
+      const top = [...events].sort((a, b) => a.importance - b.importance || a.year - b.year)[0];
+      await mountAround(top.dynasty);
+      setPersonFilter(person);
+      if (is3d) {
+        scene3d?.goTo(top.year, top.categories);
+      } else {
+        const group = groupOf(String(top.year));
+        if (group) revealGroup(group);
+        settleOn({ year: top.year, offset: 0 });
+      }
+    };
+    void applyPersonFromAddress();
     const shareStatus = document.querySelector<HTMLElement>('[data-reading-share-status]');
     const shareButton = document.querySelector<HTMLButtonElement>('[data-reading-share]');
     let shareTimer = 0;
