@@ -1,0 +1,40 @@
+/** 检索时除了事件，还找出相关的页面：朝代总览、人物页、专题线，列在结果最前面。 */
+import { canonicalPerson, otherNamesOf } from './people';
+import { PERSON_PAGE_MIN_EVENTS, personPagePath } from './person-page';
+import { themePagePath } from './themes';
+
+export type PageHit = { kind: '朝代' | '人物' | '专题'; name: string; href: string; note: string };
+
+const PERSON_LIMIT = 6;
+
+export function matchPages(
+  query: string,
+  cards: ReadonlyArray<{ people: string[] }>,
+  themes: ReadonlyArray<{ name: string }>,
+  dynasties: readonly string[],
+): PageHit[] {
+  const q = query.trim();
+  if (!q) return [];
+  // 朝代：「唐」「唐朝」「明代」都算。
+  const bare = q.replace(/[朝代]$/, '');
+  const dynastyHits = dynasties.filter((name) => name === q || name === bare)
+    .map((name): PageHit => ({ kind: '朝代', name, href: `/d/${name}/`, note: '朝代总览' }));
+
+  // 人物：规范名或别名里含检索词，且有人物页（出现在两件以上事件里）。
+  const counts = new Map<string, number>();
+  cards.forEach((card) => new Set(card.people.map(canonicalPerson)).forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1)));
+  const personHits = [...counts]
+    .filter(([name, count]) => count >= PERSON_PAGE_MIN_EVENTS && [name, ...otherNamesOf(name)].some((alias) => alias.includes(q)))
+    .sort(([a, x], [b, y]) => Number([b, ...otherNamesOf(b)].includes(q)) - Number([a, ...otherNamesOf(a)].includes(q)) || y - x)
+    .slice(0, PERSON_LIMIT)
+    .map(([name, count]): PageHit => {
+      const others = otherNamesOf(name);
+      return { kind: '人物', name, href: personPagePath(name), note: `${others.length ? `又作${others.join('、')} · ` : ''}共 ${count} 件` };
+    });
+
+  // 专题：专题名里含检索词。
+  const themeHits = themes.filter((theme) => theme.name.includes(q))
+    .map((theme): PageHit => ({ kind: '专题', name: theme.name, href: themePagePath(theme.name), note: '专题线' }));
+
+  return [...dynastyHits, ...personHits, ...themeHits];
+}

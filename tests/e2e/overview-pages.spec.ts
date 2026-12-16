@@ -68,3 +68,28 @@ test.describe('专题与目录', () => {
     expect(await page.locator('.cat-dynasties li').count()).toBeGreaterThan(20);
   });
 });
+
+test.describe('检索里的页面入口', () => {
+  test('lists dynasty, person and theme pages above the matching events', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const box = page.getByRole('textbox', { name: '关键词' });
+    const pages = page.locator('.search-pages');
+
+    await box.fill('李世民');
+    await box.press('Enter');
+    const person = pages.getByRole('link', { name: /唐太宗/ });
+    await expect(person).toContainText('又作李世民');
+    expect(await decodedHref(person)).toBe('/p/唐太宗/');
+    await expect(page.locator('[data-search-results] > button').first()).toBeVisible();
+
+    await box.fill('科举');
+    await box.press('Enter');
+    expect(await decodedHref(pages.getByRole('link', { name: /科举与选官/ }))).toBe('/t/科举与选官/');
+
+    await box.fill('唐朝');
+    await box.press('Enter');
+    await pages.getByRole('link', { name: /朝代总览/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
+  });
+});
