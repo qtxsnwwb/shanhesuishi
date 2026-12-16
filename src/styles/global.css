@@ -1294,3 +1294,5 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .reading-layer .reading-full[hidden] { display: none; }
 .reading-layer .reading-full:hover, .reading-layer .reading-full:focus-visible { background: rgba(168, 50, 42, .08); }
 .reading-layer .reading-share span { color: var(--cinnabar); font-family: var(--font-kai); font-size: .82rem; letter-spacing: .08em; }
+/* 舆图按年播放键：播放时朱砂底，一眼看出正在走。 */
+.history-map-controls .map-play[aria-pressed="true"] { background: var(--cinnabar); border-color: var(--cinnabar); color: #fdf1dc; }
