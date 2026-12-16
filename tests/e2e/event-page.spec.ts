@@ -53,10 +53,13 @@ test.describe('事件页', () => {
     await expect(page.getByRole('dialog', { name: '事件详情' }).getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
   });
 
-  test('links events from dynasties without pages yet to the column', async ({ page }) => {
+  test('links related events across dynasties to their own pages', async ({ page }) => {
     await page.goto(page755);
-    const hrefs = await page.locator('.ep-place a').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-    expect(hrefs.some((href) => href.startsWith('/#'))).toBe(true);
-    expect(hrefs.some((href) => href.startsWith('/e/'))).toBe(true);
+    // 此地往事跨越多个朝代，每一件都链到自己的事件页。
+    const hrefs = await page.locator('.ep-place a').evaluateAll((links) => links.map((link) => decodeURIComponent(link.getAttribute('href') ?? '')));
+    expect(hrefs.length).toBeGreaterThan(5);
+    expect(hrefs.every((href) => /^\/e\/-?\d+-.+\/$/.test(href))).toBe(true);
+    await page.goto(`/e/${encodeURIComponent('-221-秦统一六国')}/`);
+    await expect(page.getByRole('heading', { level: 1, name: '秦统一六国' })).toBeVisible();
   });
 });

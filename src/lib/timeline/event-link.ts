@@ -1,11 +1,13 @@
+import { dynastyCatalog } from './catalog';
+
 /** 每件事的链接标记：用「年份-标题」（如 755-安史之乱爆发），不用「年份-序号」——
     某一年插入新事件、调整顺序时序号会变，标题不会，已经分享出去的链接不会指错。 */
 type Linkable = { id: string; year: number; title: string };
 
 export const eventLinkKey = (event: { year: number; title: string }) => `${event.year}-${event.title}`;
 
-/** 已经生成单独页面（/e/年份-标题/）的朝代：先在一个朝代试，体积、构建时间、效果都看过再铺开。 */
-export const EVENT_PAGE_DYNASTIES: readonly string[] = ['唐'];
+/** 生成单独页面（/e/年份-标题/）的朝代：先在唐代试过，现已铺开到全部朝代。 */
+export const EVENT_PAGE_DYNASTIES: readonly string[] = dynastyCatalog;
 export const hasEventPage = (event: { dynasty: string }) => EVENT_PAGE_DYNASTIES.includes(event.dynasty);
 /** 事件页的地址；还没有页面的事件返回 null。 */
 export const eventPagePath = (event: { dynasty: string; year: number; title: string }) => (hasEventPage(event) ? `/e/${eventLinkKey(event)}/` : null);

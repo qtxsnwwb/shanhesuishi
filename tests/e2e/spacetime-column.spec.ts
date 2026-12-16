@@ -538,11 +538,11 @@ test.describe('每件事一个链接', () => {
     await expect(page).toHaveTitle('武昌起义 · 山河岁时');
     await expect(page.locator('[data-hint-title]')).toHaveText('当前：清·1911 年');
 
-    // 清代还没有单独页面：不显示「查看全貌」，复制的是时空柱地址。
-    await expect(page.getByRole('link', { name: '查看全貌 →' })).toBeHidden();
+    // 每件事都有单独页面：显示「查看全貌」，复制的是事件页地址。
+    await expect(page.getByRole('link', { name: '查看全貌 →' })).toBeVisible();
     await page.getByRole('button', { name: '复制本事链接' }).click();
     await expect(page.locator('[data-reading-share-status]')).toHaveText('已复制');
-    expect(decodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()))).toMatch(/#1911-武昌起义$/);
+    expect(decodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()))).toMatch(/\/e\/1911-武昌起义\/$/);
 
     await page.getByRole('button', { name: '关闭事件详情' }).click();
     await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
