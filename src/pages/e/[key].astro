@@ -93,6 +93,11 @@ const pageTitle = `${event.title} · 山河岁时`;
         {event.people.length > 0 && <span>人物：{event.people.join('、')}</span>}
         {event.places.length > 0 && <span>地点：{event.places.join('、')}</span>}
       </p>
+      <div class="ep-share" data-ep-share data-title={event.title} data-dynasty={event.dynasty} data-date={event.dateLabel} data-source={event.source}>
+        <button type="button" data-ep-share-link>复制链接</button>
+        <button type="button" data-ep-cite>复制引用</button>
+        <span data-ep-share-status aria-live="polite"></span>
+      </div>
     </header>
 
     {(causes.length > 0 || effects.length > 0) && (
@@ -206,6 +211,29 @@ const pageTitle = `${event.title} · 山河岁时`;
   <script>
     // 舆图用和时空柱同一套画法（地形、各政权的软边色块、路线），在浏览器里画；搜索引擎不需要它。
     import { loadGeo, renderMiniMap } from '../../lib/timeline/history-map';
+    import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../../lib/timeline/share';
+
+    // 分享与引用：触屏设备上「复制链接」改成「分享」，弹出系统分享菜单。
+    const share = document.querySelector<HTMLElement>('[data-ep-share]');
+    const status = share?.querySelector<HTMLElement>('[data-ep-share-status]');
+    const shareLink = share?.querySelector<HTMLButtonElement>('[data-ep-share-link]');
+    let statusTimer = 0;
+    const show = (text: string) => {
+      if (!status) return;
+      status.textContent = text;
+      window.clearTimeout(statusTimer);
+      statusTimer = window.setTimeout(() => { status.textContent = ''; }, 2400);
+    };
+    if (share && shareLink) {
+      const { title = '', dynasty = '', date = '', source = '' } = share.dataset;
+      if (prefersSystemShare()) shareLink.textContent = '分享';
+      shareLink.addEventListener('click', async () => {
+        show(await shareOrCopy({ title: document.title, text: `${title}（${dynasty}，${date}）`, url: location.href }));
+      });
+      share.querySelector<HTMLButtonElement>('[data-ep-cite]')?.addEventListener('click', async () => {
+        show(await copyText(citationOf({ title, dynasty, dateLabel: date, source }, location.href), '引用已复制'));
+      });
+    }
     const svg = document.querySelector<SVGSVGElement>('[data-event-map]');
     if (svg) {
       loadGeo().then((geo) => {

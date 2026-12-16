@@ -541,7 +541,7 @@ test.describe('每件事一个链接', () => {
     // 每件事都有单独页面：显示「查看全貌」，复制的是事件页地址。
     await expect(page.getByRole('link', { name: '查看全貌 →' })).toBeVisible();
     await page.getByRole('button', { name: '复制本事链接' }).click();
-    await expect(page.locator('[data-reading-share-status]')).toHaveText('已复制');
+    await expect(page.locator('[data-reading-share-status]')).toHaveText('链接已复制');
     expect(decodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()))).toMatch(/\/e\/1911-武昌起义\/$/);
 
     await page.getByRole('button', { name: '关闭事件详情' }).click();

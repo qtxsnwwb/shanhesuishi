@@ -130,7 +130,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       <section class="reading-links" data-reading-links hidden><h3>前因后果</h3><div data-reading-links-body></div></section>
       <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
-      <div class="reading-share"><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><span data-reading-share-status aria-live="polite"></span></div>
+      <div class="reading-share"><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><button type="button" data-reading-cite>复制引用</button><span data-reading-share-status aria-live="polite"></span></div>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
         <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
         <span data-reading-position aria-live="polite"></span>
@@ -143,6 +143,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
     import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
+    import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
@@ -1631,19 +1632,29 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     window.addEventListener('hashchange', () => void openFromAddress());
     void openFromAddress();
     const shareStatus = document.querySelector<HTMLElement>('[data-reading-share-status]');
+    const shareButton = document.querySelector<HTMLButtonElement>('[data-reading-share]');
     let shareTimer = 0;
-    document.querySelector<HTMLButtonElement>('[data-reading-share]')?.addEventListener('click', async () => {
+    const showShareStatus = (text: string) => {
       if (!shareStatus) return;
-      try {
-        // 有单独页面的复制页面地址（分享时预览卡片显示事件标题），没有的复制时空柱地址。
-        const pagePath = readingData ? eventPagePath(readingData) : null;
-        await navigator.clipboard.writeText(pagePath ? new URL(pagePath, location.origin).href : location.href);
-        shareStatus.textContent = '已复制';
-      } catch {
-        shareStatus.textContent = '复制失败，请从地址栏复制';
-      }
+      shareStatus.textContent = text;
       window.clearTimeout(shareTimer);
       shareTimer = window.setTimeout(() => { shareStatus.textContent = ''; }, 2400);
+    };
+    /** 有单独页面的用页面地址（分享时预览卡片显示事件标题），没有的用时空柱地址。 */
+    const readingUrl = () => {
+      const pagePath = readingData ? eventPagePath(readingData) : null;
+      return pagePath ? new URL(pagePath, location.origin).href : location.href;
+    };
+    // 手机、平板上改成「分享」，弹出系统分享菜单；电脑上仍是复制链接。
+    if (shareButton && prefersSystemShare()) shareButton.textContent = '分享';
+    shareButton?.addEventListener('click', async () => {
+      const data = readingData;
+      const text = data ? `${data.title}（${data.dynasty}，${data.dateLabel}）` : SITE_TITLE;
+      showShareStatus(await shareOrCopy({ title: data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE, text, url: readingUrl() }));
+    });
+    document.querySelector<HTMLButtonElement>('[data-reading-cite]')?.addEventListener('click', async () => {
+      if (!readingData) return;
+      showShareStatus(await copyText(citationOf(readingData, readingUrl()), '引用已复制'));
     });
 
     /* ---------- 前因后果的跳转 ---------- */
