@@ -508,6 +508,24 @@ test.describe('人物线', () => {
   });
 });
 
+test.describe('前因后果', () => {
+  test('lists causes and effects in the reading layer and jumps between them', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    const links = page.locator('[data-reading-links]');
+    await expect(links).toBeVisible();
+    const causes = links.locator('.reading-link-row').filter({ hasText: '前因' });
+    await expect(causes.getByRole('button', { name: /李林甫去世/ })).toBeVisible();
+    await expect(links.locator('.reading-link-row').filter({ hasText: '后果' }).getByRole('button', { name: /玄宗离开长安/ })).toBeVisible();
+
+    // 跳到前因；它的「后果」由前因反推，指回安史之乱。
+    await causes.getByRole('button', { name: /李林甫去世/ }).click();
+    await expect(page.getByRole('heading', { name: '李林甫去世' })).toBeVisible();
+    await links.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
+  });
+});
+
 test.describe('详情抽屉', () => {
   test('opens an event reading layer from a column plaque', async ({ page }) => {
     await page.goto('/');

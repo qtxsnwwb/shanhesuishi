@@ -15,6 +15,8 @@ export type ParsedMarkdownEvent = {
   places: string[];
   /** 行军、出使、逃亡、航海、迁徙的路线：按顺序的地名；没有路线时为 null。 */
   route: EventRoute | null;
+  /** 直接促成这件事的更早事件：照写事件标题，多条用「；」分隔（标题里可能有顿号），重名的标题后加「（年份）」；未写时为空数组。 */
+  causes: string[];
   displayOrder: number;
   background: string;
   narrative: string;
@@ -71,6 +73,7 @@ export function parseEraDocument(dynasty: string, source: string): ParsedMarkdow
         source: content.match(/- 出处：(.+)/)?.[1]?.trim() ?? '',
         places: content.match(/- 地点：(.+)/)?.[1]?.split('、').map((item) => item.trim()).filter(Boolean) ?? [],
         route: parseRoute(content.match(/- 路线：(.+)/)?.[1]),
+        causes: content.match(/- 前因：(.+)/)?.[1]?.split('；').map((item) => item.trim()).filter(Boolean) ?? [],
         displayOrder: index + 1,
         background: section(content, '背景'),
         narrative: section(content, '事件经过'),
