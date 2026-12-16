@@ -508,6 +508,27 @@ test.describe('人物线', () => {
   });
 });
 
+test.describe('人物别名', () => {
+  test('merges a personal name and a temple name into one person timeline', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    await page.getByRole('textbox', { name: '关键词' }).fill('虎牢之战');
+    await page.getByRole('textbox', { name: '关键词' }).press('Enter');
+    await page.locator('[data-search-results]').getByRole('button', { name: '虎牢之战', exact: true }).click();
+    await page.getByRole('button', { name: '查看李世民的人物线' }).click();
+
+    const timeline = page.getByRole('dialog', { name: '人物线' });
+    await expect(timeline.getByRole('heading', { name: '唐太宗' })).toBeVisible();
+    await expect(timeline).toContainText('又作李世民');
+    // 写作「李世民」的虎牢之战和写作「唐太宗」的太宗并省州县都在同一条人物线上。
+    await expect(timeline.getByRole('button', { name: /虎牢之战/ })).toBeVisible();
+    await expect(timeline.getByRole('button', { name: /太宗并省州县分十道/ })).toBeVisible();
+
+    await timeline.getByRole('button', { name: '在时空柱上只看此人' }).click();
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐太宗');
+  });
+});
+
 test.describe('前因后果', () => {
   test('lists causes and effects in the reading layer and jumps between them', async ({ page }) => {
     await page.goto('/');
