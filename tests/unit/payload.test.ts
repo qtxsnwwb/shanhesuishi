@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dynastyCatalog } from '../../src/lib/timeline/catalog';
 import { loadEraEvents } from '../../src/lib/timeline/eras';
-import { eraDataPath, eraTextPath, initialPayloads, payloadsByDynasty, serializeForScript, splitEraTiers, textBucket, toCard, toEraTexts, toEventPayloads } from '../../src/lib/timeline/payload';
+import { eraDataPath, eraTextPath, initialPayloads, payloadsByDynasty, searchableCardText, serializeForScript, splitEraTiers, textBucket, toCard, toEraTexts, toEventPayloads, toSearchBody } from '../../src/lib/timeline/payload';
 
 const erasDir = join(__dirname, '../../src/eras');
 const sources = Object.fromEntries(readdirSync(erasDir).map((file) => [`../eras/${file}`, readFileSync(join(erasDir, file), 'utf8')]));
@@ -67,5 +67,26 @@ describe('按需加载的数据分包', () => {
     tang.forEach((event) => expect(event.count).toBe(tang.length));
     expect(serializeForScript([{ title: '</script><b>' }])).not.toContain('</script>');
     expect(JSON.parse(serializeForScript([{ title: '</script>' }]))[0].title).toBe('</script>');
+  });
+});
+
+describe('检索数据', () => {
+  it('正文检索包覆盖每件事，含背景与经过，不含影响', () => {
+    const body = toSearchBody(payloads);
+    expect(Object.keys(body)).toHaveLength(payloads.length);
+    payloads.forEach((record) => {
+      expect(body[record.id]).toContain(record.background);
+      expect(body[record.id]).toContain(record.narrative);
+    });
+  });
+
+  it('卡片可检索的文字包括标题、朝代、类型与人物', () => {
+    const record = payloads.find((item) => item.title === '安史之乱爆发');
+    expect(record).toBeDefined();
+    const text = searchableCardText(toCard(record!));
+    expect(text).toContain('安史之乱爆发');
+    expect(text).toContain('唐');
+    record!.people.forEach((person) => expect(text).toContain(person));
+    record!.categories.forEach((category) => expect(text).toContain(category));
   });
 });

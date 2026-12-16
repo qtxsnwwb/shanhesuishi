@@ -432,6 +432,33 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page.getByRole('button', { name: '安史之乱爆发' })).toHaveCount(2);
   });
 
+  test('lists title and people matches before the body text arrives, then adds body-only matches', async ({ page }) => {
+    let releaseBody = () => {};
+    const bodyHeld = new Promise<void>((resolve) => { releaseBody = resolve; });
+    await page.route('**/data/search-body.json', async (route) => { await bodyHeld; await route.continue(); });
+    const eraRequests: string[] = [];
+    page.on('request', (request) => { if (/\/data\/era-\d+-text-/.test(request.url())) eraRequests.push(request.url()); });
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const results = page.locator('[data-search-results]');
+
+    // 人名命中不等正文。
+    await page.getByRole('textbox', { name: '关键词' }).fill('孙传庭');
+    await page.getByRole('textbox', { name: '关键词' }).press('Enter');
+    await expect(results.getByRole('button', { name: '孙传庭兵败潼关' })).toBeVisible();
+    await expect(results).toContainText('正在检索正文…');
+
+    // 只在正文里出现的人名，正文到了以后列在「正文提及」下面。
+    await page.getByRole('textbox', { name: '关键词' }).fill('顾君恩');
+    await page.getByRole('textbox', { name: '关键词' }).press('Enter');
+    releaseBody();
+    await expect(results).toContainText('正文提及');
+    await expect(results.getByRole('button', { name: '孙传庭兵败潼关' })).toBeVisible();
+    await expect(results).not.toContainText('正在检索正文…');
+    // 检索不再逐个拉取各朝代的正文包。
+    expect(eraRequests).toHaveLength(0);
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
@@ -446,6 +473,140 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page.locator('.spacetime-app')).toHaveAttribute('data-level', 'year');
     await expect(card(page, '756-2')).toHaveClass(/is-year-expanded/);
     await expect(page.getByRole('checkbox', { name: '文化' })).not.toBeChecked();
+  });
+});
+
+test.describe('人物线', () => {
+  const byTitle = (page: Page, title: string) => page.locator(`.event-node[data-title="${title}"]`);
+
+  test('opens a person timeline from the reading layer, jumps to an event and filters the column', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await page.getByRole('button', { name: '查看唐玄宗的人物线' }).click();
+
+    const timeline = page.getByRole('dialog', { name: '人物线' });
+    await expect(timeline.getByRole('heading', { name: '唐玄宗' })).toBeVisible();
+    await expect(timeline).toContainText(/共 \d+ 件 · 公元\d+年 至 公元\d+年/);
+    await expect(timeline.getByRole('button', { name: /安史之乱爆发/ })).toHaveAttribute('aria-current', 'true');
+    // 按时间排列：先天年间诛太平公主在安史之乱之前。
+    const titles = await timeline.locator('.person-events button > span:last-child').allTextContents();
+    expect(titles.indexOf('诛除太平公主')).toBeLessThan(titles.indexOf('安史之乱爆发'));
+
+    await timeline.getByRole('button', { name: /诛除太平公主/ }).click();
+    await expect(timeline).toBeHidden();
+    await expect(page.getByRole('heading', { name: '诛除太平公主' })).toBeVisible();
+
+    await page.getByRole('button', { name: '查看唐玄宗的人物线' }).click();
+    await timeline.getByRole('button', { name: '在时空柱上只看此人' }).click();
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐玄宗');
+    await expect(byTitle(page, '安史之乱爆发')).not.toHaveClass(/is-filtered-out/);
+    await expect(page.locator('[data-event-id="618-1"]')).toHaveClass(/is-filtered-out/);
+
+    await page.getByRole('button', { name: '取消只看此人' }).click();
+    await expect(page.locator('[data-person-filter]')).toBeHidden();
+    await expect(page.locator('[data-event-id="618-1"]')).not.toHaveClass(/is-filtered-out/);
+  });
+});
+
+test.describe('人物别名', () => {
+  test('merges a personal name and a temple name into one person timeline', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    await page.getByRole('textbox', { name: '关键词' }).fill('虎牢之战');
+    await page.getByRole('textbox', { name: '关键词' }).press('Enter');
+    await page.locator('[data-search-results]').getByRole('button', { name: '虎牢之战', exact: true }).click();
+    await page.getByRole('button', { name: '查看李世民的人物线' }).click();
+
+    const timeline = page.getByRole('dialog', { name: '人物线' });
+    await expect(timeline.getByRole('heading', { name: '唐太宗' })).toBeVisible();
+    await expect(timeline).toContainText('又作李世民');
+    // 写作「李世民」的虎牢之战和写作「唐太宗」的太宗并省州县都在同一条人物线上。
+    await expect(timeline.getByRole('button', { name: /虎牢之战/ })).toBeVisible();
+    await expect(timeline.getByRole('button', { name: /太宗并省州县分十道/ })).toBeVisible();
+
+    await timeline.getByRole('button', { name: '在时空柱上只看此人' }).click();
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐太宗');
+  });
+});
+
+test.describe('每件事一个链接', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('opens the event named in the address and keeps the address in step with the reading layer', async ({ page }) => {
+    await page.goto(`/#${encodeURIComponent('1911-武昌起义')}`);
+    await expect(page.getByRole('heading', { name: '武昌起义' })).toBeVisible();
+    await expect(page).toHaveTitle('武昌起义 · 山河岁时');
+    await expect(page.locator('[data-hint-title]')).toHaveText('当前：清·1911 年');
+
+    // 每件事都有单独页面：显示「查看全貌」，复制的是事件页地址。
+    await expect(page.getByRole('link', { name: '查看全貌 →' })).toBeVisible();
+    await page.getByRole('button', { name: '复制本事链接' }).click();
+    await expect(page.locator('[data-reading-share-status]')).toHaveText('链接已复制');
+    expect(decodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()))).toMatch(/\/e\/1911-武昌起义\/$/);
+
+    await page.getByRole('button', { name: '关闭事件详情' }).click();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveTitle('山河岁时');
+
+    // 从时空柱上再打开它，地址又带上事件 id。
+    await page.locator('[data-event-id="1911-1"] [data-event-action]').click();
+    await expect.poll(() => decodeURIComponent(page.url())).toMatch(/#1911-武昌起义$/);
+  });
+
+  test('records each opened event in the browser history so back and forward walk through them', async ({ page }) => {
+    const heading = (name: string) => page.getByRole('dialog', { name: '事件详情' }).getByRole('heading', { name });
+    const address = () => decodeURIComponent(page.url());
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await expect.poll(address).toMatch(/#755-安史之乱爆发$/);
+    // 从前因跳到另一件事：中间那一下关闭不记历史。
+    await page.locator('[data-reading-links]').getByRole('button', { name: /李林甫去世/ }).click();
+    await expect(heading('李林甫去世')).toBeVisible();
+    await expect.poll(address).toMatch(/#752-李林甫去世$/);
+
+    await page.goBack();
+    await expect(heading('安史之乱爆发')).toBeVisible();
+    await expect.poll(address).toMatch(/#755-安史之乱爆发$/);
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+    await expect.poll(address).toMatch(/\/$/);
+    await page.goForward();
+    await expect(heading('安史之乱爆发')).toBeVisible();
+  });
+
+  test('pages through same-year events without adding history entries', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await page.getByRole('button', { name: '下一件同年同类事件' }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).not.toMatch(/#755-安史之乱爆发$/);
+    // 翻页只替换地址：返回一次就回到打开事件之前。
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+  });
+
+  test('still opens old links that use the year and order, and upgrades the address', async ({ page }) => {
+    await page.goto('/#755-1');
+    await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
+    await expect.poll(() => decodeURIComponent(page.url())).toMatch(/#755-安史之乱爆发$/);
+  });
+});
+
+test.describe('前因后果', () => {
+  test('lists causes and effects in the reading layer and jumps between them', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    const links = page.locator('[data-reading-links]');
+    await expect(links).toBeVisible();
+    const causes = links.locator('.reading-link-row').filter({ hasText: '前因' });
+    await expect(causes.getByRole('button', { name: /李林甫去世/ })).toBeVisible();
+    await expect(links.locator('.reading-link-row').filter({ hasText: '后果' }).getByRole('button', { name: /玄宗离开长安/ })).toBeVisible();
+
+    // 跳到前因；它的「后果」由前因反推，指回安史之乱。
+    await causes.getByRole('button', { name: /李林甫去世/ }).click();
+    await expect(page.getByRole('heading', { name: '李林甫去世' })).toBeVisible();
+    await links.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
   });
 });
 

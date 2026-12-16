@@ -1,8 +1,8 @@
 ---
 import '../styles/global.css';
 
-type Props = { title: string };
-const { title } = Astro.props;
+type Props = { title: string; description?: string };
+const { title, description = '可自由探索的中国历史时空柱' } = Astro.props;
 ---
 
 <!doctype html>
@@ -10,12 +10,13 @@ const { title } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="可自由探索的中国历史时空柱" />
+    <meta name="description" content={description} />
     <meta name="theme-color" content="#A8322A" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
+    <slot name="head" />
     <script is:inline>
       // 打开时用立体还是平面：先看用户上次的选择；没选过时，桌面默认立体，手机、减少动效默认平面。
       // 在首帧之前判断，默认立体时先藏起平面时空柱，免得闪一下平面版再切换。
