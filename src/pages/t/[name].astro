@@ -1,0 +1,95 @@
+---
+/* 专题页：/t/专题名/。导语、各世纪的分布、按朝代分组的脉络（每件一句摘要），以及其他专题。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/event-page.css';
+import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
+import { summaryOf } from '../../lib/timeline/event-page';
+import type { EventRecord } from '../../lib/timeline/payload';
+import { siteEvents } from '../../lib/timeline/site-data';
+import { resolveTheme, THEMES, themePagePath } from '../../lib/timeline/themes';
+
+export function getStaticPaths() {
+  return THEMES.map((theme) => ({ params: { name: theme.name } }));
+}
+
+const { name } = Astro.params as { name: string };
+const theme = THEMES.find((item) => item.name === name)!;
+const events = resolveTheme(theme, siteEvents().payloads);
+const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const first = events[0];
+const last = events[events.length - 1];
+
+// 按朝代分组，保持时间顺序。
+const groups: Array<{ dynasty: string; events: EventRecord[] }> = [];
+events.forEach((record) => {
+  const group = groups[groups.length - 1];
+  if (group?.dynasty === record.dynasty) group.events.push(record);
+  else groups.push({ dynasty: record.dynasty, events: [record] });
+});
+
+// 分布：每个世纪多少件（上古事件少而散，从第一件的世纪起算）。
+const century = (year: number) => Math.floor(year / 100);
+const centuries = Array.from({ length: century(last.year) - century(first.year) + 1 }, (_, i) => century(first.year) + i)
+  .map((c) => ({ c, count: events.filter((record) => century(record.year) === c).length }));
+const maxCount = Math.max(1, ...centuries.map((item) => item.count));
+const centuryLabel = (c: number) => (c < 0 ? `前${-c}世纪` : `${c + 1}世纪`);
+const description = `${theme.name}：${theme.intro.slice(0, 80)}……山河岁时按时间串起 ${events.length} 件史事。`;
+const pageTitle = `${theme.name} · 专题 · 山河岁时`;
+---
+
+<BaseLayout title={pageTitle} description={description}>
+  <Fragment slot="head">
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="山河岁时" />
+  </Fragment>
+  <article class="ep">
+    <nav class="ep-top">
+      <a href="/catalog/">山河岁时 · 专题</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+
+    <header class="ep-head">
+      <p class="ep-kicker">专题线 · {events.length} 件 · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
+      <h1>{theme.name}</h1>
+      <p class="ep-lead">{theme.intro}</p>
+    </header>
+
+    <section class="ep-section">
+      <h2>分布<span>每个世纪收录的件数</span></h2>
+      <div class="dp-bins" role="img" aria-label={`${theme.name}各世纪的事件分布`}>
+        {centuries.map((item) => (
+          <span class="dp-bin" style={`height:${((item.count / maxCount) * 100).toFixed(0)}%`} title={`${centuryLabel(item.c)}：${item.count} 件`}></span>
+        ))}
+      </div>
+      <div class="dp-bin-axis"><span>{centuryLabel(centuries[0].c)}</span><span>{centuryLabel(centuries[centuries.length - 1].c)}</span></div>
+    </section>
+
+    <section class="ep-section">
+      <h2>脉络<span>按时间、按朝代</span></h2>
+      {groups.map((group) => (
+        <div class="tp-group">
+          <h3><a href={`/d/${group.dynasty}/`}>{group.dynasty}</a></h3>
+          <ol class="tp-events">
+            {group.events.map((record) => (
+              <li class={record.importance <= 2 ? 'is-major' : ''}>
+                <span class="pp-year">{shortYear(record.year)}</span>
+                <div>
+                  <a href={hrefOf(record)}>{record.title}</a>
+                  <p>{summaryOf(record, 56)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </section>
+
+    <footer class="ep-foot tp-others">
+      <span>其他专题：</span>
+      {THEMES.filter((item) => item.name !== theme.name).map((item) => <a href={themePagePath(item.name)}>{item.name}</a>)}
+    </footer>
+  </article>
+</BaseLayout>

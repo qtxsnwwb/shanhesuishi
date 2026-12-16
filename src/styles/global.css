@@ -95,7 +95,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   line-height: 1.2;
 }
 .site-logo { display: block; flex: none; width: 2.4rem; height: 2.4rem; margin-left: -.2rem; }
-.site-header button {
+.site-header button,
+.site-header .site-catalog {
   display: grid;
   place-items: center;
   width: 2.1rem;
@@ -110,7 +111,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   font-size: .95rem;
   transition: background 160ms ease, color 160ms ease;
 }
-.site-header button:hover { background: var(--cinnabar); color: var(--paper-light); box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .6); }
+.site-header .site-catalog { text-decoration: none; }
+.site-header button:hover,
+.site-header .site-catalog:hover { background: var(--cinnabar); color: var(--paper-light); box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .6); }
 
 /* ---------- 便笺 · 探索提示 ---------- */
 .explore-hint {
@@ -1168,6 +1171,11 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 }
 .reading-layer .reading-people button:hover,
 .reading-layer .reading-people button:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
+.person-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.1rem; }
+.person-actions .person-only { margin-top: 0 !important; }
+.person-page-link { padding: .45rem 1rem; border: 1px solid var(--line-soft); border-radius: 2px; color: var(--ink-soft); font-family: var(--font-kai); font-size: .95rem; letter-spacing: .14em; text-decoration: none; }
+.person-page-link[hidden] { display: none; }
+.person-page-link:hover, .person-page-link:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
 .person-layer .person-only {
   margin-top: 1.1rem;
   padding: .45rem 1rem;

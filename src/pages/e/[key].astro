@@ -10,6 +10,8 @@ import { causalLayers, neighbors, personTracks, placeHistory, sameEra, summaryOf
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
 import { sourceUrl } from '../../lib/timeline/source-link';
+import { personPagePath } from '../../lib/timeline/person-page';
+import { themePagePath, themesByEvent } from '../../lib/timeline/themes';
 
 export function getStaticPaths() {
   return siteEvents().payloads
@@ -68,6 +70,7 @@ const source = event.source ? sourceUrl(event.source) : null;
 const paragraphs = (text: string) => text.split(/\n\s*\n/).map((part) => part.replace(/\s*\n\s*/g, ''));
 const textLength = (event.background + event.narrative + event.impact).replace(/\s+/g, '').length;
 const pageTitle = `${event.title} · 山河岁时`;
+const themes = themesByEvent(records).get(event.id) ?? [];
 ---
 
 <BaseLayout title={pageTitle} description={summary}>
@@ -85,13 +88,14 @@ const pageTitle = `${event.title} · 山河岁时`;
     </nav>
 
     <header class="ep-head">
-      <p class="ep-kicker">{event.dynasty} · {event.dateLabel}</p>
+      <p class="ep-kicker"><a href={`/d/${event.dynasty}/`}>{event.dynasty}</a> · {event.dateLabel}</p>
       <h1>{event.title}</h1>
       <p class="ep-lead">{summary}</p>
       <p class="ep-meta">
         <span>类型：{event.categories.join('、')}</span>
         {event.people.length > 0 && <span>人物：{event.people.join('、')}</span>}
         {event.places.length > 0 && <span>地点：{event.places.join('、')}</span>}
+        {themes.length > 0 && <span>专题：{themes.map((name, index) => <>{index > 0 && '、'}<a href={themePagePath(name)}>{name}</a></>)}</span>}
       </p>
       <div class="ep-share" data-ep-share data-title={event.title} data-dynasty={event.dynasty} data-date={event.dateLabel} data-source={event.source}>
         <button type="button" data-ep-share-link>复制链接</button>
@@ -157,7 +161,7 @@ const pageTitle = `${event.title} · 山河岁时`;
           <ul class="ep-people">
             {people.map((track) => (
               <li>
-                <p class="ep-person-head"><strong>{track.name}</strong>{track.others.length > 0 && <small>又作{track.others.join('、')}</small>}<span>共 {track.events.length} 件 · {shortYear(track.events[0].year)}—{shortYear(track.events[track.events.length - 1].year)}</span></p>
+                <p class="ep-person-head"><strong><a href={personPagePath(track.name)}>{track.name}</a></strong>{track.others.length > 0 && <small>又作{track.others.join('、')}</small>}<span>共 {track.events.length} 件 · {shortYear(track.events[0].year)}—{shortYear(track.events[track.events.length - 1].year)}</span></p>
                 <div class="ep-track">
                   {track.events.map((item, index) => index === track.index
                     ? <span class="ep-track-dot is-self" style={`left:${trackLeft(track, item.year).toFixed(1)}%`} title={`${item.dateLabel} · ${item.title}`}></span>

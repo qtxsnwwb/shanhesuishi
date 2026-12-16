@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+
+const path = (prefix: string, name: string) => `/${prefix}/${encodeURIComponent(name)}/`;
+const decodedHref = async (locator: import('@playwright/test').Locator) => decodeURIComponent((await locator.getAttribute('href')) ?? '');
+
+test.describe('人物页', () => {
+  test('shows a life, footprints and companions, with aliases merged', async ({ page }) => {
+    await page.goto(path('p', '唐玄宗'));
+    await expect(page.getByRole('heading', { level: 1, name: '唐玄宗' })).toBeVisible();
+    await expect(page.locator('.ep-meta')).toContainText('李隆基');
+    expect(await decodedHref(page.locator('.pp-life').getByRole('link', { name: '安史之乱爆发' }))).toBe('/e/755-安史之乱爆发/');
+    await expect(page.locator('.pp-people')).toContainText('高力士');
+    await expect(page.locator('.ep-map text', { hasText: '长安' }).first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('is linked from the event page and from the person timeline in the column', async ({ page }) => {
+    await page.goto(path('e', '755-安史之乱爆发'));
+    expect(await decodedHref(page.locator('.ep-person-head').getByRole('link', { name: '安禄山', exact: true }))).toBe('/p/安禄山/');
+
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await page.getByRole('button', { name: '查看唐玄宗的人物线' }).click();
+    const link = page.getByRole('dialog', { name: '人物线' }).getByRole('link', { name: '人物页 →' });
+    await expect(link).toBeVisible();
+    expect(await decodedHref(link)).toBe('/p/唐玄宗/');
+  });
+});
+
+test.describe('朝代页', () => {
+  test('shows the rhythm, key events, figures and neighbouring dynasties', async ({ page }) => {
+    await page.goto(path('d', '唐'));
+    await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
+    expect(await page.locator('.dp-bin').count()).toBeGreaterThan(20);
+    await expect(page.locator('.pp-life').getByRole('link', { name: '安史之乱爆发' })).toBeVisible();
+    expect(await decodedHref(page.locator('.pp-people').getByRole('link', { name: '唐玄宗' }).first())).toBe('/p/唐玄宗/');
+    expect(await decodedHref(page.getByRole('link', { name: /下一朝：五代/ }))).toBe('/d/五代/');
+    await expect(page.locator('.dp-maps svg text').first()).toBeVisible({ timeout: 15_000 });
+  });
+});
+
+test.describe('专题与目录', () => {
+  test('theme page strings events across dynasties and links back to them', async ({ page }) => {
+    await page.goto(path('t', '科举与选官'));
+    await expect(page.getByRole('heading', { level: 1, name: '科举与选官' })).toBeVisible();
+    expect(await decodedHref(page.locator('.tp-events').getByRole('link', { name: '废除科举制度' }))).toBe('/e/1905-废除科举制度/');
+    expect(await decodedHref(page.locator('.tp-group h3').getByRole('link', { name: '北宋' }))).toBe('/d/北宋/');
+  });
+
+  test('event pages name their themes, and the catalog is reachable from the column', async ({ page }) => {
+    await page.goto(path('e', '1905-废除科举制度'));
+    expect(await decodedHref(page.locator('.ep-meta').getByRole('link', { name: '科举与选官' }))).toBe('/t/科举与选官/');
+
+    await page.goto('/');
+    await page.getByRole('link', { name: '目录：专题线与朝代总览' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '目录' })).toBeVisible();
+    expect(await page.locator('.cat-themes li').count()).toBeGreaterThanOrEqual(8);
+    expect(await page.locator('.cat-dynasties li').count()).toBeGreaterThan(20);
+  });
+});

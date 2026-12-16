@@ -25,6 +25,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
       <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
+      <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
     </header>
     <aside class="explore-hint" aria-label="探索提示">
       <strong data-hint-title>从唐·755 年开始</strong>
@@ -112,7 +113,10 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         </div>
         <button type="button" data-close-person aria-label="关闭人物线">×</button>
       </div>
-      <button type="button" class="person-only" data-person-only>在时空柱上只看此人</button>
+      <div class="person-actions">
+        <button type="button" class="person-only" data-person-only>在时空柱上只看此人</button>
+        <a class="person-page-link" data-person-page hidden>人物页 →</a>
+      </div>
       <ol class="person-events" data-person-events></ol>
     </dialog>
     <div class="person-filter" data-person-filter hidden>
@@ -145,6 +149,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
     import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
+    import { PERSON_PAGE_MIN_EVENTS, personPagePath } from '../lib/timeline/person-page';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import { sourceUrl } from '../lib/timeline/source-link';
@@ -1524,6 +1529,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     const personEvents = document.querySelector<HTMLElement>('[data-person-events]');
     const personChip = document.querySelector<HTMLElement>('[data-person-filter]');
     const personChipLabel = document.querySelector<HTMLElement>('[data-person-filter-label]');
+    const personPageLink = document.querySelector<HTMLAnchorElement>('[data-person-page]');
     /** 设定或取消「只看此人」，同步顶部的小标签并重新筛选。 */
     function setPersonFilter(person: string | null) {
       personFilter = person;
@@ -1542,6 +1548,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       personName.textContent = person;
       personSummary.textContent = '载入中…';
       personEvents.replaceChildren();
+      if (personPageLink) personPageLink.hidden = true;
       if (!personLayer.open) personLayer.showModal();
       let cards: EventPayload[];
       try {
@@ -1557,6 +1564,11 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       if (!first || !last) {
         personSummary.textContent = '没有找到这个人物的事件。';
         return;
+      }
+      // 出现在两件以上事件里的人物有自己的页面：一生、足迹、同场人物。
+      if (personPageLink && events.length >= PERSON_PAGE_MIN_EVENTS) {
+        personPageLink.href = personPagePath(person);
+        personPageLink.hidden = false;
       }
       const others = otherNamesOf(person);
       personSummary.textContent = (events.length > 1 ? `共 ${events.length} 件 · ${first.dateLabel} 至 ${last.dateLabel}` : `共 1 件 · ${first.dateLabel}`)

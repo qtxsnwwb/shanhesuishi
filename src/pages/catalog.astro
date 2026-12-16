@@ -1,0 +1,48 @@
+---
+/* 目录：/catalog/。专题线与朝代总览的入口。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/event-page.css';
+import { dynastyCatalog, dynastyStartYears } from '../lib/timeline/catalog';
+import { siteEvents } from '../lib/timeline/site-data';
+import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
+
+const records = siteEvents().payloads;
+const counts = new Map<string, number>();
+records.forEach((record) => counts.set(record.dynasty, (counts.get(record.dynasty) ?? 0) + 1));
+const dynasties = dynastyCatalog.filter((dynasty) => counts.has(dynasty));
+const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+---
+
+<BaseLayout title="目录 · 山河岁时" description="山河岁时的专题线与朝代总览：按主题、按朝代阅读中国历史。">
+  <article class="ep">
+    <nav class="ep-top">
+      <a href="/">山河岁时 · 目录</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <h1>目录</h1>
+      <p class="ep-lead">按主题顺着一条线读，或者按朝代看一个时代的全貌。</p>
+    </header>
+
+    <section class="ep-section">
+      <h2>专题线<span>{THEMES.length} 条</span></h2>
+      <ul class="cat-themes">
+        {THEMES.map((theme) => (
+          <li>
+            <a href={themePagePath(theme.name)}><strong>{theme.name}</strong><small>{resolveTheme(theme, records).length} 件</small></a>
+            <p>{theme.intro.slice(0, 60)}……</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ep-section">
+      <h2>朝代<span>{dynasties.length} 个时期</span></h2>
+      <ul class="pp-people cat-dynasties">
+        {dynasties.map((dynasty) => (
+          <li><a href={`/d/${dynasty}/`}>{dynasty}</a><small>{shortYear(dynastyStartYears[dynasty])} 起 · {counts.get(dynasty)} 件</small></li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</BaseLayout>
