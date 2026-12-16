@@ -40,6 +40,8 @@ jobs:
       # 页面全是中文，装上中文字体，避免排版宽度和本地差太多
       - name: 安装中文字体和浏览器
         run: |
+          # 运行器镜像自带的微软软件源偶尔返回 403，会让 apt-get update 失败；我们用不到它，先去掉。
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk
           npx playwright install --with-deps chromium
