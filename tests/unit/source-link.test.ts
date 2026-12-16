@@ -47,6 +47,9 @@ describe('出处链接', () => {
     expect(page('《贞观政要》卷三')).toBe('https://zh.wikisource.org/wiki/貞觀政要/卷03');
     expect(page('《梦溪笔谈》卷十八')).toBe('https://zh.wikisource.org/wiki/夢溪筆談/卷18');
     expect(page('《水经注》卷五')).toBe('https://zh.wikisource.org/wiki/水經注/05');
+    // 《左传》按公编年
+    expect(page('《左传》襄公二十七年')).toBe('https://zh.wikisource.org/wiki/春秋左氏傳/襄公');
+    expect(page('《左传》庄公十年')).toBe('https://zh.wikisource.org/wiki/春秋左氏傳/莊公');
     expect(page('《大唐西域记》卷十二')).toBe('https://zh.wikisource.org/wiki/大唐西域記/12');
     expect(page('《南村辍耕录》卷二十四')).toBe('https://zh.wikisource.org/wiki/輟耕錄/卷24');
     expect(sourceUrl('通说')).toBeNull();
