@@ -977,12 +977,18 @@ export function createScene3D(options: Scene3DOptions): Scene3DHandle {
     animateTo(move);
   });
 
-  // 键盘 Tab 到侧面的碑片时，把它那一面转到正面。
+  // 键盘 Tab 到侧面的碑片时，把它那一面转到正面；碑片在画面上方或下方看不到时，镜头也移到它那一年
+  // （立体柱不能像网页那样把焦点滚进视野，只能挪镜头）。
   cssRenderer.domElement.addEventListener('focusin', (event) => {
-    const wrap = (event.target as HTMLElement).closest('.plaque-3d-wrap');
+    const target = event.target as HTMLElement;
+    const wrap = target.closest('.plaque-3d-wrap');
     const id = wrap?.querySelector<HTMLElement>('.plaque-3d')?.dataset.eventId;
     const plaque = id ? plaques.get(id) : undefined;
-    if (plaque) animateTo({ theta: faceTheta(faceOf(plaque)) });
+    if (!plaque) return;
+    const box = target.getBoundingClientRect();
+    const view = host.getBoundingClientRect();
+    const offScreen = box.bottom < view.top + 40 || box.top > view.bottom - 40;
+    animateTo({ theta: faceTheta(faceOf(plaque)), ...(offScreen ? { height: heightOf(axis, plaque.event.year) } : {}) });
   });
 
   const resize = () => {

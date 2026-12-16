@@ -277,6 +277,31 @@ test.describe('立体时空柱', () => {
   });
 });
 
+test.describe('立体版键盘操作', () => {
+  test('keeps every plaque reached with Tab inside the view', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手机默认平面版');
+    test.setTimeout(90_000);
+    await open3D(page);
+    await page.waitForTimeout(1500);
+    // 用真实的 Tab 键走一遍：立体柱不能滚动，焦点落到画面外的碑片时要靠挪镜头把它带进视野。
+    let plaquesSeen = 0;
+    for (let i = 0; i < 26; i += 1) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(700);
+      const state = await page.evaluate(() => {
+        const node = document.activeElement as HTMLElement | null;
+        if (!node?.closest('.plaque-3d-wrap')) return null;
+        const box = node.getBoundingClientRect();
+        return { label: node.getAttribute('aria-label') ?? '', inView: box.bottom > 0 && box.top < innerHeight };
+      });
+      if (!state) continue;
+      plaquesSeen += 1;
+      expect(state.inView, state.label).toBe(true);
+    }
+    expect(plaquesSeen).toBeGreaterThan(5);
+  });
+});
+
 test.describe('立体版按链接打开事件', () => {
   test('waits for the 3D view to start, then opens the linked event at its year', async ({ page, isMobile }) => {
     test.skip(isMobile, '手机默认平面版，平面版的链接另有测试');
