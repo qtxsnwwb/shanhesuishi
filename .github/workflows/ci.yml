@@ -25,6 +25,9 @@ jobs:
 
       - run: npm ci
 
+      - name: 生成 Astro 类型声明
+        run: npx astro sync
+
       - name: 类型检查
         run: npx tsc --noEmit -p .
 
