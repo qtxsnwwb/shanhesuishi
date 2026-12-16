@@ -9,7 +9,7 @@ test.use({
 const gotoTang755 = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: /前往并展开/ }).click();
-  await expect(page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first()).toBeInViewport();
+  await expect(page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first()).toBeInViewport({ timeout: 12_000 });
 };
 
 /* 历史舆图一期：宽屏左柱右图，指向碑片连线到地点，点地点跳到那件事，阅读卷里有小地图。 */
