@@ -41,7 +41,7 @@ jobs:
       - name: 安装中文字体和浏览器
         run: |
           # 运行器镜像自带的微软软件源偶尔返回 403，会让 apt-get update 失败；我们用不到它，先去掉。
-          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk
           npx playwright install --with-deps chromium
