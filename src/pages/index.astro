@@ -822,11 +822,23 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     let readingShown = '';
     /* ---------- 每件事一个链接：地址带上「年份-标题」（如 #755-安史之乱爆发），标签页标题换成事件标题 ---------- */
     const SITE_TITLE = document.title;
+    /** 打开一件事记一条浏览器历史，返回键回到上一件；同年同类翻页、按地址打开时只替换地址，不堆记录。 */
+    let replaceAddress = false;
     const syncAddress = (data: EventPayload | null) => {
       const hash = data ? `#${eventLinkKey(data)}` : '';
-      // 用 replaceState：翻看事件不往浏览器历史里堆记录，返回键仍回到上一个页面。
-      if (decodeURIComponent(location.hash) !== hash) history.replaceState(history.state, '', hash || location.pathname + location.search);
+      if (decodeURIComponent(location.hash) !== hash) {
+        const target = hash || location.pathname + location.search;
+        if (replaceAddress) history.replaceState(history.state, '', target);
+        else history.pushState(null, '', target);
+      }
       document.title = data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE;
+    };
+    /** 从一件事跳到另一件事：先关上阅读卷再打开新的。 */
+    let switchingEvent = false;
+    const closeForSwitch = () => {
+      if (!reading?.open) return;
+      switchingEvent = true;
+      reading.close();
     };
     const readingPeople = document.querySelector<HTMLElement>('[data-reading-people]');
     const readingFull = document.querySelector<HTMLAnchorElement>('[data-reading-full]');
@@ -943,7 +955,9 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     const showReadingAt = (index: number) => {
       if (readingGroup.length < 2) return;
       readingIndex = (index + readingGroup.length) % readingGroup.length;
+      replaceAddress = true;
       renderReading(readingGroup[readingIndex]);
+      replaceAddress = false;
       syncPager();
       void renderReadingMap(readingGroup[readingIndex]);
     };
@@ -1559,7 +1573,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         if (readingShown === `${event.dynasty}:${event.id}` && reading?.open) button.setAttribute('aria-current', 'true');
         button.addEventListener('click', async () => {
           personLayer.close();
-          reading?.close();
+          closeForSwitch();
           await jumpToEvent(event);
         });
         item.append(button);
@@ -1581,20 +1595,38 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     document.querySelector<HTMLButtonElement>('[data-person-filter-clear]')?.addEventListener('click', () => setPersonFilter(null));
 
     /* ---------- 按地址打开事件、复制链接 ---------- */
-    reading?.addEventListener('close', () => syncAddress(null));
+    reading?.addEventListener('close', () => {
+      // 从一件事跳到另一件事时中间那一下关闭不改地址，免得返回键先停在「关着」的状态。
+      if (switchingEvent) {
+        switchingEvent = false;
+        return;
+      }
+      syncAddress(null);
+    });
     const openFromAddress = async () => {
       const key = decodeURIComponent(location.hash.slice(1));
+      // 返回到没有事件的地址：收起阅读卷。
+      if (!key) {
+        if (reading?.open) closeReading();
+        return;
+      }
       if (!/^-?\d+-./.test(key)) return;
       const target = findLinkedEvent(key, await loadSearchCards().catch(() => [] as EventPayload[]));
       if (!target || (reading?.open && readingShown === `${target.dynasty}:${target.id}`)) return;
       await startupView;
       search?.close();
       personLayer?.close();
-      reading?.close();
+      closeForSwitch();
       // 链接指向的事件可能被筛选挡住：取消类型筛选和「只看此人」。
       filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
       setPersonFilter(null);
-      await jumpToEvent(target);
+      // 地址已经指着这件事（前进、后退或别人发来的链接），打开时只替换地址；旧格式的链接顺带换成新写法。
+      replaceAddress = true;
+      try {
+        await jumpToEvent(target);
+      } finally {
+        replaceAddress = false;
+      }
     };
     window.addEventListener('hashchange', () => void openFromAddress());
     void openFromAddress();
@@ -1623,7 +1655,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       // 跳到的事件可能被筛选挡住：取消「只看此人」和类型筛选。
       filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
       setPersonFilter(null);
-      reading?.close();
+      closeForSwitch();
       await jumpToEvent(target);
     });
   </script>

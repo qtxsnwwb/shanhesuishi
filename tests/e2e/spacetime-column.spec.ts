@@ -554,6 +554,37 @@ test.describe('每件事一个链接', () => {
     await expect.poll(() => decodeURIComponent(page.url())).toMatch(/#1911-武昌起义$/);
   });
 
+  test('records each opened event in the browser history so back and forward walk through them', async ({ page }) => {
+    const heading = (name: string) => page.getByRole('dialog', { name: '事件详情' }).getByRole('heading', { name });
+    const address = () => decodeURIComponent(page.url());
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await expect.poll(address).toMatch(/#755-安史之乱爆发$/);
+    // 从前因跳到另一件事：中间那一下关闭不记历史。
+    await page.locator('[data-reading-links]').getByRole('button', { name: /李林甫去世/ }).click();
+    await expect(heading('李林甫去世')).toBeVisible();
+    await expect.poll(address).toMatch(/#752-李林甫去世$/);
+
+    await page.goBack();
+    await expect(heading('安史之乱爆发')).toBeVisible();
+    await expect.poll(address).toMatch(/#755-安史之乱爆发$/);
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+    await expect.poll(address).toMatch(/\/$/);
+    await page.goForward();
+    await expect(heading('安史之乱爆发')).toBeVisible();
+  });
+
+  test('pages through same-year events without adding history entries', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await page.getByRole('button', { name: '下一件同年同类事件' }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).not.toMatch(/#755-安史之乱爆发$/);
+    // 翻页只替换地址：返回一次就回到打开事件之前。
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+  });
+
   test('still opens old links that use the year and order, and upgrades the address', async ({ page }) => {
     await page.goto('/#755-1');
     await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
