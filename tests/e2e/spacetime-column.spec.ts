@@ -476,6 +476,38 @@ test.describe('导航、筛选与搜索', () => {
   });
 });
 
+test.describe('人物线', () => {
+  const byTitle = (page: Page, title: string) => page.locator(`.event-node[data-title="${title}"]`);
+
+  test('opens a person timeline from the reading layer, jumps to an event and filters the column', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /安史之乱爆发/ }).click();
+    await page.getByRole('button', { name: '查看唐玄宗的人物线' }).click();
+
+    const timeline = page.getByRole('dialog', { name: '人物线' });
+    await expect(timeline.getByRole('heading', { name: '唐玄宗' })).toBeVisible();
+    await expect(timeline).toContainText(/共 \d+ 件 · 公元\d+年 至 公元\d+年/);
+    await expect(timeline.getByRole('button', { name: /安史之乱爆发/ })).toHaveAttribute('aria-current', 'true');
+    // 按时间排列：先天年间诛太平公主在安史之乱之前。
+    const titles = await timeline.locator('.person-events button > span:last-child').allTextContents();
+    expect(titles.indexOf('诛除太平公主')).toBeLessThan(titles.indexOf('安史之乱爆发'));
+
+    await timeline.getByRole('button', { name: /诛除太平公主/ }).click();
+    await expect(timeline).toBeHidden();
+    await expect(page.getByRole('heading', { name: '诛除太平公主' })).toBeVisible();
+
+    await page.getByRole('button', { name: '查看唐玄宗的人物线' }).click();
+    await timeline.getByRole('button', { name: '在时空柱上只看此人' }).click();
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐玄宗');
+    await expect(byTitle(page, '安史之乱爆发')).not.toHaveClass(/is-filtered-out/);
+    await expect(page.locator('[data-event-id="618-1"]')).toHaveClass(/is-filtered-out/);
+
+    await page.getByRole('button', { name: '取消只看此人' }).click();
+    await expect(page.locator('[data-person-filter]')).toBeHidden();
+    await expect(page.locator('[data-event-id="618-1"]')).not.toHaveClass(/is-filtered-out/);
+  });
+});
+
 test.describe('详情抽屉', () => {
   test('opens an event reading layer from a column plaque', async ({ page }) => {
     await page.goto('/');

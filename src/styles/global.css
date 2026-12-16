@@ -605,7 +605,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .search-kicker { margin: 0; color: var(--cinnabar); font-size: .72rem; letter-spacing: .28em; }
 .search-layer h2 { margin: .25rem 0 .2rem; font-family: var(--font-kai); font-size: 1.9rem; font-weight: 600; letter-spacing: .2em; }
 .search-summary { margin: 0; color: var(--ink-faint); font-size: .8rem; letter-spacing: .06em; }
-.search-heading [data-close-search] {
+.search-heading [data-close-search],
+.search-heading [data-close-person] {
   flex: none;
   width: 2.1rem;
   height: 2.1rem;
@@ -617,7 +618,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   font-size: 1.15rem;
   line-height: 1;
 }
-.search-heading [data-close-search]:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
+.search-heading [data-close-search]:hover,
+.search-heading [data-close-person]:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .search-controls { display: flex; gap: .8rem; align-items: flex-end; margin-top: 1.4rem; }
 .search-field { display: grid; flex: 1; gap: .3rem; }
 .search-field span { color: var(--ink-faint); font-size: .72rem; letter-spacing: .2em; }
@@ -1149,4 +1151,78 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 
   .reading-layer { width: 100vw; padding: 3rem 1.25rem 2.5rem 1.5rem; border-left: 0; }
   .reading-layer section { grid-template-columns: 1.7rem 1fr; gap: .9rem; }
+}
+
+/* ---------- 人物线 ---------- */
+.reading-layer .reading-people { display: flex; flex-wrap: wrap; gap: .35rem .45rem; align-items: center; margin: .9rem 0 0; color: var(--ink-faint); font-family: var(--font-kai); font-size: .88rem; letter-spacing: .08em; text-indent: 0; }
+.reading-layer .reading-people[hidden] { display: none; }
+.reading-layer .reading-people button {
+  padding: .12rem .55rem;
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 252, 243, .6);
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: .06em;
+  cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.reading-layer .reading-people button:hover,
+.reading-layer .reading-people button:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
+.person-layer .person-only {
+  margin-top: 1.1rem;
+  padding: .45rem 1rem;
+  border: 1px solid var(--cinnabar);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--cinnabar);
+  font-family: var(--font-kai);
+  font-size: .95rem;
+  letter-spacing: .16em;
+}
+.person-layer .person-only:hover { background: rgba(168, 50, 42, .08); }
+.person-events { display: grid; gap: .5rem; max-height: min(55vh, 30rem); margin: 1.1rem 0 0; padding: 0 .2rem 0 0; overflow-y: auto; list-style: none; }
+.person-events button {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: .8rem;
+  align-items: baseline;
+  width: 100%;
+  padding: .6rem .9rem;
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--cinnabar);
+  background: rgba(255, 252, 243, .8);
+  color: var(--ink);
+  font-family: var(--font-kai);
+  font-size: 1rem;
+  letter-spacing: .06em;
+  text-align: left;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.person-events button:hover { border-color: var(--cinnabar); background: rgba(168, 50, 42, .06); }
+.person-events button[aria-current="true"] { background: rgba(168, 50, 42, .1); }
+.person-events .person-year { color: var(--ink-faint); font-size: .82rem; letter-spacing: .04em; }
+.person-filter {
+  position: fixed;
+  z-index: 7;
+  top: 1.4rem;
+  left: 50%;
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  padding: .35rem .45rem .35rem .9rem;
+  border: 1px solid var(--cinnabar);
+  background: rgba(251, 246, 233, .96);
+  box-shadow: .2rem .3rem .9rem rgba(60, 40, 20, .14);
+  color: var(--cinnabar);
+  font-family: var(--font-kai);
+  font-size: .95rem;
+  letter-spacing: .12em;
+  transform: translateX(-50%);
+}
+.person-filter[hidden] { display: none; }
+.person-filter button { width: 1.6rem; height: 1.6rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink-soft); line-height: 1; }
+.person-filter button:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
+@media (max-width: 760px) {
+  .person-filter { top: auto; bottom: 5.2rem; }
+  .person-events button { grid-template-columns: 1fr; gap: .15rem; }
 }

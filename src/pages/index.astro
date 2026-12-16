@@ -103,10 +103,27 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       </form>
       <div data-search-results aria-live="polite"></div>
     </dialog>
+    <dialog class="search-layer person-layer" aria-label="人物线">
+      <div class="search-heading">
+        <div>
+          <p class="search-kicker">山河岁时 · 人物线</p>
+          <h2 data-person-name></h2>
+          <p class="search-summary" data-person-summary></p>
+        </div>
+        <button type="button" data-close-person aria-label="关闭人物线">×</button>
+      </div>
+      <button type="button" class="person-only" data-person-only>在时空柱上只看此人</button>
+      <ol class="person-events" data-person-events></ol>
+    </dialog>
+    <div class="person-filter" data-person-filter hidden>
+      <span data-person-filter-label></span>
+      <button type="button" data-person-filter-clear aria-label="取消只看此人">×</button>
+    </div>
     <dialog class="reading-layer" aria-label="事件详情">
       <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
       <p class="reading-kicker">时空柱中的史事</p>
       <h2 data-reading-title></h2>
+      <p class="reading-people" data-reading-people hidden></p>
       <section><h3>背景</h3><div class="reading-body" data-reading-background></div></section>
       <section><h3>事件经过</h3><div class="reading-body" data-reading-narrative></div></section>
       <section><h3>历史影响</h3><div class="reading-body" data-reading-impact></div></section>
@@ -799,10 +816,23 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     let readingIndex = 0;
     const firstCategory = (event: EventPayload) => event.categories[0] ?? '';
     let readingShown = '';
+    const readingPeople = document.querySelector<HTMLElement>('[data-reading-people]');
     const renderReading = (data: EventPayload) => {
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
       readingShown = `${data.dynasty}:${data.id}`;
+      if (readingPeople) {
+        // 人物名可点，打开这个人的人物线。
+        readingPeople.replaceChildren(...(data.people.length ? ['人物：'] : []), ...data.people.map((person) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.person = person;
+          button.textContent = person;
+          button.setAttribute('aria-label', `查看${person}的人物线`);
+          return button;
+        }));
+        readingPeople.hidden = data.people.length === 0;
+      }
       // 正文按空行分段，每段一个 <p>（扩写后的背景、经过常有好几段）。
       const fill = (host: HTMLElement, text: string) => host.replaceChildren(...text.split(/\n\s*\n/).map((part) => {
         const paragraph = document.createElement('p');
@@ -1076,6 +1106,9 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     let historyMap: HistoryMapHandle | null = null;
     /** 地图上选的地区：时空柱只留下发生在那一带的事件。 */
     let mapRegion: Region | null = null;
+    /** 「只看此人」：时空柱上只留这个人物参与的事件。 */
+    let personFilter: string | null = null;
+    const personMatch = (event: EventPayload) => !personFilter || event.people.includes(personFilter);
     let mapPlaces: Map<string, { lon: number; lat: number }> = new Map();
     let regionModule: typeof import('../lib/timeline/history-map') | null = null;
     const inMapRegion = (event: { places: string[] }) => {
@@ -1318,10 +1351,10 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
       eventNodes.forEach((event) => {
         const matches = selected.size === 0 || event.dataset.categories?.split(',').some((category) => selected.has(category));
-        const data = mapRegion ? eventData.get(event.dataset.eventId ?? '') : null;
-        event.classList.toggle('is-filtered-out', !matches || (data ? !inMapRegion(data) : false));
+        const data = mapRegion || personFilter ? eventData.get(event.dataset.eventId ?? '') : null;
+        event.classList.toggle('is-filtered-out', !matches || (data ? !inMapRegion(data) || !personMatch(data) : false));
       });
-      scene3d?.setFilter(selected, mapRegion ? inMapRegion : null);
+      scene3d?.setFilter(selected, mapRegion || personFilter ? (event) => inMapRegion(event) && personMatch(event) : null);
     };
     filter?.addEventListener('change', applyFilter);
     const search = document.querySelector<HTMLDialogElement>('.search-layer');
@@ -1375,7 +1408,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         result.addEventListener('click', async () => {
           search?.close();
           filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
-          applyFilter();
+          setPersonFilter(null);
           await jumpToEvent(event);
         });
         results.append(result);
@@ -1401,5 +1434,79 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       }
       if (!shown.size) results.textContent = '未找到相关事件';
     });
+
+    /* ---------- 人物线 ---------- */
+    const personLayer = document.querySelector<HTMLDialogElement>('.person-layer');
+    const personName = document.querySelector<HTMLElement>('[data-person-name]');
+    const personSummary = document.querySelector<HTMLElement>('[data-person-summary]');
+    const personEvents = document.querySelector<HTMLElement>('[data-person-events]');
+    const personChip = document.querySelector<HTMLElement>('[data-person-filter]');
+    const personChipLabel = document.querySelector<HTMLElement>('[data-person-filter-label]');
+    /** 设定或取消「只看此人」，同步顶部的小标签并重新筛选。 */
+    function setPersonFilter(person: string | null) {
+      personFilter = person;
+      if (personChip && personChipLabel) {
+        personChip.hidden = !person;
+        personChipLabel.textContent = person ? `只看：${person}` : '';
+      }
+      applyFilter();
+    }
+    /** 打开人物线：按时间列出这个人参与的全部事件（数据与检索共用一份卡片包）。 */
+    const openPerson = async (person: string) => {
+      if (!personLayer || !personName || !personSummary || !personEvents) return;
+      personLayer.dataset.person = person;
+      personName.textContent = person;
+      personSummary.textContent = '载入中…';
+      personEvents.replaceChildren();
+      if (!personLayer.open) personLayer.showModal();
+      let cards: EventPayload[];
+      try {
+        cards = await loadSearchCards();
+      } catch {
+        if (personLayer.dataset.person === person) personSummary.textContent = '人物数据载入失败，请稍后再试。';
+        return;
+      }
+      if (personLayer.dataset.person !== person) return;
+      const events = cards.filter((event) => event.people.includes(person));
+      const first = events[0];
+      const last = events[events.length - 1];
+      if (!first || !last) {
+        personSummary.textContent = '没有找到这个人物的事件。';
+        return;
+      }
+      personSummary.textContent = events.length > 1 ? `共 ${events.length} 件 · ${first.dateLabel} 至 ${last.dateLabel}` : `共 1 件 · ${first.dateLabel}`;
+      personEvents.replaceChildren(...events.map((event) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        const date = document.createElement('span');
+        date.className = 'person-year';
+        date.textContent = event.dateLabel;
+        const name = document.createElement('span');
+        name.textContent = event.title;
+        button.append(date, name);
+        if (readingShown === `${event.dynasty}:${event.id}` && reading?.open) button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', async () => {
+          personLayer.close();
+          reading?.close();
+          await jumpToEvent(event);
+        });
+        item.append(button);
+        return item;
+      }));
+    };
+    readingPeople?.addEventListener('click', (event) => {
+      const person = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-person]')?.dataset.person;
+      if (person) void openPerson(person);
+    });
+    document.querySelector<HTMLButtonElement>('[data-close-person]')?.addEventListener('click', () => personLayer?.close());
+    document.querySelector<HTMLButtonElement>('[data-person-only]')?.addEventListener('click', () => {
+      const person = personLayer?.dataset.person;
+      if (!person) return;
+      personLayer?.close();
+      reading?.close();
+      setPersonFilter(person);
+    });
+    document.querySelector<HTMLButtonElement>('[data-person-filter-clear]')?.addEventListener('click', () => setPersonFilter(null));
   </script>
 </BaseLayout>
