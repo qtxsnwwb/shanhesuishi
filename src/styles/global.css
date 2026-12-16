@@ -590,6 +590,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   text-align: left;
 }
 .dynasty-index button::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 .55rem .2em .1rem; background: var(--line); transform: rotate(45deg); }
+.dynasty-row { display: flex; align-items: center; }
+.dynasty-row button { flex: 1; min-width: 0; }
+.dynasty-row a { flex: none; padding: .2rem .4rem; border: 1px solid transparent; border-radius: 2px; color: var(--ink-faint); font-family: var(--font-kai); font-size: .75rem; text-decoration: none; }
+.dynasty-row a:hover, .dynasty-row a:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
+.dynasty-index-catalog { display: block; margin: .6rem .3rem 0; padding-top: .5rem; border-top: 1px solid var(--line-soft); color: var(--cinnabar); font-family: var(--font-kai); font-size: .8rem; letter-spacing: .08em; text-align: center; text-decoration: none; }
+.dynasty-index-catalog:hover { text-decoration: underline; text-underline-offset: .25em; }
 .dynasty-index button:hover, .dynasty-index button:focus-visible { background: rgba(168, 50, 42, .08); color: var(--cinnabar-deep); }
 .dynasty-index button:hover::before, .dynasty-index button:focus-visible::before { background: var(--cinnabar); }
 
@@ -666,6 +672,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   transition: background 160ms ease, border-color 160ms ease;
 }
 .search-layer [data-search-results] button:hover { border-color: var(--cinnabar); background: rgba(168, 50, 42, .06); }
+.search-layer .search-pages { display: flex; flex-wrap: wrap; gap: .45rem; padding-bottom: .7rem; border-bottom: 1px dashed var(--line-soft); }
+.search-layer .search-pages a { display: inline-flex; align-items: baseline; gap: .45rem; padding: .4rem .75rem; border: 1px solid var(--line-soft); border-radius: 2px; background: rgba(255, 252, 243, .85); color: var(--ink); font-family: var(--font-kai); font-size: 1rem; letter-spacing: .05em; text-decoration: none; }
+.search-layer .search-pages a:hover, .search-layer .search-pages a:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
+.search-layer .search-page-kind { padding: .05rem .35rem; border-radius: 2px; background: var(--cinnabar); color: #fdf1dc; font-size: .72rem; letter-spacing: .12em; }
+.search-layer .search-pages small { color: var(--ink-faint); font-size: .75rem; }
 .search-layer [data-search-results] .search-note,
 .search-layer [data-search-results] .search-group { margin: .3rem 0 0; font-size: .88rem; letter-spacing: .12em; color: var(--ink-faint); }
 .search-layer [data-search-results] .search-group { padding-top: .5rem; border-top: 1px dashed var(--line-soft); }

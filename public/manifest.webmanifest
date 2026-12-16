@@ -1,0 +1,17 @@
+{
+  "name": "山河岁时 · 中国历史时空探索",
+  "short_name": "山河岁时",
+  "description": "可自由探索的中国历史时空柱：事件、人物、朝代与专题线。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3ead6",
+  "theme_color": "#A8322A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

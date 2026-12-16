@@ -35,7 +35,10 @@ describe('正文写法', () => {
   test('每件都有出处，书名卷次写法统一', () => {
     const out = events.flatMap((event) => {
       if (!event.source) return [`${label(event)}：没有出处`];
-      if (event.source.startsWith('《') && !/^《[^》]+》卷[〇零一二三四五六七八九十百]+$/.test(event.source)) {
+      // 书名卷次写成「《书名》卷X」（卷后可带上中下）；没有分卷或整部书都相关的，只写「《书名》」。
+      // 《左传》按鲁公编年，写作「《左传》襄公二十七年」。
+      const zuo = /^《左传》[隐桓庄闵僖文宣成襄昭定哀]公[〇零一二三四五六七八九十]+年$/.test(event.source);
+      if (event.source.startsWith('《') && !zuo && !/^《[^》]+》(卷[〇零一二三四五六七八九十百]+[上中下]?)?$/.test(event.source)) {
         return [`${label(event)}：出处写法不对「${event.source}」`];
       }
       return [];

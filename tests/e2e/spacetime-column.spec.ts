@@ -556,23 +556,25 @@ test.describe('每件事一个链接', () => {
 
   test('records each opened event in the browser history so back and forward walk through them', async ({ page }) => {
     const heading = (name: string) => page.getByRole('dialog', { name: '事件详情' }).getByRole('heading', { name });
+    // 前进、后退后要重新拉数据、排版，整套测试一起跑时手机模拟较慢，放宽等待。
+    const settled = { timeout: 12_000 };
     const address = () => decodeURIComponent(page.url());
     await page.goto('/');
     await page.getByRole('button', { name: /安史之乱爆发/ }).click();
     await expect.poll(address).toMatch(/#755-安史之乱爆发$/);
     // 从前因跳到另一件事：中间那一下关闭不记历史。
     await page.locator('[data-reading-links]').getByRole('button', { name: /李林甫去世/ }).click();
-    await expect(heading('李林甫去世')).toBeVisible();
+    await expect(heading('李林甫去世')).toBeVisible(settled);
     await expect.poll(address).toMatch(/#752-李林甫去世$/);
 
     await page.goBack();
-    await expect(heading('安史之乱爆发')).toBeVisible();
+    await expect(heading('安史之乱爆发')).toBeVisible(settled);
     await expect.poll(address).toMatch(/#755-安史之乱爆发$/);
     await page.goBack();
-    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden(settled);
     await expect.poll(address).toMatch(/\/$/);
     await page.goForward();
-    await expect(heading('安史之乱爆发')).toBeVisible();
+    await expect(heading('安史之乱爆发')).toBeVisible(settled);
   });
 
   test('pages through same-year events without adding history entries', async ({ page }) => {

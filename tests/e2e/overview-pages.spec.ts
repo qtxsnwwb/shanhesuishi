@@ -26,6 +26,25 @@ test.describe('人物页', () => {
   });
 });
 
+test.describe('人物页与时空柱联动', () => {
+  test('person page opens the column filtered to that person, and the filter lives in the address', async ({ page }) => {
+    await page.goto(path('p', '唐玄宗'));
+    await page.getByRole('link', { name: '在时空柱上只看此人 →' }).click();
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐玄宗');
+    await expect(page.locator('.event-node[data-title="安史之乱爆发"]')).not.toHaveClass(/is-filtered-out/);
+    await expect(page.locator('[data-event-id="618-1"]')).toHaveClass(/is-filtered-out/);
+    expect(decodeURIComponent(page.url())).toContain('person=唐玄宗');
+
+    await page.getByRole('button', { name: '取消只看此人' }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).not.toContain('person=');
+  });
+
+  test('an alias in the address resolves to the same person', async ({ page }) => {
+    await page.goto(`/?person=${encodeURIComponent('李世民')}`);
+    await expect(page.locator('[data-person-filter]')).toContainText('只看：唐太宗');
+  });
+});
+
 test.describe('朝代页', () => {
   test('shows the rhythm, key events, figures and neighbouring dynasties', async ({ page }) => {
     await page.goto(path('d', '唐'));
@@ -35,6 +54,17 @@ test.describe('朝代页', () => {
     expect(await decodedHref(page.locator('.pp-people').getByRole('link', { name: '唐玄宗' }).first())).toBe('/p/唐玄宗/');
     expect(await decodedHref(page.getByRole('link', { name: /下一朝：五代/ }))).toBe('/d/五代/');
     await expect(page.locator('.dp-maps svg text').first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('is reachable from the dynasty index in the column', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    const index = page.getByRole('navigation', { name: '朝代索引' });
+    const link = index.getByRole('link', { name: '唐朝代总览' });
+    expect(await decodedHref(link)).toBe('/d/唐/');
+    await expect(index.getByRole('link', { name: '目录：专题与朝代 →' })).toBeVisible();
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
   });
 });
 
@@ -55,5 +85,30 @@ test.describe('专题与目录', () => {
     await expect(page.getByRole('heading', { level: 1, name: '目录' })).toBeVisible();
     expect(await page.locator('.cat-themes li').count()).toBeGreaterThanOrEqual(8);
     expect(await page.locator('.cat-dynasties li').count()).toBeGreaterThan(20);
+  });
+});
+
+test.describe('检索里的页面入口', () => {
+  test('lists dynasty, person and theme pages above the matching events', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const box = page.getByRole('textbox', { name: '关键词' });
+    const pages = page.locator('.search-pages');
+
+    await box.fill('李世民');
+    await box.press('Enter');
+    const person = pages.getByRole('link', { name: /唐太宗/ });
+    await expect(person).toContainText('又作李世民');
+    expect(await decodedHref(person)).toBe('/p/唐太宗/');
+    await expect(page.locator('[data-search-results] > button').first()).toBeVisible();
+
+    await box.fill('科举');
+    await box.press('Enter');
+    expect(await decodedHref(pages.getByRole('link', { name: /科举与选官/ }))).toBe('/t/科举与选官/');
+
+    await box.fill('唐朝');
+    await box.press('Enter');
+    await pages.getByRole('link', { name: /朝代总览/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
   });
 });
