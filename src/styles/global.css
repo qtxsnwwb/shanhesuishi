@@ -1255,3 +1255,20 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 @media (max-width: 760px) {
   .reading-link-list button { grid-template-columns: 1fr; gap: .1rem; }
 }
+
+/* ---------- 复制本事链接 ---------- */
+.reading-layer .reading-share { display: flex; gap: .7rem; align-items: center; justify-content: flex-end; margin-top: .6rem; }
+.reading-layer .reading-share button {
+  padding: .25rem .8rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-kai);
+  font-size: .85rem;
+  letter-spacing: .12em;
+  transition: color .2s, border-color .2s;
+}
+.reading-layer .reading-share button:hover,
+.reading-layer .reading-share button:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
+.reading-layer .reading-share span { color: var(--cinnabar); font-family: var(--font-kai); font-size: .82rem; letter-spacing: .08em; }

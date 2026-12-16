@@ -130,6 +130,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       <section class="reading-links" data-reading-links hidden><h3>前因后果</h3><div data-reading-links-body></div></section>
       <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
+      <div class="reading-share"><button type="button" data-reading-share>复制本事链接</button><span data-reading-share-status aria-live="polite"></span></div>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
         <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
         <span data-reading-position aria-live="polite"></span>
@@ -818,6 +819,15 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     let readingIndex = 0;
     const firstCategory = (event: EventPayload) => event.categories[0] ?? '';
     let readingShown = '';
+    /* ---------- 每件事一个链接：地址带上事件 id（如 #755-1），标签页标题换成事件标题 ---------- */
+    const SITE_TITLE = document.title;
+    const EVENT_HASH = /^-?\d+-\d+$/;
+    const syncAddress = (data: EventPayload | null) => {
+      const hash = data ? `#${data.id}` : '';
+      // 用 replaceState：翻看事件不往浏览器历史里堆记录，返回键仍回到上一个页面。
+      if (location.hash !== hash) history.replaceState(history.state, '', hash || location.pathname + location.search);
+      document.title = data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE;
+    };
     const readingPeople = document.querySelector<HTMLElement>('[data-reading-people]');
     const readingLinks = document.querySelector<HTMLElement>('[data-reading-links]');
     const readingLinksBody = document.querySelector<HTMLElement>('[data-reading-links-body]');
@@ -863,6 +873,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
       readingShown = `${data.dynasty}:${data.id}`;
+      syncAddress(data);
       if (readingPeople) {
         // 人物名可点，打开这个人的人物线。
         readingPeople.replaceChildren(...(data.people.length ? ['人物：'] : []), ...data.people.map((person) => {
@@ -1134,8 +1145,10 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       else void enter3D();
     });
     const dynastyOfYear = (year: number) => segments.find((segment) => year >= segment.start && year < segment.end)?.name ?? '';
+    /** 桌面打开时自动进入立体版；按链接打开某件事要等它进完，否则立体版建好后会把镜头带回默认年份。 */
+    let startupView: Promise<void> = Promise.resolve();
     if (document.documentElement.classList.contains('view-3d-pending')) {
-      if (webglSupported) void enter3D(true).catch(() => document.documentElement.classList.remove('view-3d-pending'));
+      if (webglSupported) startupView = enter3D(true).catch(() => document.documentElement.classList.remove('view-3d-pending'));
       else document.documentElement.classList.remove('view-3d-pending');
     }
 
@@ -1557,6 +1570,38 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       setPersonFilter(person);
     });
     document.querySelector<HTMLButtonElement>('[data-person-filter-clear]')?.addEventListener('click', () => setPersonFilter(null));
+
+    /* ---------- 按地址打开事件、复制链接 ---------- */
+    reading?.addEventListener('close', () => syncAddress(null));
+    const openFromAddress = async () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!EVENT_HASH.test(id) || (reading?.open && readingShown.endsWith(`:${id}`))) return;
+      await startupView;
+      const target = (await cardsById().catch(() => null))?.get(id);
+      if (!target) return;
+      search?.close();
+      personLayer?.close();
+      reading?.close();
+      // 链接指向的事件可能被筛选挡住：取消类型筛选和「只看此人」。
+      filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
+      setPersonFilter(null);
+      await jumpToEvent(target);
+    };
+    window.addEventListener('hashchange', () => void openFromAddress());
+    void openFromAddress();
+    const shareStatus = document.querySelector<HTMLElement>('[data-reading-share-status]');
+    let shareTimer = 0;
+    document.querySelector<HTMLButtonElement>('[data-reading-share]')?.addEventListener('click', async () => {
+      if (!shareStatus) return;
+      try {
+        await navigator.clipboard.writeText(location.href);
+        shareStatus.textContent = '已复制';
+      } catch {
+        shareStatus.textContent = '复制失败，请从地址栏复制';
+      }
+      window.clearTimeout(shareTimer);
+      shareTimer = window.setTimeout(() => { shareStatus.textContent = ''; }, 2400);
+    });
 
     /* ---------- 前因后果的跳转 ---------- */
     readingLinksBody?.addEventListener('click', async (event) => {
