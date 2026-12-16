@@ -1,0 +1,15 @@
+/** 每件事的链接标记：用「年份-标题」（如 755-安史之乱爆发），不用「年份-序号」——
+    某一年插入新事件、调整顺序时序号会变，标题不会，已经分享出去的链接不会指错。 */
+type Linkable = { id: string; year: number; title: string };
+
+export const eventLinkKey = (event: { year: number; title: string }) => `${event.year}-${event.title}`;
+
+/** 按地址里的标记找事件：新格式「年份-标题」；也认旧格式「年份-序号」（即事件 id）。 */
+export function findLinkedEvent<T extends Linkable>(key: string, events: readonly T[]): T | undefined {
+  const match = key.match(/^(-?\d+)-(.+)$/);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const rest = match[2];
+  return events.find((event) => event.year === year && event.title === rest)
+    ?? (/^\d+$/.test(rest) ? events.find((event) => event.id === key) : undefined);
+}

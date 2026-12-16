@@ -142,6 +142,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
+    import { eventLinkKey, findLinkedEvent } from '../lib/timeline/event-link';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
@@ -819,13 +820,12 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     let readingIndex = 0;
     const firstCategory = (event: EventPayload) => event.categories[0] ?? '';
     let readingShown = '';
-    /* ---------- 每件事一个链接：地址带上事件 id（如 #755-1），标签页标题换成事件标题 ---------- */
+    /* ---------- 每件事一个链接：地址带上「年份-标题」（如 #755-安史之乱爆发），标签页标题换成事件标题 ---------- */
     const SITE_TITLE = document.title;
-    const EVENT_HASH = /^-?\d+-\d+$/;
     const syncAddress = (data: EventPayload | null) => {
-      const hash = data ? `#${data.id}` : '';
+      const hash = data ? `#${eventLinkKey(data)}` : '';
       // 用 replaceState：翻看事件不往浏览器历史里堆记录，返回键仍回到上一个页面。
-      if (location.hash !== hash) history.replaceState(history.state, '', hash || location.pathname + location.search);
+      if (decodeURIComponent(location.hash) !== hash) history.replaceState(history.state, '', hash || location.pathname + location.search);
       document.title = data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE;
     };
     const readingPeople = document.querySelector<HTMLElement>('[data-reading-people]');
@@ -1574,11 +1574,11 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     /* ---------- 按地址打开事件、复制链接 ---------- */
     reading?.addEventListener('close', () => syncAddress(null));
     const openFromAddress = async () => {
-      const id = decodeURIComponent(location.hash.slice(1));
-      if (!EVENT_HASH.test(id) || (reading?.open && readingShown.endsWith(`:${id}`))) return;
+      const key = decodeURIComponent(location.hash.slice(1));
+      if (!/^-?\d+-./.test(key)) return;
+      const target = findLinkedEvent(key, await loadSearchCards().catch(() => [] as EventPayload[]));
+      if (!target || (reading?.open && readingShown === `${target.dynasty}:${target.id}`)) return;
       await startupView;
-      const target = (await cardsById().catch(() => null))?.get(id);
-      if (!target) return;
       search?.close();
       personLayer?.close();
       reading?.close();

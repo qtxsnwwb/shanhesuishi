@@ -305,7 +305,7 @@ test.describe('立体版键盘操作', () => {
 test.describe('立体版按链接打开事件', () => {
   test('waits for the 3D view to start, then opens the linked event at its year', async ({ page, isMobile }) => {
     test.skip(isMobile, '手机默认平面版，平面版的链接另有测试');
-    await page.goto('/#1911-1');
+    await page.goto(`/#${encodeURIComponent('1911-武昌起义')}`);
     await expect(page.locator('.scene-3d-canvas')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('heading', { name: '武昌起义' })).toBeVisible({ timeout: 20_000 });
     // 立体版建好后不会把镜头带回默认的 755 年。

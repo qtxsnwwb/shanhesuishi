@@ -533,14 +533,14 @@ test.describe('每件事一个链接', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
   test('opens the event named in the address and keeps the address in step with the reading layer', async ({ page }) => {
-    await page.goto('/#1911-1');
+    await page.goto(`/#${encodeURIComponent('1911-武昌起义')}`);
     await expect(page.getByRole('heading', { name: '武昌起义' })).toBeVisible();
     await expect(page).toHaveTitle('武昌起义 · 山河岁时');
     await expect(page.locator('[data-hint-title]')).toHaveText('当前：清·1911 年');
 
     await page.getByRole('button', { name: '复制本事链接' }).click();
     await expect(page.locator('[data-reading-share-status]')).toHaveText('已复制');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/#1911-1$/);
+    expect(decodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()))).toMatch(/#1911-武昌起义$/);
 
     await page.getByRole('button', { name: '关闭事件详情' }).click();
     await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
@@ -549,7 +549,13 @@ test.describe('每件事一个链接', () => {
 
     // 从时空柱上再打开它，地址又带上事件 id。
     await page.locator('[data-event-id="1911-1"] [data-event-action]').click();
-    await expect(page).toHaveURL(/#1911-1$/);
+    await expect.poll(() => decodeURIComponent(page.url())).toMatch(/#1911-武昌起义$/);
+  });
+
+  test('still opens old links that use the year and order, and upgrades the address', async ({ page }) => {
+    await page.goto('/#755-1');
+    await expect(page.getByRole('heading', { name: '安史之乱爆发' })).toBeVisible();
+    await expect.poll(() => decodeURIComponent(page.url())).toMatch(/#755-安史之乱爆发$/);
   });
 });
 
