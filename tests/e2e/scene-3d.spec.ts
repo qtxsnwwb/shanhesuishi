@@ -26,8 +26,13 @@ const open3D = async (page: Page) => {
   const toFlat = page.getByRole('button', { name: '切换到平面时空柱' });
   const toSolid = page.getByRole('button', { name: '切换到立体时空柱' });
   await expect(toFlat.or(toSolid)).toBeVisible();
-  if (await toSolid.isVisible()) await toSolid.click({ force: true });
-  await expect(page.locator('.scene-3d-canvas')).toBeVisible();
+  // 桌面打开时会自己进入立体版（<html> 上挂着 view-3d-pending，直到立体版建好），这期间按钮还显示「立体」。
+  // 这时不能再点：底栏还在重排，强制点击会点到旁边的「舆图」把舆图关掉；立体模块载入慢时也会白等。
+  const entering = await page.evaluate(() => document.documentElement.classList.contains('view-3d-pending'));
+  // 直接把点击派发给按钮：不按屏幕坐标点，底栏挪位时也不会点偏；软件渲染很慢时也不用等画面空下来。
+  if (!entering && await toSolid.isVisible()) await toSolid.dispatchEvent('click');
+  // 软件渲染的 WebGL 加上开发服务器现编译 three.js，第一次进入可能要好几秒。
+  await expect(page.locator('.scene-3d-canvas')).toBeVisible({ timeout: 20_000 });
   await expect(toFlat).toHaveAttribute('aria-pressed', 'true');
 };
 /** 进入朝代级并用朝代簿把镜头移到唐代，等数据拉完、画面稳定。 */
@@ -289,21 +294,24 @@ test.describe('立体版与历史舆图', () => {
 
   test('柱立山河：舆图铺到柱脚下，右侧面板收起，再点恢复；回到平面版自动收起', async ({ page, isMobile }) => {
     test.skip(isMobile, '手机上不提供');
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await open3D(page);
     const ground = page.getByRole('button', { name: /柱立山河/ });
     await expect(ground).toBeVisible();
-    await ground.click();
+    await ground.dispatchEvent('click');
     await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-history-map]')).toBeHidden();
     await expect(page.locator('.spacetime-app')).toHaveClass(/is-ground/);
     await page.waitForTimeout(800);
-    await page.locator('[data-ground-toggle]').click();
+    await page.locator('[data-ground-toggle]').dispatchEvent('click');
     await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-history-map]')).toBeVisible();
-    await page.locator('[data-ground-toggle]').click();
-    await page.getByRole('button', { name: '切换到平面时空柱' }).click({ force: true });
+    await page.locator('[data-ground-toggle]').dispatchEvent('click');
+    await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'true');
+    // 柱脚铺着舆图时软件渲染每帧都很慢，普通点击要等画面响应、可能超时；强制点击按坐标点，底栏挪位时会点到旁边的按钮。直接派发点击。
+    await page.getByRole('button', { name: '切换到平面时空柱' }).dispatchEvent('click');
     await expect(page.locator('[data-ground-toggle]')).toBeHidden();
     await expect(page.locator('.spacetime-app')).not.toHaveClass(/is-ground/);
     expect(errors).toEqual([]);
