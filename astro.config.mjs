@@ -2,6 +2,8 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   output: 'static',
+  // 网站的正式域名：构建时设环境变量 SITE_URL（如 https://example.com）才会生成 sitemap.xml 和 robots.txt。
+  site: process.env.SITE_URL || undefined,
   devToolbar: {
     enabled: false,
   },
