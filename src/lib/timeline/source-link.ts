@@ -99,7 +99,7 @@ const BOOKS: Record<string, (vol: number) => string> = {
 /** 解析「《书名》卷X」，卷后可带上、中、下（如《汉书》卷二十四上、《后汉书》卷一上，分上下的卷页面名也带上下）。 */
 /** 《左传》按鲁国十二公编年，出处写作「《左传》襄公二十七年」，链到维基文库《春秋左氏传》该公的页面。 */
 const ZUO_DUKES: Record<string, string> = { 隐: '隱', 桓: '桓', 庄: '莊', 闵: '閔', 僖: '僖', 文: '文', 宣: '宣', 成: '成', 襄: '襄', 昭: '昭', 定: '定', 哀: '哀' };
-export const ZUO_SOURCE = /^《左传》([隐桓庄闵僖文宣成襄昭定哀])公[〇零一二三四五六七八九十]+年$/;
+export const ZUO_SOURCE = /^《左传》([隐桓庄闵僖文宣成襄昭定哀])公(?:元|[〇零一二三四五六七八九十]+)年$/;
 
 export function sourceUrl(source: string): string | null {
   const zuo = source.trim().match(ZUO_SOURCE);
