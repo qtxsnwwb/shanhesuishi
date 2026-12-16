@@ -48,6 +48,18 @@ export function toEraTexts(records: EventRecord[]): Map<number, EraTexts> {
   return buckets;
 }
 
+/** 检索用的两份数据，打开检索框时拉取：
+    - 全部事件的卡片（按时间顺序），标题、人物、朝代、类型的命中马上就能列出；
+    - 全部事件的正文（背景与经过），id → 正文，到了以后再补上只在正文里提到的事件。 */
+export const SEARCH_CARDS_PATH = '/data/search-cards.json';
+export const SEARCH_BODY_PATH = '/data/search-body.json';
+export type SearchBody = Record<string, string>;
+export const toSearchBody = (records: EventRecord[]): SearchBody =>
+  Object.fromEntries(records.map((record) => [record.id, `${record.background}\n${record.narrative}`]));
+/** 卡片字段里可检索的部分。 */
+export const searchableCardText = (event: EventPayload) =>
+  `${event.title} ${event.dynasty} ${event.categories.join(',')} ${event.people.join(',')}`;
+
 /** 每个朝代分两档数据：major 是朝代级就要显示的年份主事件（重要度一、二级），minor 是其余事件，年份级才拉取。 */
 export type EraTier = 'major' | 'minor';
 export const eraTiers: EraTier[] = ['major', 'minor'];

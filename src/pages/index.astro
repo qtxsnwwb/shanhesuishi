@@ -123,7 +123,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
-    import { eraDataPath, eraTextPath, eraTiers, type EraTexts, type EraTier, type EventPayload } from '../lib/timeline/payload';
+    import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import { sourceUrl } from '../lib/timeline/source-link';
     import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
@@ -1327,17 +1327,23 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     const search = document.querySelector<HTMLDialogElement>('.search-layer');
     const searchForm = document.querySelector<HTMLFormElement>('[data-search-form]');
     const results = document.querySelector<HTMLElement>('[data-search-results]');
-    document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.addEventListener('click', () => search?.showModal());
+    /** 检索数据：卡片一份、正文一份，打开检索框时就开始拉，之后走缓存；失败的请求不缓存，下次检索时重试。 */
+    const loadJson = <T,>(path: string) => fetch(path).then((response) => (response.ok ? response.json() as Promise<T> : Promise.reject(new Error(`${response.status}`))));
+    let searchCards: Promise<EventPayload[]> | null = null;
+    let searchBody: Promise<SearchBody> | null = null;
+    const loadSearchCards = () => (searchCards ??= loadJson<EventPayload[]>(SEARCH_CARDS_PATH).catch((error) => { searchCards = null; throw error; }));
+    const loadSearchBody = () => (searchBody ??= loadJson<SearchBody>(SEARCH_BODY_PATH).catch((error) => { searchBody = null; throw error; }));
+    document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.addEventListener('click', () => {
+      search?.showModal();
+      loadSearchCards().catch(() => undefined);
+      loadSearchBody().catch(() => undefined);
+    });
     document.querySelector<HTMLButtonElement>('[data-close-search]')?.addEventListener('click', () => search?.close());
-    /** 搜索要查全部事件：第一次检索时拉齐所有朝代的数据（只检索、不生成卡片），之后走缓存。 */
-    const allEvents = async () => {
-      const batches = await Promise.all(dynastyCatalog.flatMap((dynasty) => eraTiers.map((tier) => fetchEra(dynasty, tier).catch(() => [] as EventPayload[]))));
-      const events = batches.flat();
-      // 正文也要检索：每个正文包拉一次（同一包里的事件共用一个请求）。
-      const firstOfBucket = new Map<string, EventPayload>();
-      events.forEach((event) => { if (!firstOfBucket.has(textKey(event))) firstOfBucket.set(textKey(event), event); });
-      await Promise.all([...firstOfBucket.values()].map((event) => fetchTexts(event).catch(() => ({}) as EraTexts)));
-      return events;
+    const searchNote = (text: string, className: string) => {
+      const note = document.createElement('p');
+      note.className = className;
+      note.textContent = text;
+      return note;
     };
     let searchRun = 0;
     searchForm?.addEventListener('submit', async (formEvent) => {
@@ -1351,13 +1357,18 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         return;
       }
       results.textContent = '检索中…';
-      const events = await allEvents();
+      let cards: EventPayload[];
+      try {
+        cards = await loadSearchCards();
+      } catch {
+        if (run === searchRun) results.textContent = '检索数据载入失败，请稍后再试。';
+        return;
+      }
       if (run !== searchRun) return; // 连续检索时只保留最后一次的结果
       results.replaceChildren();
-      events.forEach((event) => {
-        const text = loadedTexts.get(textKey(event))?.[event.id];
-        const haystack = `${event.title} ${event.dynasty} ${event.categories.join(',')} ${event.people.join(',')} ${text?.[0] ?? ''} ${text?.[1] ?? ''}`;
-        if (!haystack.includes(query)) return;
+      const shown = new Set<string>();
+      const addResult = (event: EventPayload) => {
+        shown.add(event.id);
         const result = document.createElement('button');
         result.type = 'button';
         result.textContent = event.title;
@@ -1368,8 +1379,27 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
           await jumpToEvent(event);
         });
         results.append(result);
-      });
-      if (!results.children.length) results.textContent = '未找到相关事件';
+      };
+      // 先列出标题、人物、朝代、类型的命中，不等正文。
+      cards.filter((event) => searchableCardText(event).includes(query)).forEach(addResult);
+      const pending = searchNote('正在检索正文…', 'search-note');
+      results.append(pending);
+      let body: SearchBody;
+      try {
+        body = await loadSearchBody();
+      } catch {
+        if (run === searchRun) pending.textContent = shown.size ? '正文载入失败，以上只是标题、人物与朝代的结果。' : '正文载入失败，请稍后再试。';
+        return;
+      }
+      if (run !== searchRun) return;
+      pending.remove();
+      // 再补上只在正文里提到的事件。
+      const textHits = cards.filter((event) => !shown.has(event.id) && body[event.id]?.includes(query));
+      if (textHits.length) {
+        results.append(searchNote('正文提及', 'search-group'));
+        textHits.forEach(addResult);
+      }
+      if (!shown.size) results.textContent = '未找到相关事件';
     });
   </script>
 </BaseLayout>

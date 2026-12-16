@@ -432,6 +432,33 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page.getByRole('button', { name: '安史之乱爆发' })).toHaveCount(2);
   });
 
+  test('lists title and people matches before the body text arrives, then adds body-only matches', async ({ page }) => {
+    let releaseBody = () => {};
+    const bodyHeld = new Promise<void>((resolve) => { releaseBody = resolve; });
+    await page.route('**/data/search-body.json', async (route) => { await bodyHeld; await route.continue(); });
+    const eraRequests: string[] = [];
+    page.on('request', (request) => { if (/\/data\/era-\d+-text-/.test(request.url())) eraRequests.push(request.url()); });
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const results = page.locator('[data-search-results]');
+
+    // 人名命中不等正文。
+    await page.getByRole('textbox', { name: '关键词' }).fill('孙传庭');
+    await page.getByRole('textbox', { name: '关键词' }).press('Enter');
+    await expect(results.getByRole('button', { name: '孙传庭兵败潼关' })).toBeVisible();
+    await expect(results).toContainText('正在检索正文…');
+
+    // 只在正文里出现的人名，正文到了以后列在「正文提及」下面。
+    await page.getByRole('textbox', { name: '关键词' }).fill('顾君恩');
+    await page.getByRole('textbox', { name: '关键词' }).press('Enter');
+    releaseBody();
+    await expect(results).toContainText('正文提及');
+    await expect(results.getByRole('button', { name: '孙传庭兵败潼关' })).toBeVisible();
+    await expect(results).not.toContainText('正在检索正文…');
+    // 检索不再逐个拉取各朝代的正文包。
+    expect(eraRequests).toHaveLength(0);
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
