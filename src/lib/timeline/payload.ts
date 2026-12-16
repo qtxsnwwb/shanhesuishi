@@ -3,7 +3,8 @@ import { dynastyCatalog, type DynastyName } from './catalog';
 import { formatHistoricDate } from './date';
 import type { ParsedMarkdownEvent } from './markdown';
 
-/** 发给浏览器的事件数据：卡片和详情抽屉需要的字段都在这里，按朝代分包、按需拉取。 */
+/** 发给浏览器的卡片数据：碑片、地图、阅读卷标题栏要用的字段，按朝代分包、按需拉取。
+    正文（背景、经过、影响）篇幅大，另放在每个朝代一份的正文包里，打开阅读卷或全文检索时才拉。 */
 export type EventPayload = {
   id: string;
   year: number;
@@ -15,14 +16,37 @@ export type EventPayload = {
   title: string;
   categories: string[];
   people: string[];
-  background: string;
-  narrative: string;
-  impact: string;
   source: string;
   /** 发生地点（地名），坐标在地图模块里查地名表。 */
   places: string[];
   route: EventRoute | null;
 };
+
+/** 一件事的正文：背景、经过、影响。 */
+export type EventText = { background: string; narrative: string; impact: string };
+/** 构建期的完整记录：卡片字段加正文。 */
+export type EventRecord = EventPayload & EventText;
+
+/** 去掉正文，只留卡片字段。 */
+export const toCard = ({ background: _b, narrative: _n, impact: _i, ...card }: EventRecord): EventPayload => card;
+
+/** 正文包：每个朝代按 50 年切成几份，内容是事件 id → [背景, 经过, 影响]。 */
+export type EraTexts = Record<string, [string, string, string]>;
+export const TEXT_SPAN = 50;
+export const textBucket = (year: number) => Math.floor(year / TEXT_SPAN);
+export const eraTextPath = (dynasty: DynastyName, year: number) =>
+  `/data/era-${dynastyCatalog.indexOf(dynasty)}-text-${textBucket(year)}.json`;
+/** 把一个朝代的记录按正文包分组：桶号 → 正文包。 */
+export function toEraTexts(records: EventRecord[]): Map<number, EraTexts> {
+  const buckets = new Map<number, EraTexts>();
+  records.forEach((record) => {
+    const bucket = textBucket(record.year);
+    const texts = buckets.get(bucket) ?? {};
+    texts[record.id] = [record.background, record.narrative, record.impact];
+    buckets.set(bucket, texts);
+  });
+  return buckets;
+}
 
 /** 每个朝代分两档数据：major 是朝代级就要显示的年份主事件（重要度一、二级），minor 是其余事件，年份级才拉取。 */
 export type EraTier = 'major' | 'minor';
@@ -32,14 +56,14 @@ export const eraDataPath = (dynasty: DynastyName, tier: EraTier) => `/data/era-$
 
 export const isMajorEvent = (event: EventPayload) => event.order === 1 && event.importance <= 2;
 
-export function splitEraTiers(events: EventPayload[]): Record<EraTier, EventPayload[]> {
+export function splitEraTiers<T extends EventPayload>(events: T[]): Record<EraTier, T[]> {
   return {
     major: events.filter(isMajorEvent),
     minor: events.filter((event) => !isMajorEvent(event)),
   };
 }
 
-export function toEventPayloads(events: ParsedMarkdownEvent[]): EventPayload[] {
+export function toEventPayloads(events: ParsedMarkdownEvent[]): EventRecord[] {
   const countByYear = new Map<number, number>();
   events.forEach((event) => countByYear.set(event.year, (countByYear.get(event.year) ?? 0) + 1));
   return events.map((event) => ({
@@ -63,13 +87,13 @@ export function toEventPayloads(events: ParsedMarkdownEvent[]): EventPayload[] {
 }
 
 /** 首屏内嵌的事件：全景级就会出现的年份（主事件为一级）连同它的同年事件，其余按朝代按需拉取。 */
-export function initialPayloads(payloads: EventPayload[]): EventPayload[] {
+export function initialPayloads<T extends EventPayload>(payloads: T[]): T[] {
   const overviewYears = new Set(payloads.filter((event) => event.order === 1 && event.importance === 1).map((event) => event.year));
   return payloads.filter((event) => overviewYears.has(event.year));
 }
 
-export function payloadsByDynasty(payloads: EventPayload[]): Map<DynastyName, EventPayload[]> {
-  const grouped = new Map<DynastyName, EventPayload[]>(dynastyCatalog.map((dynasty) => [dynasty, []]));
+export function payloadsByDynasty<T extends EventPayload>(payloads: T[]): Map<DynastyName, T[]> {
+  const grouped = new Map<DynastyName, T[]>(dynastyCatalog.map((dynasty) => [dynasty, []]));
   payloads.forEach((event) => grouped.get(event.dynasty)?.push(event));
   return grouped;
 }

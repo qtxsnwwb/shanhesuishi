@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildDynastySegments, dynastyCatalog } from '../lib/timeline/catalog';
 import { formatHistoricDate } from '../lib/timeline/date';
-import { initialPayloads, serializeForScript } from '../lib/timeline/payload';
+import { initialPayloads, serializeForScript, toCard } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
@@ -15,7 +15,7 @@ const segments = buildDynastySegments(timelineEndYear);
 const timelineStartYear = segments[0].start;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
-const initialEventsJson = serializeForScript(initialPayloads(payloads));
+const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCard));
 ---
 
 <BaseLayout title="山河岁时">
@@ -123,8 +123,9 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
-    import { eraDataPath, eraTiers, type EraTier, type EventPayload } from '../lib/timeline/payload';
+    import { eraDataPath, eraTextPath, eraTiers, type EraTexts, type EraTier, type EventPayload } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
+    import { sourceUrl } from '../lib/timeline/source-link';
     import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
     import {
       ANNUAL_PIXELS, LEVEL_FIRST_STEP, MAX_STEP, clampStep, isVisibleAtLevel, labelStepFor, levelForStep, levelRank,
@@ -281,6 +282,28 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
             throw error;
           });
         eraRequests.set(key, request);
+      }
+      return request;
+    };
+    /** 正文包：每个朝代按 50 年一份，第一次打开其中的阅读卷（或全文检索）时拉取，之后走缓存。 */
+    const textRequests = new Map<string, Promise<EraTexts>>();
+    const loadedTexts = new Map<string, EraTexts>();
+    const textKey = (event: EventPayload) => eraTextPath(event.dynasty, event.year);
+    const fetchTexts = (event: EventPayload) => {
+      const key = textKey(event);
+      let request = textRequests.get(key);
+      if (!request) {
+        request = fetch(key)
+          .then((response) => (response.ok ? response.json() as Promise<EraTexts> : Promise.reject(new Error(`${response.status}`))))
+          .then((texts) => {
+            loadedTexts.set(key, texts);
+            return texts;
+          })
+          .catch((error) => {
+            textRequests.delete(key);
+            throw error;
+          });
+        textRequests.set(key, request);
       }
       return request;
     };
@@ -775,20 +798,47 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     let readingGroup: EventPayload[] = [];
     let readingIndex = 0;
     const firstCategory = (event: EventPayload) => event.categories[0] ?? '';
+    let readingShown = '';
     const renderReading = (data: EventPayload) => {
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
+      readingShown = `${data.dynasty}:${data.id}`;
       // 正文按空行分段，每段一个 <p>（扩写后的背景、经过常有好几段）。
       const fill = (host: HTMLElement, text: string) => host.replaceChildren(...text.split(/\n\s*\n/).map((part) => {
         const paragraph = document.createElement('p');
         paragraph.textContent = part.replace(/\s*\n\s*/g, '');
         return paragraph;
       }));
-      fill(background, data.background);
-      fill(narrative, data.narrative);
-      fill(impact, data.impact);
+      const fillAll = (texts: [string, string, string] | undefined) => {
+        fill(background, texts?.[0] ?? '');
+        fill(narrative, texts?.[1] ?? '');
+        fill(impact, texts?.[2] ?? '');
+      };
+      const cached = loadedTexts.get(textKey(data));
+      if (cached) {
+        fillAll(cached[data.id]);
+      } else {
+        // 正文包还没拉过：先显示载入中，到了再填；期间换了别的事件就不填。
+        const key = readingShown;
+        fillAll(['载入中…', '', '']);
+        fetchTexts(data)
+          .then((texts) => { if (readingShown === key) fillAll(texts[data.id]); })
+          .catch(() => { if (readingShown === key) fillAll(['正文载入失败，请稍后再打开。', '', '']); });
+      }
       if (source) {
-        source.textContent = data.source ? `出处：${data.source}` : '';
+        // 出处认得出卷次的，书名卷次做成维基文库原文的链接，方便读者核对。
+        const url = data.source ? sourceUrl(data.source) : null;
+        if (url) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.title = '在维基文库查看原文';
+          link.textContent = data.source;
+          source.replaceChildren('出处：', link);
+        } else {
+          source.textContent = data.source ? `出处：${data.source}` : '';
+        }
         source.hidden = !data.source;
       }
     };
@@ -1282,7 +1332,12 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
     /** 搜索要查全部事件：第一次检索时拉齐所有朝代的数据（只检索、不生成卡片），之后走缓存。 */
     const allEvents = async () => {
       const batches = await Promise.all(dynastyCatalog.flatMap((dynasty) => eraTiers.map((tier) => fetchEra(dynasty, tier).catch(() => [] as EventPayload[]))));
-      return batches.flat();
+      const events = batches.flat();
+      // 正文也要检索：每个正文包拉一次（同一包里的事件共用一个请求）。
+      const firstOfBucket = new Map<string, EventPayload>();
+      events.forEach((event) => { if (!firstOfBucket.has(textKey(event))) firstOfBucket.set(textKey(event), event); });
+      await Promise.all([...firstOfBucket.values()].map((event) => fetchTexts(event).catch(() => ({}) as EraTexts)));
+      return events;
     };
     let searchRun = 0;
     searchForm?.addEventListener('submit', async (formEvent) => {
@@ -1300,7 +1355,8 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads));
       if (run !== searchRun) return; // 连续检索时只保留最后一次的结果
       results.replaceChildren();
       events.forEach((event) => {
-        const haystack = `${event.title} ${event.dynasty} ${event.categories.join(',')} ${event.people.join(',')} ${event.background} ${event.narrative}`;
+        const text = loadedTexts.get(textKey(event))?.[event.id];
+        const haystack = `${event.title} ${event.dynasty} ${event.categories.join(',')} ${event.people.join(',')} ${text?.[0] ?? ''} ${text?.[1] ?? ''}`;
         if (!haystack.includes(query)) return;
         const result = document.createElement('button');
         result.type = 'button';

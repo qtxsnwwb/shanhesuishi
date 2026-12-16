@@ -461,19 +461,33 @@ test.describe('详情抽屉', () => {
     await page.goto('/');
     const drawer = page.getByRole('dialog');
     const translateX = () => drawer.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
+    // 在页面里逐帧记下抽屉的横向位移：不依赖测试端的等待时长，只看动画确实滑过。
+    const recordSlide = () => page.evaluate(() => {
+      const element = document.querySelector('.reading-layer') as HTMLElement;
+      const samples: number[] = [];
+      (window as unknown as { __slide: number[] }).__slide = samples;
+      const started = performance.now();
+      const tick = () => {
+        if (element.matches('[open]')) samples.push(new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
+        if (performance.now() - started < 600) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const maxSlide = () => page.evaluate(() => Math.max(0, ...(window as unknown as { __slide: number[] }).__slide));
 
+    await recordSlide();
     await page.getByRole('button', { name: /安史之乱爆发/ }).click();
-    await page.waitForTimeout(40);
-    expect(await translateX()).toBeGreaterThan(10);
-    await page.waitForTimeout(320);
+    await page.waitForTimeout(650);
+    expect(await maxSlide()).toBeGreaterThan(10);
     expect(Math.abs(await translateX())).toBeLessThan(1);
 
+    await recordSlide();
     await page.getByRole('button', { name: '关闭事件详情' }).click();
     await page.waitForTimeout(40);
     await expect(drawer).toBeVisible();
-    expect(await translateX()).toBeGreaterThan(10);
-    await page.waitForTimeout(320);
+    await page.waitForTimeout(610);
     await expect(drawer).toBeHidden();
+    expect(await maxSlide()).toBeGreaterThan(10);
   });
 
   test('uses a half-screen desktop drawer and a full-screen mobile drawer against the right edge', async ({ page }) => {
