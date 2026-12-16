@@ -4,6 +4,12 @@ type Linkable = { id: string; year: number; title: string };
 
 export const eventLinkKey = (event: { year: number; title: string }) => `${event.year}-${event.title}`;
 
+/** 已经生成单独页面（/e/年份-标题/）的朝代：先在一个朝代试，体积、构建时间、效果都看过再铺开。 */
+export const EVENT_PAGE_DYNASTIES: readonly string[] = ['唐'];
+export const hasEventPage = (event: { dynasty: string }) => EVENT_PAGE_DYNASTIES.includes(event.dynasty);
+/** 事件页的地址；还没有页面的事件返回 null。 */
+export const eventPagePath = (event: { dynasty: string; year: number; title: string }) => (hasEventPage(event) ? `/e/${eventLinkKey(event)}/` : null);
+
 /** 按地址里的标记找事件：新格式「年份-标题」；也认旧格式「年份-序号」（即事件 id）。 */
 export function findLinkedEvent<T extends Linkable>(key: string, events: readonly T[]): T | undefined {
   const match = key.match(/^(-?\d+)-(.+)$/);

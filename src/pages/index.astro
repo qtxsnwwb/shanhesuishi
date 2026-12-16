@@ -130,7 +130,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       <section class="reading-links" data-reading-links hidden><h3>前因后果</h3><div data-reading-links-body></div></section>
       <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
-      <div class="reading-share"><button type="button" data-reading-share>复制本事链接</button><span data-reading-share-status aria-live="polite"></span></div>
+      <div class="reading-share"><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><span data-reading-share-status aria-live="polite"></span></div>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
         <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
         <span data-reading-position aria-live="polite"></span>
@@ -142,7 +142,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
-    import { eventLinkKey, findLinkedEvent } from '../lib/timeline/event-link';
+    import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
@@ -829,6 +829,8 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       document.title = data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE;
     };
     const readingPeople = document.querySelector<HTMLElement>('[data-reading-people]');
+    const readingFull = document.querySelector<HTMLAnchorElement>('[data-reading-full]');
+    let readingData: EventPayload | null = null;
     const readingLinks = document.querySelector<HTMLElement>('[data-reading-links]');
     const readingLinksBody = document.querySelector<HTMLElement>('[data-reading-links-body]');
     /** 前因后果：关联的事件可能在别的朝代、还没拉到，标题和年份从检索卡片包里查。 */
@@ -873,7 +875,14 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
       readingShown = `${data.dynasty}:${data.id}`;
+      readingData = data;
       syncAddress(data);
+      // 有单独页面的事件（因果链、同一时期、人物、此地往事）显示「查看全貌」。
+      const pagePath = eventPagePath(data);
+      if (readingFull) {
+        readingFull.hidden = !pagePath;
+        if (pagePath) readingFull.href = pagePath;
+      }
       if (readingPeople) {
         // 人物名可点，打开这个人的人物线。
         readingPeople.replaceChildren(...(data.people.length ? ['人物：'] : []), ...data.people.map((person) => {
@@ -1594,7 +1603,9 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     document.querySelector<HTMLButtonElement>('[data-reading-share]')?.addEventListener('click', async () => {
       if (!shareStatus) return;
       try {
-        await navigator.clipboard.writeText(location.href);
+        // 有单独页面的复制页面地址（分享时预览卡片显示事件标题），没有的复制时空柱地址。
+        const pagePath = readingData ? eventPagePath(readingData) : null;
+        await navigator.clipboard.writeText(pagePath ? new URL(pagePath, location.origin).href : location.href);
         shareStatus.textContent = '已复制';
       } catch {
         shareStatus.textContent = '复制失败，请从地址栏复制';
