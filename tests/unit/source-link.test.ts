@@ -45,6 +45,8 @@ describe('出处链接', () => {
     expect(page('《续资治通鉴长编》卷二百一十一')).toBe('https://zh.wikisource.org/wiki/續資治通鑑長編/卷211');
     expect(page('《文献通考》卷十二')).toBe('https://zh.wikisource.org/wiki/文獻通考/卷十二');
     expect(page('《贞观政要》卷三')).toBe('https://zh.wikisource.org/wiki/貞觀政要/卷03');
+    expect(page('《梦溪笔谈》卷十八')).toBe('https://zh.wikisource.org/wiki/夢溪筆談/卷18');
+    expect(page('《南村辍耕录》卷二十四')).toBe('https://zh.wikisource.org/wiki/輟耕錄/卷24');
     expect(sourceUrl('通说')).toBeNull();
     expect(sourceUrl('《不存在的书》卷一')).toBeNull();
   });
@@ -54,7 +56,8 @@ describe('出处链接', () => {
     for (const dynasty of dynastyCatalog) {
       const text = readFileSync(resolve('src', 'eras', `${dynasty}.md`), 'utf8');
       for (const event of parseEraDocument(dynasty, text)) {
-        if (event.source.startsWith('《') && !sourceUrl(event.source)) missing.push(`${dynasty} ${event.title}：${event.source}`);
+        // 只写书名、不写卷次的出处（如《天工开物》）没有卷页面可链，不要求生成链接。
+        if (/^《[^》]+》卷/.test(event.source) && !sourceUrl(event.source)) missing.push(`${dynasty} ${event.title}：${event.source}`);
       }
     }
     expect(missing).toEqual([]);
