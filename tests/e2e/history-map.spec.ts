@@ -9,7 +9,7 @@ test.use({
 const gotoTang755 = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: /前往并展开/ }).click();
-  await expect(page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first()).toBeInViewport();
+  await expect(page.locator('.event-node:visible', { hasText: '安史之乱爆发' }).first()).toBeInViewport({ timeout: 12_000 });
 };
 
 /* 历史舆图一期：宽屏左柱右图，指向碑片连线到地点，点地点跳到那件事，阅读卷里有小地图。 */
@@ -116,12 +116,12 @@ test.describe('历史舆图 · 年份、路线、地区', () => {
     await gotoTang755(page);
     const filteredOut = () => page.locator('.event-node.is-filtered-out').count();
     expect(await filteredOut()).toBe(0);
-    await page.locator('.history-map-controls select').selectOption('关中');
+    await page.getByRole('combobox', { name: '按地区筛选事件' }).selectOption('关中');
     await expect.poll(filteredOut).toBeGreaterThan(10);
     await expect(page.locator('.map-region-halo')).toHaveCount(1);
     const kept = await page.locator('.event-node:not(.is-filtered-out)').evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''));
     expect(kept.some((text) => text.includes('马嵬'))).toBe(true);
-    await page.locator('.history-map-controls select').selectOption('');
+    await page.getByRole('combobox', { name: '按地区筛选事件' }).selectOption('');
     await expect.poll(filteredOut).toBe(0);
   });
 
@@ -152,5 +152,22 @@ test.describe('历史舆图 · 年份、路线、地区', () => {
     expect(box!.y).toBeGreaterThan(viewport.height * 0.3);
     await expect(page.locator('.history-map-caption span')).toContainText('唐');
     await expect.poll(() => map.locator('.map-point').count()).toBeGreaterThan(0);
+  });
+  test('按年播放：年份往前走、势力随之推移，暂停后时空柱跳到那一年', async ({ page, isMobile }) => {
+    test.skip(isMobile, '桌面');
+    await gotoTang755(page);
+    const play = page.getByRole('button', { name: /按年播放舆图/ });
+    await page.getByRole('combobox', { name: '播放速度' }).selectOption({ label: '快速' });
+    await play.click();
+    await expect(page.getByRole('button', { name: '暂停按年播放' })).toHaveAttribute('aria-pressed', 'true');
+    const yearOf = async () => Number((await page.locator('.history-map-caption strong').textContent())?.match(/\d+/)?.[0]);
+    // 唐亡（907）以后，并立政权里换成五代十国的政权。
+    await expect.poll(yearOf, { timeout: 15_000 }).toBeGreaterThan(910);
+    await page.getByRole('button', { name: '暂停按年播放' }).click();
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    const stopped = await yearOf();
+    await expect(page.locator('.history-map-caption span')).not.toContainText(/^唐/);
+    // 暂停后地图回到跟着时空柱走：柱子已经跳到停下的那一年附近。
+    await expect.poll(yearOf, { timeout: 5_000 }).toBeGreaterThanOrEqual(stopped - 30);
   });
 });

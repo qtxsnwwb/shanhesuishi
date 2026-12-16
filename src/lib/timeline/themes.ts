@@ -17,9 +17,13 @@ export function resolveTheme<T extends { title: string; year: number }>(theme: T
   }).sort((a, b) => a.year - b.year);
 }
 
-/** 每件事属于哪些专题：事件 id → 专题名。 */
+/** 每件事属于哪些专题：事件 id → 专题名。构建时每个事件页都要查，按同一份事件数组缓存，只算一次。 */
+const byEventCache = new WeakMap<object, Map<string, string[]>>();
 export function themesByEvent<T extends { id: string; title: string; year: number }>(records: readonly T[]): Map<string, string[]> {
+  const cached = byEventCache.get(records);
+  if (cached) return cached;
   const map = new Map<string, string[]>();
   THEMES.forEach((theme) => resolveTheme(theme, records).forEach((record) => map.set(record.id, [...(map.get(record.id) ?? []), theme.name])));
+  byEventCache.set(records, map);
   return map;
 }

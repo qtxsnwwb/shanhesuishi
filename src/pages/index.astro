@@ -151,7 +151,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
   <script>
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
-    import { dynastyCatalog, type DynastyName } from '../lib/timeline/catalog';
+    import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../lib/timeline/catalog';
     import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
     import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
@@ -162,6 +162,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import { sourceUrl } from '../lib/timeline/source-link';
     import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
+    import { advanceYear, PLAYBACK_SPEEDS, playbackEvents, trailYears } from '../lib/timeline/playback';
     import {
       ANNUAL_PIXELS, LEVEL_FIRST_STEP, MAX_STEP, clampStep, isVisibleAtLevel, labelStepFor, levelForStep, levelRank,
       type ZoomLevel,
@@ -1214,6 +1215,8 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       });
     };
     let mapOn = false;
+    /** 舆图正在按年播放：这时地图不跟着时空柱走。 */
+    let playing = false;
     let mapModule: Promise<typeof import('../lib/timeline/history-map')> | null = null;
     /** 地图模块和底图数据只在第一次用到时加载。 */
     const loadMap = async () => {
@@ -1250,7 +1253,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
     /** 柱子当前对准的年份：立体版取镜头对准的年份，平面版取视口中心的年份。 */
     const columnYear = () => (is3d && scene3d ? Math.round(scene3d.centerYear()) : nearestTimelineYear(viewportCenterInScene()));
     const syncMap = () => {
-      if (!historyMap || !mapOn) return;
+      if (!historyMap || !mapOn || playing) return;
       // 立体版转到某一面时，正面那一类突出，侧面的淡一些。
       const front = new Set(is3d ? [...document.querySelectorAll<HTMLElement>('.plaque-3d[data-tone="front"]')].map((node) => node.dataset.eventId) : []);
       historyMap.setEvents(visibleEventIds().map((id) => eventData.get(id)).filter((event): event is EventPayload => Boolean(event))
@@ -1315,6 +1318,79 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       if (node) openEvent(node);
     };
 
+    /* 按年播放：地图自己一年一年往前走，势力范围随之推移，当年的事亮起来；暂停时时空柱跳到那一年。 */
+    let playYear = 0;
+    let playShown = Number.NaN;
+    let playFrame = 0;
+    let playLast = 0;
+    let playSpeed = 1;
+    let playButton: HTMLButtonElement | null = null;
+    const showPlayState = () => {
+      if (!playButton) return;
+      playButton.textContent = playing ? '❚❚ 暂停' : '▶ 播放';
+      playButton.setAttribute('aria-pressed', String(playing));
+      playButton.setAttribute('aria-label', playing ? '暂停按年播放' : '从时空柱当前的年份起按年播放舆图');
+    };
+    const stopPlay = async (moveColumn = true) => {
+      if (!playing) return;
+      playing = false;
+      cancelAnimationFrame(playFrame);
+      showPlayState();
+      if (!moveColumn || !Number.isFinite(playShown)) return;
+      // 停在哪一年，时空柱就跳到哪一年，方便接着读那一年前后的事。
+      const year = playShown;
+      await mountAround(dynastyOfYear(year));
+      if (is3d) scene3d?.goTo(year);
+      else settleOn({ year, offset: 0 });
+      syncMap();
+    };
+    const startPlay = async () => {
+      if (playing || !historyMap) return;
+      playing = true;
+      showPlayState();
+      const cards = await loadSearchCards().catch(() => null);
+      if (!cards || !playing) {
+        playing = false;
+        showPlayState();
+        return;
+      }
+      const playable = cards.filter((card) => card.places.length > 0 || card.route);
+      playYear = columnYear();
+      if (playYear >= timelineEndYear - 1) playYear = dynastyStartYears[dynastyOfYear(playYear) as DynastyName] ?? playYear;
+      playShown = Number.NaN;
+      playLast = performance.now();
+      const tick = (now: number) => {
+        if (!playing || !historyMap) return;
+        const { yearsPerSecond } = PLAYBACK_SPEEDS[playSpeed];
+        playYear = advanceYear(playYear, Math.min(now - playLast, 200), yearsPerSecond, timelineEndYear);
+        playLast = now;
+        const year = Math.floor(playYear);
+        if (year !== playShown) {
+          playShown = year;
+          historyMap.setEvents(playbackEvents(playable, year, trailYears(yearsPerSecond)).map((event) => toMapEvent(event)), year);
+        }
+        if (playYear >= timelineEndYear) {
+          void stopPlay();
+          return;
+        }
+        playFrame = requestAnimationFrame(tick);
+      };
+      playFrame = requestAnimationFrame(tick);
+    };
+    const setupPlayback = (map: HistoryMapHandle) => {
+      playButton = document.createElement('button');
+      playButton.type = 'button';
+      playButton.className = 'map-play';
+      playButton.addEventListener('click', () => void (playing ? stopPlay() : startPlay()));
+      const speed = document.createElement('select');
+      speed.setAttribute('aria-label', '播放速度');
+      speed.append(...PLAYBACK_SPEEDS.map((item, index) => Object.assign(new Option(`${item.label}速`, String(index)), { title: `每秒 ${item.yearsPerSecond} 年` })));
+      speed.value = String(playSpeed);
+      speed.addEventListener('change', () => { playSpeed = Number(speed.value); });
+      map.controls.prepend(playButton, speed);
+      showPlayState();
+    };
+
     let mapTimer = 0;
     const setMap = async (on: boolean, remember = true) => {
       if (!mapHost || !mapToggle) return;
@@ -1333,6 +1409,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         }
       }
       window.clearInterval(mapTimer);
+      if (!on) void stopPlay(false);
       linkTo(null);
       if (!on && mapRegion) {
         mapRegion = null;
@@ -1359,6 +1436,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
         },
         reducedMotion,
       });
+      if (!playButton) setupPlayback(historyMap);
       syncMap();
       // 柱子滚动、缩放、转动，数据陆续到达：定时把视野里的事件同步到地图上。
       mapTimer = window.setInterval(syncMap, 400);

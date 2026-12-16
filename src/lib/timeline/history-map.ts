@@ -87,6 +87,8 @@ export type HistoryMapHandle = {
   /** 当前年份的文字概述，给读屏和手机抽屉用，例如「公元 755 年：唐、吐蕃、南诏」。 */
   summary: () => string;
   resize: () => void;
+  /** 右上角的控件条：页面可以往里加自己的按钮（如按年播放）。 */
+  controls: HTMLElement;
 };
 
 type MapOptions = {
@@ -715,6 +717,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     },
     summary,
     resize,
+    controls,
   };
 }
 
