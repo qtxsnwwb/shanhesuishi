@@ -15,6 +15,7 @@ const { title, description = '可自由探索的中国历史时空柱' } = Astro
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>{title}</title>
     <slot name="head" />
     <script is:inline>
@@ -35,5 +36,11 @@ const { title, description = '可自由探索的中国历史时空柱' } = Astro
   </head>
   <body>
     <slot />
+    <script>
+      // 离线阅读：只在构建出的网站里注册，开发时不缓存，免得改了代码看不到。
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+      }
+    </script>
   </body>
 </html>
