@@ -6,6 +6,9 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4321',
     // 桌面默认打开立体版；平面版的测试统一记住「平面」这个选择，立体版测试在自己的文件里另行设置。
     storageState: 'tests/e2e/flat-view.storage.json',
+    // CI 上失败时留下截图和录像，随报告一起上传，方便看现场。
+    screenshot: 'only-on-failure',
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   webServer: {
     command: `${process.platform === 'win32' ? 'npm.cmd' : 'npm'} run dev -- --host 127.0.0.1 --port 4321`,
