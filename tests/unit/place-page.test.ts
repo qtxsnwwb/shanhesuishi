@@ -47,3 +47,15 @@ describe('地点页', () => {
     expect(hits.find((hit) => hit.kind === '地点')).toMatchObject({ name: '洛阳', href: '/l/洛阳/' });
   });
 });
+
+describe('地点页合并同地异名', () => {
+  it('开封页也列出记作汴京、汴梁、东京的事，并注明记作的名字', async () => {
+    const { areaEvents } = await import('../../src/lib/timeline/place-page');
+    const own = index.get('开封') ?? [];
+    const { events, recordedAs } = areaEvents('开封', places, index);
+    expect(events.length).toBeGreaterThan(own.length + 5);
+    expect(new Set(events.map((event) => event.id)).size).toBe(events.length);
+    expect([...recordedAs.values()]).toEqual(expect.arrayContaining(['开封', '汴京']));
+    expect(events.map((event) => event.year)).toEqual([...events.map((event) => event.year)].sort((a, b) => a - b));
+  });
+});

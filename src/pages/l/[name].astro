@@ -6,7 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { dynastiesOf, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
-import { byDynasty, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
+import { areaEvents, byDynasty, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
 
@@ -19,8 +19,10 @@ const { name } = Astro.params as { name: string };
 const records = siteEvents().payloads;
 const index = placeIndex(records);
 const people = personIndex(records);
-const events = index.get(name) ?? [];
 const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { modern: string; lon: number; lat: number }>;
+// 同一个地方在史料里常用不同的名字：同地异名名下的事也列在这里。
+const { events, recordedAs } = areaEvents(name, places, index);
+const underOthers = events.filter((event) => recordedAs.get(event.id) !== name).length;
 const place = places[name];
 const first = events[0];
 const last = events[events.length - 1];
@@ -51,7 +53,7 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
     <header class="ep-head">
       <p class="ep-kicker">{place ? `今${place.modern}` : '地点'} · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
       <h1>{name}</h1>
-      <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。</p>
+      <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。{underOthers > 0 && `其中 ${underOthers} 件在史料里记作同地的其他名字。`}</p>
       <p class="ep-meta">
         <span>朝代：{dynastiesOf(events).map((dynasty, i) => <>{i > 0 && '、'}<a href={`/d/${dynasty}/`}>{dynasty}</a></>)}</span>
         {aliases.length > 0 && <span>同地异名：{aliases.map((other, i) => <>{i > 0 && '、'}{hasPlacePage(index, other) ? <a href={placePagePath(other)}>{other}</a> : other}</>)}</span>}
@@ -73,7 +75,7 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
               <li class={item.importance <= 2 ? 'is-major' : ''}>
                 <span class="pp-year">{shortYear(item.year)}</span>
                 <a href={hrefOf(item)}>{item.title}</a>
-                <small class="pp-cats">{item.categories.join('、')}</small>
+                <small class="pp-cats">{recordedAs.get(item.id) !== name && <span class="lp-alias">记作{recordedAs.get(item.id)}</span>}{item.categories.join('、')}</small>
               </li>
             ))}
           </ol>
@@ -86,7 +88,7 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
         <section class="ep-section">
           <h2>位置<span>今{place.modern}（示意）</span></h2>
           <figure class="ep-map">
-            <svg data-event-map data-places={JSON.stringify([name, ...nearby.slice(0, 4).map((item) => item.name)])} role="img" aria-label={`${name}的位置示意图`}></svg>
+            <svg data-event-map data-places={JSON.stringify([name])} role="img" aria-label={`${name}的位置示意图`}></svg>
             {nearby.length > 0 && (
               <figcaption>附近：{nearby.map((item, i) => <>{i > 0 && '、'}<a href={placePagePath(item.name)}>{item.name}</a><small> {item.km} 公里</small></>)}</figcaption>
             )}

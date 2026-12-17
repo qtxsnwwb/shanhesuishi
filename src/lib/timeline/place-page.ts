@@ -65,3 +65,20 @@ export function byDynasty(events: EventRecord[]): Array<[string, EventRecord[]]>
   events.forEach((event) => groups.set(event.dynasty, [...(groups.get(event.dynasty) ?? []), event]));
   return [...groups];
 }
+
+/**
+ * 地点页列的事：这个地名和它的同地异名（如开封、汴京、汴梁、东京）名下的事合在一起，按时间排列。
+ * recordedAs 记下每件事在史料里用的是哪个名字（和本页地名不同时页面上注明）。
+ */
+export function areaEvents(name: string, places: Record<string, Coord>, index: Map<string, EventRecord[]>) {
+  const names = [name, ...sameArea(name, places)];
+  const recordedAs = new Map<string, string>();
+  const events: EventRecord[] = [];
+  names.forEach((alias) => (index.get(alias) ?? []).forEach((event) => {
+    if (recordedAs.has(event.id)) return;
+    recordedAs.set(event.id, event.places.includes(name) ? name : alias);
+    events.push(event);
+  }));
+  events.sort((a, b) => a.year - b.year || a.id.localeCompare(b.id, 'en', { numeric: true }));
+  return { events, recordedAs };
+}
