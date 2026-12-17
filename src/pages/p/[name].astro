@@ -6,7 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { otherNamesOf } from '../../lib/timeline/people';
-import { companions, dynastiesOf, footprints, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
+import { companions, dynastiesOf, footprints, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath, relationGraph } from '../../lib/timeline/person-page';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
@@ -33,6 +33,9 @@ const top = [...events].sort((a, b) => a.importance - b.importance || a.year - b
 const route = footprints(events, places);
 const together = companions(events, name);
 const placeEvents = placeIndex(siteEvents().payloads);
+const graph = relationGraph(name, events, index);
+const nodeAt = new Map(graph.nodes.map((node) => [node.name, node]));
+const ringCount = graph.nodes.length - 1;
 const description = `${name}${others.length ? `（又作${others.join('、')}）` : ''}，${dynastiesOf(events).join('、')}人物。山河岁时收录其经历的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}。`;
 const pageTitle = `${name} · 人物 · 山河岁时`;
 ---
@@ -99,6 +102,33 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
         </section>
       )}
     </div>
+
+    {ringCount >= 2 && (
+      <section class="ep-section">
+        <h2>关系网<span>线越粗，同场的事越多；淡线表示外圈两人也曾同场</span></h2>
+        <svg class="pp-graph" viewBox={`0 -30 ${graph.width} ${graph.height + 60}`} role="group" aria-label={`${name}的关系网`}>
+          {graph.links.map((link) => {
+            const from = nodeAt.get(link.a)!;
+            const to = nodeAt.get(link.b)!;
+            return <line class={link.spoke ? 'pp-graph-spoke' : 'pp-graph-tie'} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke-width={link.spoke ? (1 + Math.min(link.weight, 8) * 0.7).toFixed(1) : '1'}><title>{`${link.a}与${link.b}同场 ${link.weight} 件`}</title></line>;
+          })}
+          {graph.nodes.map((node) => {
+            const radius = node.center ? Math.max(30, node.name.length * 9 + 8) : 7 + Math.min(node.count, 10);
+            const body = (
+              <g class={`pp-graph-node${node.center ? ' is-center' : ''}`} transform={`translate(${node.x} ${node.y})`}>
+                <circle r={radius} />
+                {/* 上半圈的人把名字写在圆圈上方（朝外），免得和连向中心的线重叠。 */}
+                <text y={node.center ? 6 : node.y < graph.height / 2 - 10 ? -(radius + 20) : radius + 16}>{node.name}</text>
+                {!node.center && <text class="pp-graph-count" y={node.y < graph.height / 2 - 10 ? -(radius + 6) : radius + 30}>同场 {node.count}</text>}
+              </g>
+            );
+            return node.center || !hasPage(node.name)
+              ? body
+              : <a href={personPagePath(node.name)} aria-label={`${node.name}，同场 ${node.count} 件`}>{body}</a>;
+          })}
+        </svg>
+      </section>
+    )}
   </article>
 
   <script>

@@ -146,3 +146,16 @@ test.describe('地点页', () => {
     expect(await decodedHref(hit)).toBe('/l/洛阳/');
   });
 });
+
+test.describe('人物关系网', () => {
+  test('person page draws a relation graph whose names link to their pages', async ({ page }) => {
+    await page.goto(path('p', '唐玄宗'));
+    const graph = page.getByRole('group', { name: '唐玄宗的关系网' });
+    await expect(graph).toBeVisible();
+    await expect(graph.locator('.pp-graph-node.is-center')).toContainText('唐玄宗');
+    const link = graph.getByRole('link', { name: /^高力士，同场/ });
+    expect(await decodedHref(link)).toBe('/p/高力士/');
+    await link.locator("circle").click();
+    await expect(page.getByRole('heading', { level: 1, name: '高力士' })).toBeVisible();
+  });
+});
