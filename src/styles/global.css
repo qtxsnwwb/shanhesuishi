@@ -1298,3 +1298,16 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .reading-layer .reading-share span { color: var(--cinnabar); font-family: var(--font-kai); font-size: .82rem; letter-spacing: .08em; }
 /* 舆图按年播放键：播放时朱砂底，一眼看出正在走。 */
 .history-map-controls .map-play[aria-pressed="true"] { background: var(--cinnabar); border-color: var(--cinnabar); color: #fdf1dc; }
+/* 山川地势：阴影图以正片叠底压暗背光坡；山脉、地形区名字用淡褐色小字，不抢政权名的视线。 */
+.map-relief { mix-blend-mode: multiply; opacity: .7; pointer-events: none; }
+.map-terrain { pointer-events: none; }
+.map-terrain-label text {
+  font-family: var(--font-kai);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(246, 238, 220, .7);
+  stroke-width: 2.5px;
+}
+.map-terrain-label.kind-range text { fill: #7a5c3a; font-size: 11.5px; letter-spacing: .12em; }
+.map-terrain-label.kind-region text { fill: rgba(110, 92, 70, .62); font-size: 13px; letter-spacing: .6em; }

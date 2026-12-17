@@ -2,6 +2,7 @@ import { geoAzimuthalEqualArea, geoConicEqualArea, geoPath, type GeoProjection }
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { EventRoute, RouteKind } from './markdown';
 import { polygonsToPath, territoryShapes, type Shape, type TerritorySpan } from './territory';
+import reliefMeta from './relief.json';
 
 /**
  * 历史舆图：仿古舆图风格的东亚地图，与时空柱联动。
@@ -104,6 +105,44 @@ type MapOptions = {
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
+/** 地形阴影图（Natural Earth SR_50M 按本图投影预先转好，见 scripts/relief/）：在参考投影里的位置，按当前投影缩放平移即可对齐。 */
+const RELIEF_URL = '/data/relief.jpg';
+/** 主要山脉（range）与地形区（region）的名字和注记位置；angle 为文字顺山势的倾斜角度。
+ * 全图时只标 MAJOR_RANGES 里的大山脉，放大后再标其余山脉和地形区，免得中原一带挤成一团。 */
+export const MAJOR_RANGES = new Set(['喜马拉雅山', '昆仑山', '天山', '祁连山', '秦岭', '太行山', '阴山', '大兴安岭', '横断山', '南岭']);
+const TERRAIN_DETAIL_ZOOM = 1.6;
+export const TERRAIN_LABELS: Array<{ name: string; lon: number; lat: number; kind: 'range' | 'region'; angle?: number }> = [
+  { name: '喜马拉雅山', lon: 85.5, lat: 28.4, kind: 'range', angle: 14 },
+  { name: '冈底斯山', lon: 83.5, lat: 31.2, kind: 'range', angle: 6 },
+  { name: '昆仑山', lon: 85, lat: 36.1, kind: 'range', angle: -4 },
+  { name: '唐古拉山', lon: 92, lat: 32.9, kind: 'range' },
+  { name: '天山', lon: 82, lat: 42.6, kind: 'range', angle: -6 },
+  { name: '阿尔泰山', lon: 89, lat: 47.6, kind: 'range', angle: -28 },
+  { name: '祁连山', lon: 98.5, lat: 38.9, kind: 'range', angle: -18 },
+  { name: '横断山', lon: 99.2, lat: 28.3, kind: 'range', angle: 80 },
+  { name: '秦岭', lon: 107.2, lat: 33.6, kind: 'range' },
+  { name: '大巴山', lon: 108.3, lat: 32.2, kind: 'range', angle: -12 },
+  { name: '贺兰山', lon: 105.9, lat: 38.8, kind: 'range', angle: 70 },
+  { name: '阴山', lon: 110.5, lat: 41.3, kind: 'range' },
+  { name: '吕梁山', lon: 111.2, lat: 37.6, kind: 'range', angle: 70 },
+  { name: '太行山', lon: 113.6, lat: 37.0, kind: 'range', angle: 70 },
+  { name: '燕山', lon: 117.6, lat: 40.7, kind: 'range' },
+  { name: '大兴安岭', lon: 121, lat: 48.2, kind: 'range', angle: -60 },
+  { name: '小兴安岭', lon: 128.6, lat: 48.6, kind: 'range', angle: -30 },
+  { name: '长白山', lon: 128, lat: 42.2, kind: 'range', angle: -35 },
+  { name: '大别山', lon: 115.6, lat: 31.2, kind: 'range' },
+  { name: '武夷山', lon: 117.6, lat: 27.0, kind: 'range', angle: -45 },
+  { name: '南岭', lon: 112.5, lat: 25.3, kind: 'range' },
+  { name: '青藏高原', lon: 88, lat: 34.4, kind: 'region' },
+  { name: '塔里木盆地', lon: 83, lat: 39.4, kind: 'region' },
+  { name: '准噶尔盆地', lon: 86.5, lat: 45.3, kind: 'region' },
+  { name: '蒙古高原', lon: 106, lat: 45.2, kind: 'region' },
+  { name: '黄土高原', lon: 108, lat: 36.6, kind: 'region' },
+  { name: '四川盆地', lon: 105.5, lat: 30.3, kind: 'region' },
+  { name: '云贵高原', lon: 104, lat: 26.0, kind: 'region' },
+  { name: '华北平原', lon: 116.3, lat: 35.6, kind: 'region' },
+  { name: '东北平原', lon: 125, lat: 45.2, kind: 'region' },
+];
 /** 地图默认框住的范围：从西域到东海、从漠北到岭南。d3 的球面多边形按顺时针表示「框内」，所以按左下、左上、右上、右下的顺序写。 */
 const VIEW_BOX: Feature<Geometry> = {
   type: 'Feature',
@@ -190,16 +229,36 @@ export function capitalMovesAt(polities: Polity[], year: number) {
 }
 
 /** 在 group 里画陆地与河流；河流按 Natural Earth 的等级，越重要越粗。 */
-function drawBase(group: SVGGElement, geo: Geo, projection: GeoProjection) {
+function drawBase(group: SVGGElement, geo: Geo, projection: GeoProjection, landClipId?: string) {
   const path = geoPath(projection);
   group.replaceChildren();
   group.append(element('path', { class: 'map-land', d: path(geo.land) ?? '' }));
+  // 山川地势：阴影图压在陆地上、河流下，只留陆地以内的部分。
+  if (landClipId) group.append(reliefImage(projection, landClipId));
   const rivers = element('g', { class: 'map-rivers' });
   geo.rivers.features.forEach((feature) => {
     const d = path(feature);
     if (d) rivers.append(element('path', { d, class: `map-river rank-${Math.min(feature.properties.rank, 9)}` }));
   });
   group.append(rivers);
+}
+
+/** 地形阴影图：参考投影里的位置换算到当前投影（同一种投影只差缩放和平移）。 */
+function reliefImage(projection: GeoProjection, landClipId: string) {
+  const ratio = projection.scale() / reliefMeta.scale;
+  const [tx, ty] = projection.translate();
+  const [rx, ry] = reliefMeta.translate;
+  const [x0, y0, x1, y1] = reliefMeta.bounds;
+  return element('image', {
+    class: 'map-relief',
+    href: RELIEF_URL,
+    x: ((x0 - rx) * ratio + tx).toFixed(2),
+    y: ((y0 - ry) * ratio + ty).toFixed(2),
+    width: ((x1 - x0) * ratio).toFixed(2),
+    height: ((y1 - y0) * ratio).toFixed(2),
+    preserveAspectRatio: 'none',
+    'clip-path': `url(#${landClipId})`,
+  });
 }
 
 /** 一串点连成的弧线：每段都向一侧微微拱起，像舆图上手绘的进军路线。 */
@@ -284,9 +343,19 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   const routes = element('g', { class: 'map-routes' });
   world.append(base, territories, halos, regionLayer, routes);
   // 不随缩放变大、只挪位置的图层：政权名、都城小印、事件标点。
+  const terrainLabels = element('g', { class: 'map-terrain', 'aria-hidden': 'true' });
   const polityLabels = element('g', { class: 'map-polities' });
   const points = element('g', { class: 'map-points' });
-  svg.append(world, polityLabels, points);
+  svg.append(world, terrainLabels, polityLabels, points);
+  // 山脉与地形区的名字：和政权名一样不随缩放变大，只跟着挪位置。
+  const terrainNodes = TERRAIN_LABELS.map((label) => {
+    const node = element('g', { class: `map-terrain-label kind-${label.kind}` });
+    const text = element('text', label.angle ? { transform: `rotate(${label.angle})` } : {});
+    text.textContent = label.name;
+    node.append(text);
+    terrainLabels.append(node);
+    return { node, label };
+  });
 
   const caption = document.createElement('div');
   caption.className = 'history-map-caption';
@@ -346,6 +415,13 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     });
     labelNodes.forEach(({ node, lon, lat, at }) => {
       const { x, y } = at ? { x: at[0] * zoom + panX, y: at[1] * zoom + panY } : screenAt(lon, lat);
+      node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    });
+    terrainNodes.forEach(({ node, label }) => {
+      const shown = zoom >= TERRAIN_DETAIL_ZOOM || MAJOR_RANGES.has(label.name);
+      if (node.style.display !== (shown ? '' : 'none')) node.style.display = shown ? '' : 'none';
+      if (!shown) return;
+      const { x, y } = screenAt(label.lon, label.lat);
       node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     });
     layoutPolityLabels();
@@ -676,7 +752,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     if (!width || !height) return;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     projection = projectionFor().fitExtent([[24, 24], [width - 24, height - 24]], VIEW_BOX);
-    drawBase(base, geo, projection);
+    drawBase(base, geo, projection, `${gradientId}-land`);
     landClip?.setAttribute('d', geoPath(projection)(geo.land) ?? '');
     polityKey = '';
     renderPolities();
@@ -764,7 +840,7 @@ export function renderMiniMap(svg: SVGSVGElement, geo: Geo, names: string[], opt
   const defs = haloGradients(svg, prefix);
   defs.querySelector('.map-land-clip')?.setAttribute('d', geoPath(projection)(geo.land) ?? '');
   const base = element('g', { class: 'map-base' });
-  drawBase(base, geo, projection);
+  drawBase(base, geo, projection, `${prefix}-land`);
   svg.append(base);
   if (options.year !== undefined) {
     const entries = politiesAt(geo.polities, options.year);
