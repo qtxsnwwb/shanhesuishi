@@ -193,3 +193,4 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
   .pp-graph-node .pp-graph-count { font-size: 17px; }
   .pp-graph-node.is-center text { font-size: 22px; }
 }
+.lp-alias { margin-right: .5rem; padding: 0 .3rem; border: 1px solid var(--line); border-radius: 2px; color: var(--ink-soft); }

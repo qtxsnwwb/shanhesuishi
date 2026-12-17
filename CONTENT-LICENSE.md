@@ -1,0 +1,31 @@
+# 内容许可
+
+山河岁时的**内容**采用 [知识共享署名 4.0 国际许可协议（CC BY 4.0）](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。
+**程序代码**采用 MIT 许可证，见 [LICENSE](LICENSE)。
+
+## 哪些算「内容」
+
+- 全部史事：`src/eras/` 下各时期的文件（标题、背景、经过、影响、人物、地点、出处、前因等）
+- 专题线的选目与导语：`src/lib/timeline/themes.json`
+- 人物别名表：`src/lib/timeline/people-aliases.json`
+- 地名表、政权与势力范围数据：`public/data/places.json`、`public/data/polities.json`、`public/data/territories.json`
+- 网站上由以上内容生成的页面文字
+
+## 你可以
+
+- **分享**：以任何媒介或格式复制、转载这些内容；
+- **改编**：混合、转换、在此基础上再创作，包括用于商业目的。
+
+## 只需要做到
+
+- **署名**：注明来源，并附上许可协议的链接；如有修改，请说明。例如：
+
+  > 内容来自山河岁时（https://shanhesuishi.pages.dev），采用 CC BY 4.0 许可。
+
+完整的法律条款见 [CC BY 4.0 法律文本](https://creativecommons.org/licenses/by/4.0/legalcode.zh-hans)。
+
+## 不在此列的第三方材料
+
+- **底图与地形**：`public/geo/` 下的陆地、河流数据，以及 `public/data/relief.jpg` 地形阴影图，取自 [Natural Earth](https://www.naturalearthdata.com/)，属公有领域，按其原有条款使用。
+- **史书原文**：史事据《资治通鉴》《史记》等古籍与学界通说改写；古籍原文本身属公有领域，网站上的出处链接指向[维基文库](https://zh.wikisource.org/)，那里的文字按维基文库的条款使用。
+- **舆图示意**：势力范围按控制城池推算，只作示意，不表示疆界，不能作为任何疆域主张的依据。
