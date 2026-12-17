@@ -2,6 +2,7 @@
   "name": "shanhesuishi",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "set \"ASTRO_TELEMETRY_DISABLED=1\"&& astro dev",
