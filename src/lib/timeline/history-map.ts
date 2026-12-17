@@ -904,7 +904,69 @@ const GROUND_REACH = 40;
  * 「柱立山河」的地面：以都城为中心画一张方形舆图（陆地、河流、政权淡晕与名字、都城、视野里事件的地点和路线），
  * 四周渐隐成透明，铺在立体时空柱脚下。字写得大，斜着看也认得出。
  */
-export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapEvent[]; font: string }) {
+let reliefPixels: Promise<ImageData | null> | null = null;
+/** 柱立山河要逐点取阴影：把地形阴影图读成像素（只读一次；读不到就不画地形）。 */
+export function loadReliefPixels(): Promise<ImageData | null> {
+  reliefPixels ??= new Promise((done) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return done(null);
+      context.drawImage(image, 0, 0);
+      done(context.getImageData(0, 0, canvas.width, canvas.height));
+    };
+    image.onerror = () => done(null);
+    image.src = RELIEF_URL;
+  });
+  return reliefPixels;
+}
+
+const RELIEF_GRID = 1024;
+const groundReliefCache = new Map<string, HTMLCanvasElement>();
+/**
+ * 柱下地图的地形阴影：柱下地图以当年都城为中心（方位投影），和阴影图的投影不同，
+ * 所以逐点换算（画布 → 经纬度 → 阴影图上的位置）取阴影，画成半透明的褐色。中心不变就复用。
+ */
+function groundRelief(projection: GeoProjection, size: number, pixels: ImageData, key: string) {
+  const cached = groundReliefCache.get(key);
+  if (cached) return cached;
+  const reference = projectionFor().scale(reliefMeta.scale).translate(reliefMeta.translate as [number, number]);
+  const [x0, y0, x1, y1] = reliefMeta.bounds;
+  const canvas = document.createElement('canvas');
+  canvas.width = RELIEF_GRID;
+  canvas.height = RELIEF_GRID;
+  const context = canvas.getContext('2d');
+  if (!context) return canvas;
+  const out = context.createImageData(RELIEF_GRID, RELIEF_GRID);
+  const step = size / RELIEF_GRID;
+  for (let v = 0; v < RELIEF_GRID; v++) {
+    for (let u = 0; u < RELIEF_GRID; u++) {
+      const coords = projection.invert?.([(u + 0.5) * step, (v + 0.5) * step]);
+      if (!coords) continue;
+      const point = reference(coords);
+      if (!point) continue;
+      const px = Math.floor(((point[0] - x0) / (x1 - x0)) * pixels.width);
+      const py = Math.floor(((point[1] - y0) / (y1 - y0)) * pixels.height);
+      if (px < 0 || py < 0 || px >= pixels.width || py >= pixels.height) continue;
+      const shade = 255 - pixels.data[(py * pixels.width + px) * 4];
+      if (shade <= 0) continue;
+      const at = (v * RELIEF_GRID + u) * 4;
+      out.data[at] = 72;
+      out.data[at + 1] = 54;
+      out.data[at + 2] = 34;
+      out.data[at + 3] = Math.min(255, shade * 1.25);
+    }
+  }
+  context.putImageData(out, 0, 0);
+  if (groundReliefCache.size > 6) groundReliefCache.clear();
+  groundReliefCache.set(key, canvas);
+  return canvas;
+}
+
+export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapEvent[]; font: string; relief?: ImageData | null }) {
   const size = GROUND_PIXELS;
   const center = groundCenter(geo, options.year);
   const canvas = document.createElement('canvas');
@@ -925,6 +987,16 @@ export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapE
   path(geo.land);
   context.fillStyle = '#e7d6ae';
   context.fill();
+  // 山川地势：阴影只留在陆地以内。
+  if (options.relief) {
+    context.save();
+    context.clip();
+    context.imageSmoothingEnabled = true;
+    context.drawImage(groundRelief(projection, size, options.relief, `${center.name}|${center.lon}|${center.lat}`), 0, 0, size, size);
+    context.restore();
+    context.beginPath();
+    path(geo.land);
+  }
   context.strokeStyle = '#8a7d68';
   context.lineWidth = 2.4;
   context.stroke();

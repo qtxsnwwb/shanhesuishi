@@ -1476,7 +1476,9 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (key === groundKey) return;
       groundKey = key;
       const font = getComputedStyle(document.documentElement).getPropertyValue('--font-kai').trim() || 'serif';
-      scene3d.setGround(module.drawGroundCanvas(geo, { year, events, font }).canvas);
+      const relief = await module.loadReliefPixels();
+      if (!groundOn || !is3d || !scene3d) return;
+      scene3d.setGround(module.drawGroundCanvas(geo, { year, events, font, relief }).canvas);
     };
     const setGround = (on: boolean) => {
       if (!groundToggle) return;
