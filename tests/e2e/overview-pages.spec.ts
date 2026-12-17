@@ -112,3 +112,37 @@ test.describe('检索里的页面入口', () => {
     await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
   });
 });
+
+test.describe('地点页', () => {
+  test('lists events by dynasty, people, other names and a map', async ({ page }) => {
+    await page.goto(path('l', '开封'));
+    await expect(page.getByRole('heading', { level: 1, name: '开封' })).toBeVisible();
+    await expect(page.locator('.ep-kicker')).toContainText('今');
+    await expect(page.locator('.ep-meta')).toContainText('汴梁');
+    await expect(page.locator('.lp-dynasty').first()).toBeVisible();
+    await expect(page.locator('.pp-people li').first()).toBeVisible();
+    await expect(page.locator('.ep-map text', { hasText: '开封' }).first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('is linked from event pages, person footprints, the catalog and search', async ({ page }) => {
+    await page.goto(path('e', '626-玄武门之变'));
+    const placeLink = page.locator('.ep-meta').getByRole('link', { name: '长安', exact: true });
+    await expect(placeLink).toBeVisible();
+    expect(await decodedHref(placeLink)).toBe('/l/长安/');
+
+    await page.goto(path('p', '唐玄宗'));
+    await expect(page.locator('.ep-map figcaption a[href^="/l/"]').first()).toBeVisible();
+
+    await page.goto('/catalog/');
+    expect(await decodedHref(page.locator('#places').getByRole('link', { name: '长安', exact: true }))).toBe('/l/长安/');
+
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const box = page.getByRole('textbox', { name: '关键词' });
+    await box.fill('洛阳');
+    await box.press('Enter');
+    const hit = page.locator('.search-pages').getByRole('link', { name: /洛阳/ }).first();
+    await expect(hit).toBeVisible();
+    expect(await decodedHref(hit)).toBe('/l/洛阳/');
+  });
+});

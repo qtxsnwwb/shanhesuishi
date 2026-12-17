@@ -162,3 +162,14 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
   .pp-cats { display: none; }
   .cat-themes { grid-template-columns: 1fr; }
 }
+
+/* 地点页：历代事件按朝代分组。 */
+.lp-dynasty { display: flex; align-items: baseline; gap: .5rem; margin: 1.1rem 0 .35rem; font-size: 1rem; font-family: var(--font-kai); }
+.lp-dynasty a { color: var(--cinnabar); text-decoration: none; }
+.lp-dynasty small { color: var(--ink-soft, #5c5346); font-size: .8rem; }
+.ep-map figcaption small { color: var(--ink-soft, #5c5346); }
+/* 目录里的地点：紧凑排开，名字后跟事件数。 */
+.cat-places { display: flex; flex-wrap: wrap; gap: .35rem .9rem; padding: 0; margin: 0; list-style: none; }
+.cat-places a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.cat-places a:hover { color: var(--cinnabar); border-color: var(--cinnabar); }
+.cat-places small { margin-left: .2rem; color: var(--ink-soft); font-size: .72rem; }

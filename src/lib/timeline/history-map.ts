@@ -99,6 +99,8 @@ type MapOptions = {
   /** 在地图上选了一个地区（null 为取消）。 */
   onRegion?: (region: Region | null) => void;
   reducedMotion?: () => boolean;
+  /** 有地点页的地名给出它的地址（没有就返回 null）：地点弹出框底部链过去。 */
+  placeHref?: (name: string) => string | null;
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -534,6 +536,14 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       });
       popover.append(button);
     });
+    const href = options.placeHref?.(group.place.name);
+    if (href) {
+      const link = document.createElement('a');
+      link.className = 'history-map-place-link';
+      link.href = href;
+      link.textContent = `${group.place.name}历代往事 →`;
+      popover.append(link);
+    }
     const { x, y } = screenOf(group.place);
     popover.style.left = `${Math.min(Math.max(x, 12), width - 240)}px`;
     popover.style.top = `${Math.min(y + 12, height - 40)}px`;

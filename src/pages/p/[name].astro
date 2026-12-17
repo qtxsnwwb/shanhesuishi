@@ -7,6 +7,7 @@ import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { otherNamesOf } from '../../lib/timeline/people';
 import { companions, dynastiesOf, footprints, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
+import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
 
@@ -31,6 +32,7 @@ const trackLeft = (year: number) => (span === 0 ? 50 : ((year - first.year) / sp
 const top = [...events].sort((a, b) => a.importance - b.importance || a.year - b.year)[0];
 const route = footprints(events, places);
 const together = companions(events, name);
+const placeEvents = placeIndex(siteEvents().payloads);
 const description = `${name}${others.length ? `（又作${others.join('、')}）` : ''}，${dynastiesOf(events).join('、')}人物。山河岁时收录其经历的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}。`;
 const pageTitle = `${name} · 人物 · 山河岁时`;
 ---
@@ -79,7 +81,7 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
           <h2>足迹<span>{route.length > 1 ? `按时间连起 ${route.length} 处地点（示意）` : '地点（示意）'}</span></h2>
           <figure class="ep-map">
             <svg data-event-map data-places={JSON.stringify([...new Set([route[0], route[route.length - 1]])])} data-route={JSON.stringify(route.length > 1 ? { kind: 'move', stops: route } : null)} data-year={Math.round((first.year + last.year) / 2)} role="img" aria-label={`${name}的足迹示意图`}></svg>
-            <figcaption>{route.join(' → ')}</figcaption>
+            <figcaption>{route.map((stop, i) => <>{i > 0 && ' → '}{hasPlacePage(placeEvents, stop) ? <a href={placePagePath(stop)}>{stop}</a> : stop}</>)}</figcaption>
           </figure>
         </section>
       )}

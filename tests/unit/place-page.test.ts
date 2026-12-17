@@ -1,0 +1,49 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadEraEvents } from '../../src/lib/timeline/eras';
+import { toEventPayloads } from '../../src/lib/timeline/payload';
+import { byDynasty, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../src/lib/timeline/place-page';
+import { matchPages } from '../../src/lib/timeline/search-pages';
+
+const erasDir = join(__dirname, '../../src/eras');
+const records = toEventPayloads(loadEraEvents(Object.fromEntries(readdirSync(erasDir).map((file) => [`../eras/${file}`, readFileSync(join(erasDir, file), 'utf8')]))));
+const places = JSON.parse(readFileSync(join(__dirname, '../../public/data/places.json'), 'utf8')) as Record<string, { lon: number; lat: number }>;
+const index = placeIndex(records);
+
+describe('地点页', () => {
+  it('按地名收集事件，按时间排列', () => {
+    const events = index.get('长安')!;
+    expect(events.length).toBeGreaterThan(20);
+    expect(events.map((event) => event.year)).toEqual([...events.map((event) => event.year)].sort((a, b) => a - b));
+    expect(hasPlacePage(index, '长安')).toBe(true);
+    expect(placePagePath('长安')).toBe('/l/长安/');
+  });
+
+  it('同地异名：开封一带的汴梁、东京互相列出', () => {
+    expect(sameArea('开封', places)).toEqual(expect.arrayContaining(['汴梁', '东京']));
+    expect(sameArea('开封', places)).not.toContain('开封');
+  });
+
+  it('附近地名不含同地异名，按距离排列，都有地点页', () => {
+    const near = nearbyPlaces('长安', places, index);
+    expect(near.length).toBeGreaterThan(0);
+    expect(near.map((item) => item.km)).toEqual([...near.map((item) => item.km)].sort((a, b) => a - b));
+    near.forEach((item) => {
+      expect(hasPlacePage(index, item.name)).toBe(true);
+      expect(sameArea('长安', places)).not.toContain(item.name);
+    });
+  });
+
+  it('常在此地的人物与按朝代分组', () => {
+    const events = index.get('长安')!;
+    expect(peopleAt(events)[0].count).toBeGreaterThan(1);
+    const groups = byDynasty(events);
+    expect(groups.reduce((sum, [, items]) => sum + items.length, 0)).toBe(events.length);
+  });
+
+  it('检索地名时列出地点页', () => {
+    const hits = matchPages('洛阳', records, [], []);
+    expect(hits.find((hit) => hit.kind === '地点')).toMatchObject({ name: '洛阳', href: '/l/洛阳/' });
+  });
+});

@@ -4,6 +4,7 @@ import { buildDynastySegments, dynastyCatalog } from '../lib/timeline/catalog';
 import { formatHistoricDate } from '../lib/timeline/date';
 import { initialPayloads, serializeForScript, toCard } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
+import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
 // 首屏只内嵌全景级就会出现的事件，其余事件按朝代分包（/data/era-N.json），缩放、滚动到时再拉取。
@@ -16,6 +17,8 @@ const timelineStartYear = segments[0].start;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
 const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCard));
+// 有地点页的地名：舆图上点开地点时给出「此地历代往事」的链接。
+const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
 
 <BaseLayout title="山河岁时">
@@ -60,6 +63,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       </svg>
       <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`}>{defaultEvent.year}</button>
       <script is:inline type="application/json" data-initial-events set:html={initialEventsJson}></script>
+      <script is:inline type="application/json" data-place-pages set:html={placePagesJson}></script>
     </section>
 
     <nav class="bottom-tools" aria-label="时空柱工具">
@@ -1215,6 +1219,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
       });
     };
     let mapOn = false;
+    const placePages = new Set<string>(JSON.parse(document.querySelector<HTMLScriptElement>('[data-place-pages]')?.textContent ?? '[]') as string[]);
     /** 舆图正在按年播放：这时地图不跟着时空柱走。 */
     let playing = false;
     let mapModule: Promise<typeof import('../lib/timeline/history-map')> | null = null;
@@ -1435,6 +1440,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
           applyFilter();
         },
         reducedMotion,
+        placeHref: (name) => (placePages.has(name) ? `/l/${name}/` : null),
       });
       if (!playButton) setupPlayback(historyMap);
       syncMap();

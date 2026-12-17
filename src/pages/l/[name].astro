@@ -1,0 +1,123 @@
+---
+/* 地点页：/l/地名/。这个地方历代发生过的事、常在这里出现的人物、同地异名与附近的地名。 */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/event-page.css';
+import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
+import { dynastiesOf, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
+import { byDynasty, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
+import type { EventRecord } from '../../lib/timeline/payload';
+import { siteEvents } from '../../lib/timeline/site-data';
+
+export function getStaticPaths() {
+  const index = placeIndex(siteEvents().payloads);
+  return [...index.keys()].filter((name) => hasPlacePage(index, name)).map((name) => ({ params: { name } }));
+}
+
+const { name } = Astro.params as { name: string };
+const records = siteEvents().payloads;
+const index = placeIndex(records);
+const people = personIndex(records);
+const events = index.get(name) ?? [];
+const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { modern: string; lon: number; lat: number }>;
+const place = places[name];
+const first = events[0];
+const last = events[events.length - 1];
+const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const span = last.year - first.year;
+const trackLeft = (year: number) => (span === 0 ? 50 : ((year - first.year) / span) * 100);
+const aliases = sameArea(name, places);
+const nearby = nearbyPlaces(name, places, index);
+const here = peopleAt(events);
+const description = `${name}${place ? `（今${place.modern}）` : ''}：山河岁时收录这里发生的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}，跨${dynastiesOf(events).join('、')}。`;
+const pageTitle = `${name} · 地点 · 山河岁时`;
+---
+
+<BaseLayout title={pageTitle} description={description}>
+  <Fragment slot="head">
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="山河岁时" />
+  </Fragment>
+  <article class="ep">
+    <nav class="ep-top">
+      <a href="/">山河岁时 · 地点</a>
+      <a class="ep-column-link" href="/catalog/#places">全部地点 →</a>
+    </nav>
+
+    <header class="ep-head">
+      <p class="ep-kicker">{place ? `今${place.modern}` : '地点'} · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
+      <h1>{name}</h1>
+      <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。</p>
+      <p class="ep-meta">
+        <span>朝代：{dynastiesOf(events).map((dynasty, i) => <>{i > 0 && '、'}<a href={`/d/${dynasty}/`}>{dynasty}</a></>)}</span>
+        {aliases.length > 0 && <span>同地异名：{aliases.map((other, i) => <>{i > 0 && '、'}{hasPlacePage(index, other) ? <a href={placePagePath(other)}>{other}</a> : other}</>)}</span>}
+      </p>
+    </header>
+
+    <section class="ep-section">
+      <h2>历代<span>按时间排列 · 红点为重点事件</span></h2>
+      <div class="ep-track pp-track">
+        {events.map((item) => (
+          <a class={`ep-track-dot${item.importance <= 2 ? ' is-major' : ''}`} href={hrefOf(item)} style={`left:${trackLeft(item.year).toFixed(1)}%`} title={`${item.dateLabel} · ${item.title}`} aria-label={`${item.dateLabel} ${item.title}`}></a>
+        ))}
+      </div>
+      {byDynasty(events).map(([dynasty, items]) => (
+        <>
+          <h3 class="lp-dynasty"><a href={`/d/${dynasty}/`}>{dynasty}</a><small>{items.length} 件</small></h3>
+          <ol class="pp-life">
+            {items.map((item) => (
+              <li class={item.importance <= 2 ? 'is-major' : ''}>
+                <span class="pp-year">{shortYear(item.year)}</span>
+                <a href={hrefOf(item)}>{item.title}</a>
+                <small class="pp-cats">{item.categories.join('、')}</small>
+              </li>
+            ))}
+          </ol>
+        </>
+      ))}
+    </section>
+
+    <div class="ep-pair">
+      {place && (
+        <section class="ep-section">
+          <h2>位置<span>今{place.modern}（示意）</span></h2>
+          <figure class="ep-map">
+            <svg data-event-map data-places={JSON.stringify([name, ...nearby.slice(0, 4).map((item) => item.name)])} role="img" aria-label={`${name}的位置示意图`}></svg>
+            {nearby.length > 0 && (
+              <figcaption>附近：{nearby.map((item, i) => <>{i > 0 && '、'}<a href={placePagePath(item.name)}>{item.name}</a><small> {item.km} 公里</small></>)}</figcaption>
+            )}
+          </figure>
+        </section>
+      )}
+      {here.length > 0 && (
+        <section class="ep-section">
+          <h2>人物<span>常在这里出现的人物</span></h2>
+          <ul class="pp-people">
+            {here.map((person) => (
+              <li>
+                {(people.get(person.name)?.length ?? 0) >= PERSON_PAGE_MIN_EVENTS ? <a href={personPagePath(person.name)}>{person.name}</a> : <span>{person.name}</span>}
+                <small>在此 {person.count} 件</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  </article>
+
+  <script>
+    // 位置地图用时空柱同一套画法，在浏览器里画。
+    import { loadGeo, renderMiniMap } from '../../lib/timeline/history-map';
+    const svg = document.querySelector<SVGSVGElement>('[data-event-map]');
+    if (svg) {
+      loadGeo().then((geo) => {
+        const drawn = renderMiniMap(svg, geo, JSON.parse(svg.dataset.places ?? '[]') as string[]);
+        if (!drawn) svg.closest('section')?.setAttribute('hidden', '');
+      }).catch(() => svg.closest('section')?.setAttribute('hidden', ''));
+    }
+  </script>
+</BaseLayout>

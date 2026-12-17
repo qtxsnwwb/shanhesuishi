@@ -1,15 +1,17 @@
 /** 检索时除了事件，还找出相关的页面：朝代总览、人物页、专题线，列在结果最前面。 */
 import { canonicalPerson, otherNamesOf } from './people';
 import { PERSON_PAGE_MIN_EVENTS, personPagePath } from './person-page';
+import { PLACE_PAGE_MIN_EVENTS, placePagePath } from './place-page';
 import { themePagePath } from './themes';
 
-export type PageHit = { kind: '朝代' | '人物' | '专题'; name: string; href: string; note: string };
+export type PageHit = { kind: '朝代' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
 
 const PERSON_LIMIT = 6;
+const PLACE_LIMIT = 4;
 
 export function matchPages(
   query: string,
-  cards: ReadonlyArray<{ people: string[] }>,
+  cards: ReadonlyArray<{ people: string[]; places?: string[] }>,
   themes: ReadonlyArray<{ name: string }>,
   dynasties: readonly string[],
 ): PageHit[] {
@@ -32,9 +34,18 @@ export function matchPages(
       return { kind: '人物', name, href: personPagePath(name), note: `${others.length ? `又作${others.join('、')} · ` : ''}共 ${count} 件` };
     });
 
+  // 地点：地名里含检索词，且有地点页（两件以上事件）；和检索词完全相同的排在前面。
+  const placeCounts = new Map<string, number>();
+  cards.forEach((card) => new Set(card.places ?? []).forEach((name) => placeCounts.set(name, (placeCounts.get(name) ?? 0) + 1)));
+  const placeHits = [...placeCounts]
+    .filter(([name, count]) => count >= PLACE_PAGE_MIN_EVENTS && name.includes(q))
+    .sort(([a, x], [b, y]) => Number(b === q) - Number(a === q) || y - x)
+    .slice(0, PLACE_LIMIT)
+    .map(([name, count]): PageHit => ({ kind: '地点', name, href: placePagePath(name), note: `地点 · 共 ${count} 件` }));
+
   // 专题：专题名里含检索词。
   const themeHits = themes.filter((theme) => theme.name.includes(q))
     .map((theme): PageHit => ({ kind: '专题', name: theme.name, href: themePagePath(theme.name), note: '专题线' }));
 
-  return [...dynastyHits, ...personHits, ...themeHits];
+  return [...dynastyHits, ...personHits, ...placeHits, ...themeHits];
 }

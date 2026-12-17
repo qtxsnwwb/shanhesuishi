@@ -11,6 +11,7 @@ import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
 import { sourceUrl } from '../../lib/timeline/source-link';
 import { personPagePath } from '../../lib/timeline/person-page';
+import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
 import { themePagePath, themesByEvent } from '../../lib/timeline/themes';
 
 export function getStaticPaths() {
@@ -61,6 +62,8 @@ const trackLeft = (track: { events: EventRecord[] }, year: number) => {
 };
 
 const history = placeHistory(records, event, places);
+const placeEvents = placeIndex(records);
+const placeLink = (name: string) => (hasPlacePage(placeEvents, name) ? placePagePath(name) : null);
 // 舆图标出发生地点；有路线时再标出终点，看得出从哪里到哪里。
 const routeEnd = event.route?.stops[event.route.stops.length - 1];
 const mapPlaces = [...new Set([...event.places, ...(routeEnd ? [routeEnd] : [])])].filter((name) => places[name]);
@@ -94,7 +97,7 @@ const themes = themesByEvent(records).get(event.id) ?? [];
       <p class="ep-meta">
         <span>类型：{event.categories.join('、')}</span>
         {event.people.length > 0 && <span>人物：{event.people.join('、')}</span>}
-        {event.places.length > 0 && <span>地点：{event.places.join('、')}</span>}
+        {event.places.length > 0 && <span>地点：{event.places.map((name, i) => <>{i > 0 && '、'}{placeLink(name) ? <a href={placeLink(name)!}>{name}</a> : name}</>)}</span>}
         {themes.length > 0 && <span>专题：{themes.map((name, index) => <>{index > 0 && '、'}<a href={themePagePath(name)}>{name}</a></>)}</span>}
       </p>
       <div class="ep-share" data-ep-share data-title={event.title} data-dynasty={event.dynasty} data-date={event.dateLabel} data-source={event.source}>
@@ -182,7 +185,7 @@ const themes = themesByEvent(records).get(event.id) ?? [];
 
     {history && history.total > 0 && (
       <section class="ep-section">
-        <h2>此地<span>{history.names.slice(0, 6).join('、')}{history.names.length > 6 ? '等' : ''}一带历代往事 · 共 {history.total + 1} 件</span></h2>
+        <h2>此地<span>{history.names.slice(0, 6).map((name, i) => <>{i > 0 && '、'}{placeLink(name) ? <a href={placeLink(name)!}>{name}</a> : name}</>)}{history.names.length > 6 ? '等' : ''}一带历代往事 · 共 {history.total + 1} 件</span></h2>
         <ol class="ep-place">
           {history.picks.map((item) => (
             <li class={item.id === event.id ? 'is-self' : ''}>

@@ -980,6 +980,8 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .history-map-popover p { margin: 0 0 .25rem; color: var(--cinnabar); font-size: .85rem; }
 .history-map-popover button { padding: .3rem .4rem; border: 0; border-bottom: 1px dashed var(--line-soft); background: none; color: var(--ink); font: inherit; font-size: .85rem; text-align: left; }
 .history-map-popover button:hover, .history-map-popover button:focus-visible { background: rgba(168, 50, 42, .08); color: var(--cinnabar); }
+.history-map-popover .history-map-place-link { display: block; padding: .35rem .4rem .1rem; color: var(--cinnabar); font-size: .8rem; text-decoration: none; }
+.history-map-popover .history-map-place-link:hover, .history-map-popover .history-map-place-link:focus-visible { text-decoration: underline; }
 /* 指向碑片或地点时，从碑片连到地点的一根朱砂虚线。 */
 .map-link { position: fixed; z-index: 6; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
 .map-link path { fill: none; stroke: var(--cinnabar); stroke-width: 1.5; stroke-dasharray: 5 4; }

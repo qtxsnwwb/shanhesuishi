@@ -5,12 +5,15 @@ import '../styles/event-page.css';
 import { dynastyCatalog, dynastyStartYears } from '../lib/timeline/catalog';
 import { siteEvents } from '../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
+import { hasPlacePage, placeIndex, placePagePath } from '../lib/timeline/place-page';
 
 const records = siteEvents().payloads;
 const counts = new Map<string, number>();
 records.forEach((record) => counts.set(record.dynasty, (counts.get(record.dynasty) ?? 0) + 1));
 const dynasties = dynastyCatalog.filter((dynasty) => counts.has(dynasty));
 const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const placeEvents = placeIndex(records);
+const placeList = [...placeEvents].filter(([name]) => hasPlacePage(placeEvents, name)).sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, 'zh'));
 ---
 
 <BaseLayout title="目录 · 山河岁时" description="山河岁时的专题线与朝代总览：按主题、按朝代阅读中国历史。">
@@ -41,6 +44,15 @@ const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
       <ul class="pp-people cat-dynasties">
         {dynasties.map((dynasty) => (
           <li><a href={`/d/${dynasty}/`}>{dynasty}</a><small>{shortYear(dynastyStartYears[dynasty])} 起 · {counts.get(dynasty)} 件</small></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ep-section" id="places">
+      <h2>地点<span>{placeList.length} 处 · 按事件多少排列</span></h2>
+      <ul class="cat-places">
+        {placeList.map(([name, items]) => (
+          <li><a href={placePagePath(name)}>{name}</a><small>{items.length}</small></li>
         ))}
       </ul>
     </section>
