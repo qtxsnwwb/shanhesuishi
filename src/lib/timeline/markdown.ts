@@ -56,10 +56,13 @@ function parseImportance(title: string, content: string): Importance {
 
 export function parseEraDocument(dynasty: string, source: string): ParsedMarkdownEvent[] {
   const yearBlocks = source.split(/^## /m).slice(1);
+  // 同一年可以有两个标题（如「约公元前 500 年」与「公元前 500 年」）：序号接着数，事件编号（年份-序号）才不会重复。
+  const countByYear = new Map<number, number>();
   return yearBlocks.flatMap((yearBlock) => {
     const [yearHeading, ...rest] = yearBlock.split('\n');
     const date = parseHeadingDate(yearHeading);
     const year = date.era === 'bce' ? -date.year : date.year;
+    const offset = countByYear.get(year) ?? 0;
     const yearEvents = rest.join('\n').split(/^### /m).slice(1).map((eventBlock, index) => {
       const [title, ...body] = eventBlock.split('\n');
       const content = body.join('\n');
@@ -74,7 +77,7 @@ export function parseEraDocument(dynasty: string, source: string): ParsedMarkdow
         places: content.match(/- 地点：(.+)/)?.[1]?.split('、').map((item) => item.trim()).filter(Boolean) ?? [],
         route: parseRoute(content.match(/- 路线：(.+)/)?.[1]),
         causes: content.match(/- 前因：(.+)/)?.[1]?.split('；').map((item) => item.trim()).filter(Boolean) ?? [],
-        displayOrder: index + 1,
+        displayOrder: offset + index + 1,
         background: section(content, '背景'),
         narrative: section(content, '事件经过'),
         impact: section(content, '历史影响'),
@@ -84,6 +87,7 @@ export function parseEraDocument(dynasty: string, source: string): ParsedMarkdow
     if (first && others.some((event) => event.importance < first.importance)) {
       throw new Error(`${yearHeading.trim()}的第一件事件“${first.title}”必须是该年重要度最高的事件`);
     }
+    countByYear.set(year, offset + yearEvents.length);
     return yearEvents;
   });
 }
