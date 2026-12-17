@@ -230,7 +230,8 @@ export function capitalMovesAt(polities: Polity[], year: number) {
 
 /** 在 group 里画陆地与河流；河流按 Natural Earth 的等级，越重要越粗。 */
 function drawBase(group: SVGGElement, geo: Geo, projection: GeoProjection, landClipId?: string) {
-  const path = geoPath(projection);
+  // 屏幕上一位小数已经够细；默认三位会让陆地、河流的路径大三成。
+  const path = geoPath(projection).digits(1);
   group.replaceChildren();
   group.append(element('path', { class: 'map-land', d: path(geo.land) ?? '' }));
   // 山川地势：阴影图压在陆地上、河流下，只留陆地以内的部分。
@@ -751,9 +752,11 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     height = host.clientHeight;
     if (!width || !height) return;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    projection = projectionFor().fitExtent([[24, 24], [width - 24, height - 24]], VIEW_BOX);
+    // 陆地数据是全球轮廓：只画视野四周各留半幅的范围，拖动、放大都够用，又不必把整个世界的海岸线放进页面。
+    projection = projectionFor().fitExtent([[24, 24], [width - 24, height - 24]], VIEW_BOX)
+      .clipExtent([[-width * 0.6, -height * 0.6], [width * 1.6, height * 1.6]]);
     drawBase(base, geo, projection, `${gradientId}-land`);
-    landClip?.setAttribute('d', geoPath(projection)(geo.land) ?? '');
+    landClip?.setAttribute('d', geoPath(projection).digits(1)(geo.land) ?? '');
     polityKey = '';
     renderPolities();
     renderRegion();
@@ -834,11 +837,12 @@ export function renderMiniMap(svg: SVGSVGElement, geo: Geo, names: string[], opt
       ]],
     },
   };
-  const projection = projectionFor().fitExtent([[8, 8], [width - 8, height - 8]], box);
+  // 小地图只画框内的部分：全球陆地轮廓不裁，每张小地图都会带上几百 KB 的路径。
+  const projection = projectionFor().fitExtent([[8, 8], [width - 8, height - 8]], box).clipExtent([[0, 0], [width, height]]);
   const at = (lon: number, lat: number) => projection([lon, lat]) ?? [0, 0];
   const prefix = `mini-halo-${++gradientSerial}`;
   const defs = haloGradients(svg, prefix);
-  defs.querySelector('.map-land-clip')?.setAttribute('d', geoPath(projection)(geo.land) ?? '');
+  defs.querySelector('.map-land-clip')?.setAttribute('d', geoPath(projection).digits(1)(geo.land) ?? '');
   const base = element('g', { class: 'map-base' });
   drawBase(base, geo, projection, `${prefix}-land`);
   svg.append(base);
