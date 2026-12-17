@@ -159,3 +159,12 @@ test.describe('人物关系网', () => {
     await expect(page.getByRole('heading', { level: 1, name: '高力士' })).toBeVisible();
   });
 });
+
+test.describe('找不到页面', () => {
+  test('unknown addresses show a 404 page with ways back', async ({ page }) => {
+    const response = await page.goto('/e/0-不存在的事件/');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1, name: '找不到这一页' })).toBeVisible();
+    await expect(page.locator('.ep-section').getByRole('link', { name: '目录' })).toHaveAttribute('href', '/catalog/');
+  });
+});

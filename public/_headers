@@ -1,0 +1,20 @@
+# Cloudflare Pages 的响应头设置。
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# 构建产物文件名带内容指纹，内容一变名字就变，可以长期缓存。
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 离线缓存脚本每次都要取最新的，否则更新会卡住。
+/sw.js
+  Cache-Control: no-cache
+
+# 事件数据随每次发布更新：短缓存，离线缓存脚本会在后台刷新。
+/data/*
+  Cache-Control: public, max-age=600
+
+# 底图、地形：很少变。
+/geo/*
+  Cache-Control: public, max-age=604800
