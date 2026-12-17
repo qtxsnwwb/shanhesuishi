@@ -170,4 +170,18 @@ test.describe('历史舆图 · 年份、路线、地区', () => {
     // 暂停后地图回到跟着时空柱走：柱子已经跳到停下的那一年附近。
     await expect.poll(yearOf, { timeout: 5_000 }).toBeGreaterThanOrEqual(stopped - 30);
   });
+  test('山川地势：陆地上压着地形阴影，全图标大山脉，放大后再标其余山脉和地形区', async ({ page, isMobile }) => {
+    test.skip(isMobile, '桌面');
+    await gotoTang755(page);
+    const map = page.locator('[data-history-map]');
+    const relief = map.locator('.map-base image.map-relief');
+    await expect(relief).toHaveCount(1);
+    await expect(relief).toHaveAttribute('clip-path', /url\(#.+-land\)/);
+    await expect(map.locator('.map-terrain-label', { hasText: '秦岭' })).toBeVisible();
+    await expect(map.locator('.map-terrain-label', { hasText: '四川盆地' })).toBeHidden();
+    const box = (await map.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.5);
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -300);
+    await expect(map.locator('.map-terrain-label', { hasText: '四川盆地' })).toBeVisible();
+  });
 });

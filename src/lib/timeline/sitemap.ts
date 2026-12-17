@@ -1,8 +1,9 @@
-/** 网站地图要列的全部页面：首页、目录、每个事件页、人物页、朝代页、专题页。 */
+/** 网站地图要列的全部页面：首页、目录、每个事件页、人物页、地点页、朝代页、专题页。 */
 import { dynastyCatalog } from './catalog';
 import { eventPagePath } from './event-link';
 import type { EventRecord } from './payload';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from './person-page';
+import { hasPlacePage, placeIndex, placePagePath } from './place-page';
 import { THEMES, themePagePath } from './themes';
 
 export function sitePaths(records: EventRecord[]): string[] {
@@ -13,6 +14,7 @@ export function sitePaths(records: EventRecord[]): string[] {
     ...dynastyCatalog.filter((dynasty) => present.has(dynasty)).map((dynasty) => `/d/${dynasty}/`),
     ...THEMES.map((theme) => themePagePath(theme.name)),
     ...[...personIndex(records)].filter(([, events]) => events.length >= PERSON_PAGE_MIN_EVENTS).map(([name]) => personPagePath(name)),
+    ...(() => { const index = placeIndex(records); return [...index.keys()].filter((name) => hasPlacePage(index, name)).map(placePagePath); })(),
     ...records.map((record) => eventPagePath(record)).filter((path): path is string => Boolean(path)),
   ];
 }

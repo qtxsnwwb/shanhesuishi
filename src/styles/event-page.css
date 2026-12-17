@@ -162,3 +162,34 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
   .pp-cats { display: none; }
   .cat-themes { grid-template-columns: 1fr; }
 }
+
+/* 地点页：历代事件按朝代分组。 */
+.lp-dynasty { display: flex; align-items: baseline; gap: .5rem; margin: 1.1rem 0 .35rem; font-size: 1rem; font-family: var(--font-kai); }
+.lp-dynasty a { color: var(--cinnabar); text-decoration: none; }
+.lp-dynasty small { color: var(--ink-soft, #5c5346); font-size: .8rem; }
+.ep-map figcaption small { color: var(--ink-soft, #5c5346); }
+/* 目录里的地点：紧凑排开，名字后跟事件数。 */
+.cat-places { display: flex; flex-wrap: wrap; gap: .35rem .9rem; padding: 0; margin: 0; list-style: none; }
+.cat-places a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.cat-places a:hover { color: var(--cinnabar); border-color: var(--cinnabar); }
+.cat-places small { margin-left: .2rem; color: var(--ink-soft); font-size: .72rem; }
+
+/* 人物页关系网：中心是本人，外圈是常同场的人物。 */
+.pp-graph { display: block; width: 100%; max-width: 760px; height: auto; margin: .4rem auto 0; overflow: visible; }
+.pp-graph-spoke { stroke: rgba(156, 47, 38, .45); stroke-linecap: round; }
+.pp-graph-tie { stroke: rgba(74, 64, 52, .28); stroke-dasharray: 3 4; }
+.pp-graph-node circle { fill: #f6ecd6; stroke: var(--cinnabar); stroke-width: 1.5; }
+.pp-graph-node text { fill: var(--ink); font-family: var(--font-kai); font-size: 15px; text-anchor: middle; paint-order: stroke; stroke: #fbf6e9; stroke-width: 3px; }
+.pp-graph-node .pp-graph-count { fill: var(--ink-soft); font-size: 11px; }
+.pp-graph-node.is-center circle { fill: var(--cinnabar); }
+.pp-graph-node.is-center text { fill: #fdf1dc; stroke: none; font-size: 17px; font-weight: 700; }
+.pp-graph a:hover circle, .pp-graph a:focus-visible circle { fill: var(--cinnabar); }
+.pp-graph a:hover text:not(.pp-graph-count), .pp-graph a:focus-visible text:not(.pp-graph-count) { fill: var(--cinnabar); }
+.pp-graph a:focus-visible { outline: none; }
+.pp-graph a:focus-visible circle { stroke-width: 3; }
+/* 手机上整张图按比例缩小，字号放大一些，缩小后仍看得清。 */
+@media (max-width: 600px) {
+  .pp-graph-node text { font-size: 24px; stroke-width: 4px; }
+  .pp-graph-node .pp-graph-count { font-size: 17px; }
+  .pp-graph-node.is-center text { font-size: 22px; }
+}

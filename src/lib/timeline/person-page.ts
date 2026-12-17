@@ -47,3 +47,35 @@ export function footprints(events: EventRecord[], places: Record<string, Coord>)
 
 /** 一生跨越的朝代，按出现先后，不重复。 */
 export const dynastiesOf = (events: EventRecord[]) => [...new Set(events.map((event) => event.dynasty))];
+
+export type GraphNode = { name: string; count: number; x: number; y: number; center: boolean };
+export type GraphLink = { a: string; b: string; weight: number; spoke: boolean };
+
+/**
+ * 关系网：这个人居中，常同场的人物排成一圈（同场越多越靠前，从正上方顺时针排），
+ * 中心到每人一条线（同场件数越多越粗）；圈上两人也曾同场的，再连一条淡线。
+ * 坐标落在 width × height 的画布里，构建时算好，页面直接画。
+ */
+export function relationGraph(name: string, events: EventRecord[], index: Map<string, EventRecord[]>, limit = 10, width = 640, height = 380) {
+  const ring = companions(events, name, limit);
+  const cx = width / 2;
+  const cy = height / 2;
+  const rx = width / 2 - 70;
+  const ry = height / 2 - 50;
+  const nodes: GraphNode[] = [
+    { name, count: events.length, x: cx, y: cy, center: true },
+    ...ring.map((person, i) => {
+      const angle = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(ring.length, 1);
+      return { name: person.name, count: person.count, x: Math.round(cx + rx * Math.cos(angle)), y: Math.round(cy + ry * Math.sin(angle)), center: false };
+    }),
+  ];
+  const links: GraphLink[] = ring.map((person) => ({ a: name, b: person.name, weight: person.count, spoke: true }));
+  ring.forEach((left, i) => {
+    const leftEvents = new Set((index.get(left.name) ?? []).map((event) => event.id));
+    ring.slice(i + 1).forEach((right) => {
+      const shared = (index.get(right.name) ?? []).filter((event) => leftEvents.has(event.id)).length;
+      if (shared > 0) links.push({ a: left.name, b: right.name, weight: shared, spoke: false });
+    });
+  });
+  return { nodes, links, width, height };
+}
