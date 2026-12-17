@@ -1,0 +1,26 @@
+---
+/* 找不到页面：地址写错、事件改了标题时显示，给出回到时空柱、目录与检索的路。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/event-page.css';
+---
+
+<BaseLayout title="找不到这一页 · 山河岁时" description="这个地址没有对应的页面。">
+  <article class="ep">
+    <nav class="ep-top">
+      <a href="/">山河岁时</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <p class="ep-kicker">404</p>
+      <h1>找不到这一页</h1>
+      <p class="ep-lead">这个地址没有对应的页面，可能是链接写错了，或者那件事改了标题。</p>
+    </header>
+    <section class="ep-section">
+      <h2>可以从这里接着找</h2>
+      <ul class="pp-people">
+        <li><a href="/">时空柱</a><small>按年代浏览全部事件，右上角「检」可以检索</small></li>
+        <li><a href="/catalog/">目录</a><small>专题线、朝代与地点</small></li>
+      </ul>
+    </section>
+  </article>
+</BaseLayout>
