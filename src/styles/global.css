@@ -1348,3 +1348,8 @@ html.embed .site-header button,
 html.embed .site-header .site-catalog,
 html.embed [data-view-toggle],
 html.embed [data-reading-embed] { display: none; }
+
+/* ---------- 战役沙盘入口 ---------- */
+.event-plaque .plaque-battle { margin-right: .3rem; color: var(--cinnabar); font-size: .9em; }
+.reading-layer .reading-share .reading-battle { margin-right: auto; padding: .3rem .8rem; border: 1px solid var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; font-family: var(--font-kai); letter-spacing: .15em; text-decoration: none; }
+.reading-layer .reading-share .reading-battle:hover { background: #8e2820; }

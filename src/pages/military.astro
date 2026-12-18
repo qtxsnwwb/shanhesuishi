@@ -1,0 +1,105 @@
+---
+/* 军事：/military/。给军事迷的总入口：战役沙盘、历代名将、历代战事（按朝代）、兵制与兵书。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/event-page.css';
+import { BATTLES, battleForEvent, battlePagePath } from '../lib/timeline/battles';
+import { dynastyCatalog } from '../lib/timeline/catalog';
+import { eventLinkKey, eventPagePath } from '../lib/timeline/event-link';
+import { generals, MILITARY_SYSTEMS, militaryEvents } from '../lib/timeline/military';
+import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../lib/timeline/person-page';
+import { portraitOf, sealKind, sealSvg } from '../lib/timeline/portrait';
+import { siteEvents } from '../lib/timeline/site-data';
+
+const records = siteEvents().payloads;
+const people = personIndex(records);
+const wars = militaryEvents(records);
+const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const hrefOf = (record: (typeof records)[number]) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const byDynasty = dynastyCatalog
+  .map((dynasty) => {
+    const items = wars.filter((record) => record.dynasty === dynasty).sort((a, b) => a.year - b.year || a.order - b.order);
+    return { dynasty, major: items.filter((record) => record.importance <= 2), minor: items.filter((record) => record.importance > 2) };
+  })
+  .filter((group) => group.major.length + group.minor.length > 0);
+const leaders = generals(records).map((entry) => {
+  const picture = portraitOf(entry.name);
+  return { ...entry, picture: picture?.src, seal: picture ? null : sealSvg(entry.name, sealKind(entry.name, entry.first), 96), href: (people.get(entry.name)?.length ?? 0) >= PERSON_PAGE_MIN_EVENTS ? personPagePath(entry.name) : null };
+});
+const systems = MILITARY_SYSTEMS.map((title) => records.find((record) => record.title === title)).filter((record): record is NonNullable<typeof record> => Boolean(record)).sort((a, b) => a.year - b.year);
+const description = '山河岁时军事栏目：战役沙盘逐步推演历代名战，历代名将、按朝代排列的战事，以及兵制与兵书的演变。';
+---
+
+<BaseLayout title="军事 · 山河岁时" description={description}>
+  <article class="ep mil">
+    <nav class="ep-top">
+      <a href="/catalog/">山河岁时 · 军事</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <h1>军事</h1>
+      <p class="ep-lead">从牧野到甲午，三千年间的攻守进退：在沙盘上推演名战，看历代名将的一生，按朝代翻检战事，再看兵制怎样一步步变过来。</p>
+      <nav class="mil-jump" aria-label="本页栏目">
+        <a href="#battles">战役沙盘<small>{BATTLES.length}</small></a>
+        <a href="#generals">历代名将<small>{leaders.length}</small></a>
+        <a href="#wars">历代战事<small>{wars.length}</small></a>
+        <a href="#systems">兵制与兵书<small>{systems.length}</small></a>
+      </nav>
+    </header>
+
+    <section class="ep-section" id="battles">
+      <h2>战役沙盘<span>按史料逐步推演 · <a href="/b/">全部 →</a></span></h2>
+      <ul class="mil-battles">
+        {BATTLES.map((battle) => (
+          <li>
+            <a href={battlePagePath(battle.name)}>
+              <small>{yearText(battle.year)}{battle.endYear ? `—${yearText(battle.endYear)}` : ''} · {battle.dynasty}</small>
+              <strong>⚔ {battle.name}</strong>
+              <span class="mil-sides">{battle.sides.map((side, i) => <>{i > 0 && <em>对</em>}<b style={`color:${side.color}`}>{side.name}</b></>)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ep-section" id="generals">
+      <h2>历代名将<span>在军事史事里出现最多的人物（不含帝王）</span></h2>
+      <ul class="mil-generals">
+        {leaders.map((person) => {
+          const face = person.picture ? <img src={person.picture} alt="" loading="lazy" /> : <span class="mil-seal" set:html={person.seal} />;
+          const body = <>{face}<strong>{person.name}</strong><small>{yearText(person.first)}{person.first !== person.last && `—${yearText(person.last)}`} · {person.count} 件</small></>;
+          return <li>{person.href ? <a href={person.href}>{body}</a> : <div>{body}</div>}</li>;
+        })}
+      </ul>
+    </section>
+
+    <section class="ep-section" id="wars">
+      <h2>历代战事<span>按朝代 · 先列大事，其余展开看 · ⚔ 表示有战役沙盘</span></h2>
+      {byDynasty.map((group, index) => (
+        <details class="mil-dynasty" open={index < 3}>
+          <summary><strong>{group.dynasty}</strong><small>大事 {group.major.length} 件{group.minor.length > 0 && ` · 共 ${group.major.length + group.minor.length} 件`}</small></summary>
+          <ol class="mil-wars">
+            {group.major.map((record) => {
+              const battle = battleForEvent(record);
+              return <li><span>{yearText(record.year)}</span><a href={hrefOf(record)}>{record.title}</a>{battle && <a class="mil-battle-link" href={battlePagePath(battle.name)} title="战役沙盘">⚔ 沙盘</a>}</li>;
+            })}
+          </ol>
+          {group.minor.length > 0 && (
+            <details class="mil-more">
+              <summary>其余 {group.minor.length} 件</summary>
+              <ol class="mil-wars is-minor">
+                {group.minor.map((record) => <li><span>{yearText(record.year)}</span><a href={hrefOf(record)}>{record.title}</a></li>)}
+              </ol>
+            </details>
+          )}
+        </details>
+      ))}
+    </section>
+
+    <section class="ep-section" id="systems">
+      <h2>兵制与兵书<span>征兵、募兵、屯田、节度使、兵书与海军</span></h2>
+      <ol class="mil-wars">
+        {systems.map((record) => <li><span>{yearText(record.year)}</span><a href={hrefOf(record)}>{record.title}</a><small>{record.dynasty}</small></li>)}
+      </ol>
+    </section>
+  </article>
+</BaseLayout>

@@ -429,3 +429,53 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 @media (prefers-reduced-motion: reduce) {
   .bt-move, .bt-fire-glow, .bt-map svg.bt-refocus .bt-base, .bt-map svg.bt-refocus .bt-places, .bt-map svg.bt-refocus .bt-trails { animation: none !important; stroke-dashoffset: 0 !important; }
 }
+.ep.bt-index { max-width: 54rem; }
+.bt-list { display: grid; gap: .6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.bt-list a { display: grid; grid-template-columns: 6.5rem 1fr; gap: .15rem 1rem; padding: .8rem 1rem; border: 1px solid var(--line-soft); border-left: 4px solid var(--cinnabar); background: rgba(255, 252, 243, .8); color: var(--ink); text-decoration: none; }
+.bt-list a:hover { border-color: var(--cinnabar); background: #fffaf0; }
+.bt-list-year { grid-row: span 3; color: var(--cinnabar); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.bt-list strong { font-size: 1.2rem; letter-spacing: .15em; }
+.bt-list-sides { font-size: .85rem; }
+.bt-list-sides span { color: var(--side); font-weight: 700; }
+.bt-list-sides em { margin: 0 .5rem; color: var(--ink-faint); font-style: normal; }
+.bt-list small { color: var(--ink-soft); font-size: .82rem; line-height: 1.7; }
+
+/* 军事总页 */
+.ep.mil { max-width: 62rem; }
+.mil-jump { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: 1rem; }
+.mil-jump a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.mil-jump a:hover { color: var(--cinnabar); border-color: var(--cinnabar); }
+.mil-jump small { margin-left: .25rem; color: var(--ink-faint); font-size: .72rem; }
+.ep-section h2 span a { color: var(--cinnabar); }
+.mil-battles { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.mil-battles a { display: grid; gap: .15rem; height: 100%; box-sizing: border-box; padding: .65rem .8rem; border: 1px solid var(--line-soft); border-left: 4px solid var(--cinnabar); background: rgba(255, 252, 243, .85); color: var(--ink); text-decoration: none; }
+.mil-battles a:hover { border-color: var(--cinnabar); background: #fffaf0; }
+.mil-battles small { color: var(--ink-faint); font-size: .75rem; }
+.mil-battles strong { font-size: 1.08rem; letter-spacing: .1em; }
+.mil-sides { font-size: .8rem; }
+.mil-sides em { margin: 0 .35rem; color: var(--ink-faint); font-style: normal; }
+.mil-generals { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .9rem .7rem; margin: 0; padding: 0; list-style: none; }
+.mil-generals a, .mil-generals li > div { display: flex; flex-direction: column; align-items: center; gap: .15rem; color: var(--ink); text-decoration: none; text-align: center; }
+.mil-generals img, .mil-generals .mil-seal { display: block; width: 72px; height: 88px; padding: 4px; border: 1px solid #cbb88f; background: #e6d8b9; object-fit: cover; object-position: center top; box-sizing: border-box; }
+.mil-generals .mil-seal svg { display: block; width: 100%; height: 100%; padding: 6px; box-sizing: border-box; background: #fbf6e9; }
+.mil-generals strong { margin-top: .25rem; font-size: .98rem; }
+.mil-generals small { color: var(--ink-faint); font-size: .7rem; }
+.mil-generals a:hover strong { color: var(--cinnabar); }
+.mil-dynasty { margin: 0 0 .6rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .6); }
+.mil-dynasty > summary { display: flex; gap: .8rem; align-items: baseline; padding: .5rem .8rem; cursor: pointer; }
+.mil-dynasty > summary strong { color: var(--cinnabar); font-size: 1.05rem; letter-spacing: .2em; }
+.mil-dynasty > summary small { color: var(--ink-faint); font-size: .78rem; }
+.mil-wars { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .25rem 1.2rem; margin: 0; padding: .3rem .9rem .7rem; list-style: none; }
+.mil-wars li { display: flex; gap: .6rem; align-items: baseline; }
+.mil-wars li > span { flex: none; width: 3.2rem; color: var(--ink-faint); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.mil-wars a { color: var(--ink); text-decoration: none; }
+.mil-wars a:hover { color: var(--cinnabar); }
+.mil-wars small { color: var(--ink-faint); font-size: .72rem; }
+.mil-wars .mil-battle-link { flex: none; padding: 0 .35rem; border: 1px solid var(--cinnabar); color: var(--cinnabar); font-size: .72rem; }
+.mil-wars .mil-battle-link:hover { background: var(--cinnabar); color: #fdf1dc; }
+.mil-wars.is-minor a { color: var(--ink-soft); font-size: .9rem; }
+.mil-more { margin: 0 .9rem .7rem; }
+.mil-more > summary { color: var(--cinnabar); font-size: .85rem; cursor: pointer; }
+.cat-military-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .4rem 0 0; }
+.cat-military-links a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.cat-military-links a:hover { color: var(--cinnabar); border-color: var(--cinnabar); }

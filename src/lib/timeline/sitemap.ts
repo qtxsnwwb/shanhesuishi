@@ -1,3 +1,4 @@
+import { BATTLES, battlePagePath } from './battles';
 /** 网站地图要列的全部页面：首页、目录、每个事件页、人物页、地点页、朝代页、专题页。 */
 import { dynastyCatalog } from './catalog';
 import { eventPagePath } from './event-link';
@@ -14,6 +15,9 @@ export function sitePaths(records: EventRecord[]): string[] {
     '/gallery/',
     '/compare/',
     '/quiz/',
+    '/b/',
+    '/military/',
+    ...BATTLES.map((battle) => battlePagePath(battle.name)),
     ...dynastyCatalog.filter((dynasty) => present.has(dynasty)).map((dynasty) => `/d/${dynasty}/`),
     ...THEMES.map((theme) => themePagePath(theme.name)),
     ...[...personIndex(records)].filter(([, events]) => events.length >= PERSON_PAGE_MIN_EVENTS).map(([name]) => personPagePath(name)),

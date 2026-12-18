@@ -527,6 +527,19 @@ test.describe('导航、筛选与搜索', () => {
     await expect(open).toHaveAttribute('target', '_blank');
   });
 
+  test('battle sandboxes are reachable from the reading layer and from search', async ({ page }) => {
+    await page.goto('/#208-赤壁之战');
+    const reading = page.getByRole('dialog', { name: '事件详情' });
+    await expect(reading).toBeVisible();
+    await expect(reading.getByRole('link', { name: /沙盘推演/ })).toHaveAttribute('href', /\/b\//);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const box = page.getByRole('textbox', { name: '关键词' });
+    await box.fill('赤壁');
+    await box.press('Enter');
+    await expect(page.locator('[data-search-results] .search-pages a', { hasText: '赤壁之战' })).toHaveAttribute('href', /\/b\//);
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });

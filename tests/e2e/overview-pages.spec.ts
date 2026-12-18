@@ -279,6 +279,19 @@ test.describe('战役沙盘', () => {
   });
 });
 
+test.describe('军事栏目', () => {
+  test('the catalog leads to the military page with sandboxes, generals and wars by dynasty', async ({ page }) => {
+    await page.goto('/catalog/');
+    await page.getByRole('link', { name: '进入军事栏目 →' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '军事' })).toBeVisible();
+    await expect(page.locator('#battles').getByRole('link', { name: /赤壁之战/ })).toHaveAttribute('href', /\/b\//);
+    await expect(page.locator('.mil-generals li')).not.toHaveCount(0);
+    await expect(page.locator('.mil-dynasty').first()).toBeVisible();
+    await expect(page.locator('#wars .mil-battle-link').first()).toBeAttached();
+    await expect(page.locator('#systems li')).not.toHaveCount(0);
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');
