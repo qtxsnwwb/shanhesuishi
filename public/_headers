@@ -18,3 +18,9 @@
 # 底图、地形：很少变。
 /geo/*
   Cache-Control: public, max-age=604800
+
+# 分享卡片图、人物画像：内容稳定，缓存一天。
+/og/*
+  Cache-Control: public, max-age=86400
+/portraits/*
+  Cache-Control: public, max-age=86400

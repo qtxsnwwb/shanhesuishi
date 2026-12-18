@@ -4,6 +4,8 @@ import { buildDynastySegments, dynastyCatalog } from '../lib/timeline/catalog';
 import { formatHistoricDate } from '../lib/timeline/date';
 import { initialPayloads, serializeForScript, toCard } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
+import { reignAt } from '../lib/timeline/reign';
+import { BATTLES, battleForEvent, battlePagePath } from '../lib/timeline/battles';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
@@ -18,6 +20,11 @@ const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
 const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCard));
 // 有地点页的地名：舆图上点开地点时给出「此地历代往事」的链接。
+// 战役沙盘：事件 id → 沙盘地址（阅读层按钮、卡片记号用），以及沙盘列表（检索用）。只传这点数据，不把整份战役数据送进首页。
+const battleLinksJson = serializeForScript({
+  byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record); return battle ? [[record.id, battlePagePath(battle.name)]] : []; })),
+  list: BATTLES.map((battle) => ({ name: battle.name, href: battlePagePath(battle.name), note: `${battle.sides.map((side) => side.name).join(' 对 ')} · 沙盘推演` })),
+});
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
 
@@ -28,10 +35,13 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
       <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
+      <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
       <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
     </header>
+    <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
     <aside class="explore-hint" aria-label="探索提示">
       <strong data-hint-title>从唐·755 年开始</strong>
+      <span class="hint-reign" data-hint-reign>{reignAt(defaultEvent.dynasty, defaultEvent.year)?.label ?? ''}</span>
       <span data-hint-detail>同年 {eventCountByYear.get(defaultEvent.year)} 件事件 · {defaultEvent.categories.join('、')}</span>
       <button type="button" data-focus-example>前往并展开</button>
     </aside>
@@ -64,6 +74,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`}>{defaultEvent.year}</button>
       <script is:inline type="application/json" data-initial-events set:html={initialEventsJson}></script>
       <script is:inline type="application/json" data-place-pages set:html={placePagesJson}></script>
+      <script is:inline type="application/json" data-battle-links set:html={battleLinksJson}></script>
     </section>
 
     <nav class="bottom-tools" aria-label="时空柱工具">
@@ -103,7 +114,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
           <div>
             <p class="search-kicker">山河岁时 · 史料检索</p>
             <h2>检索史事</h2>
-            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索。</p>
+            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索；繁体、拼音（如 zgl）也行。</p>
           </div>
           <button type="button" data-close-search aria-label="关闭搜索">×</button>
         </div>
@@ -114,8 +125,28 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       </form>
       <div data-search-results aria-live="polite"></div>
     </dialog>
+    <!-- 借用检索弹层的样式；必须放在检索弹层之后，脚本里按 .search-layer 取的是第一个。 -->
+    <dialog class="search-layer keys-layer" aria-label="快捷键">
+      <div class="search-heading">
+        <div>
+          <p class="search-kicker">山河岁时 · 键盘</p>
+          <h2>快捷键</h2>
+        </div>
+        <button type="button" data-close-keys aria-label="关闭快捷键说明">×</button>
+      </div>
+      <dl class="keys-list">
+        <dt><kbd>/</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>打开检索</dd>
+        <dt><kbd>R</kbd></dt><dd>随机一事</dd>
+        <dt><kbd>空格</kbd></dt><dd>舆图按年播放 / 暂停（舆图打开时）</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>时空柱放大、缩小一级</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>读一件事时，翻到同年的上一件、下一件</dd>
+        <dt><kbd>Esc</kbd></dt><dd>关闭弹出的窗口</dd>
+        <dt><kbd>?</kbd></dt><dd>显示这张说明</dd>
+      </dl>
+    </dialog>
     <dialog class="search-layer person-layer" aria-label="人物线">
       <div class="search-heading">
+        <div class="person-avatar" data-person-avatar aria-hidden="true"></div>
         <div>
           <p class="search-kicker">山河岁时 · 人物线</p>
           <h2 data-person-name></h2>
@@ -137,6 +168,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
       <p class="reading-kicker">时空柱中的史事</p>
       <h2 data-reading-title></h2>
+      <p class="reading-date" data-reading-date></p>
       <p class="reading-people" data-reading-people hidden></p>
       <section><h3>背景</h3><div class="reading-body" data-reading-background></div></section>
       <section><h3>事件经过</h3><div class="reading-body" data-reading-narrative></div></section>
@@ -144,7 +176,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <section class="reading-links" data-reading-links hidden><h3>前因后果</h3><div data-reading-links-body></div></section>
       <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
-      <div class="reading-share"><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><button type="button" data-reading-cite>复制引用</button><span data-reading-share-status aria-live="polite"></span></div>
+      <div class="reading-share"><a class="reading-battle" data-reading-battle hidden>⚔ 沙盘推演 →</a><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><button type="button" data-reading-cite>复制引用</button><button type="button" data-reading-embed>复制嵌入代码</button><span data-reading-share-status aria-live="polite"></span></div>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
         <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
         <span data-reading-position aria-live="polite"></span>
@@ -156,12 +188,15 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../lib/timeline/catalog';
+    import { reignAt } from '../lib/timeline/reign';
     import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
-    import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
+    import { citationOf, copyText, embedCodeOf, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { PERSON_PAGE_MIN_EVENTS, personPagePath } from '../lib/timeline/person-page';
     import { matchPages } from '../lib/timeline/search-pages';
+    import { portraitOf, sealKind, sealSvg } from '../lib/timeline/portrait';
     import { THEMES } from '../lib/timeline/themes';
+    import { hasHan, isPinyinQuery, matchPinyin, SEARCH_PINYIN_PATH, SEARCH_T2S_PATH, toSimplified, type PinyinTerm, type T2SMap } from '../lib/timeline/search-normalize';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import { sourceUrl } from '../lib/timeline/source-link';
@@ -176,6 +211,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     const columnScene = document.querySelector<HTMLElement>('.column-scene');
     const reading = document.querySelector<HTMLDialogElement>('.reading-layer');
     const title = document.querySelector<HTMLElement>('[data-reading-title]');
+    const readingDate = document.querySelector<HTMLElement>('[data-reading-date]');
     const background = document.querySelector<HTMLElement>('[data-reading-background]');
     const narrative = document.querySelector<HTMLElement>('[data-reading-narrative]');
     const impact = document.querySelector<HTMLElement>('[data-reading-impact]');
@@ -222,6 +258,8 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     const groupsByYear = new Map<string, YearGroup>();
     const groupOf = (year: string) => groupsByYear.get(year);
 
+    /** 有战役沙盘的事件：id → 沙盘地址；沙盘列表给检索用。 */
+    const battleLinks = JSON.parse(document.querySelector<HTMLScriptElement>('[data-battle-links]')?.textContent ?? '{"byEvent":{},"list":[]}') as { byEvent: Record<string, string>; list: Array<{ name: string; href: string; note: string }> };
     const createEventNode = (event: EventPayload) => {
       const isPrimary = event.order === 1;
       const node = document.createElement('article');
@@ -248,6 +286,15 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       const meta = document.createElement('small');
       meta.textContent = `${event.dateLabel} · ${event.categories.join('、')} · ${String.fromCharCode(64 + event.order)}`;
       plaque.append(meta, event.title);
+      if (battleLinks.byEvent[event.id]) {
+        // 有战役沙盘的事件：牌匾小字前加一个「⚔」记号。
+        node.classList.add('has-battle');
+        const mark = document.createElement('span');
+        mark.className = 'plaque-battle';
+        mark.title = '可看战役沙盘';
+        mark.textContent = '⚔';
+        meta.prepend(mark);
+      }
       node.append(plaque);
       if (isPrimary && event.count > 1) {
         const sameYear = document.createElement('span');
@@ -793,11 +840,13 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     /** 右上角提示跟随当前年份：首屏是推荐的 755 年，之后换成当前选中的年份，「前往并展开」也作用于这一年。 */
     const hintTitle = document.querySelector<HTMLElement>('[data-hint-title]');
     const hintDetail = document.querySelector<HTMLElement>('[data-hint-detail]');
+    const hintReign = document.querySelector<HTMLElement>('[data-hint-reign]');
     const syncExploreHint = () => {
       const group = groupOf(String(focusedYear));
       if (!group || !hintTitle || !hintDetail) return;
       const yearText = focusedYear < 0 ? `前 ${Math.abs(focusedYear)}` : String(focusedYear);
       hintTitle.textContent = `当前：${group.node.dataset.dynasty}·${yearText} 年`;
+      if (hintReign) hintReign.textContent = reignAt(group.node.dataset.dynasty ?? '', focusedYear)?.label ?? '';
       const categories = (group.node.dataset.categories ?? '').split(',').filter(Boolean).join('、');
       hintDetail.textContent = `${group.count > 1 ? `同年 ${group.count} 件事件` : '本年 1 件事件'} · ${categories}`;
     };
@@ -905,11 +954,20 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     const renderReading = (data: EventPayload) => {
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
+      // 日期行：朝代 · 公元纪年 · 当朝帝王与年号（有年号时）。
+      const reign = reignAt(data.dynasty, data.year);
+      if (readingDate) readingDate.textContent = [data.dynasty, data.dateLabel, reign?.label.replace(' · ', '')].filter(Boolean).join(' · ');
       readingShown = `${data.dynasty}:${data.id}`;
       readingData = data;
       syncAddress(data);
       // 有单独页面的事件（因果链、同一时期、人物、此地往事）显示「查看全貌」。
       const pagePath = eventPagePath(data);
+      const battleHref = battleLinks.byEvent[data.id];
+      const readingBattle = document.querySelector<HTMLAnchorElement>('[data-reading-battle]');
+      if (readingBattle) {
+        readingBattle.hidden = !battleHref;
+        if (battleHref) readingBattle.href = battleHref;
+      }
       if (readingFull) {
         readingFull.hidden = !pagePath;
         if (pagePath) readingFull.href = pagePath;
@@ -1547,8 +1605,14 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     let cardIndex: Promise<Map<string, EventPayload>> | null = null;
     const cardsById = () => (cardIndex ??= loadSearchCards().then((cards) => new Map(cards.map((card) => [card.id, card]))).catch((error) => { cardIndex = null; throw error; }));
     const loadSearchBody = () => (searchBody ??= loadJson<SearchBody>(SEARCH_BODY_PATH).catch((error) => { searchBody = null; throw error; }));
+    // 繁简对照表和拼音表：用到时才拉（输入了汉字、输入了字母）。
+    let t2s: Promise<T2SMap> | null = null;
+    const loadT2S = () => (t2s ??= loadJson<T2SMap>(SEARCH_T2S_PATH).catch((error) => { t2s = null; throw error; }));
+    let pinyinTerms: Promise<PinyinTerm[]> | null = null;
+    const loadPinyin = () => (pinyinTerms ??= loadJson<PinyinTerm[]>(SEARCH_PINYIN_PATH).catch((error) => { pinyinTerms = null; throw error; }));
     document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.addEventListener('click', () => {
       search?.showModal();
+      loadT2S().catch(() => undefined);
       loadSearchCards().catch(() => undefined);
       loadSearchBody().catch(() => undefined);
     });
@@ -1563,14 +1627,60 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     searchForm?.addEventListener('submit', async (formEvent) => {
       formEvent.preventDefault();
       if (!results) return;
-      const query = new FormData(searchForm).get('query')?.toString().trim() ?? '';
+      const typed = new FormData(searchForm).get('query')?.toString().trim() ?? '';
       const run = ++searchRun;
       results.replaceChildren();
-      if (!query) {
+      if (!typed) {
         results.textContent = '未找到相关事件';
         return;
       }
       results.textContent = '检索中…';
+      // 拼音：列出读音相符的人名、地名、朝代、专题，点一下按中文检索。
+      if (isPinyinQuery(typed)) {
+        let terms: PinyinTerm[];
+        try {
+          terms = await loadPinyin();
+        } catch {
+          if (run === searchRun) results.textContent = '检索数据载入失败，请稍后再试。';
+          return;
+        }
+        if (run !== searchRun) return;
+        const hits = matchPinyin(typed, terms);
+        results.replaceChildren();
+        if (!hits.length) {
+          results.append(searchNote('没有读音相符的人名、地名或朝代。拼音可以打全拼或首字母，如 zhugeliang、zgl。', 'search-note'));
+          return;
+        }
+        results.append(searchNote(`按拼音「${typed}」，你可能要找：`, 'search-group'));
+        const guesses = document.createElement('div');
+        guesses.className = 'search-pages search-pinyin';
+        hits.forEach(([term, , , kind]) => {
+          const guess = document.createElement('button');
+          guess.type = 'button';
+          const label = document.createElement('span');
+          label.className = 'search-page-kind';
+          label.textContent = kind;
+          guess.append(label, term);
+          guess.addEventListener('click', () => {
+            const input = searchForm.querySelector<HTMLInputElement>('input[name="query"]');
+            if (input) input.value = term;
+            searchForm.requestSubmit();
+          });
+          guesses.append(guess);
+        });
+        results.append(guesses);
+        return;
+      }
+      // 繁体字转成简体再检索（站内文字都是简体）。
+      let query = typed;
+      if (hasHan(typed)) {
+        try {
+          query = toSimplified(typed, await loadT2S());
+        } catch {
+          query = typed;
+        }
+        if (run !== searchRun) return;
+      }
       let cards: EventPayload[];
       try {
         cards = await loadSearchCards();
@@ -1580,8 +1690,9 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       }
       if (run !== searchRun) return; // 连续检索时只保留最后一次的结果
       results.replaceChildren();
+      if (query !== typed) results.append(searchNote(`已按简体「${query}」检索`, 'search-note'));
       // 先列出相关的页面：朝代总览、人物页、专题线。
-      const pageHits = matchPages(query, cards, THEMES, dynastyCatalog);
+      const pageHits = matchPages(query, cards, THEMES, dynastyCatalog, battleLinks.list);
       if (pageHits.length) {
         const pages = document.createElement('div');
         pages.className = 'search-pages';
@@ -1665,6 +1776,8 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       personLayer.dataset.person = person;
       personName.textContent = person;
       personSummary.textContent = '载入中…';
+      const avatar = personLayer.querySelector<HTMLElement>('[data-person-avatar]');
+      avatar?.replaceChildren();
       personEvents.replaceChildren();
       if (personPageLink) personPageLink.hidden = true;
       if (!personLayer.open) personLayer.showModal();
@@ -1687,6 +1800,18 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (personPageLink && events.length >= PERSON_PAGE_MIN_EVENTS) {
         personPageLink.href = personPagePath(person);
         personPageLink.hidden = false;
+      }
+      // 形象：有古画用古画，没有的用名章。
+      if (avatar) {
+        const picture = portraitOf(person);
+        if (picture) {
+          const image = document.createElement('img');
+          image.src = picture.src;
+          image.alt = '';
+          avatar.replaceChildren(image);
+        } else {
+          avatar.innerHTML = sealSvg(person, sealKind(person, first.year), 64);
+        }
       }
       const others = otherNamesOf(person);
       personSummary.textContent = (events.length > 1 ? `共 ${events.length} 件 · ${first.dateLabel} 至 ${last.dateLabel}` : `共 1 件 · ${first.dateLabel}`)
@@ -1781,6 +1906,70 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       }
     };
     void applyPersonFromAddress();
+    /* ---------- 随机一事 ---------- */
+    /** 随手翻一页：从全部事件里随机挑一件（不和眼下这件重复），清掉筛选，镜头移过去并打开。 */
+    const openRandomEvent = async () => {
+      const cards = await loadSearchCards().catch(() => [] as EventPayload[]);
+      if (!cards.length) return;
+      const openedNow = reading?.open ? readingGroup[readingIndex]?.id : undefined;
+      const pool = cards.filter((card) => card.id !== openedNow);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      await startupView;
+      filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
+      setPersonFilter(null);
+      await jumpToEvent(pick);
+    };
+    document.querySelector<HTMLButtonElement>('[data-random-event]')?.addEventListener('click', () => void openRandomEvent());
+    /* ---------- 快捷键 ---------- */
+    const keysLayer = document.querySelector<HTMLDialogElement>('.keys-layer');
+    document.querySelector<HTMLButtonElement>('[data-close-keys]')?.addEventListener('click', () => keysLayer?.close());
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const openSearch = () => {
+        event.preventDefault();
+        document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((layer) => { if (layer !== search) layer.close(); });
+        if (!search?.open) document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.click();
+        search?.querySelector<HTMLInputElement>('input[name="query"]')?.focus();
+      };
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') return openSearch();
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === '/') return openSearch();
+      if (event.key === '?') {
+        event.preventDefault();
+        if (!keysLayer?.open) keysLayer?.showModal();
+        return;
+      }
+      // 下面几个键只在没有弹窗时管用，免得和弹窗里的操作冲突。
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        void openRandomEvent();
+      } else if (event.key === ' ' && playButton && playButton.offsetParent !== null && !target?.closest('button, a')) {
+        event.preventDefault();
+        playButton.click();
+      }
+    });
+    // 从目录页的检索框过来（地址带 ?q=关键词）：打开检索框、填好并检索，然后去掉参数。
+    const queryFromAddress = new URLSearchParams(location.search).get('q')?.trim();
+    if (queryFromAddress) {
+      const url = new URL(location.href);
+      url.searchParams.delete('q');
+      history.replaceState(history.state, '', url);
+      document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.click();
+      const input = searchForm?.querySelector<HTMLInputElement>('input[name="query"]');
+      if (input && searchForm) {
+        input.value = queryFromAddress;
+        searchForm.requestSubmit();
+      }
+    }
+    // 别的页面「随机一事」链到 /?random：打开后去掉参数，刷新不会再换一件。
+    if (new URLSearchParams(location.search).has('random') && location.hash.length <= 1) {
+      const url = new URL(location.href);
+      url.searchParams.delete('random');
+      history.replaceState(history.state, '', url);
+      void openRandomEvent();
+    }
     const shareStatus = document.querySelector<HTMLElement>('[data-reading-share-status]');
     const shareButton = document.querySelector<HTMLButtonElement>('[data-reading-share]');
     let shareTimer = 0;
@@ -1806,6 +1995,29 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (!readingData) return;
       showShareStatus(await copyText(citationOf(readingData, readingUrl()), '引用已复制'));
     });
+
+    document.querySelector<HTMLButtonElement>('[data-reading-embed]')?.addEventListener('click', async () => {
+      if (!readingData) return;
+      showShareStatus(await copyText(embedCodeOf(readingData, location.origin), '嵌入代码已复制'));
+    });
+    // 嵌入模式：角上的「在山河岁时中打开」指向同一个画面（去掉 embed 参数），跟着当前打开的事件走。
+    const embedOpen = document.querySelector<HTMLAnchorElement>('[data-embed-open]');
+    const syncEmbedOpen = () => {
+      if (!embedOpen) return;
+      const url = new URL(location.href);
+      url.searchParams.delete('embed');
+      embedOpen.href = url.href;
+    };
+    if (document.documentElement.classList.contains('embed')) {
+      // 打开事件时地址是用 replaceState 改的，不触发 hashchange：在指向、点击这个链接时再取一次地址。
+      syncEmbedOpen();
+      ['pointerenter', 'focus', 'click'].forEach((type) => embedOpen?.addEventListener(type, syncEmbedOpen));
+      // 嵌在别人页面里时，去别的页面（事件页、人物页……）的链接在新标签页打开，不在小框里跳走；页内的 # 链接照旧。
+      document.addEventListener('click', (event) => {
+        const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+        if (link && !link.getAttribute('href')!.startsWith('#')) link.target = '_blank';
+      }, true);
+    }
 
     /* ---------- 前因后果的跳转 ---------- */
     readingLinksBody?.addEventListener('click', async (event) => {

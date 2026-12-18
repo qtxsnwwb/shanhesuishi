@@ -459,6 +459,87 @@ test.describe('导航、筛选与搜索', () => {
     expect(eraRequests).toHaveLength(0);
   });
 
+  test('accepts traditional characters and pinyin', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const results = page.locator('[data-search-results]');
+    const box = page.getByRole('textbox', { name: '关键词' });
+    // 繁体转成简体再检索。
+    await box.fill('安祿山');
+    await box.press('Enter');
+    await expect(results).toContainText('已按简体「安禄山」检索');
+    await expect(results.getByRole('button', { name: '安史之乱爆发' })).toBeVisible();
+    // 拼音首字母先提示中文，点了按中文检索。
+    await box.fill('zgl');
+    await box.press('Enter');
+    await results.getByRole('button', { name: /诸葛亮/ }).click();
+    await expect(box).toHaveValue('诸葛亮');
+    await expect(results.getByRole('button', { name: '诸葛亮卒于五丈原' })).toBeVisible();
+  });
+
+  test('opens a random event from the header button and from /?random', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '随机一事' }).click();
+    await expect(page.locator('.reading-layer')).toBeVisible();
+    await expect(page).toHaveURL(/#-?\d+-/);
+    await page.goto('/?random');
+    await expect(page.locator('.reading-layer')).toBeVisible();
+    await expect(page).not.toHaveURL(/random/);
+  });
+
+  test('keyboard shortcuts open search, the shortcut sheet and a random event', async ({ page }) => {
+    await page.goto('/');
+    // 页面脚本挂好之前按键没有反应：按了没开就再按。
+    await expect(async () => {
+      await page.locator('body').press('/');
+      await expect(page.getByRole('heading', { name: '检索史事' })).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await expect(page.getByRole('textbox', { name: '关键词' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.locator('body').press('?');
+    await expect(page.getByRole('heading', { name: '快捷键' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('body').press('r');
+    // 随机一事要先拉全部事件卡片，机器忙时多等一会儿。
+    await expect(page.locator('.reading-layer')).toBeVisible({ timeout: 15000 });
+  });
+
+  test('shows the reigning emperor and era name', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-hint-reign]')).toHaveText('唐玄宗 · 天宝十四载');
+    await page.goto('/#755-安史之乱爆发');
+    await expect(page.locator('[data-reading-date]')).toContainText('唐玄宗天宝十四载');
+    await page.goto('/e/755-安史之乱爆发/');
+    await expect(page.locator('.ep-kicker')).toContainText('唐玄宗天宝十四载');
+  });
+
+  test('embed mode hides the site controls, opens the linked event and links back to the full site', async ({ page }) => {
+    await page.goto('/?embed=1#755-安史之乱爆发');
+    await expect(page.locator('html')).toHaveClass(/embed/);
+    await expect(page.getByRole('button', { name: '搜索历史' })).toBeHidden();
+    await expect(page.locator('.explore-hint')).toBeHidden();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    const open = page.getByRole('link', { name: '在山河岁时中打开 ↗' });
+    await open.hover();
+    // 关掉阅读层后地址里的事件标记随之去掉，链接回到首页；任何时候都不带 embed 参数。
+    await expect(open).not.toHaveAttribute('href', /embed/);
+    await expect(open).toHaveAttribute('target', '_blank');
+  });
+
+  test('battle sandboxes are reachable from the reading layer and from search', async ({ page }) => {
+    await page.goto('/#208-赤壁之战');
+    const reading = page.getByRole('dialog', { name: '事件详情' });
+    await expect(reading).toBeVisible();
+    await expect(reading.getByRole('link', { name: /沙盘推演/ })).toHaveAttribute('href', /\/b\//);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const box = page.getByRole('textbox', { name: '关键词' });
+    await box.fill('赤壁');
+    await box.press('Enter');
+    await expect(page.locator('[data-search-results] .search-pages a', { hasText: '赤壁之战' })).toHaveAttribute('href', /\/b\//);
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });

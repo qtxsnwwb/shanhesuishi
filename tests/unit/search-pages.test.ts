@@ -25,3 +25,14 @@ describe('检索里的页面入口', () => {
     expect(matchPages('科举', cards, themes, dynasties)).toEqual([expect.objectContaining({ kind: '专题', href: '/t/科举与选官/' })]);
   });
 });
+
+describe('检索列出战役沙盘', () => {
+  it('「赤壁」「赤壁之战」都列出赤壁之战沙盘，排在人物、地点之前', () => {
+    const battles = [{ name: '赤壁之战', href: '/b/赤壁之战/', note: '曹操军 对 孙刘联军 · 沙盘推演' }];
+    for (const query of ['赤壁', '赤壁之战']) {
+      const hits = matchPages(query, [], [], [], battles);
+      expect(hits[0]).toMatchObject({ kind: '战役', name: '赤壁之战', href: '/b/赤壁之战/' });
+    }
+    expect(matchPages('官渡', [], [], [], battles)).toEqual([]);
+  });
+});

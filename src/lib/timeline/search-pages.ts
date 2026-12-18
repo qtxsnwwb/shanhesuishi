@@ -4,7 +4,7 @@ import { PERSON_PAGE_MIN_EVENTS, personPagePath } from './person-page';
 import { PLACE_PAGE_MIN_EVENTS, placePagePath } from './place-page';
 import { themePagePath } from './themes';
 
-export type PageHit = { kind: '朝代' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
+export type PageHit = { kind: '朝代' | '战役' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
 
 const PERSON_LIMIT = 6;
 const PLACE_LIMIT = 4;
@@ -14,6 +14,7 @@ export function matchPages(
   cards: ReadonlyArray<{ people: string[]; places?: string[] }>,
   themes: ReadonlyArray<{ name: string }>,
   dynasties: readonly string[],
+  battles: ReadonlyArray<{ name: string; href: string; note: string }> = [],
 ): PageHit[] {
   const q = query.trim();
   if (!q) return [];
@@ -47,5 +48,9 @@ export function matchPages(
   const themeHits = themes.filter((theme) => theme.name.includes(q))
     .map((theme): PageHit => ({ kind: '专题', name: theme.name, href: themePagePath(theme.name), note: '专题线' }));
 
-  return [...dynastyHits, ...personHits, ...placeHits, ...themeHits];
+  // 战役沙盘：战役名含检索词（「赤壁」「赤壁之战」都算），或检索词就是战役名去掉「之战」。
+  const battleHits = battles.filter((battle) => battle.name.includes(q) || q.includes(battle.name.replace(/之战$/, '')))
+    .map((battle): PageHit => ({ kind: '战役', name: battle.name, href: battle.href, note: battle.note }));
+
+  return [...dynastyHits, ...battleHits, ...personHits, ...placeHits, ...themeHits];
 }

@@ -6,7 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { dynastiesOf, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
-import { areaEvents, byDynasty, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
+import { areaEvents, byDynasty, nameHistory, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
 
@@ -23,6 +23,7 @@ const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.j
 // 同一个地方在史料里常用不同的名字：同地异名名下的事也列在这里。
 const { events, recordedAs } = areaEvents(name, places, index);
 const underOthers = events.filter((event) => recordedAs.get(event.id) !== name).length;
+const names = nameHistory(events, recordedAs);
 const place = places[name];
 const first = events[0];
 const last = events[events.length - 1];
@@ -59,6 +60,22 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
         {aliases.length > 0 && <span>同地异名：{aliases.map((other, i) => <>{i > 0 && '、'}{hasPlacePage(index, other) ? <a href={placePagePath(other)}>{other}</a> : other}</>)}</span>}
       </p>
     </header>
+
+    {names.length > 1 && (
+      <section class="ep-section">
+        <h2>历代名称<span>这里在史事里被记作哪些名字（据本站收录的事件）</span></h2>
+        <ol class="lp-names">
+          {names.map((entry) => (
+            <li>
+              {entry.name === name || !hasPlacePage(index, entry.name) ? <strong>{entry.name}</strong> : <a href={placePagePath(entry.name)}><strong>{entry.name}</strong></a>}
+              <small>{entry.dynasties.join('、')}</small>
+              <small>{entry.first === entry.last ? shortYear(entry.first) : `${shortYear(entry.first)}—${shortYear(entry.last)}`} 年 · {entry.count} 件</small>
+            </li>
+          ))}
+          {place && <li class="lp-names-now"><strong>今{place.modern}</strong></li>}
+        </ol>
+      </section>
+    )}
 
     <section class="ep-section">
       <h2>历代<span>按时间排列 · 红点为重点事件</span></h2>

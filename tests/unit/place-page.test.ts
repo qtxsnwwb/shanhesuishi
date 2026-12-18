@@ -59,3 +59,16 @@ describe('地点页合并同地异名', () => {
     expect(events.map((event) => event.year)).toEqual([...events.map((event) => event.year)].sort((a, b) => a - b));
   });
 });
+
+describe('地点的历代名称', () => {
+  it('开封按名字出现的先后排出历代名称，每个名字带年份和朝代', async () => {
+    const { areaEvents, nameHistory } = await import('../../src/lib/timeline/place-page');
+    const { events, recordedAs } = areaEvents('开封', places, index);
+    const names = nameHistory(events, recordedAs);
+    expect(names.map((entry) => entry.name)).toEqual(expect.arrayContaining(['开封', '汴京']));
+    expect(names.map((entry) => entry.first)).toEqual([...names.map((entry) => entry.first)].sort((a, b) => a - b));
+    expect(names.reduce((sum, entry) => sum + entry.count, 0)).toBe(events.length);
+    const bianjing = names.find((entry) => entry.name === '汴京')!;
+    expect(bianjing.dynasties).toContain('北宋');
+  });
+});

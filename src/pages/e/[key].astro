@@ -9,6 +9,8 @@ import { eventLinkKey, eventPagePath, hasEventPage } from '../../lib/timeline/ev
 import { causalLayers, neighbors, personTracks, placeHistory, sameEra, summaryOf } from '../../lib/timeline/event-page';
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
+import { reignAt } from '../../lib/timeline/reign';
+import { battleForEvent, battlePagePath } from '../../lib/timeline/battles';
 import { sourceUrl } from '../../lib/timeline/source-link';
 import { personPagePath } from '../../lib/timeline/person-page';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
@@ -31,6 +33,8 @@ const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkK
 const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
 
 const summary = summaryOf(event);
+const reign = reignAt(event.dynasty, event.year);
+const battle = battleForEvent(event);
 const causes = causalLayers(byId, event, 'causes');
 const effects = causalLayers(byId, event, 'effects');
 const chain = [...[...causes].reverse().map((layer, index) => ({ label: index === causes.length - 1 ? '前因' : '更早', events: layer, side: 'cause' })),
@@ -76,13 +80,12 @@ const pageTitle = `${event.title} · 山河岁时`;
 const themes = themesByEvent(records).get(event.id) ?? [];
 ---
 
-<BaseLayout title={pageTitle} description={summary}>
+<BaseLayout title={pageTitle} description={summary} image={`/og/e/${eventLinkKey(event)}.jpg`}>
   <Fragment slot="head">
     <meta property="og:type" content="article" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={summary} />
     <meta property="og:site_name" content="山河岁时" />
-    <meta name="twitter:card" content="summary" />
   </Fragment>
   <article class="ep">
     <nav class="ep-top">
@@ -91,8 +94,9 @@ const themes = themesByEvent(records).get(event.id) ?? [];
     </nav>
 
     <header class="ep-head">
-      <p class="ep-kicker"><a href={`/d/${event.dynasty}/`}>{event.dynasty}</a> · {event.dateLabel}</p>
+      <p class="ep-kicker"><a href={`/d/${event.dynasty}/`}>{event.dynasty}</a> · {event.dateLabel}{reign && <> · {reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}</>}</p>
       <h1>{event.title}</h1>
+      {battle && <a class="ep-battle-link" href={battlePagePath(battle.name)}>⚔ 沙盘推演 →</a>}
       <p class="ep-lead">{summary}</p>
       <p class="ep-meta">
         <span>类型：{event.categories.join('、')}</span>

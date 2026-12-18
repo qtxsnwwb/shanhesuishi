@@ -1,8 +1,10 @@
 ---
 import '../styles/global.css';
 
-type Props = { title: string; description?: string };
-const { title, description = '可自由探索的中国历史时空柱' } = Astro.props;
+type Props = { title: string; description?: string; image?: string };
+const { title, description = '可自由探索的中国历史时空柱', image = '/og/site.jpg' } = Astro.props;
+// 分享卡片图（见 src/pages/og/）：社交平台要求绝对地址，构建时有 SITE_URL 才用得上全称。
+const imageUrl = Astro.site ? new URL(image, Astro.site).href : image;
 ---
 
 <!doctype html>
@@ -17,6 +19,11 @@ const { title, description = '可自由探索的中国历史时空柱' } = Astro
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>{title}</title>
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={imageUrl} />
     <slot name="head" />
     <script is:inline>
       // 打开时用立体还是平面：先看用户上次的选择；没选过时，桌面默认立体，手机、减少动效默认平面。
@@ -26,7 +33,10 @@ const { title, description = '可自由探索的中国历史时空柱' } = Astro
         try { choice = localStorage.getItem('shanhesuishi:view'); } catch (error) { choice = null; }
         var wide = window.matchMedia('(min-width: 600px)').matches;
         var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (choice === '3d' || (choice === null && wide && !calm)) document.documentElement.classList.add('view-3d-pending');
+        // 嵌入别的网页时（地址带 ?embed=1）：收起站点按钮，固定用平面时空柱，免得在小框里跑立体。
+        var embed = /[?&]embed=1\b/.test(location.search);
+        if (embed) document.documentElement.classList.add('embed');
+        if (!embed && (choice === '3d' || (choice === null && wide && !calm))) document.documentElement.classList.add('view-3d-pending');
         // 宽屏默认打开右侧舆图（用户关过就记住）。同样在首帧之前定下，时空柱一开始就按左半屏排，不会排完再挪。
         var map = null;
         try { map = localStorage.getItem('shanhesuishi:map'); } catch (error) { map = null; }

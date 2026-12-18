@@ -82,3 +82,22 @@ export function areaEvents(name: string, places: Record<string, Coord>, index: M
   events.sort((a, b) => a.year - b.year || a.id.localeCompare(b.id, 'en', { numeric: true }));
   return { events, recordedAs };
 }
+
+export type NameEra = { name: string; first: number; last: number; dynasties: string[]; count: number };
+
+/** 历代名称：同一个地方在史事里记作哪些名字，每个名字用在哪些年、哪些朝代，按最早出现的先后排。
+    只依据本站收录的事件，不是完整的地名沿革。 */
+export function nameHistory(events: EventRecord[], recordedAs: Map<string, string>): NameEra[] {
+  const byName = new Map<string, NameEra>();
+  events.forEach((event) => {
+    const name = recordedAs.get(event.id);
+    if (!name) return;
+    const entry = byName.get(name) ?? { name, first: event.year, last: event.year, dynasties: [], count: 0 };
+    entry.first = Math.min(entry.first, event.year);
+    entry.last = Math.max(entry.last, event.year);
+    if (!entry.dynasties.includes(event.dynasty)) entry.dynasties.push(event.dynasty);
+    entry.count += 1;
+    byName.set(name, entry);
+  });
+  return [...byName.values()].sort((a, b) => a.first - b.first || a.last - b.last);
+}
