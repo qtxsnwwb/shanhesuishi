@@ -28,6 +28,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
       <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
+      <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
       <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
     </header>
     <aside class="explore-hint" aria-label="探索提示">
@@ -1851,6 +1852,27 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       }
     };
     void applyPersonFromAddress();
+    /* ---------- 随机一事 ---------- */
+    /** 随手翻一页：从全部事件里随机挑一件（不和眼下这件重复），清掉筛选，镜头移过去并打开。 */
+    const openRandomEvent = async () => {
+      const cards = await loadSearchCards().catch(() => [] as EventPayload[]);
+      if (!cards.length) return;
+      const openedNow = reading?.open ? readingGroup[readingIndex]?.id : undefined;
+      const pool = cards.filter((card) => card.id !== openedNow);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      await startupView;
+      filter?.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => { input.checked = false; });
+      setPersonFilter(null);
+      await jumpToEvent(pick);
+    };
+    document.querySelector<HTMLButtonElement>('[data-random-event]')?.addEventListener('click', () => void openRandomEvent());
+    // 别的页面「随机一事」链到 /?random：打开后去掉参数，刷新不会再换一件。
+    if (new URLSearchParams(location.search).has('random') && location.hash.length <= 1) {
+      const url = new URL(location.href);
+      url.searchParams.delete('random');
+      history.replaceState(history.state, '', url);
+      void openRandomEvent();
+    }
     const shareStatus = document.querySelector<HTMLElement>('[data-reading-share-status]');
     const shareButton = document.querySelector<HTMLButtonElement>('[data-reading-share]');
     let shareTimer = 0;

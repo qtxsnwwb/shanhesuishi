@@ -477,6 +477,16 @@ test.describe('导航、筛选与搜索', () => {
     await expect(results.getByRole('button', { name: '诸葛亮卒于五丈原' })).toBeVisible();
   });
 
+  test('opens a random event from the header button and from /?random', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '随机一事' }).click();
+    await expect(page.locator('.reading-layer')).toBeVisible();
+    await expect(page).toHaveURL(/#-?\d+-/);
+    await page.goto('/?random');
+    await expect(page.locator('.reading-layer')).toBeVisible();
+    await expect(page).not.toHaveURL(/random/);
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
