@@ -1,0 +1,364 @@
+{
+  "name": "Battle of Julu",
+  "year": -207,
+  "events": [
+    "巨鹿之战"
+  ],
+  "dynasty": "秦",
+  "when": "Intercalary ninth month of 208 BC to seventh month of 207 BC",
+  "source": "《资治通鉴》卷八",
+  "lead": "Zhang Han crushed Zhao and Wang Li besieged Julu. Xiang Yu killed Song Yi and seized command, crossed the river and broke his cauldrons and sank his boats, and in nine battles routed the Qin army while the other lords watched from their ramparts; the main Qin force fell apart.",
+  "note": "Reconstructed from Zizhi Tongjian, juan 8. Marching routes and camp positions are schematic. The older view places Anyang, where Song Yi halted, east of present-day Cao County, Shandong, while another view identifies it with today's Anyang, Henan; this page follows the older view. Most take the \"river\" Xiang Yu crossed to be the Yellow River, though some scholars hold it was the Zhang River. The positions of Jiyuan, the walled causeway and the lords' camps are all approximate.",
+  "view": {
+    "west": 113.6,
+    "south": 33.8,
+    "east": 117.8,
+    "north": 37.6
+  },
+  "places": {
+    "安阳": {
+      "lon": 115.72,
+      "lat": 34.72,
+      "modern": "East of Cao County, Shandong (older view; another view says Anyang, Henan; approx.)"
+    },
+    "棘原": {
+      "lon": 114.98,
+      "lat": 36.86,
+      "modern": "South of Pingxiang, Hebei, south of Julu city (approx.)",
+      "label": "left"
+    },
+    "甬道": {
+      "lon": 115,
+      "lat": 36.96,
+      "modern": "The walled causeway by which Zhang Han carried grain from Jiyuan to Julu; position schematic"
+    },
+    "诸侯壁": {
+      "lon": 115.1,
+      "lat": 37.17,
+      "modern": "Camps of the relief armies of the various lords, outside Julu city; position schematic"
+    },
+    "殷墟": {
+      "lon": 114.3,
+      "lat": 36.13,
+      "modern": "Northwest of Anyang, Henan, on the south bank of the Huan River",
+      "label": "left"
+    }
+  },
+  "labels": [
+    {
+      "text": "Yellow R.",
+      "lon": 115.3,
+      "lat": 36.05
+    },
+    {
+      "text": "Zhang R.",
+      "lon": 114.65,
+      "lat": 36.5
+    },
+    {
+      "text": "Si R.",
+      "lon": 117.05,
+      "lat": 34.75
+    }
+  ],
+  "sides": [
+    {
+      "id": "chu",
+      "name": "Chu army",
+      "color": "#a8322a",
+      "leaders": [
+        "项羽",
+        "范增"
+      ],
+      "strength": "The sources give no total for the Chu army. Xiang Yu first sent Lord Dangyang and General Pu across the river with 20,000 men, then brought the whole army over. More than ten camps of relief armies from the other lords stood outside Julu, but none dared to fight.",
+      "result": "Routed the Qin army in nine battles and captured Wang Li; Xiang Yu became supreme commander of the lords, and half a year later Zhang Han surrendered with his troops"
+    },
+    {
+      "id": "qin",
+      "name": "Qin army",
+      "color": "#2f5a7a",
+      "leaders": [
+        "章邯",
+        "王离"
+      ],
+      "strength": "Wang Li besieged Julu while Zhang Han camped at Jiyuan supplying him with grain. The sources give no exact figure; when Zhang Han later surrendered his force numbered over 200,000, who were afterward buried alive by Xiang Yu at Xin'an.",
+      "result": "Wang Li captured, Su Jiao killed, She Jian burned himself to death; Zhang Han, repeatedly unsuccessful, surrendered at Yinxu in the seventh month"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Zhang Han crushes Zhao; Wang Li besieges Julu",
+      "time": "After the ninth month of 208 BC",
+      "text": "After defeating Xiang Liang at Dingtao, Zhang Han judged that Chu was no longer a worry and crossed the Yellow River north to attack Zhao. He routed the Zhao army, advanced to Handan, moved its people to Henei and razed the city walls. King Xie of Zhao and Zhang Er withdrew into Julu and were besieged by the Qin general Wang Li. Zhang Han camped at Jiyuan south of Julu and built a walled causeway to carry grain to Wang Li. Zhao repeatedly appealed to Chu for help.",
+      "moves": [
+        {
+          "side": "qin",
+          "path": [
+            {
+              "lon": 115.4,
+              "lat": 35.1,
+              "text": "Crosses the Yellow River after beating Xiang Liang"
+            },
+            "邯郸",
+            "棘原"
+          ],
+          "text": "Zhang Han attacks Zhao"
+        },
+        {
+          "side": "qin",
+          "path": [
+            "棘原",
+            "甬道",
+            "巨鹿"
+          ],
+          "text": "Causeway carries grain"
+        }
+      ],
+      "units": [
+        {
+          "side": "qin",
+          "place": "棘原",
+          "text": "Zhang Han"
+        },
+        {
+          "side": "qin",
+          "place": "巨鹿",
+          "text": "Wang Li besieges"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "邯郸",
+          "text": "Zhao crushed, walls razed"
+        }
+      ]
+    },
+    {
+      "title": "Song Yi killed at Anyang",
+      "time": "Intercalary ninth month of 208 BC to eleventh month of 207 BC",
+      "text": "King Huai of Chu appointed Song Yi supreme general, Xiang Yu second general and Fan Zeng junior general, and sent them north to relieve Zhao. Song Yi reached Anyang and stayed forty-six days without advancing, hoping Qin and Zhao would wear each other out so he could reap the gain. It was bitterly cold with heavy rain, and the troops were hungry and chilled. In the eleventh month Xiang Yu entered Song Yi's tent in the morning and killed him; the generals all submitted, and the king then made Xiang Yu supreme general.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "彭城",
+            "安阳"
+          ],
+          "text": "Song Yi and Xiang Yu go north to relieve Zhao"
+        }
+      ],
+      "units": [
+        {
+          "side": "chu",
+          "place": "安阳",
+          "text": "Xiang Yu"
+        },
+        {
+          "side": "qin",
+          "place": "棘原",
+          "text": "Zhang Han"
+        },
+        {
+          "side": "qin",
+          "place": "巨鹿",
+          "text": "Wang Li besieges"
+        }
+      ],
+      "marks": []
+    },
+    {
+      "title": "Cutting the causeway",
+      "time": "207 BC, about the twelfth month",
+      "text": "Xiang Yu first sent Lord Dangyang and General Pu with 20,000 men across the river to relieve Julu. They gained a slight advantage in fighting the Qin (the sources say \"won a small victory\"), cut Zhang Han's causeway, and Wang Li's army began to run short of grain. Chen Yu, the Zhao general camped north of Julu, again asked for reinforcements, and Xiang Yu resolved to take the whole army north across the river.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "安阳",
+            {
+              "lon": 115.3,
+              "lat": 36,
+              "text": "Crosses the river"
+            },
+            "甬道"
+          ],
+          "kind": "raid",
+          "text": "Lord Dangyang and General Pu, 20,000 men"
+        }
+      ],
+      "units": [
+        {
+          "side": "chu",
+          "place": "甬道",
+          "text": "Lord Dangyang, General Pu"
+        },
+        {
+          "side": "chu",
+          "place": "安阳",
+          "text": "Xiang Yu"
+        },
+        {
+          "side": "qin",
+          "place": "巨鹿",
+          "text": "Wang Li (short of food)"
+        },
+        {
+          "side": "qin",
+          "place": "棘原",
+          "text": "Zhang Han"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "甬道",
+          "text": "Zhang Han's causeway cut"
+        }
+      ]
+    },
+    {
+      "title": "Breaking the cauldrons, sinking the boats",
+      "time": "207 BC, about the twelfth month",
+      "text": "Xiang Yu led his whole army across the river, then holed the boats, smashed the cooking pots, burned the huts and took only three days' rations, showing the men he meant to fight to the death; not one man in the army thought of turning back. As soon as the Chu reached Julu they ringed Wang Li's army tightly and fought the Qin in repeated engagements.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "安阳",
+            {
+              "lon": 115.3,
+              "lat": 36,
+              "text": "Boats sunk, cauldrons broken"
+            },
+            "巨鹿"
+          ],
+          "text": "Xiang Yu leads all his troops across"
+        }
+      ],
+      "units": [
+        {
+          "side": "chu",
+          "place": "巨鹿",
+          "text": "Xiang Yu"
+        },
+        {
+          "side": "qin",
+          "place": "巨鹿",
+          "text": "Wang Li"
+        },
+        {
+          "side": "qin",
+          "place": "棘原",
+          "text": "Zhang Han"
+        }
+      ],
+      "marks": []
+    },
+    {
+      "title": "Nine battles break Wang Li",
+      "time": "207 BC, about the twelfth month",
+      "text": "The Chu fought the Qin nine times, cut the causeway and routed the Qin army, killing Su Jiao and capturing Wang Li; She Jian refused to surrender and burned himself to death. The relief armies of the lords, more than ten camps, dared not move, and when the Chu attacked their commanders stood on the ramparts and watched. Every Chu soldier fought like ten, their shouts shook the heavens, and the lords' troops were all terrified.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "巨鹿",
+            "甬道"
+          ],
+          "kind": "raid",
+          "text": "Cutting the causeway"
+        }
+      ],
+      "units": [
+        {
+          "side": "chu",
+          "place": "巨鹿",
+          "text": "Xiang Yu"
+        },
+        {
+          "side": "qin",
+          "place": "棘原",
+          "text": "Zhang Han"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "巨鹿",
+          "text": "Nine battles; Wang Li captured, Su Jiao killed"
+        }
+      ],
+      "view": {
+        "west": 114.55,
+        "south": 36.6,
+        "east": 115.5,
+        "north": 37.4
+      }
+    },
+    {
+      "title": "The lords on their knees; Zhang Han surrenders",
+      "time": "After the battle to seventh month, 207 BC",
+      "text": "After the battle Xiang Yu summoned the lords' commanders, who crawled forward on their knees as they entered the camp gate and dared not look up; Xiang Yu thus became supreme commander of the lords, and all their armies came under his command. Zhang Han then fought repeatedly without success and fell under Zhao Gao's suspicion; in the seventh month he led his troops to surrender to Xiang Yu at Yinxu on the south bank of the Huan River. The main Qin force had now collapsed.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "巨鹿",
+            "殷墟"
+          ],
+          "text": "The lords' armies go south"
+        },
+        {
+          "side": "qin",
+          "path": [
+            "棘原",
+            "殷墟"
+          ],
+          "kind": "retreat",
+          "text": "Zhang Han repeatedly defeated"
+        }
+      ],
+      "units": [
+        {
+          "side": "chu",
+          "place": "殷墟",
+          "text": "Xiang Yu"
+        },
+        {
+          "side": "qin",
+          "place": "殷墟",
+          "text": "Zhang Han (surrenders)"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "巨鹿",
+          "text": "Xiang Yu made supreme commander of the lords"
+        },
+        {
+          "kind": "surrender",
+          "place": "殷墟",
+          "text": "Zhang Han surrenders"
+        }
+      ]
+    }
+  ],
+  "keys": [
+    "Seizing command decisively: Song Yi hung back, and Xiang Yu struck him down on the spot, unifying command and seizing the chance to relieve Zhao.",
+    "Supply line first: 20,000 men were sent ahead to cut Zhang Han's causeway and starve Wang Li's besieging army before the whole army fought the decisive battle.",
+    "No way back: sinking the boats, breaking the pots and taking only three days' grain left the Chu no retreat, so every man fought to the death, one against ten.",
+    "Defeat in detail: Zhang Han and Wang Li camped apart; Xiang Yu massed his forces to destroy Wang Li first, leaving Zhang Han isolated and later forced to surrender."
+  ],
+  "placeNames": {
+    "安阳": "Anyang",
+    "棘原": "Jiyuan",
+    "甬道": "Walled Causeway",
+    "诸侯壁": "Lords' Camps",
+    "殷墟": "Yinxu",
+    "邯郸": "Handan",
+    "巨鹿": "Julu",
+    "彭城": "Pengcheng"
+  }
+}

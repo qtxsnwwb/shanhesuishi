@@ -1,0 +1,329 @@
+{
+  "name": "Battle of Muye",
+  "year": -1046,
+  "dynasty": "西周",
+  "when": "Twelfth month of King Wu of Zhou's 11th year to the jiazi day of the next second month (per Shiji)",
+  "source": "《史记》卷四",
+  "events": [
+    "牧野之战与周朝建立"
+  ],
+  "lead": "King Wu of Zhou joined the lords for an eastern campaign, crossed the Yellow River at Mengjin, and swore his oath to the army at Muye on the jiazi day. The Shang front ranks turned their weapons round, King Zhou climbed the Deer Terrace and burned himself, and the Shang dynasty fell.",
+  "note": "Reconstructed from the Annals of Zhou in Shiji, juan 4. Marching routes and camp positions are schematic. The exact site of Muye is variously placed around Xinxiang, Henan, south of Qi County, or around Weihui; this page takes it south of Zhaoge, between Xinxiang and Qi County. The old Mengjin ford lay on the Yellow River bank in present-day Mengjin District, though the precise crossing cannot be pinned down. The date of King Wu's conquest of Zhou has long been disputed; this page follows the Xia-Shang-Zhou Chronology Project in giving 1046 BC. Shiji dates the eastern campaign to the 11th year, whereas the preface to the Book of Documents gives the 13th.",
+  "view": {
+    "west": 108.5,
+    "south": 33.9,
+    "east": 114.8,
+    "north": 36
+  },
+  "places": {
+    "孟津": {
+      "lon": 112.6,
+      "lat": 34.84,
+      "modern": "The old Yellow River ford of Mengjin, around Huimeng Town, Mengjin District, Luoyang, Henan (approx.)"
+    },
+    "牧野": {
+      "lon": 114.05,
+      "lat": 35.42,
+      "modern": "Southern outskirts of the Shang capital Zhaoge, between present-day Xinxiang and Qi County, Henan (approx.)",
+      "label": "left"
+    }
+  },
+  "labels": [
+    {
+      "text": "Yellow R.",
+      "lon": 113.3,
+      "lat": 34.97
+    },
+    {
+      "text": "Wei R.",
+      "lon": 109.7,
+      "lat": 34.56
+    },
+    {
+      "text": "Taihang Mts.",
+      "lon": 113.2,
+      "lat": 35.62
+    }
+  ],
+  "sides": [
+    {
+      "id": "zhou",
+      "name": "Zhou army and allied lords",
+      "color": "#2f5a7a",
+      "leaders": [
+        "周武王",
+        "吕尚"
+      ],
+      "strength": "Per Shiji, King Wu marched east with 300 war chariots, 3,000 tiger-like guards and 45,000 armored men; the lords' chariots gathered at Muye numbered 4,000. Also in the force were the Yong, Shu, Qiang, Wei, Lu, Peng and Pu peoples.",
+      "result": "Took Zhaoge in a single battle; the Shang dynasty fell and the Zhou dynasty was founded"
+    },
+    {
+      "id": "shang",
+      "name": "Shang army",
+      "color": "#a8322a",
+      "leaders": [
+        "商纣王"
+      ],
+      "strength": "Shiji says Zhou sent out 700,000 men to meet the attack, a figure some have long thought too high. The Shang main force had long been fighting the Dongyi in the east.",
+      "result": "Front ranks turned their weapons round and the whole army collapsed; King Zhou fled back to Zhaoge and burned himself on the Deer Terrace"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Review of forces at Mengjin",
+      "time": "King Wu's 9th year (per Shiji)",
+      "text": "After taking the throne King Wu made Lü Shang his preceptor, aided by Ji Dan, Duke of Zhou, Shi, Duke of Shao and others. He led his army east to Mengjin on the Yellow River to review his forces, where some eight hundred lords are said to have arrived unsummoned and all declared that King Zhou could now be attacked. King Wu held that the Mandate of Heaven had not yet come and the time was not ripe, so he withdrew west and went on building his strength.",
+      "moves": [
+        {
+          "side": "zhou",
+          "path": [
+            "镐京",
+            {
+              "lon": 110.6,
+              "lat": 34.55
+            },
+            "孟津"
+          ],
+          "text": "East to review the troops"
+        },
+        {
+          "side": "zhou",
+          "path": [
+            "孟津",
+            {
+              "lon": 110.6,
+              "lat": 34.45
+            },
+            "镐京"
+          ],
+          "kind": "retreat",
+          "text": "Back west"
+        }
+      ],
+      "units": [
+        {
+          "side": "zhou",
+          "place": "镐京",
+          "text": "King Wu of Zhou"
+        },
+        {
+          "side": "shang",
+          "place": "朝歌",
+          "text": "King Zhou of Shang"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "孟津",
+          "text": "Eight hundred lords gather unsummoned"
+        }
+      ]
+    },
+    {
+      "title": "Lords assemble; crossing the river east",
+      "time": "Wuwu day, twelfth month, King Wu's 11th year",
+      "text": "Two years later King Zhou killed Bi Gan and imprisoned Jizi, and the Shang court fell into still greater disorder. King Wu allied with the Yong, Shu, Qiang, Wei, Lu, Peng and Pu peoples and marched east with war chariots, tiger-like guards and armored men. On the wuwu day of the twelfth month the whole army crossed the Yellow River at Mengjin and the lords all came to join him. King Wu delivered the Great Oath to the host, then advanced east along the north bank of the Yellow River, straight for the Shang capital Zhaoge.",
+      "moves": [
+        {
+          "side": "zhou",
+          "path": [
+            "镐京",
+            {
+              "lon": 110.6,
+              "lat": 34.55
+            },
+            "孟津"
+          ],
+          "text": "East with war chariots, guards and armored men"
+        },
+        {
+          "side": "zhou",
+          "path": [
+            "孟津",
+            {
+              "lon": 112.65,
+              "lat": 34.93,
+              "text": "Crosses the Yellow River"
+            }
+          ],
+          "text": "Army fully across at Mengjin"
+        }
+      ],
+      "units": [
+        {
+          "side": "zhou",
+          "place": "孟津",
+          "text": "King Wu and the lords"
+        },
+        {
+          "side": "shang",
+          "place": "朝歌",
+          "text": "King Zhou of Shang"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "孟津",
+          "text": "Army across at Mengjin; lords all assemble"
+        }
+      ]
+    },
+    {
+      "title": "Oath on the jiazi day",
+      "time": "Dawn of the jiazi day, second month of the next year",
+      "text": "At dawn on the jiazi day of the second month the Zhou army reached Muye outside Zhaoge. King Wu held the yellow battle-ax in his left hand and the white yak-tail banner in his right and swore the army in front of the ranks, listing King Zhou's crimes of heeding his wife's words, neglecting the sacrifices and employing fugitive criminals, and setting out the discipline for advance and halt: this is the Oath at Muye. Hearing of the Zhou advance, King Zhou also sent out his army to meet it; Shiji gives his force as 700,000.",
+      "moves": [
+        {
+          "side": "zhou",
+          "path": [
+            {
+              "lon": 112.65,
+              "lat": 34.93
+            },
+            {
+              "lon": 113.35,
+              "lat": 35.18
+            },
+            "牧野"
+          ],
+          "text": "East along the north bank"
+        },
+        {
+          "side": "shang",
+          "path": [
+            "朝歌",
+            "牧野"
+          ],
+          "text": "King Zhou sends his army out"
+        }
+      ],
+      "units": [
+        {
+          "side": "zhou",
+          "place": "牧野",
+          "text": "King Wu of Zhou, Lü Shang"
+        },
+        {
+          "side": "shang",
+          "place": "朝歌",
+          "text": "King Zhou of Shang"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "牧野",
+          "text": "Oath before the ranks: the Oath at Muye"
+        }
+      ],
+      "view": {
+        "west": 112.4,
+        "south": 34.6,
+        "east": 114.7,
+        "north": 35.9
+      }
+    },
+    {
+      "title": "The Shang army turns its weapons",
+      "time": "Jiazi day, second month",
+      "text": "King Wu first sent Lü Shang with a hundred bold fighters to challenge the Shang, then struck King Zhou's army with his main force. Though many, the Shang troops had no heart to fight and wished King Wu would hurry in; their front ranks turned their weapons about and attacked those behind, opening the way for the Zhou. The Zhou swept forward, the Shang army swiftly collapsed, and King Zhou turned and fled back to Zhaoge.",
+      "moves": [
+        {
+          "side": "zhou",
+          "path": [
+            "牧野",
+            {
+              "lon": 114.12,
+              "lat": 35.5
+            }
+          ],
+          "kind": "raid",
+          "text": "Lü Shang leads a hundred men to challenge"
+        },
+        {
+          "side": "shang",
+          "path": [
+            "牧野",
+            "朝歌"
+          ],
+          "kind": "retreat",
+          "text": "King Zhou flees into the city"
+        }
+      ],
+      "units": [
+        {
+          "side": "zhou",
+          "place": "牧野",
+          "text": "King Wu of Zhou, Lü Shang"
+        },
+        {
+          "side": "shang",
+          "place": "朝歌",
+          "text": "King Zhou of Shang"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "surrender",
+          "place": "牧野",
+          "text": "Shang ranks turn their weapons, opening the way for King Wu"
+        }
+      ],
+      "view": {
+        "west": 113.5,
+        "south": 35.05,
+        "east": 114.6,
+        "north": 35.85
+      }
+    },
+    {
+      "title": "King Zhou burns himself; Shang falls",
+      "time": "After the jiazi day, second month",
+      "text": "King Zhou fled into the city, climbed the Deer Terrace, put on a robe studded with jewels and threw himself into the fire. King Wu entered Zhaoge, comforted the Yin people, freed the imprisoned Jizi and the commoners, distributed the treasure of the Deer Terrace and the grain of Juqiao to relieve the poor and weak, honored Shang Rong and repaired Bi Gan's tomb. He then enfeoffed King Zhou's son Wu Geng to continue ruling the Yin lands, sent Guan Shu and Cai Shu to watch over him, and marched his army back west.",
+      "moves": [
+        {
+          "side": "zhou",
+          "path": [
+            "牧野",
+            "朝歌"
+          ],
+          "text": "King Wu enters the Shang capital"
+        }
+      ],
+      "units": [
+        {
+          "side": "zhou",
+          "place": "朝歌",
+          "text": "King Wu of Zhou"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "fire",
+          "place": "朝歌",
+          "text": "King Zhou burns himself on the Deer Terrace"
+        }
+      ],
+      "view": {
+        "west": 113.5,
+        "south": 35.05,
+        "east": 114.6,
+        "north": 35.85
+      }
+    }
+  ],
+  "keys": [
+    "Timing: at the Mengjin review the lords were already willing to follow him, yet King Wu withdrew and waited, marching east only once the Shang court had lost the people's loyalty.",
+    "Alliance: King Wu joined many peoples and lords of the west and south, and the allied chariots far outnumbered the Zhou's own.",
+    "Morale: the Shang army was large but had no will to fight; its front ranks turned their weapons round and it broke in a single battle.",
+    "Circumstance: the Shang main force had long been fighting the Dongyi in the east, wearing down the state's strength and leaving the Zhaoge area thinly defended."
+  ],
+  "placeNames": {
+    "孟津": "Mengjin",
+    "牧野": "Muye",
+    "镐京": "Haojing",
+    "朝歌": "Zhaoge"
+  }
+}

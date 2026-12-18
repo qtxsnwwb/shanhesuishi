@@ -1,0 +1,422 @@
+{
+  "name": "Siege of Diaoyu City",
+  "year": 1243,
+  "endYear": 1259,
+  "events": [
+    "余玠筑钓鱼城",
+    "蒙古宪宗死于钓鱼山"
+  ],
+  "dynasty": "南宋",
+  "when": "Fortress built 1243; besieged from the second to seventh month of 1259",
+  "source": "《续资治通鉴》卷一百七十五",
+  "lead": "Yu Jie built a fortress on Diaoyu Mountain on the advice of the brothers Ran. Sixteen years later Möngke Khan led the Mongol army into Sichuan in person, and after months of siege could not take it and died beneath its walls, upsetting the Mongols' entire plan against the Song.",
+  "note": "Reconstructed from Xu Zizhi Tongjian, juan 171 and 175. Marching routes and camp positions are schematic. The present-day site of Jizhua Shoal cannot be pinned down and is marked loosely near Hezhou. For Möngke's death, Xu Zizhi Tongjian records only that he \"died at Diaoyu Mountain\"; later accounts differ, saying he died of wounds from a cannon-thrown stone, or of disease in camp, and this page adopts none of them. The sources do not give the numbers of Wang Jian's garrison or of the Mongol assault force.",
+  "view": {
+    "west": 105.3,
+    "south": 29.3,
+    "east": 108,
+    "north": 32.7
+  },
+  "places": {
+    "钓鱼城": {
+      "lon": 106.31,
+      "lat": 30.02,
+      "modern": "Diaoyu Mountain, east of Hechuan District, Chongqing"
+    },
+    "合州": {
+      "lon": 106.26,
+      "lat": 29.98,
+      "modern": "Hechuan District, Chongqing (old town; the prefectural seat was later moved to Diaoyu Mountain)",
+      "label": "left"
+    },
+    "青居山": {
+      "lon": 106.11,
+      "lat": 30.67,
+      "modern": "Qingju Town, Gaoping District, Nanchong, Sichuan",
+      "label": "left"
+    },
+    "涪州": {
+      "lon": 107.39,
+      "lat": 29.72,
+      "modern": "Fuling District, Chongqing"
+    },
+    "蔺市": {
+      "lon": 107.27,
+      "lat": 29.72,
+      "modern": "Linshi Town, Fuling District, Chongqing",
+      "label": "left"
+    },
+    "鸡爪滩": {
+      "lon": 106.22,
+      "lat": 30.12,
+      "modern": "A river shoal around Hechuan District, Chongqing (approx.)",
+      "label": "left"
+    }
+  },
+  "labels": [
+    {
+      "text": "Jialing R.",
+      "lon": 105.95,
+      "lat": 31.1
+    },
+    {
+      "text": "Qu R.",
+      "lon": 106.75,
+      "lat": 30.55
+    },
+    {
+      "text": "Yangtze R.",
+      "lon": 106.95,
+      "lat": 29.45
+    }
+  ],
+  "sides": [
+    {
+      "id": "song",
+      "name": "Song army",
+      "color": "#a8322a",
+      "leaders": [
+        "余玠",
+        "冉璡",
+        "冉璞",
+        "王坚",
+        "吕文德"
+      ],
+      "strength": "Yu Jie built more than ten mountain fortresses in Shu and shifted the garrisons of the prefectures to man them; the sources do not give the exact size of the Diaoyu City garrison.",
+      "result": "Wang Jian and the soldiers and people held out for months and the city did not fall; Möngke Khan died beneath its walls and the siege of Hezhou was lifted"
+    },
+    {
+      "id": "mongol",
+      "name": "Mongol army",
+      "color": "#2f5a7a",
+      "leaders": [
+        "蒙古宪宗",
+        "汪德臣",
+        "史天泽",
+        "纽璘"
+      ],
+      "strength": "Möngke led the campaign into Sichuan himself and brought his armies together to besiege the city, while ordering Hundu Hai to hold Liupan Mountains with 20,000 men. The sources do not give the size of the assault force.",
+      "result": "Repeated assaults failed; Möngke died beneath the walls, the armies escorted his coffin north, and the plan against the Song was broken off"
+    }
+  ],
+  "phases": [
+    {
+      "title": "The Ran brothers' plan; fortress built",
+      "time": "1243",
+      "text": "After Yu Jie entered Shu he set up a Hall for Welcoming Worthies to gather advice. The brothers Ran Jin and Ran Pu of Bozhou came to him and proposed that the key to defending western Shu was to move the city of Hezhou, and that the best site was Diaoyu Mountain, where with grain stored and a firm defense it would be worth more than 100,000 troops. Yu Jie overrode objections and built more than ten mountain fortresses, including Qingju, Dahuo, Diaoyu, Yunding and Tiansheng, and moved the garrisons of the prefectures into them.",
+      "moves": [
+        {
+          "side": "song",
+          "path": [
+            "合州",
+            "钓鱼城"
+          ],
+          "text": "Hezhou's seat moved"
+        }
+      ],
+      "units": [
+        {
+          "side": "song",
+          "place": "重庆",
+          "text": "Yu Jie"
+        },
+        {
+          "side": "song",
+          "place": "钓鱼城",
+          "text": "Ran Jin, Ran Pu"
+        },
+        {
+          "side": "song",
+          "place": "青居山",
+          "text": "Mountain fortress"
+        }
+      ],
+      "marks": [],
+      "view": {
+        "west": 105.5,
+        "south": 29.3,
+        "east": 107.2,
+        "north": 30.9
+      }
+    },
+    {
+      "title": "Möngke invades Shu in person",
+      "time": "1258",
+      "text": "Möngke Khan attacked the Song along several routes, leading the main army into Sichuan himself while Kublai led another army against Ezhou. Möngke took the cities of northern Sichuan one after another, left Qitai Buhua to hold Mount Qingju, and ordered Hundu Hai to guard Liupan Mountains with 20,000 men to secure his rear. The Mongol armies gradually converged on the Hezhou area, with Diaoyu City first in their path.",
+      "moves": [
+        {
+          "side": "mongol",
+          "path": [
+            "汉中",
+            "利州",
+            "阆州",
+            "青居山"
+          ],
+          "text": "Möngke enters Shu"
+        }
+      ],
+      "units": [
+        {
+          "side": "mongol",
+          "place": "青居山",
+          "text": "Qitai Buhua"
+        },
+        {
+          "side": "mongol",
+          "place": "利州",
+          "text": "Mongol rear army"
+        },
+        {
+          "side": "song",
+          "place": "钓鱼城",
+          "text": "Wang Jian"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "surrender",
+          "place": "阆州",
+          "text": "Northern Sichuan cities fall one after another"
+        }
+      ],
+      "view": {
+        "west": 105.2,
+        "south": 29.3,
+        "east": 108,
+        "north": 33.3
+      }
+    },
+    {
+      "title": "Envoy beheaded; city besieged",
+      "time": "Winter of 1258 to second month of 1259",
+      "text": "Möngke sent the turncoat Jin Guobao to Hezhou to demand surrender, and Wang Jian had him beheaded on the parade ground. Möngke ordered Niulin to build a pontoon bridge at Linshi in Fuzhou to block Song relief forces. In the second month of 1259 Möngke crossed the river at Jizhua Shoal, reached the walls of Hezhou and assembled his armies to besiege Diaoyu City. The city is bounded by the river on three sides and has fields and a water supply inside, so it could hold out for a long time.",
+      "moves": [
+        {
+          "side": "mongol",
+          "path": [
+            "青居山",
+            "钓鱼城"
+          ],
+          "kind": "envoy",
+          "text": "Jin Guobao demands surrender"
+        },
+        {
+          "side": "mongol",
+          "path": [
+            "青居山",
+            "鸡爪滩",
+            "合州"
+          ],
+          "text": "Möngke crosses the river"
+        }
+      ],
+      "units": [
+        {
+          "side": "mongol",
+          "place": "合州",
+          "text": "Möngke Khan"
+        },
+        {
+          "side": "mongol",
+          "place": "蔺市",
+          "text": "Niulin"
+        },
+        {
+          "side": "song",
+          "place": "钓鱼城",
+          "text": "Wang Jian"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "钓鱼城",
+          "text": "Armies assembled to besiege the city"
+        }
+      ],
+      "view": {
+        "west": 105.6,
+        "south": 29.3,
+        "east": 107.7,
+        "north": 30.9
+      }
+    },
+    {
+      "title": "Relief force blocked",
+      "time": "Sixth month, 1259",
+      "text": "Wang Jian led soldiers and people in a hard defense, and Emperor Lizong issued an edict praising him as unbending through every setback and a model for the other cities. In the sixth month Lü Wende, riding a following wind, broke the pontoon bridge at Fuzhou and entered Chongqing, then went up the Jialing River with over a thousand warships to relieve the city; Shi Tianze split his force into two wings and struck them from both sides downstream, defeating them. They never reached Hezhou, and Diaoyu City remained alone.",
+      "moves": [
+        {
+          "side": "song",
+          "path": [
+            "涪州",
+            "重庆"
+          ],
+          "kind": "naval",
+          "text": "Lü Wende breaks the pontoon bridge"
+        },
+        {
+          "side": "song",
+          "path": [
+            "重庆",
+            {
+              "lon": 106.4,
+              "lat": 29.82
+            }
+          ],
+          "kind": "naval",
+          "text": "Up the Jialing to relieve"
+        },
+        {
+          "side": "mongol",
+          "path": [
+            "合州",
+            {
+              "lon": 106.4,
+              "lat": 29.82
+            }
+          ],
+          "kind": "naval",
+          "text": "Shi Tianze strikes from both sides downstream"
+        }
+      ],
+      "units": [
+        {
+          "side": "song",
+          "place": "重庆",
+          "text": "Lü Wende"
+        },
+        {
+          "side": "mongol",
+          "place": "合州",
+          "text": "Shi Tianze"
+        },
+        {
+          "side": "song",
+          "place": "钓鱼城",
+          "text": "Wang Jian"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "fire",
+          "place": "蔺市",
+          "text": "Pontoon bridge broken"
+        }
+      ],
+      "view": {
+        "west": 105.8,
+        "south": 29.35,
+        "east": 107.6,
+        "north": 30.3
+      }
+    },
+    {
+      "title": "Möngke dies beneath the walls",
+      "time": "Seventh month, 1259",
+      "text": "From the second month to the seventh, the Mongols repeatedly drove their troops to assault Hezhou and never took it. The vanguard commander Wang Dechen picked soldiers to climb the outer wall by night, and Wang Jian led his men to meet them; at dawn Wang Dechen rode alone to the foot of the city to demand surrender, narrowly missed by a hurled stone, fell ill because of it and died. Then heavy rain broke the scaling ladders. On the guihai day of the seventh month Möngke died beneath Diaoyu Mountain at the age of fifty-two.",
+      "moves": [
+        {
+          "side": "mongol",
+          "path": [
+            "合州",
+            "钓鱼城"
+          ],
+          "kind": "raid",
+          "text": "Wang Dechen scales the outer wall by night"
+        }
+      ],
+      "units": [
+        {
+          "side": "mongol",
+          "place": "合州",
+          "text": "Möngke Khan"
+        },
+        {
+          "side": "song",
+          "place": "钓鱼城",
+          "text": "Wang Jian"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "钓鱼城",
+          "text": "Möngke dies beneath Diaoyu Mountain"
+        }
+      ],
+      "view": {
+        "west": 105.95,
+        "south": 29.8,
+        "east": 106.65,
+        "north": 30.25
+      }
+    },
+    {
+      "title": "Mongols withdraw",
+      "time": "After the seventh month, 1259",
+      "text": "Shi Tianze and others escorted Möngke's coffin north, and the siege of Hezhou was lifted. Kublai, then attacking Ezhou, received the bad news and was urged to return north to steady the people; soon learning that Ariq Böke was scheming for the khanate in the northern steppe, he made peace with the Song and went home. The Mongol plan against the Song was thrown into disarray, and the Southern Song lasted another twenty years.",
+      "moves": [
+        {
+          "side": "mongol",
+          "path": [
+            "合州",
+            "阆州",
+            "利州"
+          ],
+          "kind": "retreat",
+          "text": "Coffin escorted north"
+        },
+        {
+          "side": "mongol",
+          "path": [
+            "合州",
+            {
+              "lon": 107.95,
+              "lat": 30.35,
+              "text": "Word of the death reaches Ezhou"
+            }
+          ],
+          "kind": "envoy"
+        }
+      ],
+      "units": [
+        {
+          "side": "song",
+          "place": "钓鱼城",
+          "text": "Wang Jian"
+        },
+        {
+          "side": "mongol",
+          "place": "利州",
+          "text": "Shi Tianze"
+        }
+      ],
+      "marks": [],
+      "view": {
+        "west": 105.2,
+        "south": 29.3,
+        "east": 108,
+        "north": 32.7
+      }
+    }
+  ],
+  "keys": [
+    "The mountain-fortress system: Yu Jie built over ten fortresses on strong ground, stationing troops and storing grain so that strongpoints controlled the area and Mongol cavalry could not use its strength.",
+    "Terrain: Diaoyu City is bounded by the river on three sides, with fields and water inside, so it could hold out for a long time.",
+    "Refusing to yield: Wang Jian beheaded the envoy and fought for months; repeated assaults failed, the Mongol army grew weary with time, and heavy rain fell.",
+    "The commander's death: Möngke died beneath the walls, the Mongols fell into a succession struggle, and their armies against the Song withdrew."
+  ],
+  "placeNames": {
+    "钓鱼城": "Diaoyu City",
+    "合州": "Hezhou",
+    "青居山": "Mount Qingju",
+    "涪州": "Fuzhou",
+    "蔺市": "Linshi",
+    "鸡爪滩": "Jizhua Shoal",
+    "重庆": "Chongqing",
+    "汉中": "Hanzhong",
+    "利州": "Lizhou",
+    "阆州": "Langzhou"
+  }
+}

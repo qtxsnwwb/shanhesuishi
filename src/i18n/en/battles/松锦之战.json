@@ -1,0 +1,418 @@
+{
+ "name": "Battle of Songshan and Jinzhou",
+ "year": 1642,
+ "events": [
+  "松山失陷洪承畴降清"
+ ],
+ "dynasty": "明",
+ "when": "March 1641 to March 1642",
+ "source": "《明通鉴》卷八十八",
+ "lead": "The Qing army laid a long siege to Jinzhou. Hong Chengchou led eight regional commanders to relieve it but was pressed into advancing to Songshan. The Qing cut his supply line and the Ming army broke up; Songshan and Jinzhou fell in turn, and Hong Chengchou and Zu Dashou surrendered to the Qing.",
+ "note": "Reconstructed from Ming Tongjian, juan 88; the marching routes and camp positions are only schematic. The Qing siege of Jinzhou began in the thirteenth year of Chongzhen (1640), the relief army came out of the pass in the fourteenth year (1641), and Songshan fell in the second month of the fifteenth year (1642), so the campaign spans three calendar years; this page takes the year Songshan fell. Songshan, Xingshan, Gaoqiao and Bijia Mountain all lie today between Jinzhou and Huludao in Liaoning, and are marked here by rough bearing. Sources differ on where the Qing trench began and ended and how long it was, so this page draws it only schematically. The figure of over 50,000 Ming losses in the retreat is the Ming Tongjian's; the Qing strength is not recorded. Accounts differ somewhat on when Hong Chengchou surrendered after his capture.",
+ "view": {
+  "west": 119.6,
+  "south": 39.85,
+  "east": 123.7,
+  "north": 41.95
+ },
+ "places": {
+  "松山": {
+   "lon": 121.05,
+   "lat": 41.01,
+   "modern": "Around Songshan, Taihe District, Jinzhou, Liaoning (approximate)",
+   "label": "left"
+  },
+  "杏山": {
+   "lon": 120.97,
+   "lat": 40.93,
+   "modern": "Around Xingshan, southwest of Jinzhou, Liaoning (approximate)",
+   "label": "left"
+  },
+  "高桥": {
+   "lon": 120.9,
+   "lat": 40.86,
+   "modern": "Gaoqiao Town, Lianshan District, Huludao, Liaoning (approximate)",
+   "label": "left"
+  },
+  "笔架山": {
+   "lon": 121.06,
+   "lat": 40.83,
+   "modern": "Bijia Mountain, in Jinzhou Bay south of Jinzhou, Liaoning (approximate)"
+  },
+  "清军壕营": {
+   "lon": 121.03,
+   "lat": 40.96,
+   "modern": "Qing camps and trench between Songshan and Xingshan, cutting across the main road (approximate)"
+  }
+ },
+ "labels": [
+  {
+   "text": "Liao River",
+   "lon": 122.55,
+   "lat": 41.45
+  },
+  {
+   "text": "Bohai Sea",
+   "lon": 121,
+   "lat": 40.15
+  }
+ ],
+ "sides": [
+  {
+   "id": "ming",
+   "name": "Ming army",
+   "color": "#a8322a",
+   "leaders": [
+    "洪承畴",
+    "邱民仰",
+    "曹变蛟",
+    "祖大寿"
+   ],
+   "strength": "Per the Ming Tongjian, Hong Chengchou gathered eight regional commanders and 130,000 infantry and cavalry at Ningyuan; the Jinzhou garrison is counted separately and its exact strength is unknown.",
+   "result": "Relief army broke up; Songshan and Jinzhou fell in turn, Hong Chengchou and Zu Dashou surrendered to the Qing, and the elite troops beyond the pass were essentially lost"
+  },
+  {
+   "id": "qing",
+   "name": "Qing army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "皇太极",
+    "济尔哈朗",
+    "多尔衮"
+   ],
+   "strength": "Exact strength is not recorded; Hong Taiji later arrived in person with a large army as reinforcement.",
+   "result": "Besieged the city to destroy the relief force, and took Songshan and Jinzhou; the Ming held only Ningyuan and a few other points beyond the pass"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Qing besieges Jinzhou",
+   "time": "From the thirteenth year of Chongzhen (1640) to spring of the fourteenth year (1641)",
+   "text": "From the thirteenth year of Chongzhen (1640) the Qing army camped outside Jinzhou and besieged it for a long time, cutting the city off from the outside. Jinzhou was a key Ming stronghold beyond the pass; its soldiers and civilians had been trapped for a long time, and the commander Zu Dashou sent urgent appeals one after another. The Ming court held that Jinzhou had to be relieved and decided to gather the armies of the various garrisons and send them out of the pass, under the Governor-General of Jiliao, Hong Chengchou.",
+   "moves": [
+    {
+     "side": "qing",
+     "path": [
+      "盛京",
+      {
+       "lon": 122.3,
+       "lat": 41.4
+      },
+      "锦州"
+     ],
+     "text": "Long siege of Jinzhou"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "锦州",
+      "宁远"
+     ],
+     "kind": "envoy",
+     "text": "Urgent appeals"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "锦州",
+     "text": "Zu Dashou"
+    },
+    {
+     "side": "qing",
+     "place": "锦州",
+     "text": "Jirgalang"
+    },
+    {
+     "side": "ming",
+     "place": "宁远",
+     "text": "Ningyuan garrison"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "锦州",
+     "text": "Qing besieges the city"
+    }
+   ]
+  },
+  {
+   "title": "Hong Chengchou advances to Songshan",
+   "time": "March to July, the fourteenth year of Chongzhen (1641)",
+   "text": "In the third month of the fourteenth year of Chongzhen (1641), the Governor-General of Jiliao, Hong Chengchou, gathered eight regional commanders and 130,000 infantry and cavalry at Ningyuan, planning to advance cautiously, one fortified step at a time. But Chen Xinjia, the Minister of War, and Zhang Ruoqi, a department director in the ministry, kept pressing him to fight. In the seventh month Hong Chengchou was forced to advance and camped at Songshan, south of Jinzhou.",
+   "moves": [
+    {
+     "side": "ming",
+     "path": [
+      "山海关",
+      "宁远"
+     ],
+     "text": "Eight commanders assemble"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "宁远",
+      "高桥",
+      "杏山",
+      "松山"
+     ],
+     "text": "Pressed to advance to Songshan"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "松山",
+     "text": "Hong Chengchou, eight commanders"
+    },
+    {
+     "side": "ming",
+     "place": "锦州",
+     "text": "Zu Dashou"
+    },
+    {
+     "side": "qing",
+     "place": "锦州",
+     "text": "Jirgalang"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "宁远",
+     "text": "Court presses for battle"
+    }
+   ]
+  },
+  {
+   "title": "Trench cuts the supply line",
+   "time": "Eighth month, the fourteenth year of Chongzhen (1641)",
+   "text": "In the eighth month Hong Taiji arrived in person from Shengjing with a large army and camped around Songshan. Between Songshan and Xingshan he cut across the main road and dug a long trench, severing the Ming army's retreat and supply route, and he also seized the grain the Ming had stored on Bijia Mountain. The Ming army lacked the strength to fight and, to hold, no longer had a supply line.",
+   "moves": [
+    {
+     "side": "qing",
+     "path": [
+      "盛京",
+      {
+       "lon": 122.1,
+       "lat": 41.3
+      },
+      "清军壕营"
+     ],
+     "kind": "raid",
+     "text": "Hong Taiji hurries to reinforce"
+    },
+    {
+     "side": "qing",
+     "path": [
+      "清军壕营",
+      "笔架山"
+     ],
+     "kind": "raid",
+     "text": "Seizes the stored grain"
+    }
+   ],
+   "units": [
+    {
+     "side": "qing",
+     "place": "清军壕营",
+     "text": "Hong Taiji"
+    },
+    {
+     "side": "ming",
+     "place": "松山",
+     "text": "Hong Chengchou"
+    },
+    {
+     "side": "ming",
+     "place": "锦州",
+     "text": "Zu Dashou"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "笔架山",
+     "text": "Stored grain seized"
+    }
+   ],
+   "view": {
+    "west": 120.55,
+    "south": 40.65,
+    "east": 121.45,
+    "north": 41.2
+   }
+  },
+  {
+   "title": "Commanders flee",
+   "time": "Eighth month, the fourteenth year of Chongzhen (1641)",
+   "text": "While the army was pinned at Songshan, Wang Pu, the Datong commander, was the first to flee by night, and Wu Sangui and the other commanders broke away one after another, running for Xingshan and Ningyuan. Ambushed by the Qing near Gaoqiao, they lost over 50,000 men, and the main body of the relief army fell apart. Hong Chengchou led the remnants back into Songshan city, where the Qing surrounded them tightly.",
+   "moves": [
+    {
+     "side": "ming",
+     "path": [
+      "松山",
+      "杏山",
+      "高桥",
+      "宁远"
+     ],
+     "kind": "retreat",
+     "text": "Commanders flee"
+    },
+    {
+     "side": "qing",
+     "path": [
+      "清军壕营",
+      "高桥"
+     ],
+     "kind": "raid",
+     "text": "Ambush intercepts"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "松山",
+     "text": "Hong Chengchou"
+    },
+    {
+     "side": "ming",
+     "place": "宁远",
+     "text": "Wu Sangui, Wang Pu and others"
+    },
+    {
+     "side": "qing",
+     "place": "清军壕营",
+     "text": "Hong Taiji"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "高桥",
+     "text": "Ambushed; 50,000+ lost"
+    }
+   ],
+   "view": {
+    "west": 120.55,
+    "south": 40.5,
+    "east": 121.45,
+    "north": 41.2
+   }
+  },
+  {
+   "title": "Songshan falls",
+   "time": "Second month, the fifteenth year of Chongzhen (1642)",
+   "text": "The court sent Yang Shengwu and then Fan Zhiwan to command the relief, but both held back and did not dare leave the pass, and the deputy general Jiao Yan was defeated and killed just after leaving Shanhai Pass. Songshan ran out of grain, and the deputy general Xia Chengde secretly agreed to act as an inside man for the Qing. The Qing attacked on the appointed day and Songshan fell. Qiu Minyang, Cao Bianjiao, Wang Tingchen and others died in battle, and Hong Chengchou was captured and soon surrendered to the Qing; Zhang Ruoqi escaped back by sea in a fishing boat.",
+   "moves": [
+    {
+     "side": "qing",
+     "path": [
+      "清军壕营",
+      "松山"
+     ],
+     "text": "Attacks on the agreed day"
+    },
+    {
+     "side": "ming",
+     "path": [
+      {
+       "lon": 121.12,
+       "lat": 40.85,
+       "text": "Zhang Ruoqi flees home by fishing boat"
+      },
+      {
+       "lon": 120.95,
+       "lat": 40.6
+      },
+      "宁远"
+     ],
+     "kind": "retreat"
+    }
+   ],
+   "units": [
+    {
+     "side": "qing",
+     "place": "松山",
+     "text": "Qing army"
+    },
+    {
+     "side": "ming",
+     "place": "锦州",
+     "text": "Zu Dashou"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "松山",
+     "text": "Qiu Minyang, Cao Bianjiao killed"
+    },
+    {
+     "kind": "surrender",
+     "place": "松山",
+     "text": "Hong Chengchou captured, surrenders"
+    }
+   ],
+   "view": {
+    "west": 120.55,
+    "south": 40.5,
+    "east": 121.45,
+    "north": 41.2
+   }
+  },
+  {
+   "title": "Zu Dashou surrenders Jinzhou",
+   "time": "Third month, the fifteenth year of Chongzhen (1642)",
+   "text": "In the third month the grain in Jinzhou ran out, to the point that people ate each other, and Zu Dashou surrendered the city. After the battle of Songshan and Jinzhou the Ming had essentially lost its elite troops and key strongholds beyond the pass, keeping only Ningyuan and a few other points, and the defensive line beyond Shanhai Pass existed in name only. When the news came, the Chongzhen Emperor at first thought Hong Chengchou had died and ordered an altar set up to honor him, and stopped only when he learned Hong had surrendered to the Qing.",
+   "moves": [
+    {
+     "side": "qing",
+     "path": [
+      "松山",
+      "锦州"
+     ],
+     "text": "Turns on Jinzhou"
+    }
+   ],
+   "units": [
+    {
+     "side": "qing",
+     "place": "锦州",
+     "text": "Qing army"
+    },
+    {
+     "side": "ming",
+     "place": "宁远",
+     "text": "Ningyuan garrison"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "surrender",
+     "place": "锦州",
+     "text": "Zu Dashou surrenders the city"
+    }
+   ]
+  }
+ ],
+ "keys": [
+  "Besiege the city to destroy the relief: the Qing laid a long siege to Jinzhou to draw the Ming main force out of the pass, then trapped and destroyed it around Songshan.",
+  "Court pressure to fight: Hong Chengchou wanted to advance cautiously but, pressed again and again by the Ministry of War, had to push rashly to Songshan, leaving his rear exposed.",
+  "Cutting the supply line: the Qing trench across the main road and seizure of the grain on Bijia Mountain left the Ming army unable to fight and without grain to hold.",
+  "The commanders fled first: Wang Pu's night flight set off the flight of the others; ambushed at Gaoqiao, a relief army of 130,000 fell apart in a day."
+ ],
+ "placeNames": {
+  "松山": "Songshan",
+  "杏山": "Xingshan",
+  "高桥": "Gaoqiao",
+  "笔架山": "Bijia Mountain",
+  "清军壕营": "Qing Trench Camp",
+  "盛京": "Shengjing",
+  "锦州": "Jinzhou",
+  "宁远": "Ningyuan",
+  "山海关": "Shanhai Pass"
+ }
+}

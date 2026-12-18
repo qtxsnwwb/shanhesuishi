@@ -1,0 +1,404 @@
+{
+ "name": "Battle of Changping",
+ "year": -260,
+ "events": [
+  "长平之战"
+ ],
+ "dynasty": "战国",
+ "when": "Fourth to ninth month, 47th year of King Zhao of Qin (260 BCE; 55th year of King Nan of Zhou)",
+ "source": "《资治通鉴》卷五",
+ "lead": "Qin and Zhao fought over Shangdang, and Lian Po held to his fortified camp. The king of Zhao fell for a ruse and replaced him with Zhao Kuo; Bai Qi feigned defeat and split and encircled the Zhao army, which, cut off from grain for forty-six days, was wiped out.",
+ "note": "Reconstructed from Zizhi Tongjian, juan 5, with some details taken from the 'Biography of Bai Qi and Wang Jian' in the Records of the Grand Historian, where noted. Marching routes and camp positions are schematic. The battlefield lies around today's Gaoping, Shanxi; scholars mostly hold that the two armies faced each other across the valley of the Dan River, though the exact positions of the camps are disputed. In 1995 large pits of bones were excavated at Yonglu Township in Gaoping, generally thought to be connected with this battle. The histories give the number buried alive as 400,000; later scholars take differing views of the real figure.",
+ "view": {
+  "west": 111.2,
+  "south": 34.65,
+  "east": 114.9,
+  "north": 37
+ },
+ "places": {
+  "河内": {
+   "lon": 112.95,
+   "lat": 35.1,
+   "modern": "Around Qinyang and Jiaozuo, Henan (the Qin commandery of Henei; approx.)"
+  },
+  "秦壁": {
+   "lon": 112.75,
+   "lat": 35.83,
+   "modern": "Qin army camp, west of Changping; position schematic",
+   "label": "left"
+  },
+  "赵壁": {
+   "lon": 113.08,
+   "lat": 35.8,
+   "modern": "Original Zhao army camp, east of Changping; position schematic"
+  },
+  "长平": {
+   "lon": 112.92,
+   "lat": 35.82,
+   "modern": "Northwest of Gaoping, Shanxi (approx.)"
+  }
+ },
+ "labels": [
+  {
+   "text": "Dan R.",
+   "lon": 112.88,
+   "lat": 35.6
+  },
+  {
+   "text": "Taihang Mts.",
+   "lon": 113.65,
+   "lat": 35.65
+  },
+  {
+   "text": "Yellow R.",
+   "lon": 112.3,
+   "lat": 34.82
+  },
+  {
+   "text": "Zhang R.",
+   "lon": 113.95,
+   "lat": 36.45
+  }
+ ],
+ "sides": [
+  {
+   "id": "qin",
+   "name": "Qin army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "白起",
+    "王龁",
+    "秦昭襄王"
+   ],
+   "strength": "The histories give no total. In the encirclement a surprise force of 25,000 cut off the Zhao rear and 5,000 cavalry were driven in between the Zhao camps; the king of Qin also called up every male of fifteen and over in Henei and sent them to Changping. According to the Shiji, Bai Qi later said that more than half the Qin army had also died in the battle.",
+   "result": "Wiped out the main Zhao force, with some 450,000 killed or taken in all (per Zizhi Tongjian)"
+  },
+  {
+   "id": "zhao",
+   "name": "Zhao army",
+   "color": "#a8322a",
+   "leaders": [
+    "廉颇",
+    "赵括",
+    "赵孝成王"
+   ],
+   "strength": "The histories give no total at the outset; the Zhao troops who finally surrendered are put at 400,000 by Zizhi Tongjian.",
+   "result": "Zhao Kuo killed in action and 400,000 prisoners buried alive, with only 240 of the youngest sent home; Zhao was never again able to resist Qin on its own"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Qin takes Shangdang; Lian Po camps at Changping",
+   "time": "Fourth month, 47th year of King Zhao of Qin (260 BCE)",
+   "text": "Feng Ting, governor of Shangdang for Han, had earlier given Shangdang to Zhao, and Zhao accepted. That year Wang He, Left Shuzhang of Qin, took Shangdang, and its people fled in droves to Zhao. The Zhao general Lian Po led an army to camp at Changping to receive them. In the fourth month Wang He pressed on and attacked the Zhao army, and the main forces of Qin and Zhao met at Changping.",
+   "moves": [
+    {
+     "side": "qin",
+     "path": [
+      {
+       "lon": 111.45,
+       "lat": 35.75,
+       "text": "Qin army advances east"
+      },
+      "上党"
+     ],
+     "text": "Wang He attacks Shangdang"
+    },
+    {
+     "side": "zhao",
+     "path": [
+      "邯郸",
+      "长平"
+     ],
+     "text": "Lian Po's army at Changping"
+    },
+    {
+     "side": "qin",
+     "path": [
+      "上党",
+      "秦壁"
+     ],
+     "text": "Wang He presses on against Zhao"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "秦壁",
+     "text": "Wang He"
+    },
+    {
+     "side": "zhao",
+     "place": "长平",
+     "text": "Lian Po"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "上党",
+     "text": "Qin takes Shangdang"
+    }
+   ]
+  },
+  {
+   "title": "Lian Po holds the fortified camp",
+   "time": "Fourth to seventh month, 47th year of King Zhao of Qin (260 BCE)",
+   "text": "The Zhao army fared badly in several engagements, losing one deputy general and four colonels, and Lian Po took to holding his camp and refused battle. The king of Zhao sent Zheng Zhu to Qin to seek peace, over Yu Qing's unavailing objection. Qin received Zheng Zhu with great ceremony so that the other states would think Qin and Zhao were reconciled and refuse to help Zhao, and in the end no peace was made. The two armies stood facing each other at Changping.",
+   "moves": [
+    {
+     "side": "zhao",
+     "path": [
+      "长平",
+      "赵壁"
+     ],
+     "kind": "retreat",
+     "text": "Holding the camp, refusing battle"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "秦壁",
+     "text": "Wang He"
+    },
+    {
+     "side": "zhao",
+     "place": "赵壁",
+     "text": "Lian Po"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "长平",
+     "text": "Zhao army loses several engagements"
+    }
+   ],
+   "view": {
+    "west": 112.3,
+    "south": 35.4,
+    "east": 113.5,
+    "north": 36.35
+   }
+  },
+  {
+   "title": "Sowing discord and replacing the general",
+   "time": "47th year of King Zhao of Qin (260 BCE), around the seventh month",
+   "text": "The king of Zhao, angry that Lian Po had lost men and yet shrank from battle, reproached him repeatedly. Fan Ju, chancellor of Qin, sent men to Zhao with a thousand in gold to sow discord, spreading word that Qin feared only Zhao Kuo, son of Lord Mafu, Zhao She, as a general. The king of Zhao accordingly replaced Lian Po with Zhao Kuo. Lin Xiangru said Zhao Kuo could only read his father's books of war and did not know how to adapt, and Zhao Kuo's mother also wrote that he must not be made general, but the king would hear neither. When the king of Qin learned of this, he secretly named Bai Qi supreme general and Wang He his deputy, with an order that anyone who leaked it be beheaded.",
+   "moves": [
+    {
+     "side": "zhao",
+     "path": [
+      "邯郸",
+      "赵壁"
+     ],
+     "kind": "envoy",
+     "text": "Zhao Kuo goes to the army to replace Lian Po"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "秦壁",
+     "text": "Bai Qi (identity kept secret), Wang He"
+    },
+    {
+     "side": "zhao",
+     "place": "赵壁",
+     "text": "Zhao Kuo"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "邯郸",
+     "text": "King of Zhao replaces Lian Po with Zhao Kuo"
+    }
+   ]
+  },
+  {
+   "title": "Feigned defeat, split and encirclement",
+   "time": "47th year of King Zhao of Qin (260 BCE), around the seventh to eighth month",
+   "text": "On reaching the army, Zhao Kuo changed all the existing dispositions and sent troops out against Qin. Bai Qi feigned defeat and retreat and set two surprise forces in advance. Zhao Kuo pursued his advantage up to the Qin camp, whose walls were strong and could not be forced; 25,000 Qin troops cut off the Zhao rear and 5,000 cavalry were driven in between the Zhao camps, splitting the Zhao army in two and cutting its grain route. Bai Qi then sent light troops out to attack, and the Zhao army, faring badly, had to build walls where it stood and hold on, awaiting relief.",
+   "moves": [
+    {
+     "side": "zhao",
+     "path": [
+      "赵壁",
+      "长平",
+      "秦壁"
+     ],
+     "text": "Zhao Kuo attacks, pursuing to the Qin walls"
+    },
+    {
+     "side": "qin",
+     "path": [
+      {
+       "lon": 112.85,
+       "lat": 36.02
+      },
+      {
+       "lon": 113.05,
+       "lat": 35.95
+      },
+      {
+       "lon": 113.18,
+       "lat": 35.75,
+       "text": "Surprise force cuts the rear"
+      }
+     ],
+     "kind": "raid",
+     "text": "25,000 men"
+    },
+    {
+     "side": "qin",
+     "path": [
+      {
+       "lon": 112.98,
+       "lat": 35.98
+      },
+      {
+       "lon": 113,
+       "lat": 35.66
+      }
+     ],
+     "kind": "raid",
+     "text": "5,000 cavalry cut between the Zhao camps"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "秦壁",
+     "text": "Bai Qi"
+    },
+    {
+     "side": "zhao",
+     "place": "长平",
+     "text": "Zhao Kuo (trapped)"
+    },
+    {
+     "side": "zhao",
+     "place": "赵壁",
+     "text": "Other part of Zhao army"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "秦壁",
+     "text": "Walls too strong to enter"
+    }
+   ],
+   "view": {
+    "west": 112.45,
+    "south": 35.55,
+    "east": 113.4,
+    "north": 36.1
+   }
+  },
+  {
+   "title": "King of Qin calls up Henei",
+   "time": "47th year of King Zhao of Qin (260 BCE), around the seventh to eighth month",
+   "text": "When the king of Qin heard that the Zhao grain route had been cut, he went in person to Henei, gave the local people one rank of nobility each, and sent every male of fifteen and over to Changping to block Zhao's relief and supplies. Zhao, short of grain, asked Qi for some, but the king of Qi refused. The encircled Zhao army received no help of any kind.",
+   "moves": [
+    {
+     "side": "qin",
+     "path": [
+      "河内",
+      "长平"
+     ],
+     "text": "All males of fifteen and over sent to Changping"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "河内",
+     "text": "King of Qin comes in person"
+    },
+    {
+     "side": "qin",
+     "place": "秦壁",
+     "text": "Bai Qi"
+    },
+    {
+     "side": "zhao",
+     "place": "长平",
+     "text": "Zhao Kuo (trapped)"
+    }
+   ],
+   "marks": []
+  },
+  {
+   "title": "No grain, breakout fails; Zhao Kuo killed",
+   "time": "Ninth month, 47th year of King Zhao of Qin (260 BCE)",
+   "text": "In the ninth month the Zhao army had been without grain for forty-six days, and the soldiers were secretly killing and eating one another. The Zhao army formed four columns and attacked the Qin camp in turn four or five times without breaking out. Zhao Kuo led picked troops out of camp to fight and was shot dead by Qin archers. Leaderless, the Zhao army was utterly defeated, and 400,000 men surrendered.",
+   "moves": [
+    {
+     "side": "zhao",
+     "path": [
+      "长平",
+      "秦壁"
+     ],
+     "kind": "raid",
+     "text": "Four columns break out in turn"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "秦壁",
+     "text": "Bai Qi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "秦壁",
+     "text": "Zhao Kuo shot dead"
+    },
+    {
+     "kind": "surrender",
+     "place": "长平",
+     "text": "400,000 surrender"
+    }
+   ],
+   "view": {
+    "west": 112.45,
+    "south": 35.55,
+    "east": 113.4,
+    "north": 36.1
+   }
+  },
+  {
+   "title": "Prisoners buried alive",
+   "time": "Ninth month, 47th year of King Zhao of Qin (260 BCE)",
+   "text": "Bai Qi judged the Zhao soldiers unreliable and feared trouble if they were not all killed, so he tricked the prisoners and buried them all alive, sending back only 240 of the youngest. According to Zizhi Tongjian, Qin killed or captured 450,000 in all over the campaign, and all Zhao was shaken. Zhao's young and able-bodied men were almost all lost, and it never again had the strength to stand against Qin alone.",
+   "moves": [],
+   "units": [
+    {
+     "side": "qin",
+     "place": "长平",
+     "text": "Bai Qi"
+    }
+   ],
+   "marks": []
+  }
+ ],
+ "keys": [
+  "Using spies: Fan Ju's thousand in gold set the king of Zhao to replacing the steady Lian Po with Zhao Kuo, who knew war only from books.",
+  "Secrecy: Qin quietly put Bai Qi in command and forbade any leak, so Zhao Kuo, thinking his opponent was still Wang He, rashly went out to attack.",
+  "Lure and split: Bai Qi feigned defeat to draw the Zhao army from its camp, then cut it in two with a surprise force behind and cavalry driven between, severing its grain route.",
+  "Exhausting the state: the king of Qin went in person to Henei and called up all able-bodied men to block relief and grain; Zhao's appeals and requests to borrow grain came to nothing, and after forty-six days under siege it collapsed."
+ ],
+ "placeNames": {
+  "河内": "Henei",
+  "秦壁": "Qin camp",
+  "赵壁": "Zhao camp",
+  "长平": "Changping",
+  "上党": "Shangdang",
+  "邯郸": "Handan"
+ }
+}

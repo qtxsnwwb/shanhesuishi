@@ -1,0 +1,465 @@
+{
+  "name": "Battle of Yiling",
+  "year": 222,
+  "dynasty": "三国",
+  "when": "First month to intercalary sixth month of 222",
+  "source": "《资治通鉴》卷六十九",
+  "events": [
+    "夷陵之战"
+  ],
+  "lead": "To recover Jingzhou, Liu Bei led a great army east out of the Three Gorges and strung his camps for hundreds of li. Lu Xun held firm for half a year, then, once the Shu army was worn out, broke more than forty camps with fire attacks; Liu Bei fell back to Baidi City.",
+  "note": "Reconstructed from Zizhi Tongjian, juan 69, with reference to the biographies of Lu Xun, Huang Quan and others in Records of the Three Kingdoms. Marching routes and camp positions are schematic, and the Shu army's \"camps in dozens of stockades\" is shown only as a rough line. The exact sites of Xiaoting and Ma'an Mountain have long been disputed; this page marks them loosely following the common view that places them around present-day Yichang, Hubei. Lu Xun's main camp is not located in the sources and is shown east of Xiaoting for illustration only.",
+  "view": {
+    "west": 108.6,
+    "south": 30.1,
+    "east": 112.4,
+    "north": 31.75
+  },
+  "places": {
+    "白帝城": {
+      "lon": 109.57,
+      "lat": 31.04,
+      "modern": "Baidi Hill east of Fengjie County, Chongqing; after the war Liu Bei renamed Yufu County as Yong'an",
+      "label": "left"
+    },
+    "巫": {
+      "lon": 109.88,
+      "lat": 31.08,
+      "modern": "Wushan County, Chongqing (approx.)"
+    },
+    "秭归": {
+      "lon": 110.72,
+      "lat": 30.95,
+      "modern": "Around Guizhou Town, Zigui County, Hubei (approx.)"
+    },
+    "江北营地": {
+      "lon": 111.02,
+      "lat": 30.93,
+      "modern": "North bank of the Yangtze, where Huang Quan commanded the northern armies; around Yiling District, Yichang, Hubei (schematic)"
+    },
+    "马鞍山": {
+      "lon": 111.17,
+      "lat": 30.77,
+      "modern": "Northwest of present-day Yichang, Hubei; exact site disputed (approx.)",
+      "label": "left"
+    },
+    "猇亭": {
+      "lon": 111.42,
+      "lat": 30.53,
+      "modern": "Around Xiaoting District, Yichang, Hubei (approx.)"
+    },
+    "夷道": {
+      "lon": 111.45,
+      "lat": 30.38,
+      "modern": "Yidu, Hubei (approx.)",
+      "label": "left"
+    },
+    "陆逊营": {
+      "lon": 111.62,
+      "lat": 30.46,
+      "modern": "East of Xiaoting along the Yangtze, where the Wu army blocked the way (schematic)"
+    }
+  },
+  "labels": [
+    {
+      "text": "Wu Gorge",
+      "lon": 110.2,
+      "lat": 31.13
+    },
+    {
+      "text": "Yangtze R.",
+      "lon": 109.15,
+      "lat": 30.9
+    },
+    {
+      "text": "Yangtze R.",
+      "lon": 111.85,
+      "lat": 30.32
+    }
+  ],
+  "sides": [
+    {
+      "id": "shu",
+      "name": "Shu Han army",
+      "color": "#a8322a",
+      "leaders": [
+        "刘备",
+        "黄权",
+        "吴班",
+        "冯习"
+      ],
+      "strength": "The sources give no exact figure for the Shu army. They say only that its camps ran in dozens of stockades from Wu Gorge to Yiling, and that the dead numbered in the tens of thousands at the defeat.",
+      "result": "More than forty camps broken, tens of thousands dead, boats and equipment almost all lost; Huang Quan surrendered to Wei and Liu Bei withdrew to Baidi City"
+    },
+    {
+      "id": "wu",
+      "name": "Sun Wu army",
+      "color": "#4f6b3a",
+      "leaders": [
+        "陆逊",
+        "朱然",
+        "潘璋",
+        "韩当",
+        "徐盛",
+        "孙桓"
+      ],
+      "strength": "Sun Quan appointed Lu Xun Commander-in-Chief; with Zhu Ran, Pan Zhang, Han Dang, Xu Sheng, Sun Huan and others he led 50,000 men in defense.",
+      "result": "Utterly defeated the Shu army and secured Jingzhou; Lu Xun's prestige soared and he was enfeoffed Marquis of Jiangling"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Liu Bei's eastern campaign: out of the gorges into Jing",
+      "time": "Seventh month of 221 to first month of 222",
+      "text": "Liu Bei, shamed by Guan Yu's death and the loss of Jingzhou, was set on attacking Wu. Zhao Yun held that the true enemy was Cao Wei, and many ministers urged restraint, but Liu Bei ignored them all; just before the march Zhang Fei was killed by his own officers. In the seventh month Liu Bei led his army east in person; his vanguard under Wu Ban and Feng Xi defeated the Wu generals Li Yi and Liu A at Wu County and advanced to Zigui. Sun Quan's envoy asking for peace was rebuffed, so he appointed Lu Xun Commander-in-Chief to resist with 50,000 men.",
+      "moves": [
+        {
+          "side": "shu",
+          "path": [
+            {
+              "lon": 108.75,
+              "lat": 30.95,
+              "text": "Eastward from Chengdu"
+            },
+            "白帝城",
+            "巫",
+            "秭归"
+          ],
+          "text": "Down the Three Gorges"
+        },
+        {
+          "side": "wu",
+          "path": [
+            "江陵",
+            "夷陵"
+          ],
+          "text": "Lu Xun marches west with 50,000"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "秭归",
+          "text": "Liu Bei"
+        },
+        {
+          "side": "wu",
+          "place": "夷陵",
+          "text": "Lu Xun"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "巫",
+          "text": "Wu Ban and Feng Xi defeat Li Yi and Liu A"
+        }
+      ]
+    },
+    {
+      "title": "Northern bank entrusted; camp at Xiaoting",
+      "time": "First to second month, 222",
+      "text": "Liu Bei advanced from Zigui. Huang Quan advised: the men of Wu are fierce, and our army is going downstream where advance is easy and retreat hard; let me lead the van to probe the enemy while Your Majesty holds the rear. Liu Bei refused, put Huang Quan in command of the northern-bank armies to guard against Wei, and himself led the main force across the hills along the south bank to camp at Xiaoting in Yidao. The Wu general Sun Huan was besieged at Yidao and begged Lu Xun for relief; Lu Xun judged the walls strong and the grain ample and sent no troops.",
+      "moves": [
+        {
+          "side": "shu",
+          "path": [
+            "秭归",
+            {
+              "lon": 111.12,
+              "lat": 30.62
+            },
+            "猇亭"
+          ],
+          "text": "Over mountains, east along the south bank"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "秭归",
+            "江北营地"
+          ],
+          "text": "Huang Quan commands the northern armies"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "猇亭",
+          "text": "Liu Bei"
+        },
+        {
+          "side": "shu",
+          "place": "江北营地",
+          "text": "Huang Quan"
+        },
+        {
+          "side": "wu",
+          "place": "陆逊营",
+          "text": "Lu Xun"
+        },
+        {
+          "side": "wu",
+          "place": "夷道",
+          "text": "Sun Huan besieged"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "夷道",
+          "text": "Sun Huan besieged"
+        }
+      ],
+      "view": {
+        "west": 110.4,
+        "south": 30.2,
+        "east": 111.95,
+        "north": 31.15
+      }
+    },
+    {
+      "title": "Dozens of stockades, a half-year standoff",
+      "time": "Second to sixth month, 222",
+      "text": "The Wu generals all wanted to give battle, but Lu Xun argued that Liu Bei's whole army had come east with its spirit at its peak and held high, defensible ground, so a quick victory was unlikely; he urged holding firm until the Shu army tired, then seeking an opening. The generals thought him timid and resented it. The Shu camps ran in dozens of stockades from Wu Gorge and Jianping to Yiling, and the two armies stood off until the sixth month.",
+      "moves": [
+        {
+          "side": "shu",
+          "path": [
+            "巫",
+            "秭归",
+            "马鞍山",
+            "夷陵",
+            "猇亭"
+          ],
+          "text": "Camps in dozens of stockades"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "猇亭",
+          "text": "Liu Bei"
+        },
+        {
+          "side": "shu",
+          "place": "江北营地",
+          "text": "Huang Quan"
+        },
+        {
+          "side": "wu",
+          "place": "陆逊营",
+          "text": "Lu Xun"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "陆逊营",
+          "text": "Lu Xun insists on holding until the enemy tires"
+        }
+      ]
+    },
+    {
+      "title": "Wu Ban's lure",
+      "time": "Sixth month, 222",
+      "text": "Liu Bei sent Wu Ban with several thousand men to camp on level ground and challenge the Wu army. The Wu generals all wanted to attack, but Lu Xun said there must be a trick and told them to wait and watch. Seeing the plan fail, Liu Bei withdrew the 8,000 men he had hidden in a valley. Lu Xun said he had forbidden the attack on Wu Ban precisely because he had guessed the deceit. By now the Shu army had sat long in place, its troops weary and its spirits low, and it had no plan left.",
+      "moves": [
+        {
+          "side": "shu",
+          "path": [
+            "猇亭",
+            {
+              "lon": 111.52,
+              "lat": 30.5,
+              "text": "Camps on level ground"
+            }
+          ],
+          "text": "Wu Ban challenges with several thousand"
+        },
+        {
+          "side": "shu",
+          "path": [
+            {
+              "lon": 111.33,
+              "lat": 30.6,
+              "text": "8,000 hidden in the valley"
+            },
+            "猇亭"
+          ],
+          "kind": "retreat"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "猇亭",
+          "text": "Liu Bei, Wu Ban"
+        },
+        {
+          "side": "wu",
+          "place": "陆逊营",
+          "text": "Lu Xun"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "陆逊营",
+          "text": "Lu Xun sees through it, holds"
+        }
+      ],
+      "view": {
+        "west": 111.05,
+        "south": 30.3,
+        "east": 111.85,
+        "north": 30.85
+      }
+    },
+    {
+      "title": "Fire on the linked camps",
+      "time": "Intercalary sixth month, 222",
+      "text": "In the intercalary sixth month Lu Xun judged the Shu army long encamped and worn out, and decided to counterattack. His first attack on a camp failed and the generals said troops had been wasted, but Lu Xun said he had found how to beat the enemy. He had each soldier carry a bundle of thatch and attack the Shu camps with fire; once one camp fell, all the armies advanced together, killing Zhang Nan, Feng Xi, the barbarian king Shamoke and others, and broke more than forty camps in succession.",
+      "moves": [
+        {
+          "side": "wu",
+          "path": [
+            "陆逊营",
+            "猇亭"
+          ],
+          "kind": "fire",
+          "text": "A bundle of thatch each, attack by fire"
+        },
+        {
+          "side": "wu",
+          "path": [
+            "猇亭",
+            "夷陵",
+            "马鞍山"
+          ],
+          "text": "All armies advance, breaking over forty camps"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "猇亭",
+            "马鞍山"
+          ],
+          "kind": "retreat",
+          "text": "Liu Bei retreats up Ma'an Mountain"
+        }
+      ],
+      "units": [
+        {
+          "side": "wu",
+          "place": "夷陵",
+          "text": "Lu Xun"
+        },
+        {
+          "side": "shu",
+          "place": "马鞍山",
+          "text": "Liu Bei"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "fire",
+          "place": "猇亭",
+          "text": "Fire attacks break over forty camps"
+        },
+        {
+          "kind": "battle",
+          "place": "夷陵",
+          "text": "Zhang Nan, Feng Xi, Shamoke killed"
+        }
+      ],
+      "view": {
+        "west": 110.85,
+        "south": 30.3,
+        "east": 111.85,
+        "north": 30.95
+      }
+    },
+    {
+      "title": "Flight to Baidi City",
+      "time": "Intercalary sixth to eighth month, 222",
+      "text": "Liu Bei retreated up Ma'an Mountain and formed up to defend it; Lu Xun drove all his armies to assault from every side, and the Shu army collapsed, with dead numbering in the tens of thousands. Liu Bei fled by night, his rear covering the mountain road with armor that post-station staff burned and discarded, and reached Baidi City. Boats, equipment and supplies were almost all lost, and Fu Rong, Cheng Ji and others died in battle. Huang Quan, his road home cut off north of the river, led his troops to surrender to Cao Wei in the eighth month; Liu Bei said it was he who had failed Huang Quan, and did not punish his family.",
+      "moves": [
+        {
+          "side": "wu",
+          "path": [
+            "夷陵",
+            "马鞍山"
+          ],
+          "text": "Assault from all sides"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "马鞍山",
+            "秭归",
+            "巫",
+            "白帝城"
+          ],
+          "kind": "retreat",
+          "text": "Flees west by night"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "江北营地",
+            {
+              "lon": 111.2,
+              "lat": 31.6,
+              "text": "North to surrender to Wei"
+            }
+          ],
+          "kind": "retreat",
+          "text": "Huang Quan's road home cut off"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "白帝城",
+          "text": "Liu Bei"
+        },
+        {
+          "side": "wu",
+          "place": "马鞍山",
+          "text": "Lu Xun"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "马鞍山",
+          "text": "Assaulted from all sides; dead in tens of thousands"
+        },
+        {
+          "kind": "surrender",
+          "place": "江北营地",
+          "text": "Huang Quan surrenders to Wei"
+        }
+      ]
+    }
+  ],
+  "keys": [
+    "Waiting out the enemy: Lu Xun refused a hasty battle, held for half a year, and struck only when the Shu army's edge was dulled and its men were weary and dispirited.",
+    "The flaw of linked camps: the Shu army strung dozens of stockades along the gorge roads, too far apart to support one another, so once one caught fire they collapsed one after another.",
+    "Fire attack: each Wu soldier carried a bundle of thatch and attacked the camps with fire, breaking more than forty in a single stroke.",
+    "Easy to advance, hard to retreat: the Shu army went east downstream and, once beaten, had to retreat west against the current, losing nearly all its boats and equipment; Huang Quan, cut off north of the river, could only surrender to Wei."
+  ],
+  "placeNames": {
+    "白帝城": "Baidi City",
+    "巫": "Wu County",
+    "秭归": "Zigui",
+    "江北营地": "Northern Bank Camp",
+    "马鞍山": "Ma'an Mountain",
+    "猇亭": "Xiaoting",
+    "夷道": "Yidao",
+    "陆逊营": "Lu Xun's Camp",
+    "江陵": "Jiangling",
+    "夷陵": "Yiling"
+  }
+}

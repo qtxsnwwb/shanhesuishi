@@ -1,0 +1,339 @@
+{
+ "name": "Battle of Canhebei",
+ "year": 395,
+ "dynasty": "东晋",
+ "when": "May to November 395",
+ "source": "《资治通鉴》卷一百八",
+ "events": [
+  "参合陂之战"
+ ],
+ "lead": "Murong Bao, crown prince of Later Yan, led 80,000 men against Wei. Tuoba Gui avoided his main force and spread rumors. The Yan army burned its boats and withdrew by night; the Wei army chased it across the ice and crushed it at Canhebei, reversing the balance between Yan and Wei for good.",
+ "note": "Reconstructed from Zizhi Tongjian, juan 108, with reference to the Annals of Taizu in the Book of Wei. The marching routes, the Wei camp and the Yan retreat route are only schematic. The location of Canhebei is disputed: one view puts it around Lake Daihai in today's Liangcheng County, Inner Mongolia; another puts it northeast of today's Yanggao County, Shanxi. This page marks it roughly on the Daihai view; Panyang Mountain, where the Yan army camped, is also approximate. Zizhi Tongjian gives 40,000 to 50,000 Yan prisoners; sources and later estimates differ.",
+ "view": {
+  "west": 106.9,
+  "south": 38.2,
+  "east": 115.5,
+  "north": 41.3
+ },
+ "places": {
+  "魏营": {
+   "lon": 109.9,
+   "lat": 40.4,
+   "modern": "South of today's Baotou, Inner Mongolia, along the south bank of the Yellow River (schematic)"
+  },
+  "参合陂": {
+   "lon": 112.5,
+   "lat": 40.5,
+   "modern": "Around Lake Daihai, Liangcheng County, Inner Mongolia (one view; approximate)",
+   "label": "left"
+  },
+  "蟠羊山": {
+   "lon": 112.78,
+   "lat": 40.46,
+   "modern": "East of Canhebei (approximate)"
+  }
+ },
+ "labels": [
+  {
+   "text": "Yellow River",
+   "lon": 108.6,
+   "lat": 40.75
+  },
+  {
+   "text": "Yellow River",
+   "lon": 111,
+   "lat": 39.4
+  },
+  {
+   "text": "Yin Mountains",
+   "lon": 110.6,
+   "lat": 41.05
+  }
+ ],
+ "sides": [
+  {
+   "id": "yan",
+   "name": "Later Yan army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "慕容宝",
+    "慕容农",
+    "慕容麟",
+    "慕容德"
+   ],
+   "strength": "Murong Bao, with Murong Nong and Murong Lin, led 80,000 men as the main force; Murong De and others followed with 18,000.",
+   "result": "Routed; its elite troops were nearly wiped out, and Murong Bao and a few others fled back on single horses"
+  },
+  {
+   "id": "wei",
+   "name": "Northern Wei army",
+   "color": "#4f6b3a",
+   "leaders": [
+    "拓跋珪",
+    "王建",
+    "张衮"
+   ],
+   "strength": "Total strength is not recorded; in the pursuit Tuoba Gui left the baggage behind and personally led over 20,000 elite cavalry.",
+   "result": "Won against the odds and captured tens of thousands of Yan troops; the balance between Yan and Wei was reversed"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Yan invades Wei; Tuoba Gui avoids the blow",
+   "time": "From May to autumn, the twentieth year of Taiyuan (395)",
+   "text": "Wei had been a dependent of Later Yan. Yan demanded horses from Wei and was refused, and it detained the Wei ruler's younger brother, so the two states broke. In the fifth month Murong Chui, ruler of Yan, sent crown prince Murong Bao with 80,000 men from the Wuyuan direction against Wei, with Murong De following with 18,000. Tuoba Gui took Zhang Gun's advice and moved the tribes and herds west by more than a thousand li, showing weakness to avoid the blow. The Yan army reached Wuyuan, took the surrender of over 30,000 households, and built boats on the Yellow River to cross.",
+   "moves": [
+    {
+     "side": "yan",
+     "path": [
+      "中山",
+      "平城",
+      "五原"
+     ],
+     "text": "80,000 invade Wei"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "盛乐",
+      {
+       "lon": 107.3,
+       "lat": 40.1,
+       "text": "Moves west 1,000+ li (schematic)"
+      }
+     ],
+     "kind": "retreat"
+    }
+   ],
+   "units": [
+    {
+     "side": "yan",
+     "place": "五原",
+     "text": "Murong Bao, Murong Nong, Murong Lin"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "surrender",
+     "place": "五原",
+     "text": "30,000+ households surrender"
+    }
+   ]
+  },
+  {
+   "title": "Standoff across the river; rumor shakes morale",
+   "time": "Autumn, the twentieth year of Taiyuan (395)",
+   "text": "Tuoba Gui turned back to the south bank of the Yellow River and faced the Yan army across it. He sent cavalry to cut communications between the Yan army and its capital Zhongshan, seized Yan envoys, and had them shout across the river to the Yan camp that Murong Chui was dead. With no news of their father, Murong Bao and the others fell into alarm, and some of the men under Murong Lin, Prince of Zhao, even plotted to make him ruler. The two sides held their positions for several dozen days.",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      {
+       "lon": 107.3,
+       "lat": 40.1
+      },
+      "魏营"
+     ],
+     "text": "Returns to the river"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "魏营",
+      {
+       "lon": 111.6,
+       "lat": 40,
+       "text": "Intercepts Yan envoys"
+      }
+     ],
+     "kind": "raid"
+    }
+   ],
+   "units": [
+    {
+     "side": "yan",
+     "place": "五原",
+     "text": "Murong Bao"
+    },
+    {
+     "side": "wei",
+     "place": "魏营",
+     "text": "Tuoba Gui"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "五原",
+     "text": "Rumor: Murong Chui is dead"
+    }
+   ],
+   "view": {
+    "west": 107.6,
+    "south": 39.3,
+    "east": 112.6,
+    "north": 41.2
+   }
+  },
+  {
+   "title": "Boats burned, night retreat",
+   "time": "Tenth month, the twentieth year of Taiyuan (395)",
+   "text": "In the tenth month Murong Bao burned his ferry boats and pulled out by night. The Yellow River had not yet frozen, so he assumed the Wei army could not cross to chase him, and sent out no scouts along the way. In the eleventh month a violent wind rose and the river froze over; Tuoba Gui left the baggage behind and personally led over 20,000 elite cavalry across the ice in hot pursuit.",
+   "moves": [
+    {
+     "side": "yan",
+     "path": [
+      "五原",
+      "云中"
+     ],
+     "kind": "retreat",
+     "text": "Burns boats, retreats by night, no scouts"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "魏营",
+      "五原"
+     ],
+     "kind": "raid",
+     "text": "River freezes; crosses on ice"
+    }
+   ],
+   "units": [
+    {
+     "side": "yan",
+     "place": "云中",
+     "text": "Murong Bao"
+    },
+    {
+     "side": "wei",
+     "place": "五原",
+     "text": "Tuoba Gui (20,000+ cavalry)"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fire",
+     "place": "五原",
+     "text": "Yan burns its boats"
+    }
+   ]
+  },
+  {
+   "title": "Day-and-night march to Canhebei",
+   "time": "Eleventh month, the twentieth year of Taiyuan (395)",
+   "text": "The Yan army reached Canhebei and camped south of Panyang Mountain, east of the pool. The monk Zhi Tanmeng warned that the Wei army was coming, but Murong Bao paid no heed, and Murong Lin, sent to cover the rear, also let his horsemen go off hunting. The Wei troops gagged themselves and bound their horses' mouths, marched day and night, and reached the west side of Canhebei by evening; the Yan army noticed nothing.",
+   "moves": [
+    {
+     "side": "yan",
+     "path": [
+      "云中",
+      "蟠羊山"
+     ],
+     "kind": "retreat"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "五原",
+      "云中",
+      "参合陂"
+     ],
+     "kind": "raid",
+     "text": "Gagged and muzzled, marches day and night"
+    }
+   ],
+   "units": [
+    {
+     "side": "yan",
+     "place": "蟠羊山",
+     "text": "Murong Bao"
+    },
+    {
+     "side": "wei",
+     "place": "参合陂",
+     "text": "Tuoba Gui"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "蟠羊山",
+     "text": "Zhi Tanmeng's warning ignored"
+    }
+   ],
+   "view": {
+    "west": 110.8,
+    "south": 39.8,
+    "east": 113.4,
+    "north": 40.9
+   }
+  },
+  {
+   "title": "Yan routed; prisoners buried alive",
+   "time": "Eleventh month, the twentieth year of Taiyuan (395)",
+   "text": "At sunrise the Wei troops climbed the heights and looked down on the Yan camp. The Yan army broke in panic, men and horses trampled each other, and tens of thousands drowned. Forty to fifty thousand laid down their arms and were taken, while Murong Bao and a few others escaped on single horses. Tuoba Gui meant to keep the capable and send the rest home, but Wang Jian, a chief of the central tribes, urged killing them all to weaken Yan, and the prisoners were all buried alive. The elite of Later Yan was nearly destroyed.",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      "参合陂",
+      "蟠羊山"
+     ],
+     "kind": "raid",
+     "text": "Climbs heights above Yan camp"
+    },
+    {
+     "side": "yan",
+     "path": [
+      "蟠羊山",
+      "平城",
+      "中山"
+     ],
+     "kind": "retreat",
+     "text": "Murong Bao flees on one horse"
+    }
+   ],
+   "units": [
+    {
+     "side": "wei",
+     "place": "参合陂",
+     "text": "Tuoba Gui"
+    },
+    {
+     "side": "yan",
+     "place": "中山",
+     "text": "Murong Bao"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "蟠羊山",
+     "text": "Yan routed; tens of thousands drown"
+    },
+    {
+     "kind": "surrender",
+     "place": "参合陂",
+     "text": "40,000-50,000 captured, buried alive"
+    }
+   ]
+  }
+ ],
+ "keys": [
+  "Strike the weak point: Tuoba Gui first moved west by over a thousand li to avoid the Yan army's edge, and waited until it was worn out before seeking battle.",
+  "Attack morale: he cut the Yan army off from Zhongshan and spread word that Murong Chui was dead, which shook the Yan troops and made them withdraw without a fight.",
+  "Timing and weather: the Yan army thought the Yellow River unfrozen and its retreat safe; a violent wind froze the river and let the Wei cavalry cross the ice in pursuit.",
+  "Underestimating the enemy: the Yan army set no scouts on the retreat, ignored the warning, and its rear guard went hunting, so it scattered at one blow when the Wei army attacked from the heights."
+ ],
+ "placeNames": {
+  "魏营": "Wei Camp",
+  "参合陂": "Canhebei",
+  "蟠羊山": "Panyang Mountain",
+  "中山": "Zhongshan",
+  "平城": "Pingcheng",
+  "五原": "Wuyuan",
+  "盛乐": "Shengle",
+  "云中": "Yunzhong"
+ }
+}

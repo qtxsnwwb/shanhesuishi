@@ -1,0 +1,417 @@
+{
+  "name": "Battle of Jieting",
+  "year": 228,
+  "dynasty": "三国",
+  "when": "Spring of 228",
+  "source": "《资治通鉴》卷七十一",
+  "events": [
+    "马谡失街亭"
+  ],
+  "lead": "On Zhuge Liang's first Northern Expedition the three commanderies of Longyou rallied to him. His vanguard commander Ma Su defied orders and camped on a hill away from the water; Zhang He cut off the water supply and routed him, and the Shu army, left without a base, had to fall back to Hanzhong.",
+  "note": "Reconstructed from Zizhi Tongjian, juan 71, with reference to the biographies of Zhuge Liang, Ma Su and Wang Ping in Records of the Three Kingdoms. Marching routes and camp positions are schematic. The location of Jieting is disputed: the common view places it around Longcheng Town, northeast of Qin'an County, Gansu, while others suggest Zhuanglang, Zhangjiachuan and elsewhere; this page follows the common view. Jigu, Xi County and Long Pass are all approximate. The sources do not detail Zhang He's route west.",
+  "view": {
+    "west": 104.4,
+    "south": 32.8,
+    "east": 109.2,
+    "north": 35.9
+  },
+  "places": {
+    "祁山": {
+      "lon": 105.38,
+      "lat": 34.11,
+      "modern": "Around Qishanbao, east of Lixian County, Gansu"
+    },
+    "街亭": {
+      "lon": 105.98,
+      "lat": 34.93,
+      "modern": "Around Longcheng Town, northeast of Qin'an County, Gansu (common view; approx.)"
+    },
+    "南安": {
+      "lon": 104.75,
+      "lat": 34.92,
+      "modern": "Southeast of Longxi County, Gansu (approx.); seat of Nan'an Commandery was Huandao"
+    },
+    "箕谷": {
+      "lon": 106.95,
+      "lat": 33.3,
+      "modern": "Mouth of the southern Baoxie Road valley, north of Hanzhong, Shaanxi (approx.)"
+    },
+    "郿": {
+      "lon": 107.77,
+      "lat": 34.28,
+      "modern": "Around Meixian County, Shaanxi"
+    },
+    "陈仓": {
+      "lon": 107.37,
+      "lat": 34.36,
+      "modern": "East of Baoji, Shaanxi"
+    },
+    "陇关": {
+      "lon": 106.6,
+      "lat": 34.88,
+      "modern": "On Mount Long west of Longxian County, Shaanxi (approx.)"
+    },
+    "西县": {
+      "lon": 105.45,
+      "lat": 34.33,
+      "modern": "Southwest of Tianshui, northeast of Lixian County, Gansu (approx.)",
+      "label": "left"
+    }
+  },
+  "labels": [
+    {
+      "text": "Wei R.",
+      "lon": 106.4,
+      "lat": 34.5
+    },
+    {
+      "text": "Mt. Long",
+      "lon": 106.45,
+      "lat": 35.2
+    },
+    {
+      "text": "Qinling",
+      "lon": 107.4,
+      "lat": 33.85
+    }
+  ],
+  "sides": [
+    {
+      "id": "shu",
+      "name": "Shu Han army",
+      "color": "#a8322a",
+      "leaders": [
+        "诸葛亮",
+        "马谡",
+        "王平",
+        "赵云",
+        "邓芝"
+      ],
+      "strength": "The sources give no total for this expedition. Ma Su commanded the vanguard and fought Zhang He at Jieting; Zhao Yun and Deng Zhi held Jigu with a feint force.",
+      "result": "Vanguard badly beaten, foothold lost; over a thousand households of Xi County moved and the army fell back to Hanzhong"
+    },
+    {
+      "id": "wei",
+      "name": "Wei army",
+      "color": "#2f5a7a",
+      "leaders": [
+        "张郃",
+        "曹真",
+        "魏明帝"
+      ],
+      "strength": "Emperor Ming of Wei sent Zhang He with 50,000 infantry and cavalry west against Zhuge Liang, and sent Cao Zhen to command the armies at Mei to deal with Zhao Yun at Jigu.",
+      "result": "Routed Ma Su, then pacified the three commanderies of Tianshui, Nan'an and Anding"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Out through Mount Qi; three commanderies rally",
+      "time": "Spring of 228",
+      "text": "Zhuge Liang launched his first Northern Expedition. Wei Yan asked to lead 5,000 elite troops out through Ziwu Valley to surprise Chang'an, but Zhuge Liang thought it too risky and chose the safer course of taking Longyou first. He loudly announced he would take Mei County by the Xiegu Valley road, sent Zhao Yun and Deng Zhi to hold Jigu as a feint, and led his main army against Mount Qi. Wei had been unprepared for years; the commanderies of Tianshui, Nan'an and Anding turned against Wei and rallied to him, and Guanzhong was shaken.",
+      "moves": [
+        {
+          "side": "shu",
+          "path": [
+            "汉中",
+            {
+              "lon": 105.9,
+              "lat": 33.55,
+              "text": "Out west (schematic)"
+            },
+            "祁山"
+          ],
+          "text": "Zhuge Liang attacks Mount Qi"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "汉中",
+            "箕谷"
+          ],
+          "text": "Feint, giving out he will take Mei"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "祁山",
+          "text": "Zhuge Liang"
+        },
+        {
+          "side": "shu",
+          "place": "箕谷",
+          "text": "Zhao Yun, Deng Zhi"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "surrender",
+          "place": "冀县",
+          "text": "Tianshui rallies"
+        },
+        {
+          "kind": "surrender",
+          "place": "南安",
+          "text": "Nan'an rallies"
+        },
+        {
+          "kind": "surrender",
+          "place": "安定",
+          "text": "Anding rallies"
+        }
+      ]
+    },
+    {
+      "title": "Wei relief force west; Ma Su leads the vanguard",
+      "time": "Spring of 228",
+      "text": "Emperor Ming of Wei went to Chang'an himself to take charge, sent Cao Zhen to command the armies at Mei against Zhao Yun on the Jigu front, and sent Zhang He west with 50,000 infantry and cavalry to meet Zhuge Liang. Zhuge Liang passed over veteran commanders such as Wei Yan and Wu Yi and, exceptionally, put Ma Su in command of the vanguard, sending him north to Jieting to block the Wei army's road into Long.",
+      "moves": [
+        {
+          "side": "wei",
+          "path": [
+            "洛阳",
+            "长安"
+          ],
+          "text": "Emperor Ming of Wei goes west to Chang'an"
+        },
+        {
+          "side": "wei",
+          "path": [
+            "长安",
+            "郿"
+          ],
+          "text": "Cao Zhen camps at Mei"
+        },
+        {
+          "side": "wei",
+          "path": [
+            "长安",
+            "陈仓"
+          ],
+          "text": "Zhang He west with 50,000"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "祁山",
+            "街亭"
+          ],
+          "text": "Ma Su leads the vanguard"
+        }
+      ],
+      "units": [
+        {
+          "side": "wei",
+          "place": "长安",
+          "text": "Emperor Ming of Wei"
+        },
+        {
+          "side": "wei",
+          "place": "郿",
+          "text": "Cao Zhen"
+        },
+        {
+          "side": "wei",
+          "place": "陈仓",
+          "text": "Zhang He"
+        },
+        {
+          "side": "shu",
+          "place": "街亭",
+          "text": "Ma Su"
+        },
+        {
+          "side": "shu",
+          "place": "祁山",
+          "text": "Zhuge Liang"
+        }
+      ],
+      "marks": []
+    },
+    {
+      "title": "Leaving the water for the hill",
+      "time": "Spring of 228",
+      "text": "Ma Su went against Zhuge Liang's dispositions, acted rashly, abandoned the water source and pitched camp on a hill, and also would not hold the town below. His deputy Wang Ping remonstrated repeatedly, but Ma Su would not listen. Zhang He crossed Mount Long westward with infantry and cavalry and closed on Jieting; the Shu camp stood isolated on the hill, its water reachable only by the road below.",
+      "moves": [
+        {
+          "side": "wei",
+          "path": [
+            "陈仓",
+            "陇关"
+          ],
+          "text": "Crosses Mount Long west (schematic)"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "街亭",
+          "text": "Ma Su, Wang Ping"
+        },
+        {
+          "side": "wei",
+          "place": "陇关",
+          "text": "Zhang He"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "街亭",
+          "text": "Wang Ping's warning ignored"
+        }
+      ],
+      "view": {
+        "west": 105,
+        "south": 33.9,
+        "east": 107.8,
+        "north": 35.5
+      }
+    },
+    {
+      "title": "Water cut off; Ma Su routed",
+      "time": "Spring of 228",
+      "text": "Zhang He cut the road by which the Shu troops fetched water from the hill, then attacked and routed Ma Su; the Shu soldiers scattered. Only Wang Ping's thousand men held firm, beating drums, and Zhang He suspected an ambush and dared not press close. This let Wang Ping slowly gather the remnants of the other camps and lead the men out.",
+      "moves": [
+        {
+          "side": "wei",
+          "path": [
+            "陇关",
+            "街亭"
+          ],
+          "kind": "raid",
+          "text": "Cutting the water road"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "街亭",
+            "祁山"
+          ],
+          "kind": "retreat",
+          "text": "Wang Ping gathers the remnants"
+        }
+      ],
+      "units": [
+        {
+          "side": "wei",
+          "place": "街亭",
+          "text": "Zhang He"
+        },
+        {
+          "side": "shu",
+          "place": "祁山",
+          "text": "Zhuge Liang, Wang Ping"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "街亭",
+          "text": "Ma Su routed, troops scattered"
+        }
+      ],
+      "view": {
+        "west": 105,
+        "south": 33.9,
+        "east": 107,
+        "north": 35.3
+      }
+    },
+    {
+      "title": "Xi County taken; back to Hanzhong",
+      "time": "Spring and summer of 228",
+      "text": "With Jieting lost, Zhuge Liang had nowhere to stand and could only move over a thousand households of Xi County and withdraw to Hanzhong. At Jigu, Zhao Yun and Deng Zhi were also beaten by Cao Zhen, but Zhao Yun covered the retreat himself and losses were light. Back in Hanzhong Zhuge Liang had Ma Su imprisoned and executed, personally made offerings to him in tears, and petitioned to demote himself three ranks. Wei soon pacified the three commanderies.",
+      "moves": [
+        {
+          "side": "shu",
+          "path": [
+            "祁山",
+            "西县"
+          ],
+          "text": "Over a thousand Xi County households carried off"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "西县",
+            {
+              "lon": 105.9,
+              "lat": 33.55
+            },
+            "汉中"
+          ],
+          "kind": "retreat",
+          "text": "Back to Hanzhong"
+        },
+        {
+          "side": "shu",
+          "path": [
+            "箕谷",
+            "汉中"
+          ],
+          "kind": "retreat",
+          "text": "Zhao Yun covers the rear"
+        },
+        {
+          "side": "wei",
+          "path": [
+            "郿",
+            "箕谷"
+          ],
+          "text": "Cao Zhen attacks"
+        }
+      ],
+      "units": [
+        {
+          "side": "shu",
+          "place": "汉中",
+          "text": "Zhuge Liang"
+        },
+        {
+          "side": "wei",
+          "place": "街亭",
+          "text": "Zhang He"
+        },
+        {
+          "side": "wei",
+          "place": "郿",
+          "text": "Cao Zhen"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "箕谷",
+          "text": "Zhao Yun loses"
+        },
+        {
+          "kind": "council",
+          "place": "汉中",
+          "text": "Ma Su executed; Liang demotes himself three ranks"
+        }
+      ]
+    }
+  ],
+  "keys": [
+    "Terrain: Ma Su left the water and camped on a hill without holding the town, so when Zhang He cut the water road his men fell into confusion.",
+    "Choice of men: Zhuge Liang passed over veterans such as Wei Yan and Wu Yi and exceptionally promoted Ma Su, who talked bigger than he performed; he later admitted the fault lay in the choice.",
+    "Strength: Zhang He's 50,000 infantry and cavalry were Wei's elite; Ma Su's vanguard could hardly withstand them alone.",
+    "The whole picture: Jieting was the throat of Longyou, and once it fell, both the main army at Mount Qi and the three newly won commanderies lost their cover, so the expedition had to stop."
+  ],
+  "placeNames": {
+    "祁山": "Mount Qi",
+    "街亭": "Jieting",
+    "南安": "Nan'an",
+    "箕谷": "Jigu",
+    "郿": "Mei",
+    "陈仓": "Chencang",
+    "陇关": "Long Pass",
+    "西县": "Xi County",
+    "汉中": "Hanzhong",
+    "冀县": "Ji County",
+    "安定": "Anding",
+    "洛阳": "Luoyang",
+    "长安": "Chang'an"
+  }
+}

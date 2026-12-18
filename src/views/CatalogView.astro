@@ -13,13 +13,16 @@ import { portraitOf, sealSvg } from '../lib/timeline/portrait';
 import { siteEvents } from '../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L, N } = k;
 
 const records = siteEvents().payloads;
 const counts = new Map<string, number>();
 records.forEach((record) => counts.set(record.dynasty, (counts.get(record.dynasty) ?? 0) + 1));
-const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const shortYear = k.year;
 const lastYear = Math.max(...records.map((record) => record.year));
 
 // ---------- 朝代长卷：宽度按年代长短（远古压缩），颜色按时代 ----------
@@ -36,7 +39,7 @@ const ribbon = dynastyCatalog.filter((dynasty) => counts.has(dynasty)).map((dyna
   const end = i + 1 < list.length ? dynastyStartYears[list[i + 1]] : lastYear + 1;
   // 远古按 1/20 压缩，太短的朝代给个最小宽度，免得点不到。
   const span = dynasty === '远古' ? (end - start) / 20 : end - start;
-  return { dynasty, label: SHORT_NAMES[dynasty] ?? dynasty, start, end, count: counts.get(dynasty) ?? 0, weight: Math.max(span, 48), color: DYNASTY_COLORS[dynasty] ?? '#8a7a62' };
+  return { dynasty, label: lang === 'zh' ? SHORT_NAMES[dynasty] ?? dynasty : k.dynasty(dynasty), start, end, count: counts.get(dynasty) ?? 0, weight: Math.max(span, 48), color: DYNASTY_COLORS[dynasty] ?? '#8a7a62' };
 });
 // 长卷下方的大时代刻度
 const ERAS: Array<[string, string, string]> = [['先秦', '远古', '战国'], ['秦汉', '秦', '东汉'], ['魏晋南北朝', '三国', '南陈'], ['隋唐五代', '隋', '五代'], ['宋元', '北宋', '元'], ['明清', '明', '清'], ['近现代', '中华民国', '中华人民共和国']];
@@ -51,8 +54,9 @@ const THEME_SEALS: Record<string, string> = {
   科举与选官: '科', 变法与改革: '变', 治河与水利: '河', 丝路与中外交往: '路', 民族交融与边疆: '族', 农民起义与民变: '民',
   '宦官、外戚与党争': '宦', '思想、宗教与典籍': '思', 科技与发明: '技', 都城与迁都: '都', 文学与艺术: '文', 经济与财政: '经', 灾害与赈济: '灾',
 };
-const firstSentence = (text: string) => (text.match(/^[^。！？]+[。！？]/)?.[0] ?? text).replace(/。$/, '');
-const themes = THEMES.map((theme) => ({ name: theme.name, seal: THEME_SEALS[theme.name] ?? theme.name[0], count: resolveTheme(theme, records).length, line: firstSentence(theme.intro) }));
+const firstSentence = (text: string) => (text.match(/^[^。！？.!?]+[。！？.!?]/)?.[0] ?? text).replace(/[。.]$/, '');
+// 印章字是装饰，各语言都用汉字；名称和导语随语言。
+const themes = THEMES.map((theme) => ({ name: theme.name, label: k.theme(theme.name), seal: THEME_SEALS[theme.name] ?? theme.name[0], count: resolveTheme(theme, records).length, line: firstSentence(T(theme.intro)) }));
 
 // ---------- 地点舆图：构建时按经纬度画，圆点大小按事件数 ----------
 const placeEvents = placeIndex(records);
@@ -90,35 +94,35 @@ const tileSeal = sealSvg('岳飞', 'subject', 60);
 const totalEvents = records.length;
 ---
 
-<BaseLayout lang={lang} title="目录 · 山河岁时" description="山河岁时总目：军事、人物、地点、专题、朝代与舆图小试，从这里分头读起。">
+<BaseLayout lang={lang} title={`${T('目录')} · ${T('山河岁时')}`} description={T('山河岁时总目：军事、人物、地点、专题、朝代与舆图小试，从这里分头读起。')}>
   <article class="cat">
     <nav class="ep-top">
-      <a href="/">山河岁时 · 目录</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
+      <a href={L('/')}>{T('山河岁时 · 目录')}</a>
+      <a class="ep-column-link" href={L('/')}>{T('回到时空柱 →')}</a>
     </nav>
 
     <header class="cat-head">
       <div class="cat-title">
-        <p class="cat-kicker">山河岁时 · 总目</p>
-        <h1>目录</h1>
-        <p class="cat-lead">四千年间的 {totalEvents} 件史事，从这里分头读起。</p>
+        <p class="cat-kicker">{T('山河岁时 · 总目')}</p>
+        <h1>{T('目录')}</h1>
+        <p class="cat-lead">{T('四千年间的 {n} 件史事，从这里分头读起。', { n: totalEvents })}</p>
       </div>
       <div class="cat-tools">
-        <form class="cat-search" action="/" method="get" role="search">
-          <label><span class="sr-only">检索</span><input name="q" placeholder="搜人名、地名、战役，拼音也行" autocomplete="off" /></label>
-          <button type="submit" aria-label="检索">检</button>
+        <form class="cat-search" action={L('/')} method="get" role="search">
+          <label><span class="sr-only">{T('检索')}</span><input name="q" placeholder={T('搜人名、地名、战役，拼音也行')} autocomplete="off" /></label>
+          <button type="submit" aria-label={T('检索')}>检</button>
         </form>
-        <p class="cat-actions"><a class="is-solid" href="/?random">随机一事</a><a href="/">回到时空柱</a></p>
+        <p class="cat-actions"><a class="is-solid" href={L('/?random')}>{T('随机一事')}</a><a href={L('/')}>{T('回到时空柱')}</a></p>
       </div>
     </header>
 
     <section class="cat-section" aria-labelledby="cat-entry">
-      <h2 id="cat-entry">入口<span>六个栏目，一眼看全</span></h2>
+      <h2 id="cat-entry">{T('入口')}<span>{T('六个栏目，一眼看全')}</span></h2>
       <div class="cat-bento">
-        <a class="cat-tile is-military" href="/military/">
-          <small>军事</small>
-          <strong>战役沙盘</strong>
-          <span>{BATTLES.length} 场名战逐步推演 · 名将 · 历代战事 · 兵制</span>
+        <a class="cat-tile is-military" href={L('/military/')}>
+          <small>{T('军事')}</small>
+          <strong>{T('战役沙盘')}</strong>
+          <span>{T('{n} 场名战逐步推演 · 名将 · 历代战事 · 兵制', { n: BATTLES.length })}</span>
           <svg viewBox="0 0 220 120" aria-hidden="true">
             <path d="M4 98 C55 74 92 84 120 64 S182 30 216 18" class="r" />
             <path d="M24 26 C66 38 94 54 112 63" class="a" />
@@ -128,73 +132,73 @@ const totalEvents = records.length;
             <rect x="108" y="54" width="20" height="20" rx="2" class="seal" />
             <text x="118" y="68.5" class="seal-t">火</text>
           </svg>
-          <em>进入军事 →</em>
+          <em>{T('进入军事 →')}</em>
         </a>
-        <a class="cat-tile" href="/gallery/">
-          <strong>人物</strong>
-          <span>画廊 · 对比 · 关系网</span>
+        <a class="cat-tile" href={L('/gallery/')}>
+          <strong>{T('人物')}</strong>
+          <span>{T('画廊 · 对比 · 关系网')}</span>
           <span class="cat-faces">
             {faces.map((face) => <img src={face.src} alt="" loading="lazy" />)}
             <span class="cat-face-seal" set:html={tileSeal} />
           </span>
         </a>
         <a class="cat-tile" href="#places">
-          <strong>地点</strong>
-          <span>古今地名 · 历代名称</span>
+          <strong>{T('地点')}</strong>
+          <span>{T('古今地名 · 历代名称')}</span>
           <svg class="cat-tile-map" viewBox={`${TILE_VIEW.x} ${TILE_VIEW.y} ${TILE_VIEW.w} ${TILE_VIEW.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <path d={mapPath(bigRivers) ?? ''} class="river" />
             {tileDots.map((dot) => <circle cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={Math.max(2.2, dot.r).toFixed(1)} />)}
           </svg>
         </a>
         <a class="cat-tile" href="#themes">
-          <strong>专题</strong>
-          <span>{THEMES.length} 条线穿越朝代</span>
+          <strong>{T('专题')}</strong>
+          <span>{T('{n} 条线穿越朝代', { n: THEMES.length })}</span>
           <span class="cat-seals">{themes.slice(0, 4).map((theme) => <b>{theme.seal}</b>)}</span>
         </a>
-        <a class="cat-tile is-quiz" href="/quiz/">
-          <strong>舆图小试</strong>
-          <span>寻址 · 断代 · 得称号</span>
-          <span class="cat-quiz-title">舆地大家</span>
+        <a class="cat-tile is-quiz" href={L('/quiz/')}>
+          <strong>{T('舆图小试')}</strong>
+          <span>{T('寻址 · 断代 · 得称号')}</span>
+          <span class="cat-quiz-title">{T('舆地大家')}</span>
         </a>
-        <a class="cat-tile is-column" href="/">
-          <strong>时空柱</strong>
-          <span>从远古到今天，一年一年读</span>
+        <a class="cat-tile is-column" href={L('/')}>
+          <strong>{T('时空柱')}</strong>
+          <span>{T('从远古到今天，一年一年读')}</span>
           <span class="cat-column-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         </a>
-        <a class="cat-tile is-compare" href="/compare/">
-          <strong>人物对比</strong>
-          <span>两人的一生并排看</span>
-          <span class="cat-vs">曹操<i>对</i>刘备</span>
+        <a class="cat-tile is-compare" href={L('/compare/')}>
+          <strong>{T('人物对比')}</strong>
+          <span>{T('两人的一生并排看')}</span>
+          <span class="cat-vs">{N('曹操')}<i>{T('对')}</i>{N('刘备')}</span>
         </a>
       </div>
     </section>
 
     <section class="cat-section" aria-labelledby="cat-dynasty">
-      <h2 id="cat-dynasty">朝代长卷<span>按年代比例排开（远古压缩），点色块进朝代页</span></h2>
+      <h2 id="cat-dynasty">{T('朝代长卷')}<span>{T('按年代比例排开（远古压缩），点色块进朝代页')}</span></h2>
       <div class="cat-ribbon-wrap">
         <ol class="cat-ribbon">
           {ribbon.map((item) => (
             <li style={`flex:${item.weight.toFixed(0)} 1 0;--c:${item.color}`}>
-              <a href={`/d/${item.dynasty}/`} title={`${item.dynasty}：${shortYear(item.start)}—${shortYear(item.end - 1)} 年，${item.count} 件事`} aria-label={`${item.dynasty}，${shortYear(item.start)}至${shortYear(item.end - 1)}年，${item.count} 件事`}>
+              <a href={L(`/d/${item.dynasty}/`)} title={T('{dynasty}：{from}—{to} 年，{n} 件事', { dynasty: k.dynasty(item.dynasty), from: shortYear(item.start), to: shortYear(item.end - 1), n: item.count })}>
                 <span>{item.label}</span>
               </a>
             </li>
           ))}
         </ol>
         <ol class="cat-eras" aria-hidden="true">
-          {eraWeights.map((era) => <li style={`flex:${era.weight.toFixed(0)} 1 0`}>{era.label}</li>)}
+          {eraWeights.map((era) => <li style={`flex:${era.weight.toFixed(0)} 1 0`}>{T(era.label)}</li>)}
         </ol>
       </div>
     </section>
 
     <section class="cat-section" id="themes" aria-labelledby="cat-themes">
-      <h2 id="cat-themes">专题线<span>顺着一条线穿越朝代</span></h2>
+      <h2 id="cat-themes">{T('专题线')}<span>{T('顺着一条线穿越朝代')}</span></h2>
       <ul class="cat-theme-grid">
         {themes.map((theme) => (
           <li>
-            <a href={themePagePath(theme.name)} title={theme.line}>
+            <a href={L(themePagePath(theme.name))} title={theme.line}>
               <b class="cat-theme-seal">{theme.seal}</b>
-              <span><strong>{theme.name}</strong><small>{theme.count} 件 · {theme.line}</small></span>
+              <span><strong>{theme.label}</strong><small>{T('{n} 件', { n: theme.count })} · {theme.line}</small></span>
             </a>
           </li>
         ))}
@@ -202,27 +206,27 @@ const totalEvents = records.length;
     </section>
 
     <section class="cat-section" id="places" aria-labelledby="cat-places">
-      <h2 id="cat-places">地点<span>{placeList.length} 处 · 圆点越大，发生的事越多</span></h2>
+      <h2 id="cat-places">{T('地点')}<span>{T('{n} 处 · 圆点越大，发生的事越多', { n: placeList.length })}</span></h2>
       <div class="cat-place-layout">
-        <svg class="cat-place-map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="地点分布舆图">
+        <svg class="cat-place-map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label={T('地点分布舆图')}>
           <rect width={MAP_W} height={MAP_H} class="sea" />
           <path d={mapPath(land) ?? ''} class="land" />
           <path d={mapPath(bigRivers) ?? ''} class="river" />
           {[...dots].reverse().map((dot) => (
-            <a href={placePagePath(dot.name)} aria-label={`${dot.name}，${dot.count} 件事`}>
-              <circle cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={dot.r.toFixed(1)} class={labelSet.has(dot.name) ? 'dot is-hot' : 'dot'}><title>{`${dot.name} · ${dot.count} 件`}</title></circle>
+            <a href={L(placePagePath(dot.name))} aria-label={`${N(dot.name)}, ${T('{n} 件事', { n: dot.count })}`}>
+              <circle cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={dot.r.toFixed(1)} class={labelSet.has(dot.name) ? 'dot is-hot' : 'dot'}><title>{`${N(dot.name)} · ${T('{n} 件', { n: dot.count })}`}</title></circle>
             </a>
           ))}
-          {labelled.map((dot) => <text x={(dot.x + dot.r + 3).toFixed(1)} y={(dot.y + 4).toFixed(1)} class="label">{dot.name}</text>)}
+          {labelled.map((dot) => <text x={(dot.x + dot.r + 3).toFixed(1)} y={(dot.y + 4).toFixed(1)} class="label">{N(dot.name)}</text>)}
         </svg>
         <div class="cat-place-side">
           <ul class="cat-hot">
-            {hotPlaces.map(([name, items]) => <li><a href={placePagePath(name)}>{name}<small>{items.length}</small></a></li>)}
+            {hotPlaces.map(([name, items]) => <li><a href={L(placePagePath(name))}>{N(name)}<small>{items.length}</small></a></li>)}
           </ul>
           <details class="cat-all-places">
-            <summary>全部地点</summary>
+            <summary>{T('全部地点')}</summary>
             <ul class="cat-places">
-              {placeList.map(([name, items]) => <li><a href={placePagePath(name)}>{name}</a><small>{items.length}</small></li>)}
+              {placeList.map(([name, items]) => <li><a href={L(placePagePath(name))}>{N(name)}</a><small>{items.length}</small></li>)}
             </ul>
           </details>
         </div>

@@ -1,0 +1,373 @@
+{
+  "name": "Battle of Chengpu",
+  "year": -632,
+  "events": [
+    "城濮之战与践土之盟"
+  ],
+  "dynasty": "春秋",
+  "when": "Winter of 633 BC to May of 632 BC (4th year to 5th year of Duke Wen of Jin; 19th to 20th year of King Xiang of Zhou)",
+  "source": "《史记》卷三十九",
+  "lead": "Chu besieged Song. Duke Wen of Jin attacked Cao and Wei to draw Chu northward, withdrew three days' march, and then routed the Chu army at Chengpu. He then held the covenant at Jiantu and became hegemon of the Central Plains.",
+  "note": "Reconstructed from the Hereditary House of Jin in Shiji, juan 39, with a few details taken from the Zuo Zhuan for the 27th and 28th years of Duke Xi and marked as such. Marching routes and camp positions are schematic. The site of Chengpu is variously placed southwest of Juancheng in Shandong or at Chenliu in Henan; this page follows the more common view, southwest of Juancheng. Wulu is variously placed around Puyang in Henan or east of Daming in Hebei; this page takes the former.",
+  "view": {
+    "west": 111.3,
+    "south": 32.6,
+    "east": 116.4,
+    "north": 36.4
+  },
+  "places": {
+    "曹都": {
+      "lon": 115.55,
+      "lat": 35.12,
+      "modern": "Northwest of Dingtao, Shandong; Taoqiu, capital of the state of Cao (approx.)"
+    },
+    "宋都": {
+      "lon": 115.65,
+      "lat": 34.41,
+      "modern": "Shangqiu, Henan; capital of the state of Song"
+    },
+    "五鹿": {
+      "lon": 115.05,
+      "lat": 35.98,
+      "modern": "Around Puyang, Henan (one view: east of Daming, Hebei; approx.)"
+    },
+    "城濮": {
+      "lon": 115.4,
+      "lat": 35.5,
+      "modern": "Southwest of Juancheng, Shandong (common view; approx.)",
+      "label": "left"
+    }
+  },
+  "labels": [
+    {
+      "text": "Yellow R.",
+      "lon": 112.9,
+      "lat": 34.98
+    },
+    {
+      "text": "Ji R.",
+      "lon": 114.75,
+      "lat": 35.18
+    },
+    {
+      "text": "Ru R.",
+      "lon": 113.6,
+      "lat": 33.35
+    }
+  ],
+  "sides": [
+    {
+      "id": "jin",
+      "name": "Jin army and allies",
+      "color": "#2f5a7a",
+      "leaders": [
+        "晋文公",
+        "先轸",
+        "狐偃"
+      ],
+      "strength": "Jin expanded to three armies: upper, middle and lower. For the decisive battle the armies of Song, Qi and Qin camped with Jin at Chengpu. Per the Zuo Zhuan, Jin had 700 war chariots.",
+      "result": "Chu army routed; at Jiantu Duke Wen was invested by the Zhou king as leader of the lords, succeeding Duke Huan of Qi as hegemon"
+    },
+    {
+      "id": "chu",
+      "name": "Chu army",
+      "color": "#a8322a",
+      "leaders": [
+        "子玉",
+        "楚成王"
+      ],
+      "strength": "King Cheng of Chu first led Chu and the lords' armies to besiege Song, then withdrew, leaving Ziyu only a small force. Per the Zuo Zhuan, the armies of Chen and Cai took the field with Chu as its right wing.",
+      "result": "Ziyu gathered his remaining troops and retreated; on the way home he took his own life after King Cheng's rebuke. Chu's northward advance into the Central Plains was checked"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Chu besieges Song; Jin debates sending troops",
+      "time": "Winter, 4th year of Duke Wen of Jin",
+      "text": "King Cheng of Chu led the lords' armies to besiege Song, and Song sent word to Jin asking for help. Xian Zhen said that now was the time to repay Song's past kindness and establish hegemony. Hu Yan argued that Chu had recently gained Cao and married into Wei, so an attack on Cao and Wei would surely draw the Chu army north to their rescue and lift the siege of Song. Jin therefore expanded to three armies and prepared to march.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            {
+              "lon": 113.2,
+              "lat": 32.8,
+              "text": "North from Chu lands"
+            },
+            "申",
+            "宋都"
+          ],
+          "text": "King Cheng leads the lords to besiege Song"
+        }
+      ],
+      "units": [
+        {
+          "side": "chu",
+          "place": "宋都",
+          "text": "King Cheng, Ziyu"
+        },
+        {
+          "side": "jin",
+          "place": "绛",
+          "text": "Duke Wen of Jin"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "绛",
+          "text": "Form three armies; plan to relieve Song"
+        }
+      ]
+    },
+    {
+      "title": "Invading Cao and attacking Wei",
+      "time": "1st to 3rd month, 5th year of Duke Wen of Jin",
+      "text": "Jin wanted to pass through Wei to attack Cao, but Wei refused, so the army went round to the south and crossed the Yellow River to invade Cao and attack Wei. In the first month it took Wulu in Wei, and in the second month Duke Wen swore an alliance with the ruler of Qi at Lianyu. In the third month Jin entered the Cao capital and took the lord of Cao captive. Yet Chu still would not lift its siege, and Song again sent word of its plight.",
+      "moves": [
+        {
+          "side": "jin",
+          "path": [
+            "绛",
+            {
+              "lon": 113.6,
+              "lat": 35.3,
+              "text": "Detour, crossing the Yellow River to the south"
+            },
+            "五鹿"
+          ],
+          "text": "Passage refused; detour east"
+        },
+        {
+          "side": "jin",
+          "path": [
+            "五鹿",
+            "曹都"
+          ],
+          "text": "Enter Cao in 3rd month"
+        }
+      ],
+      "units": [
+        {
+          "side": "jin",
+          "place": "曹都",
+          "text": "Duke Wen of Jin"
+        },
+        {
+          "side": "chu",
+          "place": "宋都",
+          "text": "Ziyu besieges Song"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "五鹿",
+          "text": "Take Wulu in 1st month"
+        },
+        {
+          "kind": "surrender",
+          "place": "曹都",
+          "text": "Enter Cao capital; capture lord of Cao"
+        }
+      ]
+    },
+    {
+      "title": "The Chu king withdraws; Ziyu demands battle",
+      "time": "Spring, 5th year of Duke Wen of Jin",
+      "text": "Xian Zhen proposed holding the lord of Cao and giving the lands of Cao and Wei to Song, so that Chu, in order to save Cao and Wei, would let Song go. King Cheng of Chu judged that Duke Wen, after long hardship and with Heaven's favor, was not to be fought head-on, and led his army home. But the prime minister Ziyu insisted on battle; the king, displeased, gave him only a small force.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "宋都",
+            "申"
+          ],
+          "kind": "retreat",
+          "text": "King Cheng withdraws his army"
+        }
+      ],
+      "units": [
+        {
+          "side": "jin",
+          "place": "曹都",
+          "text": "Duke Wen of Jin"
+        },
+        {
+          "side": "chu",
+          "place": "宋都",
+          "text": "Ziyu"
+        },
+        {
+          "side": "chu",
+          "place": "申",
+          "text": "King Cheng"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "曹都",
+          "text": "Xian Zhen's plan: give Cao and Wei land to Song"
+        }
+      ]
+    },
+    {
+      "title": "Wan Chun's mission; withdrawal of three days' march",
+      "time": "4th month, 5th year of Duke Wen of Jin",
+      "text": "Ziyu sent Wan Chun to tell Jin that if Jin restored Cao and Wei, Chu would lift the siege of Song. Xian Zhen proposed secretly agreeing to restore Cao and Wei, so that the two states would break with Chu, while holding Wan Chun to enrage Ziyu. Ziyu was furious and pressed Jin with his army. Duke Wen kept the promise he had made to King Cheng during his exile, withdrew three days' march, and camped at Chengpu.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "宋都",
+            "曹都"
+          ],
+          "kind": "envoy",
+          "text": "Wan Chun goes to Jin; detained"
+        },
+        {
+          "side": "chu",
+          "path": [
+            "宋都",
+            "曹都"
+          ],
+          "text": "Ziyu advances in anger"
+        },
+        {
+          "side": "jin",
+          "path": [
+            "曹都",
+            "城濮"
+          ],
+          "kind": "retreat",
+          "text": "Withdraw three days' march"
+        }
+      ],
+      "units": [
+        {
+          "side": "jin",
+          "place": "城濮",
+          "text": "Duke Wen of Jin"
+        },
+        {
+          "side": "chu",
+          "place": "曹都",
+          "text": "Ziyu"
+        }
+      ],
+      "marks": [],
+      "view": {
+        "west": 114.3,
+        "south": 34.1,
+        "east": 116.3,
+        "north": 36.2
+      }
+    },
+    {
+      "title": "Decisive battle at Chengpu",
+      "time": "4th month, 5th year of Duke Wen of Jin",
+      "text": "The armies of Song, Qi and Qin camped with Jin at Chengpu. The next day the two armies met and Chu was badly beaten; Ziyu gathered his remaining troops and retreated. Per the Zuo Zhuan, Jin first broke the Chen and Cai troops on the Chu right wing, then closed in from both flanks; the Chu center escaped total collapse only because Ziyu pulled it back. Shiji says Jin burned the Chu camp, and the fire burned for days, yet Duke Wen still worried that Ziyu was alive.",
+      "moves": [
+        {
+          "side": "chu",
+          "path": [
+            "曹都",
+            "城濮"
+          ],
+          "text": "Ziyu advances to Chengpu"
+        },
+        {
+          "side": "chu",
+          "path": [
+            "城濮",
+            {
+              "lon": 115.05,
+              "lat": 34.95
+            },
+            {
+              "lon": 114.6,
+              "lat": 34.4,
+              "text": "Gather remnants, back south"
+            }
+          ],
+          "kind": "retreat"
+        }
+      ],
+      "units": [
+        {
+          "side": "jin",
+          "place": "城濮",
+          "text": "Duke Wen, Xian Zhen"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "城濮",
+          "text": "Chu army routed"
+        },
+        {
+          "kind": "fire",
+          "place": "城濮",
+          "text": "Chu camp burned; fire burns for days"
+        }
+      ],
+      "view": {
+        "west": 114.3,
+        "south": 34.1,
+        "east": 116.3,
+        "north": 36.2
+      }
+    },
+    {
+      "title": "Covenant of Jiantu",
+      "time": "4th to 5th month, 5th year of Duke Wen of Jin",
+      "text": "The Jin army returned and built a royal lodging at Jiantu for King Xiang of Zhou. In the fifth month Duke Wen presented the king with Chu captives: one hundred armored four-horse war chariots and a thousand infantry. The king sent Prince Hu to invest Duke Wen as leader of the lords, granting a great chariot, a red bow, black bows, millet wine and three hundred tiger guards. Duke Wen then swore a covenant with the lords in the royal court. Ziyu returned in defeat, was rebuked by King Cheng, and killed himself.",
+      "moves": [
+        {
+          "side": "jin",
+          "path": [
+            "城濮",
+            "践土"
+          ],
+          "text": "Return to Jiantu"
+        }
+      ],
+      "units": [
+        {
+          "side": "jin",
+          "place": "践土",
+          "text": "Duke Wen of Jin"
+        },
+        {
+          "side": "chu",
+          "place": "申",
+          "text": "King Cheng"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "践土",
+          "text": "Present captives, receive investiture; covenant with the lords"
+        }
+      ]
+    }
+  ],
+  "keys": [
+    "Strategy: Hu Yan proposed attacking Cao and Wei to relieve Song. Rather than meet Chu head-on at Song, he forced the Chu army north to fight on ground chosen by Jin.",
+    "Diplomacy: Xian Zhen secretly promised to restore Cao and Wei and gave part of their land to Song. This split Cao and Wei from Chu and drew Qi and Qin into the war, leaving Chu isolated.",
+    "Provocation: Holding Wan Chun provoked Ziyu into seeking battle recklessly, after King Cheng had withdrawn and Chu was short of troops.",
+    "Public faith: Withdrawing three days' march honored an old promise. Jin gained the moral high ground, stretched the Chu line of march, and chose its battlefield."
+  ],
+  "placeNames": {
+    "曹都": "Cao capital",
+    "宋都": "Song capital",
+    "五鹿": "Wulu",
+    "城濮": "Chengpu",
+    "申": "Shen",
+    "绛": "Jiang",
+    "践土": "Jiantu"
+  }
+}
