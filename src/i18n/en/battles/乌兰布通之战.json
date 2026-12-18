@@ -1,0 +1,320 @@
+{
+  "name": "Battle of Ulan Butong",
+  "year": 1690,
+  "dynasty": "清",
+  "when": "Summer to autumn of 1690",
+  "source": "《清史稿》卷七",
+  "lead": "The Dzungar leader Galdan pursued the Khalkha eastward, and the Kangxi Emperor ordered Prince Fuquan to march out through Gubeikou to meet him. At Ulan Butong the Qing army blasted the camel rampart with cannon, but Galdan escaped under cover of a peace request.",
+  "note": "Reconstructed from Draft History of Qing, juan 7. Marching routes and camp positions are schematic only. Ulan Butong lies in the Ulan Butong area of Hexigten Banner, Chifeng, Inner Mongolia; modern accounts differ slightly on the exact site. The sources give no firm troop numbers for either side and estimates vary widely, so none are listed here. The Ujimqin region is broad, so only its approximate direction is shown.",
+  "view": {
+    "west": 115.4,
+    "south": 39.6,
+    "east": 119.4,
+    "north": 44.95
+  },
+  "places": {
+    "喜峰口": {
+      "lon": 118.37,
+      "lat": 40.42,
+      "modern": "A Great Wall pass north of Qianxi County, Hebei"
+    },
+    "乌珠穆秦": {
+      "lon": 117.6,
+      "lat": 44.58,
+      "modern": "Around East and West Ujimqin Banners, Xilingol League, Inner Mongolia (approx.)"
+    },
+    "乌兰布通": {
+      "lon": 117.13,
+      "lat": 42.62,
+      "modern": "Ulan Butong area, Hexigten Banner, Chifeng, Inner Mongolia"
+    }
+  },
+  "labels": [
+    {
+      "text": "Yan Mts.",
+      "lon": 117.4,
+      "lat": 40.85
+    },
+    {
+      "text": "Luan R.",
+      "lon": 116.6,
+      "lat": 41.7
+    }
+  ],
+  "sides": [
+    {
+      "id": "qing",
+      "name": "Qing army",
+      "color": "#a8322a",
+      "leaders": [
+        "福全",
+        "佟国纲",
+        "康熙帝"
+      ],
+      "strength": "No firm figures in the sources. Fuquan, as General Who Pacifies the Distant, with the emperor's eldest son Yinti as deputy, marched out through Gubeikou; Prince Changning, as General Who Pacifies the Far, marched out through Xifengkou. Tong Guogang, Songgotu, Mingju, Pengchun and others advised on military affairs, and Mongol troops were mustered from the Khorchin. The army brought cannon.",
+      "result": "Broke the camel rampart and checked Galdan's eastward advance, but failed to pursue in time; Grand Minister Tong Guogang was killed"
+    },
+    {
+      "id": "dzungar",
+      "name": "Dzungar army",
+      "color": "#4f6b3a",
+      "leaders": [
+        "噶尔丹"
+      ],
+      "strength": "No firm figures in the sources; estimates vary widely. Mainly cavalry, who held a camel rampart formed of camels in the field.",
+      "result": "After a heavy defeat, escaped under cover of a peace request; in the last ten days of the eighth lunar month sent a written oath promising not to raid again"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Galdan advances east",
+      "time": "Fifth to seventh month, 1690",
+      "text": "After Galdan crushed the Khalkha tribes they moved south, and he pressed further east on the pretext of pursuing them. The Kangxi Emperor issued repeated edicts urging reconciliation, but Galdan ignored them. In the fifth month the court sent Commander Ehena and others with troops to guard the frontier; in the sixth month Galdan's pursuit of the Khalkha carried him inside the border, and the court ordered Grand Minister Surda to raise Mongol troops among the Khorchin. In the seventh month Galdan invaded the Ujimqin tribe in Inner Mongolia.",
+      "moves": [
+        {
+          "side": "dzungar",
+          "path": [
+            {
+              "lon": 115.6,
+              "lat": 44.85,
+              "text": "Pursuing the Khalkha east"
+            },
+            "乌珠穆秦"
+          ],
+          "kind": "raid"
+        }
+      ],
+      "units": [
+        {
+          "side": "dzungar",
+          "place": "乌珠穆秦",
+          "text": "Galdan"
+        },
+        {
+          "side": "qing",
+          "place": "北京",
+          "text": "Kangxi Emperor"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "乌珠穆秦",
+          "text": "Invades Ujimqin"
+        }
+      ]
+    },
+    {
+      "title": "Two columns march out to meet him",
+      "time": "Seventh month, 1690",
+      "text": "The Kangxi Emperor appointed Prince Fuquan General Who Pacifies the Distant, with his eldest son Yinti as deputy, to march out through Gubeikou, and Prince Changning General Who Pacifies the Far, to march out through Xifengkou; Grand Ministers Tong Guogang, Songgotu, Mingju, Pengchun and others advised on military affairs. The emperor then left the capital on campaign himself, but fell ill at Bolohetun and had to return.",
+      "moves": [
+        {
+          "side": "qing",
+          "path": [
+            "北京",
+            "古北口"
+          ],
+          "text": "Fuquan, Yinti"
+        },
+        {
+          "side": "qing",
+          "path": [
+            "北京",
+            "喜峰口"
+          ],
+          "text": "Changning"
+        },
+        {
+          "side": "qing",
+          "path": [
+            "古北口",
+            "乌兰布通"
+          ],
+          "text": "North from Gubeikou"
+        },
+        {
+          "side": "dzungar",
+          "path": [
+            "乌珠穆秦",
+            "乌兰布通"
+          ],
+          "text": "South"
+        }
+      ],
+      "units": [
+        {
+          "side": "qing",
+          "place": "古北口",
+          "text": "Fuquan"
+        },
+        {
+          "side": "qing",
+          "place": "喜峰口",
+          "text": "Changning"
+        },
+        {
+          "side": "qing",
+          "place": "北京",
+          "text": "Emperor falls ill, returns"
+        },
+        {
+          "side": "dzungar",
+          "place": "乌兰布通",
+          "text": "Galdan"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "北京",
+          "text": "Generals dispatched"
+        }
+      ]
+    },
+    {
+      "title": "Facing the camel rampart",
+      "time": "Early eighth month, 1690",
+      "text": "In early autumn Fuquan reached Ulan Butong and faced Galdan. Galdan had camels bound at the four legs and laid on the ground, their backs covered with soaked felt, forming a \"camel rampart\" behind which his men held firm against the Qing charge. The two armies thus drew up only a few hundred li from the capital.",
+      "moves": [
+        {
+          "side": "qing",
+          "path": [
+            {
+              "lon": 117.15,
+              "lat": 42.1
+            },
+            "乌兰布通"
+          ],
+          "text": "Reaches Ulan Butong"
+        }
+      ],
+      "units": [
+        {
+          "side": "qing",
+          "place": "乌兰布通",
+          "text": "Fuquan"
+        },
+        {
+          "side": "dzungar",
+          "place": "乌兰布通",
+          "text": "Galdan"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "乌兰布通",
+          "text": "Holds the camel rampart"
+        }
+      ],
+      "view": {
+        "west": 116.3,
+        "south": 41.9,
+        "east": 118,
+        "north": 43.2
+      }
+    },
+    {
+      "title": "Cannon break the rampart",
+      "time": "Early eighth month, 1690",
+      "text": "The Qing army pounded the camel rampart with cannon until it broke, then pressed the attack and heavily defeated Galdan's army. Grand Minister Tong Guogang was killed in the fighting. The battle took place only a few hundred li from the capital and was the Qing army's first head-on clash with the main Dzungar force; it shattered Galdan's eastward momentum.",
+      "moves": [
+        {
+          "side": "qing",
+          "path": [
+            {
+              "lon": 117.15,
+              "lat": 42.45
+            },
+            "乌兰布通"
+          ],
+          "kind": "fire",
+          "text": "Heavy cannon fire"
+        }
+      ],
+      "units": [
+        {
+          "side": "qing",
+          "place": "乌兰布通",
+          "text": "Fuquan"
+        },
+        {
+          "side": "dzungar",
+          "place": "乌兰布通",
+          "text": "Galdan"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "乌兰布通",
+          "text": "Rampart broken; Tong Guogang killed"
+        }
+      ],
+      "view": {
+        "west": 116.6,
+        "south": 42.2,
+        "east": 117.7,
+        "north": 43
+      }
+    },
+    {
+      "title": "Peace request and escape",
+      "time": "Eighth month, 1690",
+      "text": "Galdan sent the lama Jilong to ask for peace. Fuquan did not press forward at once, and Galdan slipped away; the Kangxi Emperor sharply rebuked Fuquan. In the last ten days of the month Galdan sent a written oath promising not to raid again, but the emperor did not trust him and ordered the army to stay on guard. At the year's end Fuquan and others returned to the capital to be tried and sentenced by the princes and ministers.",
+      "moves": [
+        {
+          "side": "dzungar",
+          "path": [
+            "乌兰布通",
+            {
+              "lon": 116.2,
+              "lat": 44.5,
+              "text": "Flees north"
+            }
+          ],
+          "kind": "retreat"
+        },
+        {
+          "side": "dzungar",
+          "path": [
+            "乌兰布通",
+            {
+              "lon": 117.4,
+              "lat": 42.35,
+              "text": "Jilong sues for peace"
+            }
+          ],
+          "kind": "envoy"
+        }
+      ],
+      "units": [
+        {
+          "side": "qing",
+          "place": "乌兰布通",
+          "text": "Fuquan"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "乌兰布通",
+          "text": "Peace request stalls the army"
+        }
+      ]
+    }
+  ],
+  "keys": [
+    "Firepower: the Qing massed cannon fire; the camel rampart could stop a cavalry charge but not artillery.",
+    "A nearby decisive battle: the field lay only a few hundred li from the capital, and the Qing could draw troops from both Gubeikou and Xifengkou with easy supply.",
+    "Escape by delay: after his defeat Galdan sent a lama to ask for peace; Fuquan did not pursue at once, letting Galdan's main force get away and leaving trouble for later."
+  ],
+  "placeNames": {
+    "喜峰口": "Xifengkou",
+    "乌珠穆秦": "Ujimqin",
+    "乌兰布通": "Ulan Butong",
+    "北京": "Beijing",
+    "古北口": "Gubeikou"
+  }
+}
