@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
-import { textToPaths, wrapText } from '../../src/lib/timeline/og-card';
+import { cachedCard, textToPaths, wrapText } from '../../src/lib/timeline/og-card';
 
 const root = resolve(__dirname, '../..');
 
@@ -31,5 +31,17 @@ describe('分享卡片图', () => {
     const svg = textToPaths('<svg><text x="10" y="20" font-size="30" fill="#a8322a" text-anchor="middle">长安</text></svg>');
     expect(svg).not.toContain('<text');
     expect(svg).toMatch(/<path d="M[^"]+" fill="#a8322a"\/>/);
+  });
+
+  it('内容没变的卡片直接用缓存，不再重画', async () => {
+    let draws = 0;
+    const make = async () => { draws += 1; return Buffer.from([0xff, 0xd8, 0xff, draws]); };
+    const input = { kind: 'test', stamp: `${Date.now()}-${Math.random()}` };
+    const first = await cachedCard(input, make);
+    const second = await cachedCard(input, make);
+    expect(draws).toBe(1);
+    expect(second.equals(first)).toBe(true);
+    await cachedCard({ ...input, stamp: `${input.stamp}-改` }, make);
+    expect(draws).toBe(2);
   });
 });

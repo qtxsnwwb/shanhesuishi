@@ -34,6 +34,13 @@ jobs:
       - name: 单元测试
         run: npx vitest run
 
+      - name: 分享卡片缓存（内容没变的卡片不重画）
+        uses: actions/cache@v4
+        with:
+          path: .cache/og
+          key: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-${{ github.run_id }}
+          restore-keys: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-
+
       - name: 构建
         run: npx astro build
 

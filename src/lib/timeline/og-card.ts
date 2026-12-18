@@ -1,8 +1,9 @@
 /** 分享卡片图（1200×630 的 JPEG）：链接发到社交平台时显示的预览图，构建时生成。
     事件：年份、标题、导语，右边一幅舆图标出发生地；人物：画像或名章、人名、生平；其余页面：网站卡片。
     只在构建期用（读文件、调 resvg），不进浏览器。 */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
 import { geoConicEqualArea, geoPath } from 'd3-geo';
@@ -134,6 +135,29 @@ export function textToPaths(svg: string): string {
 
 /** SVG 转 JPEG：文字先换成轮廓；图片都以 data: 地址内嵌（resvg 只会去取网址上的图）。
     resvg 画成像素，再交给 sharp 压成 JPEG（PNG 存地图和画像要大几倍）。 */
+// ---------- 缓存：内容没变的卡片不重画 ----------
+// 每张卡片按「画法版本 + 卡片内容」算指纹，画好的图存在 .cache/og/（不进仓库；自动部署时用 actions/cache 保留）。
+// 画法版本取本文件、字体和底图的指纹：改了画法、换了字体或底图，全部重画。设 OG_NO_CACHE=1 可跳过缓存。
+const CACHE_DIR = join(root, '.cache/og');
+let versionCache: string | null = null;
+const rendererVersion = () => (versionCache ??= createHash('sha1')
+  .update(readFileSync(join(root, 'src/lib/timeline/og-card.ts')))
+  .update(readFileSync(FONT_FILE))
+  .update(readFileSync(join(root, 'public/geo/land.json')))
+  .update(readFileSync(join(root, 'public/geo/rivers.json')))
+  .digest('hex'));
+
+export async function cachedCard(input: unknown, make: () => Promise<Buffer>): Promise<Buffer> {
+  if (process.env.OG_NO_CACHE) return make();
+  const key = createHash('sha1').update(rendererVersion()).update(JSON.stringify(input)).digest('hex');
+  const file = join(CACHE_DIR, key.slice(0, 2), `${key}.jpg`);
+  if (existsSync(file)) return readFileSync(file);
+  const image = await make();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, image);
+  return image;
+}
+
 async function render(svg: string): Promise<Buffer> {
   const image = new Resvg(textToPaths(svg), { font: { loadSystemFonts: false }, fitTo: { mode: 'width', value: OG_WIDTH } }).render();
   return sharp(image.pixels, { raw: { width: image.width, height: image.height, channels: 4 } }).flatten({ background: PAPER }).jpeg({ quality: 78 }).toBuffer();
@@ -143,7 +167,11 @@ const page = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xl
 
 export type EventCardInput = { kicker: string; title: string; summary: string; places: Array<{ name: string; lon: number; lat: number }> };
 
-export function eventCard({ kicker, title, summary, places }: EventCardInput): Promise<Buffer> {
+export function eventCard(input: EventCardInput): Promise<Buffer> {
+  return cachedCard({ kind: 'event', ...input }, () => drawEventCard(input));
+}
+
+function drawEventCard({ kicker, title, summary, places }: EventCardInput): Promise<Buffer> {
   const titleSize = [...title].length > 18 ? 50 : 62;
   const titleLines = wrapText(title, titleSize === 50 ? 11 : 9, 3);
   const titleTop = 166 + titleSize + 28;
@@ -158,7 +186,13 @@ export function eventCard({ kicker, title, summary, places }: EventCardInput): P
 
 export type PersonCardInput = { name: string; kicker: string; aka: string; lines: string[]; portrait?: { file: string; ratio: number; source: string }; seal?: string };
 
-export function personCard({ name, kicker, aka, lines, portrait, seal }: PersonCardInput): Promise<Buffer> {
+export function personCard(input: PersonCardInput): Promise<Buffer> {
+  // 画像文件换了（大小变了）也要重画。
+  const pictureSize = input.portrait ? statSync(join(root, 'public', input.portrait.file)).size : 0;
+  return cachedCard({ kind: 'person', ...input, pictureSize }, () => drawPersonCard(input));
+}
+
+function drawPersonCard({ name, kicker, aka, lines, portrait, seal }: PersonCardInput): Promise<Buffer> {
   const nameSize = [...name].length > 4 ? 72 : 96;
   let figure = '';
   const box = { x: 760, y: 70, width: 360, height: 470 };
@@ -187,6 +221,10 @@ export function personCard({ name, kicker, aka, lines, portrait, seal }: PersonC
 }
 
 export function siteCard(): Promise<Buffer> {
+  return cachedCard({ kind: 'site' }, drawSiteCard);
+}
+
+function drawSiteCard(): Promise<Buffer> {
   return render(page(`
     <text x="60" y="250" font-size="96" fill="${INK}" letter-spacing="16">山河岁时</text>
     <rect x="64" y="292" width="72" height="4" fill="${CINNABAR}"/>
