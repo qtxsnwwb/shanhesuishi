@@ -74,3 +74,8 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ env.PROJECT }} --branch=main --commit-dirty=true
+
+      - name: 通知搜索引擎（IndexNow：必应等）
+        if: env.HAS_TOKEN == 'true'
+        continue-on-error: true
+        run: node scripts/seo/indexnow.mjs
