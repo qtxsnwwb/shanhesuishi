@@ -201,6 +201,28 @@ test.describe('分享卡片图', () => {
   });
 });
 
+test.describe('人物对比', () => {
+  test('compares two people side by side and keeps the pair in the address', async ({ page }) => {
+    await page.goto(path('p', '刘备'));
+    await page.getByRole('link', { name: '与曹操对比' }).click();
+    await expect(page).toHaveURL(/\/compare\/\?a=/);
+    await expect(page.locator('.cmp-heads')).toContainText('曹操');
+    await expect(page.locator('.cmp-heads')).toContainText('刘备');
+    await expect(page.locator('h2', { hasText: '年代' })).toContainText('同世交集');
+    await expect(page.locator('.cmp-shared').getByRole('link', { name: '赤壁之战' })).toBeVisible();
+    await expect(page.locator('.cmp-row.is-shared')).not.toHaveCount(0);
+    // 别名也认，归到规范名；换一对后地址跟着变。
+    await page.getByRole('combobox', { name: '甲' }).fill('李世民');
+    await page.getByRole('combobox', { name: '乙' }).fill('魏徵');
+    await page.getByRole('button', { name: '对比' }).click();
+    await expect(page.locator('.cmp-heads')).toContainText('唐太宗');
+    expect(decodeURIComponent(page.url())).toContain('a=李世民&b=魏徵');
+    await page.getByRole('combobox', { name: '乙' }).fill('不存在的人');
+    await page.getByRole('button', { name: '对比' }).click();
+    await expect(page.locator('.cmp-message')).toContainText('没有找到「不存在的人」');
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');

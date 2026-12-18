@@ -120,6 +120,15 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
           </ul>
         </section>
       )}
+      <section class="ep-section">
+        <h2>对比<span>把两人的一生并排放</span></h2>
+        <ul class="pp-compare">
+          {together.filter((person) => hasPage(person.name)).slice(0, 4).map((person) => (
+            <li><a href={`/compare/?a=${encodeURIComponent(name)}&b=${encodeURIComponent(person.name)}`}>与{person.name}对比</a></li>
+          ))}
+          <li><a href={`/compare/?a=${encodeURIComponent(name)}`}>选别人对比 →</a></li>
+        </ul>
+      </section>
     </div>
 
     {ringCount >= 2 && (
