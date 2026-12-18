@@ -3,6 +3,8 @@
 import { geoConicEqualArea, geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
 import reliefMeta from './relief.json';
+// 各战役各视野的精细地形图（scripts/relief/battle-relief.mjs 生成）；没有时退回全国小比例尺的 relief.jpg。
+import battleRelief from './battle-relief.json';
 import { resolvePoint, type Battle, type BattlePhase, type Coord, type MarkKind, type MoveKind } from './battles';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -11,6 +13,8 @@ export const BATTLE_HEIGHT = 680;
 const FIRE = '#d9531e';
 const MARK_GLYPH: Record<MarkKind, string> = { battle: '战', fire: '火', surrender: '降', council: '盟', plague: '疫' };
 
+/** 文字宽度（以一个汉字为 1，数字、字母约半个字宽），估地名、牌子占多宽。 */
+const textUnits = (text: string) => [...text].reduce((sum, char) => sum + (/[\u2E80-\uFFFF]/.test(char) ? 1 : 0.56), 0);
 const element = <K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number> = {}) => {
   const node = document.createElementNS(SVG, name);
   Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
@@ -108,16 +112,19 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
     const [tx, ty] = projection.translate();
     const [rx, ry] = reliefMeta.translate;
     const [x0, y0, x1, y1] = reliefMeta.bounds;
+    const detailed = (battleRelief as Record<string, Record<string, string>>)[battle.name]?.[key];
     // 放得越大，河流画得越粗一点。
     const zoom = Math.min(3, Math.max(1, 6.4 / (east - west)));
     base.replaceChildren(
       element('rect', { width: BATTLE_WIDTH, height: BATTLE_HEIGHT, class: 'bt-sea' }),
       element('path', { d: land, class: 'bt-land' }),
-      element('image', {
-        href: '/data/relief.jpg', class: 'bt-relief', 'clip-path': 'url(#battle-land)', preserveAspectRatio: 'none',
-        x: ((x0 - rx) * ratio + tx).toFixed(1), y: ((y0 - ry) * ratio + ty).toFixed(1),
-        width: ((x1 - x0) * ratio).toFixed(1), height: ((y1 - y0) * ratio).toFixed(1),
-      }),
+      detailed
+        ? element('image', { href: detailed, class: 'bt-relief is-detailed', 'clip-path': 'url(#battle-land)', preserveAspectRatio: 'none', x: 0, y: 0, width: BATTLE_WIDTH, height: BATTLE_HEIGHT })
+        : element('image', {
+          href: '/data/relief.jpg', class: 'bt-relief', 'clip-path': 'url(#battle-land)', preserveAspectRatio: 'none',
+          x: ((x0 - rx) * ratio + tx).toFixed(1), y: ((y0 - ry) * ratio + ty).toFixed(1),
+          width: ((x1 - x0) * ratio).toFixed(1), height: ((y1 - y0) * ratio).toFixed(1),
+        }),
       ...geo.rivers.features.map((feature) => {
         const rank = Number(feature.properties?.rank ?? 6);
         return element('path', { d: path(feature) ?? '', class: 'bt-river', 'stroke-width': (Math.max(1, 5 - rank * 0.6) * zoom).toFixed(1) });
@@ -130,15 +137,42 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
         return text(label.text, { x, y, class: 'bt-water-label' });
       }),
     );
+    return true;
+  }
+  /** 地名：每一步重画。这一步用到的地名优先标出；别的地名离已标的太近（挤在一起）就先不标，等拉近的步骤再出现。 */
+  const placesUsedIn = (phase: Battle['phases'][number]) => {
+    const used = new Set<string>();
+    phase.moves.forEach((move) => move.path.forEach((point) => typeof point === 'string' && used.add(point)));
+    phase.units.forEach((unit) => used.add(unit.place));
+    phase.marks.forEach((mark) => used.add(mark.place));
+    return used;
+  };
+  function drawPlaces(phase: Battle['phases'][number]) {
     placeLayer.replaceChildren();
-    named.forEach((name) => {
+    const used = placesUsedIn(phase);
+    // 已占的地方：标出的地名字框，以及这一步统帅牌子（立在地点上方）的位置。
+    type Box = { x0: number; y0: number; x1: number; y1: number };
+    const taken: Box[] = [];
+    const hits = (box: Box) => taken.some((other) => box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0);
+    phase.units.forEach((unit) => {
+      const point = resolvePoint(unit.place, battle, places);
+      if (!point) return;
+      const [x, y] = at(point);
+      const half = (textUnits(unit.text) * 15 + 16) / 2;
+      taken.push({ x0: x - half, y0: y - 48, x1: x + half, y1: y - 10 });
+    });
+    [...named].sort((a, b) => Number(used.has(b)) - Number(used.has(a))).forEach((name) => {
       const point = resolvePoint(name, battle, places);
       if (!point) return;
       const [x, y] = at(point);
+      if (x < 0 || y < 0 || x > BATTLE_WIDTH || y > BATTLE_HEIGHT) return;
       const left = battle.places[name]?.label === 'left';
+      const width = textUnits(name) * 14;
+      const box = left ? { x0: x - 8 - width, y0: y - 20, x1: x + 4, y1: y + 4 } : { x0: x - 4, y0: y - 20, x1: x + 8 + width, y1: y + 4 };
+      if (!used.has(name) && hits(box)) return;
+      taken.push(box);
       placeLayer.append(element('circle', { cx: x, cy: y, r: 3.2, class: 'bt-place-dot' }), text(name, { x: left ? x - 6 : x + 6, y: y - 6, class: 'bt-place-label', 'data-place': name, 'text-anchor': left ? 'end' : 'start' }));
     });
-    return true;
   }
   const sideOf = new Map(battle.sides.map((side) => [side.id, side]));
 
@@ -337,6 +371,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
         void svg.getBoundingClientRect();
         svg.classList.add('bt-refocus');
       }
+      drawPlaces(phase);
       battle.phases.slice(0, index).forEach(drawTrails);
       // 有标记的地方，标记下面已经写了说明，地名先藏起来免得叠在一起。
       const markedPlaces = new Set(phase.marks.map((mark) => mark.place));
