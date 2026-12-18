@@ -14,13 +14,20 @@ const STYLE_KEYS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-op
 const toScene = (x: number, y: number) => new THREE.Vector3(x / SCALE - W / 2, 0, y / SCALE - H / 2);
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let reliefData: Promise<string> | null = null;
-/** 地形晕渲图转成 data: 地址：SVG 当图片画时不会去取外部图片。 */
-const reliefUri = () => (reliefData ??= fetch('/data/relief.jpg').then((response) => response.blob()).then((blob) => new Promise<string>((resolve) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(String(reader.result));
-  reader.readAsDataURL(blob);
-})));
+const reliefData = new Map<string, Promise<string>>();
+/** 地形晕渲图转成 data: 地址：SVG 当图片画时不会去取外部图片。各视野的精细地形图各存一份。 */
+const reliefUri = (href: string) => {
+  let data = reliefData.get(href);
+  if (!data) {
+    data = fetch(href).then((response) => response.blob()).then((blob) => new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsDataURL(blob);
+    }));
+    reliefData.set(href, data);
+  }
+  return data;
+};
 
 /** 把页面上的沙盘舆图拍成一张图（样式内联、动画定格、旗子去掉——旗子改成立体的），用作桌面贴图。 */
 async function snapshot(svg: SVGSVGElement): Promise<HTMLCanvasElement> {
@@ -36,7 +43,7 @@ async function snapshot(svg: SVGSVGElement): Promise<HTMLCanvasElement> {
   });
   clone.querySelectorAll('.bt-units, .bt-wind').forEach((node) => node.remove());
   const relief = clone.querySelector('image');
-  if (relief) relief.setAttribute('href', await reliefUri());
+  if (relief) relief.setAttribute('href', await reliefUri(relief.getAttribute('href') ?? '/data/relief.jpg'));
   clone.setAttribute('width', String(BATTLE_WIDTH * 2));
   clone.setAttribute('height', String(BATTLE_HEIGHT * 2));
   const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
