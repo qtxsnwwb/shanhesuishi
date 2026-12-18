@@ -10,8 +10,11 @@ import { areaEvents, byDynasty, nameHistory, hasPlacePage, nearbyPlaces, peopleA
 import type { EventRecord } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L, N } = k;
 
 
 const { name } = Astro.props as { name: string };
@@ -26,15 +29,19 @@ const names = nameHistory(events, recordedAs);
 const place = places[name];
 const first = events[0];
 const last = events[events.length - 1];
-const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
-const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const shortYear = k.year;
+const titleOf = k.title;
+const hrefOf = (record: EventRecord) => L(eventPagePath(record) ?? `/#${eventLinkKey(record)}`);
 const span = last.year - first.year;
 const trackLeft = (year: number) => (span === 0 ? 50 : ((year - first.year) / span) * 100);
 const aliases = sameArea(name, places);
 const nearby = nearbyPlaces(name, places, index);
 const here = peopleAt(events);
-const description = `${name}${place ? `（今${place.modern}）` : ''}：山河岁时收录这里发生的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}，跨${dynastiesOf(events).join('、')}。`;
-const pageTitle = `${name} · 地点 · 山河岁时`;
+const description = T('{name}{modern}：山河岁时收录这里发生的 {n} 件事，从{firstDate}{firstTitle}到{lastDate}{lastTitle}，跨{dynasties}。', {
+  name: N(name), modern: place ? k.paren(k.today(place.modern)) : '', n: events.length, firstDate: k.date(first), firstTitle: titleOf(first),
+  lastDate: k.date(last), lastTitle: titleOf(last), dynasties: k.list(dynastiesOf(events).map(k.dynasty)),
+});
+const pageTitle = `${N(name)} · ${T('地点')} · ${T('山河岁时')}`;
 ---
 
 <BaseLayout lang={lang} title={pageTitle} description={description}>
@@ -42,56 +49,56 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
     <meta property="og:type" content="article" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
+    <meta property="og:site_name" content={T('山河岁时')} />
   </Fragment>
   <article class="ep">
     <nav class="ep-top">
-      <a href="/">山河岁时 · 地点</a>
-      <a class="ep-column-link" href="/catalog/#places">全部地点 →</a>
+      <a href={L('/')}>{T('山河岁时 · 地点')}</a>
+      <a class="ep-column-link" href={L('/catalog/#places')}>{T('全部地点 →')}</a>
     </nav>
 
     <header class="ep-head">
-      <p class="ep-kicker">{place ? `今${place.modern}` : '地点'} · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
-      <h1>{name}</h1>
-      <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。{underOthers > 0 && `其中 ${underOthers} 件在史料里记作同地的其他名字。`}</p>
+      <p class="ep-kicker">{place ? k.today(place.modern) : T('地点')} · {T('{from}—{to} 年', { from: shortYear(first.year), to: shortYear(last.year) })}</p>
+      <h1>{N(name)}</h1>
+      <p class="ep-lead">{T('共 {n} 件事，从{firstDate}「{firstTitle}」到{lastDate}「{lastTitle}」。', { n: events.length, firstDate: k.date(first), firstTitle: titleOf(first), lastDate: k.date(last), lastTitle: titleOf(last) })}{underOthers > 0 && T('其中 {n} 件在史料里记作同地的其他名字。', { n: underOthers })}</p>
       <p class="ep-meta">
-        <span>朝代：{dynastiesOf(events).map((dynasty, i) => <>{i > 0 && '、'}<a href={`/d/${dynasty}/`}>{dynasty}</a></>)}</span>
-        {aliases.length > 0 && <span>同地异名：{aliases.map((other, i) => <>{i > 0 && '、'}{hasPlacePage(index, other) ? <a href={placePagePath(other)}>{other}</a> : other}</>)}</span>}
+        <span>{T('朝代')}{k.colon}{dynastiesOf(events).map((dynasty, i) => <>{i > 0 && k.sep}<a href={L(`/d/${dynasty}/`)}>{k.dynasty(dynasty)}</a></>)}</span>
+        {aliases.length > 0 && <span>{T('同地异名')}{k.colon}{aliases.map((other, i) => <>{i > 0 && k.sep}{hasPlacePage(index, other) ? <a href={L(placePagePath(other))}>{N(other)}</a> : N(other)}</>)}</span>}
       </p>
     </header>
 
     {names.length > 1 && (
       <section class="ep-section">
-        <h2>历代名称<span>这里在史事里被记作哪些名字（据本站收录的事件）</span></h2>
+        <h2>{T('历代名称')}<span>{T('这里在史事里被记作哪些名字（据本站收录的事件）')}</span></h2>
         <ol class="lp-names">
           {names.map((entry) => (
             <li>
-              {entry.name === name || !hasPlacePage(index, entry.name) ? <strong>{entry.name}</strong> : <a href={placePagePath(entry.name)}><strong>{entry.name}</strong></a>}
-              <small>{entry.dynasties.join('、')}</small>
-              <small>{entry.first === entry.last ? shortYear(entry.first) : `${shortYear(entry.first)}—${shortYear(entry.last)}`} 年 · {entry.count} 件</small>
+              {entry.name === name || !hasPlacePage(index, entry.name) ? <strong>{N(entry.name)}</strong> : <a href={L(placePagePath(entry.name))}><strong>{N(entry.name)}</strong></a>}
+              <small>{k.list(entry.dynasties.map(k.dynasty))}</small>
+              <small>{T('{years} 年 · {n} 件', { years: entry.first === entry.last ? shortYear(entry.first) : `${shortYear(entry.first)}—${shortYear(entry.last)}`, n: entry.count })}</small>
             </li>
           ))}
-          {place && <li class="lp-names-now"><strong>今{place.modern}</strong></li>}
+          {place && <li class="lp-names-now"><strong>{k.today(place.modern)}</strong></li>}
         </ol>
       </section>
     )}
 
     <section class="ep-section">
-      <h2>历代<span>按时间排列 · 红点为重点事件</span></h2>
+      <h2>{T('历代')}<span>{T('按时间排列 · 红点为重点事件')}</span></h2>
       <div class="ep-track pp-track">
         {events.map((item) => (
-          <a class={`ep-track-dot${item.importance <= 2 ? ' is-major' : ''}`} href={hrefOf(item)} style={`left:${trackLeft(item.year).toFixed(1)}%`} title={`${item.dateLabel} · ${item.title}`} aria-label={`${item.dateLabel} ${item.title}`}></a>
+          <a class={`ep-track-dot${item.importance <= 2 ? ' is-major' : ''}`} href={hrefOf(item)} style={`left:${trackLeft(item.year).toFixed(1)}%`} title={`${k.date(item)} · ${titleOf(item)}`} aria-label={`${k.date(item)} ${titleOf(item)}`}></a>
         ))}
       </div>
       {byDynasty(events).map(([dynasty, items]) => (
         <>
-          <h3 class="lp-dynasty"><a href={`/d/${dynasty}/`}>{dynasty}</a><small>{items.length} 件</small></h3>
+          <h3 class="lp-dynasty"><a href={L(`/d/${dynasty}/`)}>{k.dynasty(dynasty)}</a><small>{T('{n} 件', { n: items.length })}</small></h3>
           <ol class="pp-life">
             {items.map((item) => (
               <li class={item.importance <= 2 ? 'is-major' : ''}>
                 <span class="pp-year">{shortYear(item.year)}</span>
-                <a href={hrefOf(item)}>{item.title}</a>
-                <small class="pp-cats">{recordedAs.get(item.id) !== name && <span class="lp-alias">记作{recordedAs.get(item.id)}</span>}{item.categories.join('、')}</small>
+                <a href={hrefOf(item)}>{titleOf(item)}</a>
+                <small class="pp-cats">{recordedAs.get(item.id) !== name && <span class="lp-alias">{T('记作{name}', { name: N(recordedAs.get(item.id) ?? '') })}</span>}{k.list(item.categories.map(k.category))}</small>
               </li>
             ))}
           </ol>
@@ -102,23 +109,23 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
     <div class="ep-pair">
       {place && (
         <section class="ep-section">
-          <h2>位置<span>今{place.modern}（示意）</span></h2>
+          <h2>{T('位置')}<span>{k.today(place.modern)}{T('（示意）')}</span></h2>
           <figure class="ep-map">
-            <svg data-event-map data-places={JSON.stringify([name])} role="img" aria-label={`${name}的位置示意图`}></svg>
+            <svg data-event-map data-places={JSON.stringify([name])} role="img" aria-label={T('{name}的位置示意图', { name: N(name) })}></svg>
             {nearby.length > 0 && (
-              <figcaption>附近：{nearby.map((item, i) => <>{i > 0 && '、'}<a href={placePagePath(item.name)}>{item.name}</a><small> {item.km} 公里</small></>)}</figcaption>
+              <figcaption>{T('附近')}{k.colon}{nearby.map((item, i) => <>{i > 0 && k.sep}<a href={L(placePagePath(item.name))}>{N(item.name)}</a><small> {T('{n} 公里', { n: item.km })}</small></>)}</figcaption>
             )}
           </figure>
         </section>
       )}
       {here.length > 0 && (
         <section class="ep-section">
-          <h2>人物<span>常在这里出现的人物</span></h2>
+          <h2>{T('人物')}<span>{T('常在这里出现的人物')}</span></h2>
           <ul class="pp-people">
             {here.map((person) => (
               <li>
-                {(people.get(person.name)?.length ?? 0) >= PERSON_PAGE_MIN_EVENTS ? <a href={personPagePath(person.name)}>{person.name}</a> : <span>{person.name}</span>}
-                <small>在此 {person.count} 件</small>
+                {(people.get(person.name)?.length ?? 0) >= PERSON_PAGE_MIN_EVENTS ? <a href={L(personPagePath(person.name))}>{N(person.name)}</a> : <span>{N(person.name)}</span>}
+                <small>{T('在此 {n} 件', { n: person.count })}</small>
               </li>
             ))}
           </ul>

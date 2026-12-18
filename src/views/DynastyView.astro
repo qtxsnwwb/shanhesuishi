@@ -9,8 +9,11 @@ import type { EventRecord } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L, N } = k;
 
 
 const { dynasty } = Astro.props as { dynasty: DynastyName };
@@ -22,8 +25,10 @@ const prev = dynastyCatalog.slice(0, index).reverse().find((name) => present.has
 const next = dynastyCatalog.slice(index + 1).find((name) => present.has(name));
 const start = dynastyStartYears[dynasty];
 const end = next ? dynastyStartYears[next] : null;
-const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
-const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const shortYear = k.year;
+const titleOf = k.title;
+const hrefOf = (record: EventRecord) => L(eventPagePath(record) ?? `/#${eventLinkKey(record)}`);
+const dynastyLabel = k.dynasty(dynasty);
 const major = events.filter((record) => record.importance <= 2);
 
 // 节奏：每十年多少件（史前与上古跨度太长，按百年算）。
@@ -52,9 +57,10 @@ const topPlaces = [...placeCounts].sort((a, b) => b[1] - a[1]).slice(0, 12);
 const themeCounts = THEMES.map((theme) => ({ name: theme.name, count: resolveTheme(theme, records).filter((record) => record.dynasty === dynasty).length }))
   .filter((theme) => theme.count > 0)
   .sort((a, b) => b.count - a.count);
-const span = end ? `${shortYear(start)}—${shortYear(end)} 年` : `${shortYear(start)} 年起`;
-const description = `${dynasty}（${span}）。山河岁时收录${dynasty}史事 ${events.length} 件，其中大事 ${major.length} 件，含版图变迁、主要人物与常见地点。`;
-const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
+const span = end ? T('{from}—{to} 年', { from: shortYear(start), to: shortYear(end) }) : T('{from} 年起', { from: shortYear(start) });
+const description = T('{dynasty}（{span}）。山河岁时收录{dynasty}史事 {n} 件，其中大事 {major} 件，含版图变迁、主要人物与常见地点。', { dynasty: dynastyLabel, span, n: events.length, major: major.length });
+const pageTitle = `${dynastyLabel} · ${T('朝代')} · ${T('山河岁时')}`;
+const peopleCount = [...people].filter(([, list]) => list.some((record) => record.dynasty === dynasty)).length;
 ---
 
 <BaseLayout lang={lang} title={pageTitle} description={description}>
@@ -62,25 +68,25 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
     <meta property="og:type" content="article" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
+    <meta property="og:site_name" content={T('山河岁时')} />
   </Fragment>
   <article class="ep">
     <nav class="ep-top">
-      <a href="/">山河岁时 · 朝代</a>
-      <a class="ep-column-link" href={`/#${eventLinkKey(major[0] ?? events[0])}`}>在时空柱上查看 →</a>
+      <a href={L('/')}>{T('山河岁时 · 朝代')}</a>
+      <a class="ep-column-link" href={L(`/#${eventLinkKey(major[0] ?? events[0])}`)}>{T('在时空柱上查看 →')}</a>
     </nav>
 
     <header class="ep-head">
-      <p class="ep-kicker">{span}{end ? ` · 约 ${end - start} 年` : ''}</p>
-      <h1>{dynasty}</h1>
-      <p class="ep-lead">收录史事 {events.length} 件，其中大事 {major.length} 件，涉及人物 {topPeople.length > 0 ? `${[...people].filter(([, list]) => list.some((record) => record.dynasty === dynasty)).length} 位` : '若干'}。</p>
+      <p class="ep-kicker">{span}{end ? ` · ${T('约 {n} 年', { n: end - start })}` : ''}</p>
+      <h1>{dynastyLabel}</h1>
+      <p class="ep-lead">{T('收录史事 {n} 件，其中大事 {major} 件，涉及人物 {people} 位。', { n: events.length, major: major.length, people: peopleCount })}</p>
     </header>
 
     <section class="ep-section">
-      <h2>节奏<span>每{step === 10 ? '十' : '百'}年收录的史事件数</span></h2>
-      <div class="dp-bins" role="img" aria-label={`${dynasty}各时期史事数量`}>
+      <h2>{T('节奏')}<span>{T(step === 10 ? '每十年收录的史事件数' : '每百年收录的史事件数')}</span></h2>
+      <div class="dp-bins" role="img" aria-label={T('{dynasty}各时期史事数量', { dynasty: dynastyLabel })}>
         {bins.map((bin) => (
-          <span class="dp-bin" style={`height:${((bin.count / maxBin) * 100).toFixed(0)}%`} title={`${shortYear(bin.from)}—${shortYear(bin.from + step - 1)} 年：${bin.count} 件`}></span>
+          <span class="dp-bin" style={`height:${((bin.count / maxBin) * 100).toFixed(0)}%`} title={T('{from}—{to} 年：{n} 件', { from: shortYear(bin.from), to: shortYear(bin.from + step - 1), n: bin.count })}></span>
         ))}
       </div>
       <div class="dp-bin-axis"><span>{shortYear(start)}</span><span>{shortYear(lastYear)}</span></div>
@@ -88,12 +94,12 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
 
     {mapYears.length > 0 && (
       <section class="ep-section">
-        <h2>版图<span>四个年份的格局（示意，政权只标名字与淡晕，不画边界）</span></h2>
+        <h2>{T('版图')}<span>{T('四个年份的格局（示意，政权只标名字与淡晕，不画边界）')}</span></h2>
         <div class="dp-maps">
           {mapYears.map((year) => (
             <figure class="ep-map">
-              <svg data-dynasty-map data-dynasty={dynasty} data-year={year} role="img" aria-label={`${shortYear(year)}年的格局示意图`}></svg>
-              <figcaption>{shortYear(year)} 年</figcaption>
+              <svg data-dynasty-map data-dynasty={dynasty} data-year={year} role="img" aria-label={T('{year}年的格局示意图', { year: shortYear(year) })}></svg>
+              <figcaption>{T('{year} 年', { year: shortYear(year) })}</figcaption>
             </figure>
           ))}
         </div>
@@ -101,13 +107,13 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
     )}
 
     <section class="ep-section">
-      <h2>大事<span>重要度一、二级 · 共 {major.length} 件</span></h2>
+      <h2>{T('大事')}<span>{T('重要度一、二级 · 共 {n} 件', { n: major.length })}</span></h2>
       <ol class="pp-life">
         {major.map((item) => (
           <li class={item.importance === 1 ? 'is-major' : ''}>
             <span class="pp-year">{shortYear(item.year)}</span>
-            <a href={hrefOf(item)}>{item.title}</a>
-            <small class="pp-cats">{item.categories.join('、')}</small>
+            <a href={hrefOf(item)}>{titleOf(item)}</a>
+            <small class="pp-cats">{k.list(item.categories.map(k.category))}</small>
           </li>
         ))}
       </ol>
@@ -116,12 +122,12 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
     <div class="ep-pair">
       {topPeople.length > 0 && (
         <section class="ep-section">
-          <h2>人物<span>按在本朝史事中出现的次数</span></h2>
+          <h2>{T('人物')}<span>{T('按在本朝史事中出现的次数')}</span></h2>
           <ul class="pp-people">
             {topPeople.map((person) => (
               <li>
-                {person.total >= PERSON_PAGE_MIN_EVENTS ? <a href={personPagePath(person.name)}>{person.name}</a> : <span>{person.name}</span>}
-                <small>{person.count} 件</small>
+                {person.total >= PERSON_PAGE_MIN_EVENTS ? <a href={L(personPagePath(person.name))}>{N(person.name)}</a> : <span>{N(person.name)}</span>}
+                <small>{T('{n} 件', { n: person.count })}</small>
               </li>
             ))}
           </ul>
@@ -129,9 +135,9 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
       )}
       {topPlaces.length > 0 && (
         <section class="ep-section">
-          <h2>地点<span>史事发生最多的地方</span></h2>
+          <h2>{T('地点')}<span>{T('史事发生最多的地方')}</span></h2>
           <ul class="pp-people">
-            {topPlaces.map(([place, count]) => <li><span>{place}</span><small>{count} 件</small></li>)}
+            {topPlaces.map(([place, count]) => <li><span>{N(place)}</span><small>{T('{n} 件', { n: count })}</small></li>)}
           </ul>
         </section>
       )}
@@ -139,16 +145,16 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
 
     {themeCounts.length > 0 && (
       <section class="ep-section">
-        <h2>专题<span>本朝史事出现在哪些专题线里</span></h2>
+        <h2>{T('专题')}<span>{T('本朝史事出现在哪些专题线里')}</span></h2>
         <ul class="pp-people">
-          {themeCounts.map((theme) => <li><a href={themePagePath(theme.name)}>{theme.name}</a><small>{theme.count} 件</small></li>)}
+          {themeCounts.map((theme) => <li><a href={L(themePagePath(theme.name))}>{k.theme(theme.name)}</a><small>{T('{n} 件', { n: theme.count })}</small></li>)}
         </ul>
       </section>
     )}
 
     <footer class="ep-foot">
-      {prev ? <a href={`/d/${prev}/`}>‹ 上一朝：{prev}</a> : <span></span>}
-      {next ? <a href={`/d/${next}/`}>下一朝：{next} ›</a> : <span></span>}
+      {prev ? <a href={L(`/d/${prev}/`)}>‹ {T('上一朝')}{k.colon}{k.dynasty(prev)}</a> : <span></span>}
+      {next ? <a href={L(`/d/${next}/`)}>{T('下一朝')}{k.colon}{k.dynasty(next)} ›</a> : <span></span>}
     </footer>
   </article>
 

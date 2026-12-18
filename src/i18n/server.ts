@@ -5,8 +5,13 @@ import { categoryName, dynastyName, themeName, type Locale, type TranslatedLocal
 import type { EventRecord } from '../lib/timeline/payload';
 import { eventLinkKey } from '../lib/timeline/event-link';
 
-type Glossary = Record<'人物' | '地点' | '书名', Record<string, { en: string; ja: string; ko: string }>>;
+type Entry = Record<string, { en: string; ja: string; ko: string }>;
+/** 今地：地名表里「今某地」的现代地名（如「陕西西安」）。 */
+type Glossary = Record<'人物' | '地点' | '书名', Entry> & { 今地?: Entry };
 const glossary = names as Glossary;
+
+/** 现代地名（「今某地」里的某地）。 */
+export const modernPlace = (lang: Locale, text: string) => (lang === 'zh' ? text : glossary.今地?.[text]?.[lang] ?? text);
 
 /** 人名、地名、书名、朝代、类型、专题：中文 → 当前语言；词表里没有的原样返回。 */
 export function nameOf(lang: Locale, name: string): string {

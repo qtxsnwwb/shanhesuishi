@@ -1,6 +1,6 @@
 /* 页面（src/views/）里常用的多语言小工具：一次按 lang 取齐，模板里写起来短。只在构建期用。 */
 import { categoryName, dateLabel, dynastyName, localePath, shortYear, t, themeName, type Locale } from './core';
-import { eventText, eventTitle, nameOf, sourceOf } from './server';
+import { eventText, eventTitle, modernPlace, nameOf, sourceOf } from './server';
 import type { EventRecord } from '../lib/timeline/payload';
 
 export function viewKit(lang: Locale) {
@@ -17,6 +17,8 @@ export function viewKit(lang: Locale) {
     category: (name: string) => categoryName(lang, name),
     theme: (name: string) => themeName(lang, name),
     source: (text: string) => sourceOf(lang, text),
+    /** 「今某地」：中文、日文照写「今」，英文写 present-day，韩文写 오늘날。 */
+    today: (text: string) => t(lang, '今{place}', { place: modernPlace(lang, text) }),
     /** 事件标题、正文（没译的给 null）、日期、年份。 */
     title: (record: { year: number; title: string }) => eventTitle(lang, record),
     text: (record: EventRecord) => eventText(lang, record),

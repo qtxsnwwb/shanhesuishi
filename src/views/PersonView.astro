@@ -12,8 +12,11 @@ import { portraitOf, portraitPage, sealKind, sealSvg } from '../lib/timeline/por
 import type { EventRecord } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L, N } = k;
 
 
 const { name } = Astro.props as { name: string };
@@ -23,8 +26,9 @@ const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.j
 const others = otherNamesOf(name);
 const first = events[0];
 const last = events[events.length - 1];
-const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
-const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const shortYear = k.year;
+const titleOf = k.title;
+const hrefOf = (record: EventRecord) => L(eventPagePath(record) ?? `/#${eventLinkKey(record)}`);
 const hasPage = (person: string) => (index.get(person)?.length ?? 0) >= PERSON_PAGE_MIN_EVENTS;
 const span = last.year - first.year;
 const trackLeft = (year: number) => (span === 0 ? 50 : ((year - first.year) / span) * 100);
@@ -45,8 +49,11 @@ const avatarOf = (person: string, radius: number) => {
   // 圆圈太小，名章只刻一个字（姓或朝代），否则认不出来
   return { seal: sealSvg([...person][0], sealKind(person, firstYearOf(person)), radius * 2).replace('<svg ', `<svg x="${-radius}" y="${-radius}" width="${radius * 2}" height="${radius * 2}" `) };
 };
-const description = `${name}${others.length ? `（又作${others.join('、')}）` : ''}，${dynastiesOf(events).join('、')}人物。山河岁时收录其经历的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}。`;
-const pageTitle = `${name} · 人物 · 山河岁时`;
+const description = T('{name}{others}，{dynasties}人物。山河岁时收录其经历的 {n} 件事，从{firstDate}{firstTitle}到{lastDate}{lastTitle}。', {
+  name: N(name), others: others.length ? k.paren(`${T('又作')}${k.list(others.map(N))}`) : '', dynasties: k.list(dynastiesOf(events).map(k.dynasty)), n: events.length,
+  firstDate: k.date(first), firstTitle: titleOf(first), lastDate: k.date(last), lastTitle: titleOf(last),
+});
+const pageTitle = `${N(name)} · ${T('人物')} · ${T('山河岁时')}`;
 ---
 
 <BaseLayout lang={lang} title={pageTitle} description={description} image={`/og/p/${name}.jpg`}>
@@ -54,42 +61,42 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
     <meta property="og:type" content="profile" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
+    <meta property="og:site_name" content={T('山河岁时')} />
   </Fragment>
   <article class="ep">
     <nav class="ep-top">
-      <a href="/">山河岁时 · 人物</a>
-      <a class="ep-column-link" href={`/?person=${encodeURIComponent(name)}`}>在时空柱上只看此人 →</a>
+      <a href={L('/')}>{T('山河岁时 · 人物')}</a>
+      <a class="ep-column-link" href={L(`/?person=${encodeURIComponent(name)}`)}>{T('在时空柱上只看此人 →')}</a>
     </nav>
 
     <header class="ep-head pp-head">
       <figure class="pp-portrait">
         {portrait
-          ? <a href={portraitPage(portrait.file)} target="_blank" rel="noopener" title="在维基共享资源查看原图"><img src={portrait.src} alt={`${name}画像`} /></a>
+          ? <a href={portraitPage(portrait.file)} target="_blank" rel="noopener" title={T('在维基共享资源查看原图')}><img src={portrait.src} alt={T('{name}画像', { name: N(name) })} /></a>
           : <div class="pp-seal" set:html={sealSvg(name, sealKind(name, first.year), 120)} />}
-        <figcaption>{portrait ? <>{portrait.source}{portrait.source !== "清末老照片" && <small>古人画像多为后世所绘</small>}</> : <>暂无可用的古画</>}</figcaption>
+        <figcaption>{portrait ? <>{T(portrait.source)}{portrait.source !== "清末老照片" && <small>{T('古人画像多为后世所绘')}</small>}</> : <>{T('暂无可用的古画')}</>}</figcaption>
       </figure>
       <div class="pp-head-text">
-        <p class="ep-kicker">{dynastiesOf(events).map((dynasty) => <><a href={`/d/${dynasty}/`}>{dynasty}</a> · </>)}{shortYear(first.year)}—{shortYear(last.year)} 年</p>
-        <h1>{name}</h1>
-        <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。</p>
-        {others.length > 0 && <p class="ep-meta"><span>又作：{others.join('、')}</span></p>}
+        <p class="ep-kicker">{dynastiesOf(events).map((dynasty) => <><a href={L(`/d/${dynasty}/`)}>{k.dynasty(dynasty)}</a> · </>)}{T('{from}—{to} 年', { from: shortYear(first.year), to: shortYear(last.year) })}</p>
+        <h1>{N(name)}</h1>
+        <p class="ep-lead">{T('共 {n} 件事，从{firstDate}「{firstTitle}」到{lastDate}「{lastTitle}」。', { n: events.length, firstDate: k.date(first), firstTitle: titleOf(first), lastDate: k.date(last), lastTitle: titleOf(last) })}</p>
+        {others.length > 0 && <p class="ep-meta"><span>{T('又作')}{k.colon}{k.list(others.map(N))}</span></p>}
       </div>
     </header>
 
     <section class="ep-section">
-      <h2>一生<span>按时间排列 · 红点为重点事件</span></h2>
+      <h2>{T('一生')}<span>{T('按时间排列 · 红点为重点事件')}</span></h2>
       <div class="ep-track pp-track">
         {events.map((item) => (
-          <a class={`ep-track-dot${item.importance <= 2 ? ' is-major' : ''}`} href={hrefOf(item)} style={`left:${trackLeft(item.year).toFixed(1)}%`} title={`${item.dateLabel} · ${item.title}`} aria-label={`${item.dateLabel} ${item.title}`}></a>
+          <a class={`ep-track-dot${item.importance <= 2 ? ' is-major' : ''}`} href={hrefOf(item)} style={`left:${trackLeft(item.year).toFixed(1)}%`} title={`${k.date(item)} · ${titleOf(item)}`} aria-label={`${k.date(item)} ${titleOf(item)}`}></a>
         ))}
       </div>
       <ol class="pp-life">
         {events.map((item) => (
           <li class={item.importance <= 2 ? 'is-major' : ''}>
-            <span class="pp-year">{shortYear(item.year)}<small>{item.dynasty}</small></span>
-            <a href={hrefOf(item)}>{item.title}</a>
-            <small class="pp-cats">{item.categories.join('、')}</small>
+            <span class="pp-year">{shortYear(item.year)}<small>{k.dynasty(item.dynasty)}</small></span>
+            <a href={hrefOf(item)}>{titleOf(item)}</a>
+            <small class="pp-cats">{k.list(item.categories.map(k.category))}</small>
           </li>
         ))}
       </ol>
@@ -98,45 +105,45 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
     <div class="ep-pair">
       {route.length > 0 && (
         <section class="ep-section">
-          <h2>足迹<span>{route.length > 1 ? `按时间连起 ${route.length} 处地点（示意）` : '地点（示意）'}</span></h2>
+          <h2>{T('足迹')}<span>{route.length > 1 ? T('按时间连起 {n} 处地点（示意）', { n: route.length }) : T('地点（示意）')}</span></h2>
           <figure class="ep-map">
-            <svg data-event-map data-places={JSON.stringify([...new Set([route[0], route[route.length - 1]])])} data-route={JSON.stringify(route.length > 1 ? { kind: 'move', stops: route } : null)} data-year={Math.round((first.year + last.year) / 2)} role="img" aria-label={`${name}的足迹示意图`}></svg>
-            <figcaption>{route.map((stop, i) => <>{i > 0 && ' → '}{hasPlacePage(placeEvents, stop) ? <a href={placePagePath(stop)}>{stop}</a> : stop}</>)}</figcaption>
+            <svg data-event-map data-places={JSON.stringify([...new Set([route[0], route[route.length - 1]])])} data-route={JSON.stringify(route.length > 1 ? { kind: 'move', stops: route } : null)} data-year={Math.round((first.year + last.year) / 2)} role="img" aria-label={T('{name}的足迹示意图', { name: N(name) })}></svg>
+            <figcaption>{route.map((stop, i) => <>{i > 0 && ' → '}{hasPlacePage(placeEvents, stop) ? <a href={L(placePagePath(stop))}>{N(stop)}</a> : N(stop)}</>)}</figcaption>
           </figure>
         </section>
       )}
       {together.length > 0 && (
         <section class="ep-section">
-          <h2>同场<span>常一同出现在史事中的人物</span></h2>
+          <h2>{T('同场')}<span>{T('常一同出现在史事中的人物')}</span></h2>
           <ul class="pp-people">
             {together.map((person) => (
               <li>
-                {hasPage(person.name) ? <a href={personPagePath(person.name)}>{person.name}</a> : <span>{person.name}</span>}
-                <small>同场 {person.count} 件</small>
+                {hasPage(person.name) ? <a href={L(personPagePath(person.name))}>{N(person.name)}</a> : <span>{N(person.name)}</span>}
+                <small>{T('同场 {n} 件', { n: person.count })}</small>
               </li>
             ))}
           </ul>
         </section>
       )}
       <section class="ep-section">
-        <h2>对比<span>把两人的一生并排放</span></h2>
+        <h2>{T('对比')}<span>{T('把两人的一生并排放')}</span></h2>
         <ul class="pp-compare">
           {together.filter((person) => hasPage(person.name)).slice(0, 4).map((person) => (
-            <li><a href={`/compare/?a=${encodeURIComponent(name)}&b=${encodeURIComponent(person.name)}`}>与{person.name}对比</a></li>
+            <li><a href={L(`/compare/?a=${encodeURIComponent(name)}&b=${encodeURIComponent(person.name)}`)}>{T('与{name}对比', { name: N(person.name) })}</a></li>
           ))}
-          <li><a href={`/compare/?a=${encodeURIComponent(name)}`}>选别人对比 →</a></li>
+          <li><a href={L(`/compare/?a=${encodeURIComponent(name)}`)}>{T('选别人对比 →')}</a></li>
         </ul>
       </section>
     </div>
 
     {ringCount >= 2 && (
       <section class="ep-section">
-        <h2>关系网<span>线越粗，同场的事越多；淡线表示外圈两人也曾同场</span></h2>
-        <svg class="pp-graph" viewBox={`0 -30 ${graph.width} ${graph.height + 60}`} role="group" aria-label={`${name}的关系网`}>
+        <h2>{T('关系网')}<span>{T('线越粗，同场的事越多；淡线表示外圈两人也曾同场')}</span></h2>
+        <svg class="pp-graph" viewBox={`0 -30 ${graph.width} ${graph.height + 60}`} role="group" aria-label={T('{name}的关系网', { name: N(name) })}>
           {graph.links.map((link) => {
             const from = nodeAt.get(link.a)!;
             const to = nodeAt.get(link.b)!;
-            return <line class={link.spoke ? 'pp-graph-spoke' : 'pp-graph-tie'} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke-width={link.spoke ? (1 + Math.min(link.weight, 8) * 0.7).toFixed(1) : '1'}><title>{`${link.a}与${link.b}同场 ${link.weight} 件`}</title></line>;
+            return <line class={link.spoke ? 'pp-graph-spoke' : 'pp-graph-tie'} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke-width={link.spoke ? (1 + Math.min(link.weight, 8) * 0.7).toFixed(1) : '1'}><title>{T('{a}与{b}同场 {n} 件', { a: N(link.a), b: N(link.b), n: link.weight })}</title></line>;
           })}
           {graph.nodes.map((node, i) => {
             const radius = node.center ? 36 : 16 + Math.min(node.count, 8);
@@ -149,13 +156,13 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
                   ? <image href={avatar.picture} x={-(radius - 3) * avatar.zoom} y={-(radius - 3) * (avatar.zoom > 1 ? 1.05 : 1)} width={(radius - 3) * 2 * avatar.zoom} height={(radius - 3) * 8} clip-path={`url(#pp-avatar-${i})`} preserveAspectRatio="xMidYMin meet" />
                   : <g set:html={avatar.seal} />}
                 {/* 上半圈的人把名字写在圆圈上方（朝外），免得和连向中心的线重叠。 */}
-                <text y={node.center ? radius + 22 : node.y < graph.height / 2 - 10 ? -(radius + 20) : radius + 16}>{node.name}</text>
-                {!node.center && <text class="pp-graph-count" y={node.y < graph.height / 2 - 10 ? -(radius + 6) : radius + 30}>同场 {node.count}</text>}
+                <text y={node.center ? radius + 22 : node.y < graph.height / 2 - 10 ? -(radius + 20) : radius + 16}>{N(node.name)}</text>
+                {!node.center && <text class="pp-graph-count" y={node.y < graph.height / 2 - 10 ? -(radius + 6) : radius + 30}>{T('同场 {n}', { n: node.count })}</text>}
               </g>
             );
             return node.center || !hasPage(node.name)
               ? body
-              : <a href={personPagePath(node.name)} aria-label={`${node.name}，同场 ${node.count} 件`}>{body}</a>;
+              : <a href={L(personPagePath(node.name))} aria-label={T('{name}，同场 {n} 件', { name: N(node.name), n: node.count })}>{body}</a>;
           })}
         </svg>
       </section>
