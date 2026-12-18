@@ -16,8 +16,11 @@ import { personPagePath } from '../lib/timeline/person-page';
 import { hasPlacePage, placeIndex, placePagePath } from '../lib/timeline/place-page';
 import { themePagePath, themesByEvent } from '../lib/timeline/themes';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L, N } = k;
 
 
 const { id } = Astro.props as { id: string };
@@ -27,17 +30,22 @@ const event = byId.get(id)!;
 const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { modern: string; lon: number; lat: number }>;
 
 /** 有页面的事件链到它的页面，其余（还没铺开的朝代）链到时空柱上的那件事。 */
-const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
-const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const hrefOf = (record: EventRecord) => L(eventPagePath(record) ?? `/#${eventLinkKey(record)}`);
+const shortYear = k.year;
+const titleOf = k.title;
 
-const summary = summaryOf(event);
+// 正文：英日韩用译稿，还没译的事件显示中文原文并注明。
+const translated = k.text(event);
+const body = translated ?? event;
+const untranslated = lang !== 'zh' && !translated;
+const summary = summaryOf(body);
 const reign = reignAt(event.dynasty, event.year);
 const battle = battleForEvent(event);
 const causes = causalLayers(byId, event, 'causes');
 const effects = causalLayers(byId, event, 'effects');
-const chain = [...[...causes].reverse().map((layer, index) => ({ label: index === causes.length - 1 ? '前因' : '更早', events: layer, side: 'cause' })),
-  { label: '本事', events: [event], side: 'self' },
-  ...effects.map((layer, index) => ({ label: index === 0 ? '后果' : '再往后', events: layer, side: 'effect' }))];
+const chain = [...[...causes].reverse().map((layer, index) => ({ label: T(index === causes.length - 1 ? '前因' : '更早'), events: layer, side: 'cause' })),
+  { label: T('本事'), events: [event], side: 'self' },
+  ...effects.map((layer, index) => ({ label: T(index === 0 ? '后果' : '再往后'), events: layer, side: 'effect' }))];
 
 const era = sameEra(records, event);
 const ERA_W = 640;
@@ -65,7 +73,7 @@ const trackLeft = (track: { events: EventRecord[] }, year: number) => {
 
 const history = placeHistory(records, event, places);
 const placeEvents = placeIndex(records);
-const placeLink = (name: string) => (hasPlacePage(placeEvents, name) ? placePagePath(name) : null);
+const placeLink = (name: string) => (hasPlacePage(placeEvents, name) ? L(placePagePath(name)) : null);
 // 舆图标出发生地点；有路线时再标出终点，看得出从哪里到哪里。
 const routeEnd = event.route?.stops[event.route.stops.length - 1];
 const mapPlaces = [...new Set([...event.places, ...(routeEnd ? [routeEnd] : [])])].filter((name) => places[name]);
@@ -73,8 +81,10 @@ const hasMap = mapPlaces.length > 0 || (event.route?.stops.filter((name) => plac
 const { prev, next } = neighbors(records, event);
 const source = event.source ? sourceUrl(event.source) : null;
 const paragraphs = (text: string) => text.split(/\n\s*\n/).map((part) => part.replace(/\s*\n\s*/g, ''));
-const textLength = (event.background + event.narrative + event.impact).replace(/\s+/g, '').length;
-const pageTitle = `${event.title} · 山河岁时`;
+const fullText = body.background + body.narrative + body.impact;
+// 篇幅：中日韩按字数，英文按词数。
+const textLength = lang === 'en' ? fullText.split(/\s+/).filter(Boolean).length : fullText.replace(/\s+/g, '').length;
+const pageTitle = `${titleOf(event)} · ${T('山河岁时')}`;
 const themes = themesByEvent(records).get(event.id) ?? [];
 ---
 
@@ -83,42 +93,42 @@ const themes = themesByEvent(records).get(event.id) ?? [];
     <meta property="og:type" content="article" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={summary} />
-    <meta property="og:site_name" content="山河岁时" />
+    <meta property="og:site_name" content={T('山河岁时')} />
   </Fragment>
   <article class="ep">
     <nav class="ep-top">
-      <a href="/">山河岁时 · 史事</a>
-      <a class="ep-column-link" href={`/#${eventLinkKey(event)}`}>在时空柱上查看 →</a>
+      <a href={L('/')}>{T('山河岁时 · 史事')}</a>
+      <a class="ep-column-link" href={L(`/#${eventLinkKey(event)}`)}>{T('在时空柱上查看 →')}</a>
     </nav>
 
     <header class="ep-head">
-      <p class="ep-kicker"><a href={`/d/${event.dynasty}/`}>{event.dynasty}</a> · {event.dateLabel}{reign && <> · {reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}</>}</p>
-      <h1>{event.title}</h1>
-      {battle && <a class="ep-battle-link" href={battlePagePath(battle.name)}>⚔ 沙盘推演 →</a>}
+      <p class="ep-kicker"><a href={L(`/d/${event.dynasty}/`)}>{k.dynasty(event.dynasty)}</a> · {k.date(event)}{reign && lang === 'zh' && <> · {reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}</>}</p>
+      <h1>{titleOf(event)}</h1>
+      {battle && <a class="ep-battle-link" href={L(battlePagePath(battle.name))}>{T('⚔ 沙盘推演 →')}</a>}
       <p class="ep-lead">{summary}</p>
       <p class="ep-meta">
-        <span>类型：{event.categories.join('、')}</span>
-        {event.people.length > 0 && <span>人物：{event.people.join('、')}</span>}
-        {event.places.length > 0 && <span>地点：{event.places.map((name, i) => <>{i > 0 && '、'}{placeLink(name) ? <a href={placeLink(name)!}>{name}</a> : name}</>)}</span>}
-        {themes.length > 0 && <span>专题：{themes.map((name, index) => <>{index > 0 && '、'}<a href={themePagePath(name)}>{name}</a></>)}</span>}
+        <span>{T('类型')}{k.colon}{k.list(event.categories.map(k.category))}</span>
+        {event.people.length > 0 && <span>{T('人物')}{k.colon}{k.list(event.people.map(N))}</span>}
+        {event.places.length > 0 && <span>{T('地点')}{k.colon}{event.places.map((name, i) => <>{i > 0 && k.sep}{placeLink(name) ? <a href={placeLink(name)!}>{N(name)}</a> : N(name)}</>)}</span>}
+        {themes.length > 0 && <span>{T('专题')}{k.colon}{themes.map((name, index) => <>{index > 0 && k.sep}<a href={L(themePagePath(name))}>{k.theme(name)}</a></>)}</span>}
       </p>
-      <div class="ep-share" data-ep-share data-title={event.title} data-dynasty={event.dynasty} data-date={event.dateLabel} data-source={event.source}>
-        <button type="button" data-ep-share-link>复制链接</button>
-        <button type="button" data-ep-cite>复制引用</button>
+      <div class="ep-share" data-ep-share data-title={titleOf(event)} data-dynasty={k.dynasty(event.dynasty)} data-date={k.date(event)} data-source={k.source(event.source)}>
+        <button type="button" data-ep-share-link>{T('复制链接')}</button>
+        <button type="button" data-ep-cite>{T('复制引用')}</button>
         <span data-ep-share-status aria-live="polite"></span>
       </div>
     </header>
 
     {(causes.length > 0 || effects.length > 0) && (
       <section class="ep-section">
-        <h2>因果<span>往前、往后各追两层</span></h2>
+        <h2>{T('因果')}<span>{T('往前、往后各追两层')}</span></h2>
         <ol class="ep-chain">
           {chain.map((column) => (
             <li class={`ep-chain-col is-${column.side}`}>
               <span class="ep-chain-label">{column.label}</span>
               {column.events.map((item) => column.side === 'self'
-                ? <span class="ep-chain-node is-self"><small>{shortYear(item.year)}</small>{item.title}</span>
-                : <a class="ep-chain-node" href={hrefOf(item)}><small>{shortYear(item.year)}</small>{item.title}</a>)}
+                ? <span class="ep-chain-node is-self"><small>{shortYear(item.year)}</small>{titleOf(item)}</span>
+                : <a class="ep-chain-node" href={hrefOf(item)}><small>{shortYear(item.year)}</small>{titleOf(item)}</a>)}
             </li>
           ))}
         </ol>
@@ -127,25 +137,25 @@ const themes = themesByEvent(records).get(event.id) ?? [];
 
     {era.rows.length > 0 && (
       <section class="ep-section">
-        <h2>同时<span>前后十年 · {shortYear(era.from)}—{shortYear(era.to)} 年 · 按类型分行</span></h2>
-        <div class="ep-era-wrap"><svg class="ep-era" viewBox={`0 0 ${ERA_W} ${eraHeight}`} role="img" aria-label={`${shortYear(era.from)} 到 ${shortYear(era.to)} 年间的其他事件分布`}>
+        <h2>{T('同时')}<span>{T('前后十年 · {from}—{to} 年 · 按类型分行', { from: shortYear(era.from), to: shortYear(era.to) })}</span></h2>
+        <div class="ep-era-wrap"><svg class="ep-era" viewBox={`0 0 ${ERA_W} ${eraHeight}`} role="img" aria-label={T('{from} 到 {to} 年间的其他事件分布', { from: shortYear(era.from), to: shortYear(era.to) })}>
           <rect class="ep-era-now" x={eraX(event.year) - 9} y="2" width="18" height={eraHeight - 16} />
           {era.rows.map((row, index) => (
             <g>
-              <text class="ep-era-row" x="0" y={22 + index * ERA_ROW}>{row.category}</text>
+              <text class="ep-era-row" x="0" y={22 + index * ERA_ROW}>{k.category(row.category)}</text>
               <line x1={ERA_LEFT} x2={ERA_W - 10} y1={18 + index * ERA_ROW} y2={18 + index * ERA_ROW} />
             </g>
           ))}
           {eraDots.map(({ item, x, y }) => (
             <a href={hrefOf(item)}>
-              <title>{`${item.dateLabel} · ${item.title}`}</title>
+              <title>{`${k.date(item)} · ${titleOf(item)}`}</title>
               <circle class={`ep-era-dot importance-${item.importance}`} cx={x.toFixed(1)} cy={y.toFixed(1)} r={item.importance <= 2 ? 4.5 : 3.2} />
             </a>
           ))}
           {eraTicks.map((year) => <text class="ep-era-tick" x={eraX(year).toFixed(1)} y={eraHeight - 2} text-anchor="middle">{shortYear(year)}</text>)}
         </svg></div>
         {eraMajor.length > 0 && (
-          <p class="ep-era-list">这段时间的大事：{eraMajor.map((item, index) => <>{index > 0 && '、'}<a href={hrefOf(item)}>{item.title}（{shortYear(item.year)}）</a></>)}</p>
+          <p class="ep-era-list">{T('这段时间的大事')}{k.colon}{eraMajor.map((item, index) => <>{index > 0 && k.sep}<a href={hrefOf(item)}>{titleOf(item)}{k.paren(shortYear(item.year))}</a></>)}</p>
         )}
       </section>
     )}
@@ -153,30 +163,30 @@ const themes = themesByEvent(records).get(event.id) ?? [];
     <div class="ep-pair">
       {hasMap && (
         <section class="ep-section">
-          <h2>舆图<span>{event.route ? '路线与当年格局（示意）' : '地点与当年格局（示意）'}</span></h2>
+          <h2>{T('舆图')}<span>{T(event.route ? '路线与当年格局（示意）' : '地点与当年格局（示意）')}</span></h2>
           <figure class="ep-map">
-            <svg data-event-map data-places={JSON.stringify(mapPlaces)} data-route={JSON.stringify(event.route)} data-year={event.year} role="img" aria-label={`${event.title}的地点示意图`}></svg>
-            <figcaption>政权只标名字与淡晕，不画边界</figcaption>
+            <svg data-event-map data-places={JSON.stringify(mapPlaces)} data-route={JSON.stringify(event.route)} data-year={event.year} role="img" aria-label={T('{title}的地点示意图', { title: titleOf(event) })}></svg>
+            <figcaption>{T('政权只标名字与淡晕，不画边界')}</figcaption>
           </figure>
         </section>
       )}
       {people.length > 0 && (
         <section class="ep-section">
-          <h2>人物<span>此事在他们一生中的位置</span></h2>
+          <h2>{T('人物')}<span>{T('此事在他们一生中的位置')}</span></h2>
           <ul class="ep-people">
             {people.map((track) => (
               <li>
-                <p class="ep-person-head"><strong><a href={personPagePath(track.name)}>{track.name}</a></strong>{track.others.length > 0 && <small>又作{track.others.join('、')}</small>}<span>共 {track.events.length} 件 · {shortYear(track.events[0].year)}—{shortYear(track.events[track.events.length - 1].year)}</span></p>
+                <p class="ep-person-head"><strong><a href={L(personPagePath(track.name))}>{N(track.name)}</a></strong>{track.others.length > 0 && <small>{T('又作')}{k.list(track.others.map(N))}</small>}<span>{T('共 {n} 件', { n: track.events.length })} · {shortYear(track.events[0].year)}—{shortYear(track.events[track.events.length - 1].year)}</span></p>
                 <div class="ep-track">
                   {track.events.map((item, index) => index === track.index
-                    ? <span class="ep-track-dot is-self" style={`left:${trackLeft(track, item.year).toFixed(1)}%`} title={`${item.dateLabel} · ${item.title}`}></span>
-                    : <a class="ep-track-dot" href={hrefOf(item)} style={`left:${trackLeft(track, item.year).toFixed(1)}%`} title={`${item.dateLabel} · ${item.title}`} aria-label={`${item.dateLabel} ${item.title}`}></a>)}
+                    ? <span class="ep-track-dot is-self" style={`left:${trackLeft(track, item.year).toFixed(1)}%`} title={`${k.date(item)} · ${titleOf(item)}`}></span>
+                    : <a class="ep-track-dot" href={hrefOf(item)} style={`left:${trackLeft(track, item.year).toFixed(1)}%`} title={`${k.date(item)} · ${titleOf(item)}`} aria-label={`${k.date(item)} ${titleOf(item)}`}></a>)}
                 </div>
                 <p class="ep-person-path">
-                  {track.index > 0 && <a href={hrefOf(track.events[0])}>{track.events[0].title}</a>}
-                  {track.index > 0 && ' → '}<span class="is-self">此事</span>
+                  {track.index > 0 && <a href={hrefOf(track.events[0])}>{titleOf(track.events[0])}</a>}
+                  {track.index > 0 && ' → '}<span class="is-self">{T('此事')}</span>
                   {track.index < track.events.length - 1 && ' → '}
-                  {track.index < track.events.length - 1 && <a href={hrefOf(track.events[track.events.length - 1])}>{track.events[track.events.length - 1].title}</a>}
+                  {track.index < track.events.length - 1 && <a href={hrefOf(track.events[track.events.length - 1])}>{titleOf(track.events[track.events.length - 1])}</a>}
                 </p>
               </li>
             ))}
@@ -187,13 +197,13 @@ const themes = themesByEvent(records).get(event.id) ?? [];
 
     {history && history.total > 0 && (
       <section class="ep-section">
-        <h2>此地<span>{history.names.slice(0, 6).map((name, i) => <>{i > 0 && '、'}{placeLink(name) ? <a href={placeLink(name)!}>{name}</a> : name}</>)}{history.names.length > 6 ? '等' : ''}一带历代往事 · 共 {history.total + 1} 件</span></h2>
+        <h2>{T('此地')}<span>{history.names.slice(0, 6).map((name, i) => <>{i > 0 && k.sep}{placeLink(name) ? <a href={placeLink(name)!}>{N(name)}</a> : N(name)}</>)}{T(history.names.length > 6 ? '等一带历代往事 · 共 {n} 件' : '一带历代往事 · 共 {n} 件', { n: history.total + 1 })}</span></h2>
         <ol class="ep-place">
           {history.picks.map((item) => (
             <li class={item.id === event.id ? 'is-self' : ''}>
               {item.id === event.id
-                ? <span><small>{shortYear(item.year)} · {item.dynasty}</small>{item.title}</span>
-                : <a href={hrefOf(item)}><small>{shortYear(item.year)} · {item.dynasty}</small>{item.title}</a>}
+                ? <span><small>{shortYear(item.year)} · {k.dynasty(item.dynasty)}</small>{titleOf(item)}</span>
+                : <a href={hrefOf(item)}><small>{shortYear(item.year)} · {k.dynasty(item.dynasty)}</small>{titleOf(item)}</a>}
             </li>
           ))}
         </ol>
@@ -201,19 +211,20 @@ const themes = themesByEvent(records).get(event.id) ?? [];
     )}
 
     <details class="ep-text">
-      <summary><span>背景 · 经过 · 影响</span><small>展开全文（约 {textLength} 字）</small></summary>
-      {[['背景', event.background], ['事件经过', event.narrative], ['历史影响', event.impact]].map(([name, text]) => (
-        <section>
-          <h3>{name}</h3>
+      <summary><span>{T('背景 · 经过 · 影响')}</span><small>{T('展开全文（约 {n} 字）', { n: textLength })}</small></summary>
+      {untranslated && <p class="ep-untranslated">{T('这一件还在翻译中，下面暂时显示中文原文。')}</p>}
+      {[['背景', body.background], ['事件经过', body.narrative], ['历史影响', body.impact]].map(([name, text]) => (
+        <section lang={untranslated ? 'zh-CN' : undefined}>
+          <h3>{T(name)}</h3>
           <div>{paragraphs(text).map((part) => <p>{part}</p>)}</div>
         </section>
       ))}
     </details>
 
     <footer class="ep-foot">
-      {prev ? <a href={hrefOf(prev)}>‹ 上一件：{prev.title}（{shortYear(prev.year)}）</a> : <span></span>}
-      {event.source && (source ? <a href={source} target="_blank" rel="noopener noreferrer">出处：{event.source}</a> : <span>出处：{event.source}</span>)}
-      {next ? <a href={hrefOf(next)}>下一件：{next.title}（{shortYear(next.year)}）›</a> : <span></span>}
+      {prev ? <a href={hrefOf(prev)}>‹ {T('上一件')}{k.colon}{titleOf(prev)}{k.paren(shortYear(prev.year))}</a> : <span></span>}
+      {event.source && (source ? <a href={source} target="_blank" rel="noopener noreferrer">{T('出处')}{k.colon}{k.source(event.source)}</a> : <span>{T('出处')}{k.colon}{k.source(event.source)}</span>)}
+      {next ? <a href={hrefOf(next)}>{T('下一件')}{k.colon}{titleOf(next)}{k.paren(shortYear(next.year))} ›</a> : <span></span>}
     </footer>
   </article>
 
@@ -221,6 +232,8 @@ const themes = themesByEvent(records).get(event.id) ?? [];
     // 舆图用和时空柱同一套画法（地形、各政权的软边色块、路线），在浏览器里画；搜索引擎不需要它。
     import { loadGeo, renderMiniMap } from '../lib/timeline/history-map';
     import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
+    import { pageLocale, t } from '../i18n/core';
+    const lang = pageLocale();
 
     // 分享与引用：触屏设备上「复制链接」改成「分享」，弹出系统分享菜单。
     const share = document.querySelector<HTMLElement>('[data-ep-share]');
@@ -235,12 +248,12 @@ const themes = themesByEvent(records).get(event.id) ?? [];
     };
     if (share && shareLink) {
       const { title = '', dynasty = '', date = '', source = '' } = share.dataset;
-      if (prefersSystemShare()) shareLink.textContent = '分享';
+      if (prefersSystemShare()) shareLink.textContent = t(lang, '分享');
       shareLink.addEventListener('click', async () => {
-        show(await shareOrCopy({ title: document.title, text: `${title}（${dynasty}，${date}）`, url: location.href }));
+        show(await shareOrCopy({ title: document.title, text: t(lang, '{title}（{dynasty}，{date}）', { title, dynasty, date }), url: location.href }));
       });
       share.querySelector<HTMLButtonElement>('[data-ep-cite]')?.addEventListener('click', async () => {
-        show(await copyText(citationOf({ title, dynasty, dateLabel: date, source }, location.href), '引用已复制'));
+        show(await copyText(citationOf({ title, dynasty, dateLabel: date, source }, location.href), t(lang, '引用已复制')));
       });
     }
     const svg = document.querySelector<SVGSVGElement>('[data-event-map]');

@@ -102,31 +102,25 @@ export function shortYear(lang: Locale, year: number): string {
   return lang === 'en' ? `${bce} BCE` : lang === 'ko' ? `기원전 ${bce}` : `前${bce}`;
 }
 
-type DateParts = { era: 'bce' | 'ce'; year: number; month?: number; day?: number; precision: string; approximate?: boolean };
 const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** 事件日期的完整写法（中文原样由 date.ts 给出，这里只管其他语言）。 */
-export function dateLabel(lang: Locale, date: DateParts, chinese: string): string {
+/** 事件日期：由中文写法（date.ts 给出的「约公元前206年」「公元755年12月16日」「公元前21世纪」）换成当前语言。 */
+export function dateLabel(lang: Locale, chinese: string): string {
   if (lang === 'zh') return chinese;
-  const century = date.precision === 'century';
-  const value = century ? Math.ceil(date.year / 100) : date.year;
-  const month = date.precision === 'month' || date.precision === 'day' ? date.month ?? 1 : null;
-  const day = date.precision === 'day' ? date.day ?? 1 : null;
+  const match = chinese.match(/^(约)?(公元前|公元)(?:(\d+)(世纪|年)(?:(\d+)月)?(?:(\d+)日)?)?$/);
+  if (!match) return chinese;
+  const [, approx, era, rawValue, unit, rawMonth, rawDay] = match;
+  const bce = era === '公元前';
+  if (!rawValue) return lang === 'en' ? (bce ? 'BCE' : 'CE') : lang === 'ja' ? (bce ? '紀元前' : '紀元後') : bce ? '기원전' : '기원후';
+  const value = Number(rawValue);
+  const century = unit === '世纪';
+  const month = rawMonth ? Number(rawMonth) : null;
+  const day = rawDay ? Number(rawDay) : null;
   if (lang === 'en') {
-    const base = century ? `${value}${['th', 'st', 'nd', 'rd'][value % 10 > 3 || Math.floor(value / 10) % 10 === 1 ? 0 : value % 10]} century` : String(value);
-    const era = date.era === 'bce' ? ' BCE' : century ? ' CE' : '';
-    const prefix = date.approximate ? 'c. ' : '';
-    if (date.precision === 'era') return date.era === 'bce' ? 'BCE' : 'CE';
+    const suffix = value % 100 >= 11 && value % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][value % 10] ?? 'th';
+    const base = century ? `${value}${suffix} century` : String(value);
     const md = month ? `${day ? `${day} ` : ''}${EN_MONTHS[month - 1]} ` : '';
-    return `${prefix}${md}${base}${era}`;
+    return `${approx ? 'c. ' : ''}${md}${base}${bce ? ' BCE' : century ? ' CE' : ''}`;
   }
-  if (lang === 'ja') {
-    const prefix = date.approximate ? '約' : '';
-    const era = date.era === 'bce' ? '紀元前' : '';
-    if (date.precision === 'era') return date.era === 'bce' ? '紀元前' : '紀元後';
-    return `${prefix}${era}${value}${century ? '世紀' : '年'}${month ? `${month}月` : ''}${day ? `${day}日` : ''}`;
-  }
-  const prefix = date.approximate ? '약 ' : '';
-  const era = date.era === 'bce' ? '기원전 ' : '';
-  if (date.precision === 'era') return date.era === 'bce' ? '기원전' : '기원후';
-  return `${prefix}${era}${value}${century ? '세기' : '년'}${month ? ` ${month}월` : ''}${day ? ` ${day}일` : ''}`;
+  if (lang === 'ja') return `${approx ? '約' : ''}${bce ? '紀元前' : ''}${value}${century ? '世紀' : '年'}${month ? `${month}月` : ''}${day ? `${day}日` : ''}`;
+  return `${approx ? '약 ' : ''}${bce ? '기원전 ' : ''}${value}${century ? '세기' : '년'}${month ? ` ${month}월` : ''}${day ? ` ${day}일` : ''}`;
 }

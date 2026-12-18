@@ -8,8 +8,21 @@ export { EVENT_PAGE_DYNASTIES } from './event-link';
 
 /** 摘要：经过一节的开头一两句，用在页面导语和分享预览里，不超过 limit 个字。 */
 export function summaryOf(record: Pick<EventRecord, 'narrative' | 'background'>, limit = 90): string {
+  const raw = record.narrative || record.background;
+  // 译文（英日韩）：按句号、问号、感叹号断句，保留词间空格；导语长度按各语言的阅读量放宽。
+  if (!/\p{Script=Han}{8}/u.test(raw.slice(0, 80)) || /[\u3040-\u30ff\uac00-\ud7af]/.test(raw.slice(0, 200))) {
+    const text = raw.replace(/\s+/g, ' ').trim();
+    const room = /[\uac00-\ud7af]/.test(text) ? limit * 1.6 : /[\u3040-\u30ff]/.test(text) ? limit * 1.4 : limit * 2.6;
+    const sentences = text.match(/[^.!?。！？]+[.!?。！？]+["”」』)]?\s*/g) ?? [text];
+    let out = '';
+    for (const sentence of sentences) {
+      if ((out + sentence).length > room) break;
+      out += sentence;
+    }
+    return (out || `${text.slice(0, room - 1)}…`).trim();
+  }
   // 去掉「据《资治通鉴》记载，」这类开头：放在正文里交代来源合适，做导语就显得绕。
-  const text = (record.narrative || record.background).replace(/\s+/g, '').replace(/^(据|按|根据)《[^》]+》(记载|所载|载)?[，,]/, '');
+  const text = raw.replace(/\s+/g, '').replace(/^(据|按|根据)《[^》]+》(记载|所载|载)?[，,]/, '');
   const sentences = text.match(/[^。！？]+[。！？]?/g) ?? [text];
   let out = '';
   for (const sentence of sentences) {
