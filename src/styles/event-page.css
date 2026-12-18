@@ -343,3 +343,89 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .quiz-review small { display: block; color: var(--ink-faint); font-size: .75rem; }
 .quiz-result .quiz-actions { justify-content: center; }
 @media (max-width: 640px) { .quiz-prompt { font-size: 1.35rem; } .quiz-result h2 { font-size: 2rem; } }
+
+/* 战役沙盘 */
+.bt { position: relative; z-index: 1; max-width: 78rem; margin: 0 auto; padding: 1.4rem 1.4rem 3rem; color: var(--ink); font-family: var(--font-kai); }
+.bt-head h1 { margin: .2rem 0 .4rem; font-size: 2.3rem; letter-spacing: .2em; }
+.bt-head h1 span { margin-left: .8rem; color: var(--cinnabar); font-size: 1rem; letter-spacing: .3em; vertical-align: middle; }
+.bt-sides-mini { display: flex; gap: 1.2rem; margin: .6rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
+.bt-sides-mini i { display: inline-block; width: 1.6rem; height: .45rem; margin-right: .4rem; vertical-align: middle; background: var(--side); }
+.bt-stage { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(17rem, 1fr); gap: 1.2rem; margin-top: 1.2rem; align-items: start; }
+.bt-map { margin: 0; padding: 6px; border: 1px solid #cbb88f; background: #e6d8b9; box-shadow: 0 .3rem .9rem rgba(60, 40, 20, .15); }
+.bt-map svg { display: block; width: 100%; height: auto; background: #dfe3dc; }
+.bt-map figcaption { padding: .3rem .2rem 0; color: var(--ink-faint); font-size: .72rem; text-align: right; }
+.bt-panel { position: sticky; top: 1rem; display: grid; gap: .9rem; }
+.bt-steps { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.bt-steps button { display: flex; gap: .6rem; align-items: center; width: 100%; padding: .35rem .5rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .7); color: var(--ink-soft); font-family: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.bt-steps b { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border: 1px solid var(--line); border-radius: 50%; font-size: .8rem; font-weight: 400; }
+.bt-steps button[aria-current] { border-color: var(--cinnabar); background: #fffaf0; color: var(--ink); }
+.bt-steps button[aria-current] b { border-color: var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; }
+.bt-phase { padding: .9rem 1rem; border-left: 4px solid var(--cinnabar); background: rgba(255, 252, 243, .9); }
+.bt-phase-kicker { margin: 0; color: var(--cinnabar); font-size: .78rem; letter-spacing: .15em; }
+.bt-phase h2 { margin: .25rem 0 .5rem; font-size: 1.35rem; letter-spacing: .12em; }
+.bt-phase p:last-child { margin: 0; line-height: 1.9; }
+.bt-controls { display: flex; gap: .5rem; }
+.bt-controls button { flex: 1; padding: .45rem .3rem; border: 1px solid var(--cinnabar); border-radius: 2px; background: transparent; color: var(--cinnabar); font-family: inherit; font-size: .9rem; cursor: pointer; }
+.bt-controls [data-step-play] { background: var(--cinnabar); color: #fdf1dc; }
+.bt-controls button:disabled { opacity: .4; cursor: default; }
+.bt-legend { display: grid; grid-template-columns: repeat(3, auto); gap: .25rem .8rem; margin: 0; padding: 0; list-style: none; color: var(--ink-faint); font-size: .75rem; }
+.bt-legend svg { width: 2.2rem; height: .6rem; margin-right: .3rem; vertical-align: middle; }
+.bt-legend .bt-move { stroke: var(--ink-soft); }
+.bt-legend .bt-fire { stroke: #d9531e; }
+/* 沙盘舆图里的元素 */
+.bt-sea { fill: #d9e0dc; }
+.bt-land { fill: #eadcb8; }
+.bt-relief { opacity: .32; mix-blend-mode: multiply; }
+.bt-river { fill: none; stroke: #6f97a8; stroke-linecap: round; }
+.bt-coast { fill: none; stroke: #9b8662; stroke-width: 1; }
+.bt-water-label { fill: #4f7a8c; font-family: var(--font-kai); font-size: 18px; font-style: italic; letter-spacing: 6px; paint-order: stroke; stroke: rgba(236, 225, 196, .8); stroke-width: 4px; }
+.bt-place-dot { fill: #fbf6e9; stroke: var(--ink-soft); stroke-width: 1.2; }
+.bt-place-label.is-marked { display: none; }
+.bt-place-label { fill: var(--ink); font-family: var(--font-kai); font-size: 15px; paint-order: stroke; stroke: rgba(251, 246, 233, .9); stroke-width: 4px; }
+.bt-move { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.bt-naval { stroke-width: 6; }
+.bt-raid { stroke-width: 6.5; }
+.bt-retreat { stroke-width: 3.5; stroke-dasharray: 9 7; }
+.bt-envoy { stroke-width: 2.2; stroke-dasharray: 2 6; }
+.bt-fire { stroke-width: 6; filter: drop-shadow(0 0 4px rgba(255, 170, 60, .9)); }
+@keyframes bt-draw { to { stroke-dashoffset: 0; } }
+.bt-move-label { font-family: var(--font-kai); font-size: 14px; font-weight: 700; paint-order: stroke; stroke: rgba(251, 246, 233, .92); stroke-width: 4px; }
+.bt-trail { fill: none; stroke-width: 2.5; stroke-opacity: .28; stroke-linecap: round; }
+.bt-mark-seal { fill: #fbf6e9; stroke: var(--cinnabar); stroke-width: 2; }
+.bt-mark-fire .bt-mark-seal { fill: #d9531e; stroke: #fbf6e9; }
+.bt-mark-glyph { fill: var(--cinnabar); font-family: var(--font-kai); font-size: 17px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.bt-mark-fire .bt-mark-glyph { fill: #fff6e0; }
+.bt-mark-label { fill: var(--cinnabar); font-family: var(--font-kai); font-size: 14px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgba(251, 246, 233, .92); stroke-width: 4px; }
+.bt-fire-glow { animation: bt-flicker 1.6s ease-in-out infinite alternate; }
+@keyframes bt-flicker { from { opacity: .65; } to { opacity: 1; } }
+.bt-unit-flag { stroke: #fbf6e9; stroke-width: 1.5; }
+.bt-unit-label { fill: #fdf6e6; font-family: var(--font-kai); font-size: 14px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.bt-unit-dot { stroke: #fbf6e9; stroke-width: 2; }
+.bt-wind-ring { fill: rgba(251, 246, 233, .85); stroke: var(--line); }
+.bt-wind-arrow { fill: none; stroke: #d9531e; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.bt-wind-label { fill: #d9531e; font-family: var(--font-kai); font-size: 14px; font-weight: 700; text-anchor: middle; }
+.bt-side-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+.bt-side { padding: .9rem 1.1rem; border-top: 5px solid var(--side); background: rgba(255, 252, 243, .8); }
+.bt-side h3 { margin: 0 0 .6rem; color: var(--side); font-size: 1.2rem; letter-spacing: .2em; }
+.bt-side p { margin: .5rem 0 0; line-height: 1.8; font-size: .92rem; }
+.bt-side p b { margin-right: .6rem; color: var(--ink-faint); font-weight: 400; font-size: .8rem; letter-spacing: .2em; }
+.bt-leaders { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.bt-leaders li, .bt-leaders a { display: flex; flex-direction: column; align-items: center; gap: .2rem; color: var(--ink); font-size: .85rem; text-decoration: none; }
+.bt-leaders img, .bt-leaders .bt-seal { display: block; width: 52px; height: 64px; border: 1px solid #cbb88f; background: #e6d8b9; object-fit: cover; object-position: center top; }
+.bt-leaders .bt-seal svg { display: block; width: 100%; height: 100%; padding: 6px; box-sizing: border-box; }
+.bt-leaders a:hover span { color: var(--cinnabar); }
+.bt-keys { margin: 0; padding-left: 1.2rem; line-height: 1.9; }
+.bt-note { color: var(--ink-soft); font-size: .88rem; line-height: 1.8; }
+.bt-note a { color: var(--cinnabar); }
+.ep-battle-link { display: inline-block; margin-top: .8rem; padding: .4rem 1rem; border: 1px solid var(--cinnabar); background: var(--cinnabar); color: #fdf1dc !important; font-size: .95rem; letter-spacing: .2em; text-decoration: none; }
+.ep-battle-link:hover { background: #8e2820; }
+@media (max-width: 900px) {
+  .bt-stage { grid-template-columns: 1fr; }
+  .bt-panel { position: static; }
+  .bt-head h1 { font-size: 1.8rem; }
+}
+.bt-map svg.bt-refocus .bt-base, .bt-map svg.bt-refocus .bt-places, .bt-map svg.bt-refocus .bt-trails { animation: bt-refocus .6s ease-out; }
+@keyframes bt-refocus { from { opacity: 0; transform: scale(.96); transform-origin: center; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bt-move, .bt-fire-glow, .bt-map svg.bt-refocus .bt-base, .bt-map svg.bt-refocus .bt-places, .bt-map svg.bt-refocus .bt-trails { animation: none !important; stroke-dashoffset: 0 !important; }
+}

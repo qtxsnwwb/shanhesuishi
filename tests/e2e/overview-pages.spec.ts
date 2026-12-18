@@ -260,6 +260,25 @@ test.describe('舆图小试', () => {
   });
 });
 
+test.describe('战役沙盘', () => {
+  test('the event page links to the sandbox, which steps through phases on the map', async ({ page }) => {
+    await page.goto('/e/208-赤壁之战/');
+    await page.getByRole('link', { name: /沙盘推演/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('赤壁之战');
+    const map = page.locator('[data-battle-map]');
+    await expect(map.locator('.bt-move').first()).toBeAttached();
+    await expect(page.locator('[data-phase="0"]')).toBeVisible();
+    await page.getByRole('button', { name: '下一步' }).click();
+    await expect(page.locator('[data-phase="1"]')).toBeVisible();
+    await expect(page.locator('[data-phase="0"]')).toBeHidden();
+    await expect(map.locator('.bt-trail')).not.toHaveCount(0); // 上一步的路线淡淡留着
+    await page.getByRole('button', { name: /黄盖火攻/ }).click();
+    await expect(map.locator('.bt-mark-fire')).toHaveCount(1);
+    await expect(page).toHaveURL(/#5$/);
+    await expect(page.locator('.bt-side')).toHaveCount(2);
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');
