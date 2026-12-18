@@ -301,3 +301,45 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .lp-names small { color: var(--ink-faint); font-size: .72rem; }
 .lp-names .lp-names-now { justify-content: center; border-style: dashed; }
 .lp-names .lp-names-now strong { color: var(--cinnabar); font-size: .95rem; }
+
+/* 舆图小试 */
+.ep.quiz { max-width: 54rem; }
+.quiz-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.quiz-mode { display: grid; gap: .5rem; padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-left: 4px solid var(--cinnabar); background: rgba(255, 252, 243, .85); color: var(--ink); font-family: var(--font-kai); text-align: left; cursor: pointer; }
+.quiz-mode strong { color: var(--cinnabar); font-size: 1.5rem; letter-spacing: .3em; }
+.quiz-mode span { color: var(--ink-soft); font-size: .9rem; line-height: 1.7; }
+.quiz-mode:hover, .quiz-mode:focus-visible { border-color: var(--cinnabar); background: #fffaf0; }
+.quiz-progress { display: flex; justify-content: space-between; margin: 1rem 0 .3rem; color: var(--ink-faint); font-size: .8rem; letter-spacing: .1em; }
+.quiz-prompt { margin: 0; color: var(--ink); font-size: 1.7rem; letter-spacing: .12em; }
+.quiz-hint { margin: .4rem 0 1rem; color: var(--ink-soft); }
+.quiz-map { border: 1px solid #cbb88f; background: #e6d8b9; padding: 6px; }
+.quiz-map svg { display: block; width: 100%; height: auto; cursor: crosshair; }
+.quiz-sea { fill: #dfe3dc; }
+.quiz-land { fill: #efe4c9; stroke: #9b8662; stroke-width: .8; }
+.quiz-river { fill: none; stroke: #7fa3b2; stroke-width: 1.1; }
+.quiz-guess { fill: #3f6f86; stroke: #fbf6e9; stroke-width: 3; }
+.quiz-truth { fill: var(--cinnabar); stroke: #fbf6e9; stroke-width: 3; }
+.quiz-gap { stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.quiz-truth-label { fill: var(--ink); font-family: var(--font-kai); font-size: 22px; font-weight: 700; paint-order: stroke; stroke: #fbf6e9; stroke-width: 5px; }
+.quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.quiz-options button { padding: .9rem; border: 1px solid var(--line); background: rgba(255, 252, 243, .9); color: var(--ink); font-family: var(--font-kai); font-size: 1.25rem; letter-spacing: .3em; cursor: pointer; }
+.quiz-options button:hover { border-color: var(--cinnabar); }
+.quiz-options .is-chosen { border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px var(--cinnabar); }
+.quiz-options .is-right { border-color: #3c7a4a; background: #e6f0e0; color: #2f5d39; }
+.quiz-options .is-wrong { border-color: var(--cinnabar); background: #f5e1dc; color: var(--cinnabar); }
+.quiz-feedback { min-height: 1.6em; margin: .9rem 0 .3rem; color: var(--ink); font-size: 1rem; }
+.quiz-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: .6rem; }
+.quiz-actions button { padding: .5rem 1.2rem; border: 1px solid var(--cinnabar); border-radius: 2px; background: var(--cinnabar); color: #fdf1dc; font-family: var(--font-kai); font-size: 1rem; letter-spacing: .15em; cursor: pointer; }
+.quiz-actions button:disabled { opacity: .45; cursor: default; }
+.quiz-actions button + button { background: transparent; color: var(--cinnabar); }
+.quiz-actions span { color: var(--ink-faint); font-size: .85rem; }
+.quiz-result { margin-top: 1.5rem; text-align: center; }
+.quiz-kicker { margin: 0; color: var(--cinnabar); font-size: .85rem; letter-spacing: .3em; }
+.quiz-result h2 { margin: .4rem 0; color: var(--ink); font-size: 2.6rem; letter-spacing: .3em; }
+.quiz-total { color: var(--ink-soft); }
+.quiz-review { display: grid; gap: .45rem; max-width: 34rem; margin: 1.2rem auto; padding-left: 1.5rem; text-align: left; }
+.quiz-review a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.quiz-review a:hover { color: var(--cinnabar); }
+.quiz-review small { display: block; color: var(--ink-faint); font-size: .75rem; }
+.quiz-result .quiz-actions { justify-content: center; }
+@media (max-width: 640px) { .quiz-prompt { font-size: 1.35rem; } .quiz-result h2 { font-size: 2rem; } }

@@ -233,6 +233,33 @@ test.describe('地点的历代名称', () => {
   });
 });
 
+test.describe('舆图小试', () => {
+  test('era quiz runs five questions and ends with a score and a title', async ({ page }) => {
+    await page.goto('/quiz/?mode=era');
+    for (let i = 1; i <= 5; i += 1) {
+      await expect(page.locator('[data-quiz-progress]')).toContainText(`第 ${i} / 5 题`);
+      await page.locator('[data-quiz-options] button').first().click();
+      await page.getByRole('button', { name: '确认' }).click();
+      await expect(page.locator('[data-quiz-feedback]')).not.toBeEmpty();
+      await page.locator('[data-quiz-next]').click();
+    }
+    await expect(page.locator('[data-quiz-total]')).toContainText('5 题共得');
+    await expect(page.locator('[data-quiz-title]')).not.toBeEmpty();
+    await expect(page.locator('[data-quiz-review] li')).toHaveCount(5);
+  });
+
+  test('locate quiz scores a click on the blank map by distance', async ({ page }) => {
+    await page.goto('/quiz/?mode=locate');
+    const map = page.locator('[data-quiz-svg]');
+    await expect(map.locator('.quiz-land')).toHaveCount(1);
+    const box = (await map.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.55);
+    await page.getByRole('button', { name: '确认' }).click();
+    await expect(page.locator('[data-quiz-feedback]')).toContainText(/差了约 \d+ 公里，得 \d+ 分/);
+    await expect(map.locator('.quiz-truth')).toHaveCount(1);
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');

@@ -13,6 +13,7 @@ export function sitePaths(records: EventRecord[]): string[] {
     '/catalog/',
     '/gallery/',
     '/compare/',
+    '/quiz/',
     ...dynastyCatalog.filter((dynasty) => present.has(dynasty)).map((dynasty) => `/d/${dynasty}/`),
     ...THEMES.map((theme) => themePagePath(theme.name)),
     ...[...personIndex(records)].filter(([, events]) => events.length >= PERSON_PAGE_MIN_EVENTS).map(([name]) => personPagePath(name)),
