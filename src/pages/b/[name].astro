@@ -59,8 +59,12 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
 
     <div class="bt-stage">
       <figure class="bt-map">
-        <svg data-battle-map role="img" aria-label={`${battle.name}沙盘舆图`}></svg>
-        <figcaption>据史料复原的示意，不表示疆界</figcaption>
+        <div class="bt-map-stage">
+          <svg data-battle-map role="img" aria-label={`${battle.name}沙盘舆图`}></svg>
+          <div class="bt-3d" data-battle-3d hidden></div>
+          <button type="button" class="bt-3d-toggle" data-battle-3d-toggle aria-pressed="false">立体沙盘</button>
+        </div>
+        <figcaption><span data-battle-3d-hint hidden>拖动旋转、滚轮缩放 · </span>据史料复原的示意，不表示疆界</figcaption>
       </figure>
       <aside class="bt-panel">
         <ol class="bt-steps" aria-label="推演步骤">
@@ -135,6 +139,38 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
     let current = 0;
     let timer = 0;
     let map: ReturnType<typeof renderBattleMap> | null = null;
+    // 立体沙盘：按需载入三维库；打开后每换一步都重拍桌面、重摆旗子和兵棋。
+    const stage3d = root.querySelector<HTMLElement>('[data-battle-3d]')!;
+    const toggle3d = root.querySelector<HTMLButtonElement>('[data-battle-3d-toggle]')!;
+    const hint3d = root.querySelector<HTMLElement>('[data-battle-3d-hint]')!;
+    let view3d: { update: () => Promise<void>; dispose: () => void } | null = null;
+    toggle3d.addEventListener('click', async () => {
+      if (view3d) {
+        view3d.dispose();
+        view3d = null;
+        stage3d.hidden = true;
+        hint3d.hidden = true;
+        svg.classList.remove('is-behind-3d');
+        toggle3d.setAttribute('aria-pressed', 'false');
+        toggle3d.textContent = '立体沙盘';
+        return;
+      }
+      toggle3d.textContent = '载入中…';
+      try {
+        const { createBattle3D } = await import('../../lib/timeline/battle3d');
+        stage3d.hidden = false;
+        svg.classList.add('is-behind-3d');
+        view3d = createBattle3D(stage3d, svg);
+        await view3d.update();
+        hint3d.hidden = false;
+        toggle3d.setAttribute('aria-pressed', 'true');
+        toggle3d.textContent = '回到平面';
+      } catch {
+        stage3d.hidden = true;
+        svg.classList.remove('is-behind-3d');
+        toggle3d.textContent = '这台设备打不开立体';
+      }
+    });
 
     const go = (index: number, animate = true) => {
       current = Math.max(0, Math.min(battle.phases.length - 1, index));
@@ -143,6 +179,7 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
       prev.disabled = current === 0;
       next.disabled = current === battle.phases.length - 1;
       map?.show(current, animate);
+      if (view3d) void view3d.update();
       // 地址记下第几步，可以直接分享到这一步。
       history.replaceState(null, '', `#${current + 1}`);
     };

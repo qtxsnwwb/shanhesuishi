@@ -300,6 +300,23 @@ test.describe('军事栏目', () => {
   });
 });
 
+test.describe('立体沙盘', () => {
+  test('the 3D sandbox opens on the current step and switches back to the flat map', async ({ page }) => {
+    await page.goto('/b/赤壁之战/#5');
+    await expect(page.locator('[data-battle-map] .bt-land')).toBeAttached();
+    const toggle = page.locator('[data-battle-3d-toggle]');
+    await toggle.click();
+    // 能开立体的设备画出画布；开不了的（没有 WebGL）给出提示，不报错。
+    await expect(toggle).toHaveText(/回到平面|这台设备打不开立体/, { timeout: 30000 });
+    if ((await toggle.textContent()) === '回到平面') {
+      await expect(page.locator('[data-battle-3d] canvas')).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveText('立体沙盘');
+      await expect(page.locator('[data-battle-3d]')).toBeHidden();
+    }
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');

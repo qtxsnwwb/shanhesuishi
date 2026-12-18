@@ -588,3 +588,10 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
   .cat-seals b { width: 1.9rem; height: 1.9rem; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-tile, .cat-ribbon a { transition: none; } .cat-tile.is-military svg .glow { animation: none; } }
+/* 立体沙盘 */
+.bt-map-stage { position: relative; }
+.bt-3d { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #f6eedc, #d9c9a6); }
+.bt-3d canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
+.bt-map svg.is-behind-3d { visibility: hidden; }
+.bt-3d-toggle { position: absolute; top: .6rem; left: .6rem; z-index: 2; padding: .35rem .8rem; border: 1px solid var(--cinnabar); background: rgba(251, 246, 233, .92); color: var(--cinnabar); font-family: var(--font-kai); font-size: .9rem; letter-spacing: .15em; cursor: pointer; }
+.bt-3d-toggle:hover, .bt-3d-toggle[aria-pressed="true"] { background: var(--cinnabar); color: #fdf1dc; }
