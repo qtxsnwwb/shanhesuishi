@@ -21,6 +21,10 @@ export type BattlePhase = {
 export type Battle = {
   name: string;
   year: number;
+  /** 持续多年的战役（如襄阳之战）的最后一年；不写就是一年内打完。 */
+  endYear?: number;
+  /** 关联的史事标题（站内事件），不写就是与战役同名的那一件。 */
+  events?: string[];
   dynasty: string;
   when: string;
   source: string;
@@ -38,6 +42,10 @@ export type Battle = {
 const files = import.meta.glob('../../battles/*.json', { eager: true, import: 'default' }) as Record<string, Battle>;
 export const BATTLES: Battle[] = Object.values(files).sort((a, b) => a.year - b.year);
 export const battleOf = (name: string) => BATTLES.find((battle) => battle.name === name);
+export const battleEvents = (battle: Battle) => battle.events ?? [battle.name];
+/** 这件事有没有对应的战役沙盘（按标题和年份认）。 */
+export const battleForEvent = (event: { title: string; year: number }) =>
+  BATTLES.find((battle) => battleEvents(battle).includes(event.title) && event.year >= battle.year && event.year <= (battle.endYear ?? battle.year));
 export const battlePagePath = (name: string) => `/b/${name}/`;
 
 /** 地名或坐标点 → 坐标。查不到返回 null。 */

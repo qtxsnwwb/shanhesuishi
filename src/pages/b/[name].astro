@@ -2,7 +2,7 @@
 /* 战役沙盘：/b/战役名/。按史料把战役分成几步，在舆图上逐步推演；每一步的叙述构建时就写进页面。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
-import { BATTLES, type Battle } from '../../lib/timeline/battles';
+import { BATTLES, battleEvents, type Battle } from '../../lib/timeline/battles';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
 import { portraitOf, sealKind, sealSvg } from '../../lib/timeline/portrait';
@@ -17,11 +17,16 @@ export function getStaticPaths() {
 const { battle } = Astro.props as { battle: Battle };
 const records = siteEvents().payloads;
 const people = personIndex(records);
-const event = records.find((record) => record.title === battle.name && record.year === battle.year);
+// 关联的史事：按标题认，年份落在战役起止之间。
+const linked = battleEvents(battle)
+  .map((title) => records.find((record) => record.title === title && record.year >= battle.year && record.year <= (battle.endYear ?? battle.year)))
+  .filter((record): record is NonNullable<typeof record> => Boolean(record));
+const event = linked[0];
 const eventPath = event ? eventPagePath(event) : null;
 const reign = reignAt(battle.dynasty, battle.year);
 const source = sourceUrl(battle.source);
-const yearText = battle.year < 0 ? `公元前${-battle.year}年` : `公元${battle.year}年`;
+const yearOf = (year: number) => (year < 0 ? `公元前${-year}年` : `公元${year}年`);
+const yearText = battle.endYear ? `${yearOf(battle.year)}至${battle.endYear < 0 ? `前${-battle.endYear}` : battle.endYear}年` : yearOf(battle.year);
 const leader = (name: string) => {
   const events = people.get(name) ?? [];
   const picture = portraitOf(name);
@@ -106,7 +111,10 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
     <section class="ep-section">
       <h2>说明</h2>
       <p class="bt-note">{battle.note}</p>
-      <p class="bt-note">出处：{source ? <a href={source} target="_blank" rel="noopener">{battle.source}</a> : battle.source}{eventPath && <>　·　<a href={eventPath}>这件事的背景、经过与影响 →</a></>}</p>
+      <p class="bt-note">出处：{source ? <a href={source} target="_blank" rel="noopener">{battle.source}</a> : battle.source}</p>
+      {linked.length > 0 && (
+        <p class="bt-note">相关史事：{linked.map((record, i) => <>{i > 0 && '、'}<a href={eventPagePath(record) ?? '/'}>{record.title}</a></>)}</p>
+      )}
     </section>
   </article>
 

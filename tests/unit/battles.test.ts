@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BATTLES, checkBattle, resolvePoint } from '../../src/lib/timeline/battles';
+import { BATTLES, battleEvents, checkBattle, resolvePoint } from '../../src/lib/timeline/battles';
+import { siteEvents } from '../../src/lib/timeline/site-data';
 
 const places = JSON.parse(readFileSync(resolve(__dirname, '../../public/data/places.json'), 'utf8')) as Record<string, { lon: number; lat: number }>;
 
@@ -26,5 +27,13 @@ describe('战役沙盘数据', () => {
         expect(point.lon >= west && point.lon <= east && point.lat >= south && point.lat <= north, `${battle.name}：${name}`).toBe(true);
       });
     });
+  });
+
+  it('每场战役关联的史事都在站内，年份落在战役起止之间', () => {
+    const records = siteEvents().payloads;
+    BATTLES.forEach((battle) => battleEvents(battle).forEach((title) => {
+      const found = records.find((record) => record.title === title && record.year >= battle.year && record.year <= (battle.endYear ?? battle.year));
+      expect(found, `${battle.name}：${title}`).toBeTruthy();
+    }));
   });
 });

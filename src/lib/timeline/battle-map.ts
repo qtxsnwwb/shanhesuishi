@@ -226,10 +226,12 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
           path.style.animation = `bt-draw ${fire ? 1.6 : 1.1}s ${(i * 0.35 + k * 0.15).toFixed(2)}s ease-out forwards`;
         });
       }
-      if (move.text) {
+      // 路线没写说明时，用路线上坐标点的说明（如「自北方南下」）。
+      const moveText = move.text ?? move.path.map((point) => (typeof point === 'string' ? undefined : point.text)).find(Boolean);
+      if (moveText) {
         // 依次试：路线 40%、60%、25% 处，往两侧、近一点远一点，挑第一个不和已有文字重叠的位置。
         const length = line.getTotalLength();
-        const label = move.text;
+        const label = moveText;
         const gap = fire ? 34 : 16; // 火船队有宽度，说明要让得更远
         type Spot = { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
         let placed: Spot | null = null;
