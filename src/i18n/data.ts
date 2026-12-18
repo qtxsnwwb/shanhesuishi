@@ -23,4 +23,4 @@ export const localSearchBody = (lang: TranslatedLocale, records: EventRecord[]):
   }));
 
 /** 译名表：人名、地名（含今地名），以及界面里会出现的书名。 */
-export const localNames = (lang: TranslatedLocale) => glossaryFor(lang, ['人物', '地点', '书名', '今地']);
+export const localNames = (lang: TranslatedLocale) => glossaryFor(lang, ['人物', '地点', '书名', '今地', '政权']);

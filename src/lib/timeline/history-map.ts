@@ -1,4 +1,5 @@
 import { geoAzimuthalEqualArea, geoConicEqualArea, geoPath, type GeoProjection } from 'd3-geo';
+import { N, T, paren, list as listOf, yearOf } from '../../i18n/client';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { EventRoute, RouteKind } from './markdown';
 import { polygonsToPath, territoryShapes, type Shape, type TerritorySpan } from './territory';
@@ -190,7 +191,9 @@ const element = <K extends keyof SVGElementTagNameMap>(name: K, attributes: Reco
   return node;
 };
 
-const yearText = (year: number) => (year < 0 ? `公元前 ${-year} 年` : `公元 ${year} 年`);
+const yearText = (year: number) => T('{year} 年', { year: yearOf(year) });
+/** 「今某地」的显示：英日韩版用现代地名的译名。 */
+const todayOf = (modern: string) => paren(T('今{place}', { place: N(modern) }));
 const within = (span: Span, year: number) => year >= span.from && year <= span.to;
 
 /** 某一年并立的政权：中原王朝在前，其次是并立政权、草原与边疆政权、邻国；同类里核心范围大的在前。 */
@@ -331,7 +334,7 @@ function groupByPlace(events: MapEvent[], places: Map<string, Place>, year: numb
 
 export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOptions): HistoryMapHandle {
   host.replaceChildren();
-  const svg = element('svg', { class: 'history-map-svg', role: 'group', 'aria-label': '历史舆图' });
+  const svg = element('svg', { class: 'history-map-svg', role: 'group', 'aria-label': T('历史舆图') });
   const gradientId = `map-halo-${++gradientSerial}`;
   const defs = haloGradients(svg, gradientId);
   const landClip = defs.querySelector<SVGPathElement>('.map-land-clip');
@@ -352,7 +355,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   const terrainNodes = TERRAIN_LABELS.map((label) => {
     const node = element('g', { class: `map-terrain-label kind-${label.kind}` });
     const text = element('text', label.angle ? { transform: `rotate(${label.angle})` } : {});
-    text.textContent = label.name;
+    text.textContent = T(label.name);
     node.append(text);
     terrainLabels.append(node);
     return { node, label };
@@ -367,17 +370,17 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   const controls = document.createElement('div');
   controls.className = 'history-map-controls';
   const regionSelect = document.createElement('select');
-  regionSelect.setAttribute('aria-label', '按地区筛选事件');
-  regionSelect.append(new Option('全部地区', ''), ...REGIONS.map((region) => new Option(region.name, region.name)));
+  regionSelect.setAttribute('aria-label', T('按地区筛选事件'));
+  regionSelect.append(new Option(T('全部地区'), ''), ...REGIONS.map((region) => new Option(T(region.name), region.name)));
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
-  resetButton.textContent = '全图';
-  resetButton.setAttribute('aria-label', '地图回到全图');
+  resetButton.textContent = T('全图');
+  resetButton.setAttribute('aria-label', T('地图回到全图'));
   controls.append(regionSelect, resetButton);
 
   const note = document.createElement('p');
   note.className = 'history-map-note';
-  note.textContent = '山川据 Natural Earth 绘制；势力范围按控制城池推算，为示意，不示疆界；地点为示意';
+  note.textContent = T('山川据 Natural Earth 绘制；势力范围按控制城池推算，为示意，不示疆界；地点为示意');
   const popover = document.createElement('div');
   popover.className = 'history-map-popover';
   popover.hidden = true;
@@ -446,7 +449,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       if (node.textContent !== text) node.textContent = text;
     };
     setText(captionYear, Number.isFinite(year) ? yearText(year) : '');
-    setText(captionPolities, entries.map(({ polity }) => polity.name).join(' · '));
+    setText(captionPolities, entries.map(({ polity }) => N(polity.name)).join(' · '));
     caption.hidden = !Number.isFinite(year);
     const label = `历史舆图。${summary()}`;
     if (svg.getAttribute('aria-label') !== label) svg.setAttribute('aria-label', label);
@@ -471,7 +474,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       const shape = shapeOf.get(polity);
       // 有势力范围时名字写在范围中心；没有时写在核心地区上方一点，不和都城、事件标点挤在一起。
       const text = element('text', { 'text-anchor': 'middle', y: shape ? 5 : polity.kind === 'central' ? -30 : -14 });
-      text.textContent = polity.name;
+      text.textContent = N(polity.name);
       label.append(text);
       label.dataset.spread = String(core.spread);
       polityLabels.append(label);
@@ -479,7 +482,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       if (capital) {
         const seal = element('g', { class: `map-capital kind-${polity.kind}` });
         const title = element('title');
-        title.textContent = `${polity.name}都城：${capital.place}`;
+        title.textContent = T('{polity}都城：{place}', { polity: N(polity.name), place: N(capital.place) });
         seal.append(element('rect', { x: -3.5, y: -3.5, width: 7, height: 7, transform: 'rotate(45)' }), title);
         polityLabels.append(seal);
         labelNodes.push({ node: seal, lon: capital.lon, lat: capital.lat });
@@ -490,7 +493,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     moves.forEach(({ polity, from, to }) => {
       const path = element('path', { class: 'map-capital-move', d: arcPath([project(from.lon, from.lat), project(to.lon, to.lat)]) });
       const title = element('title');
-      title.textContent = `${polity.name}迁都：${from.place} → ${to.place}`;
+      title.textContent = T('{polity}迁都：{from} → {to}', { polity: N(polity.name), from: N(from.place), to: N(to.place) });
       path.append(title);
       routes.prepend(path);
     });
@@ -517,8 +520,8 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   };
   const summary = () => {
     if (!Number.isFinite(year)) return '';
-    const names = politiesAt(geo.polities, year).map(({ polity }) => polity.name);
-    return names.length ? `${yearText(year)}：${names.join('、')}` : yearText(year);
+    const names = politiesAt(geo.polities, year).map(({ polity }) => N(polity.name));
+    return names.length ? `${yearText(year)}${T('：')}${listOf(names)}` : yearText(year);
   };
 
   /* ---------- 路线：视野里有路线的事件淡淡画出，高亮的那件加粗并由起点画到终点 ---------- */
@@ -534,7 +537,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       });
       path.dataset.routeOf = event.id;
       const title = element('title');
-      title.textContent = `${event.title}（${ROUTE_LABEL[event.route.kind]}）：${stops.map((place) => place.name).join(' → ')}`;
+      title.textContent = `${event.title}${paren(T(ROUTE_LABEL[event.route.kind]))}${T('：')}${stops.map((place) => N(place.name)).join(' → ')}`;
       path.append(title);
       routes.append(path);
     });
@@ -563,13 +566,13 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       const node = element('g', { class: `map-point importance-${group.importance}${group.emphasis ? '' : ' is-dim'}`, tabindex: 0, role: 'button' });
       node.dataset.place = group.place.name;
       node.dataset.events = group.events.map((event) => event.id).join(',');
-      node.setAttribute('aria-label', `${group.place.name}（今${group.place.modern}）：${group.events.map((event) => event.title).join('、')}`);
+      node.setAttribute('aria-label', `${N(group.place.name)}${todayOf(group.place.modern)}${T('：')}${listOf(group.events.map((event) => event.title))}`);
       node.style.setProperty('--age-opacity', ageOpacity(group, span));
       node.append(element('circle', { r: POINT_RADIUS[group.importance] ?? 4 }));
       // 重要的地点和有多件事的地点配字，其余只留圆点，避免满图都是字。
       if (group.importance <= 2 || group.events.length > 1 || index >= groups.length - 14) {
         const label = element('text', { x: 9, y: 4 });
-        label.textContent = group.events.length > 1 ? `${group.place.name} ${group.events.length}` : group.place.name;
+        label.textContent = group.events.length > 1 ? `${N(group.place.name)} ${group.events.length}` : N(group.place.name);
         node.append(label);
       }
       node.addEventListener('pointerenter', () => options.onHover(group.events.map((event) => event.id)));
@@ -601,7 +604,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
   const openPopover = (group: PointGroup) => {
     popover.replaceChildren();
     const heading = document.createElement('p');
-    heading.textContent = `${group.place.name}（今${group.place.modern}）`;
+    heading.textContent = `${N(group.place.name)}${todayOf(group.place.modern)}`;
     popover.append(heading);
     group.events.slice().sort((a, b) => a.year - b.year).forEach((event) => {
       const button = document.createElement('button');
@@ -618,7 +621,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
       const link = document.createElement('a');
       link.className = 'history-map-place-link';
       link.href = href;
-      link.textContent = `${group.place.name}历代往事 →`;
+      link.textContent = T('{place}历代往事 →', { place: N(group.place.name) });
       popover.append(link);
     }
     const { x, y } = screenOf(group.place);
@@ -863,7 +866,7 @@ export function renderMiniMap(svg: SVGSVGElement, geo: Geo, names: string[], opt
       const [cx, cy] = shape ? shape.center : at(core.lon, core.lat);
       if (cx < 0 || cx > width || cy < 0 || cy > height) return;
       const label = element('text', { class: `map-polity-mini kind-${polity.kind}`, x: cx.toFixed(1), y: cy.toFixed(1), 'text-anchor': 'middle' });
-      label.textContent = polity.name;
+      label.textContent = N(polity.name);
       svg.append(label);
     });
   }
@@ -881,7 +884,7 @@ export function renderMiniMap(svg: SVGSVGElement, geo: Geo, names: string[], opt
     const node = element('g', { class: 'map-point importance-1 is-active', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
     node.append(element('circle', { r: 5 }));
     const label = element('text', { x: 9, y: 4 });
-    label.textContent = `${place.name}（今${place.modern}）`;
+    label.textContent = `${N(place.name)}${todayOf(place.modern)}`;
     node.append(label);
     svg.append(node);
   });
@@ -1081,7 +1084,7 @@ export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapE
     context.font = `${importance === 1 ? 28 : 23}px ${options.font}`;
     context.lineWidth = 6;
     context.strokeStyle = 'rgba(246,238,220,.9)';
-    const label = count > 1 ? `${place.name} ${count}` : place.name;
+    const label = count > 1 ? `${N(place.name)} ${count}` : N(place.name);
     context.strokeText(label, x + 16, y);
     context.fillStyle = '#2b2118';
     context.fillText(label, x + 16, y);
@@ -1107,7 +1110,9 @@ export function drawGroundCanvas(geo: Geo, options: { year: number; events: MapE
     context.font = `${polity.kind === 'central' ? 700 : 400} ${fontSize}px ${options.font}`;
     context.lineWidth = 10;
     context.strokeStyle = 'rgba(246,238,220,.85)';
-    const label = [...polity.name].join(' ');
+    // 中文政权名字字拉开；译名（拉丁字母等）原样。
+    const shown = N(polity.name);
+    const label = /^[\p{Script=Han}]+$/u.test(shown) ? [...shown].join(' ') : shown;
     const ty = shape ? y + fontSize * 0.35 : y - (polity.kind === 'central' ? 70 : 40);
     context.strokeText(label, x, ty);
     context.fillStyle = polity.kind === 'central' ? '#9c2f26' : polity.kind === 'steppe' ? '#55663c' : '#6b4f2f';

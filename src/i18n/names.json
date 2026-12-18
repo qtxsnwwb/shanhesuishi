@@ -26039,6 +26039,331 @@
    "en": "Ma Lin",
    "ja": "馬林",
    "ko": "마림"
+  },
+  "天顺帝": {
+   "en": "Emperor Tianshun of Yuan",
+   "ja": "天順帝",
+   "ko": "천순제"
+  },
+  "元惠宗": {
+   "en": "Emperor Huizong of Yuan",
+   "ja": "元恵宗",
+   "ko": "원 혜종"
+  },
+  "元晋王": {
+   "en": "Prince of Jin of Yuan (Yesun Temür)",
+   "ja": "元晋王",
+   "ko": "원 진왕"
+  },
+  "刘玄": {
+   "en": "Liu Xuan (Gengshi Emperor)",
+   "ja": "劉玄",
+   "ko": "유현"
+  },
+  "周太祖": {
+   "en": "Emperor Taizu of Later Zhou",
+   "ja": "後周太祖",
+   "ko": "후주 태조"
+  },
+  "唐明宗": {
+   "en": "Emperor Mingzong of Later Tang",
+   "ja": "後唐明宗",
+   "ko": "후당 명종"
+  },
+  "唐末帝": {
+   "en": "Last Emperor of Later Tang",
+   "ja": "後唐末帝",
+   "ko": "후당 말제"
+  },
+  "唐殇帝": {
+   "en": "Emperor Shang of Tang",
+   "ja": "唐殤帝",
+   "ko": "당 상제"
+  },
+  "唐闵帝": {
+   "en": "Emperor Min of Later Tang",
+   "ja": "後唐閔帝",
+   "ko": "후당 민제"
+  },
+  "宋少帝": {
+   "en": "Emperor Shao of Liu Song",
+   "ja": "宋少帝",
+   "ko": "송 소제"
+  },
+  "宋废帝": {
+   "en": "Deposed Emperor of Liu Song",
+   "ja": "宋廃帝",
+   "ko": "송 폐제"
+  },
+  "宋端宗": {
+   "en": "Emperor Duanzong of Song",
+   "ja": "宋端宗",
+   "ko": "송 단종"
+  },
+  "宋苍梧王": {
+   "en": "Prince of Cangwu of Liu Song",
+   "ja": "宋蒼梧王",
+   "ko": "송 창오왕"
+  },
+  "宋顺帝": {
+   "en": "Emperor Shun of Liu Song",
+   "ja": "宋順帝",
+   "ko": "송 순제"
+  },
+  "明思宗": {
+   "en": "Chongzhen Emperor",
+   "ja": "崇禎帝",
+   "ko": "숭정제"
+  },
+  "明惠宗": {
+   "en": "Jianwen Emperor",
+   "ja": "建文帝",
+   "ko": "건문제"
+  },
+  "晋出帝": {
+   "en": "Emperor Chu of Later Jin",
+   "ja": "後晋出帝",
+   "ko": "후진 출제"
+  },
+  "晋哀帝": {
+   "en": "Emperor Ai of Jin",
+   "ja": "晋哀帝",
+   "ko": "진 애제"
+  },
+  "晋孝武帝": {
+   "en": "Emperor Xiaowu of Jin",
+   "ja": "晋孝武帝",
+   "ko": "진 효무제"
+  },
+  "晋康帝": {
+   "en": "Emperor Kang of Jin",
+   "ja": "晋康帝",
+   "ko": "진 강제"
+  },
+  "晋恭帝": {
+   "en": "Emperor Gong of Jin",
+   "ja": "晋恭帝",
+   "ko": "진 공제"
+  },
+  "晋海西公": {
+   "en": "Duke of Haixi of Jin",
+   "ja": "晋海西公",
+   "ko": "진 해서공"
+  },
+  "晋简文帝": {
+   "en": "Emperor Jianwen of Jin",
+   "ja": "晋簡文帝",
+   "ko": "진 간문제"
+  },
+  "晋高祖": {
+   "en": "Emperor Gaozu of Later Jin",
+   "ja": "後晋高祖",
+   "ko": "후진 고조"
+  },
+  "梁太祖": {
+   "en": "Emperor Taizu of Later Liang",
+   "ja": "後梁太祖",
+   "ko": "후량 태조"
+  },
+  "梁敬帝": {
+   "en": "Emperor Jing of Liang",
+   "ja": "梁敬帝",
+   "ko": "양 경제"
+  },
+  "梁末帝": {
+   "en": "Last Emperor of Later Liang",
+   "ja": "後梁末帝",
+   "ko": "후량 말제"
+  },
+  "梁豫章王": {
+   "en": "Prince of Yuzhang of Liang",
+   "ja": "梁豫章王",
+   "ko": "양 예장왕"
+  },
+  "梁贞阳侯": {
+   "en": "Marquis of Zhenyang of Liang",
+   "ja": "梁貞陽侯",
+   "ko": "양 정양후"
+  },
+  "梁郢王": {
+   "en": "Prince of Ying of Later Liang",
+   "ja": "後梁郢王",
+   "ko": "후량 영왕"
+  },
+  "汉光武帝": {
+   "en": "Emperor Guangwu of Han",
+   "ja": "漢光武帝",
+   "ko": "한 광무제"
+  },
+  "汉冲帝": {
+   "en": "Emperor Chong of Han",
+   "ja": "漢沖帝",
+   "ko": "한 충제"
+  },
+  "汉和帝": {
+   "en": "Emperor He of Han",
+   "ja": "漢和帝",
+   "ko": "한 화제"
+  },
+  "汉孺子": {
+   "en": "Ruzi of Han (Liu Ying)",
+   "ja": "漢孺子",
+   "ko": "한 유자"
+  },
+  "汉安帝": {
+   "en": "Emperor An of Han",
+   "ja": "漢安帝",
+   "ko": "한 안제"
+  },
+  "汉明帝": {
+   "en": "Emperor Ming of Han",
+   "ja": "漢明帝",
+   "ko": "한 명제"
+  },
+  "汉殇帝": {
+   "en": "Emperor Shang of Han",
+   "ja": "漢殤帝",
+   "ko": "한 상제"
+  },
+  "汉章帝": {
+   "en": "Emperor Zhang of Han",
+   "ja": "漢章帝",
+   "ko": "한 장제"
+  },
+  "汉质帝": {
+   "en": "Emperor Zhi of Han",
+   "ja": "漢質帝",
+   "ko": "한 질제"
+  },
+  "汉顺帝": {
+   "en": "Emperor Shun of Han",
+   "ja": "漢順帝",
+   "ko": "한 순제"
+  },
+  "汉高祖": {
+   "en": "Emperor Gaozu of Han",
+   "ja": "漢高祖",
+   "ko": "한 고조"
+  },
+  "清世宗": {
+   "en": "Yongzheng Emperor",
+   "ja": "雍正帝",
+   "ko": "옹정제"
+  },
+  "清世祖": {
+   "en": "Shunzhi Emperor",
+   "ja": "順治帝",
+   "ko": "순치제"
+  },
+  "清仁宗": {
+   "en": "Jiaqing Emperor",
+   "ja": "嘉慶帝",
+   "ko": "가경제"
+  },
+  "清圣祖": {
+   "en": "Kangxi Emperor",
+   "ja": "康熙帝",
+   "ko": "강희제"
+  },
+  "清太宗": {
+   "en": "Emperor Taizong of Qing (Hong Taiji)",
+   "ja": "清太宗",
+   "ko": "청 태종"
+  },
+  "清宣宗": {
+   "en": "Daoguang Emperor",
+   "ja": "道光帝",
+   "ko": "도광제"
+  },
+  "清德宗": {
+   "en": "Guangxu Emperor",
+   "ja": "光緒帝",
+   "ko": "광서제"
+  },
+  "清文宗": {
+   "en": "Xianfeng Emperor",
+   "ja": "咸豊帝",
+   "ko": "함풍제"
+  },
+  "清穆宗": {
+   "en": "Tongzhi Emperor",
+   "ja": "同治帝",
+   "ko": "동치제"
+  },
+  "清逊帝": {
+   "en": "Xuantong Emperor (Puyi)",
+   "ja": "宣統帝",
+   "ko": "선통제"
+  },
+  "清高宗": {
+   "en": "Qianlong Emperor",
+   "ja": "乾隆帝",
+   "ko": "건륭제"
+  },
+  "陈临海王": {
+   "en": "Prince of Linhai of Chen",
+   "ja": "陳臨海王",
+   "ko": "진 임해왕"
+  },
+  "陈武帝": {
+   "en": "Emperor Wu of Chen",
+   "ja": "陳武帝",
+   "ko": "진 무제"
+  },
+  "隋恭帝": {
+   "en": "Emperor Gong of Sui",
+   "ja": "隋恭帝",
+   "ko": "수 공제"
+  },
+  "隋越王": {
+   "en": "Prince of Yue of Sui",
+   "ja": "隋越王",
+   "ko": "수 월왕"
+  },
+  "魏元帝": {
+   "en": "Emperor Yuan of Wei",
+   "ja": "魏元帝",
+   "ko": "위 원제"
+  },
+  "魏文帝": {
+   "en": "Emperor Wen of Wei",
+   "ja": "魏文帝",
+   "ko": "위 문제"
+  },
+  "魏明帝": {
+   "en": "Emperor Ming of Wei",
+   "ja": "魏明帝",
+   "ko": "위 명제"
+  },
+  "魏高贵乡公": {
+   "en": "Duke of Gaoguixiang of Wei",
+   "ja": "魏高貴郷公",
+   "ko": "위 고귀향공"
+  },
+  "魏齐王": {
+   "en": "Prince of Qi of Wei",
+   "ja": "魏斉王",
+   "ko": "위 제왕"
+  },
+  "齐东昏侯": {
+   "en": "Marquis Donghun of Southern Qi",
+   "ja": "斉東昏侯",
+   "ko": "제 동혼후"
+  },
+  "齐和帝": {
+   "en": "Emperor He of Southern Qi",
+   "ja": "斉和帝",
+   "ko": "제 화제"
+  },
+  "齐海陵王": {
+   "en": "Prince of Hailing of Southern Qi",
+   "ja": "斉海陵王",
+   "ko": "제 해릉왕"
+  },
+  "齐郁林王": {
+   "en": "Prince of Yulin of Southern Qi",
+   "ja": "斉鬱林王",
+   "ko": "제 울림왕"
   }
  },
  "地点": {
@@ -30858,6 +31183,6344 @@
    "en": "Inscription on Anji Bridge",
    "ja": "『安済橋銘』",
    "ko": "『안제교명』"
+  }
+ },
+ "今地": {
+  "上海市": {
+   "en": "Shanghai",
+   "ja": "上海市",
+   "ko": "상하이"
+  },
+  "上海松江": {
+   "en": "Songjiang, Shanghai",
+   "ja": "上海松江",
+   "ko": "상하이 쑹장"
+  },
+  "乌兹别克斯坦塔什干": {
+   "en": "Tashkent, Uzbekistan",
+   "ja": "ウズベキスタン・タシケント",
+   "ko": "우즈베키스탄 타슈켄트"
+  },
+  "乌兹别克斯坦费尔干纳": {
+   "en": "Fergana, Uzbekistan",
+   "ja": "ウズベキスタン・フェルガナ",
+   "ko": "우즈베키스탄 페르가나"
+  },
+  "云南丽江市": {
+   "en": "Lijiang, Yunnan",
+   "ja": "雲南麗江市",
+   "ko": "윈난성 리장"
+  },
+  "云南丽江市永胜县": {
+   "en": "Yongsheng County, Lijiang, Yunnan",
+   "ja": "雲南麗江市永勝県",
+   "ko": "윈난성 리장 용성현"
+  },
+  "云南保山市": {
+   "en": "Baoshan, Yunnan",
+   "ja": "雲南保山市",
+   "ko": "윈난성 바오산"
+  },
+  "云南保山市腾冲市": {
+   "en": "Tengchong, Baoshan, Yunnan",
+   "ja": "雲南保山市騰沖市",
+   "ko": "윈난성 바오산 텅충"
+  },
+  "云南大理": {
+   "en": "Dali, Yunnan",
+   "ja": "雲南大理",
+   "ko": "윈난성 다리"
+  },
+  "云南大理洱海": {
+   "en": "Erhai Lake, Dali, Yunnan",
+   "ja": "雲南大理洱海",
+   "ko": "윈난성 다리 얼하이호"
+  },
+  "云南德宏傣族景颇族自治州瑞丽市": {
+   "en": "Ruili, Dehong Prefecture, Yunnan",
+   "ja": "雲南徳宏傣族景頗族自治州瑞麗市",
+   "ko": "윈난성 더훙주 루이리"
+  },
+  "云南文山州广南县": {
+   "en": "Guangnan County, Wenshan Prefecture, Yunnan",
+   "ja": "雲南文山州広南県",
+   "ko": "윈난성 원산주 광난현"
+  },
+  "云南昆明": {
+   "en": "Kunming, Yunnan",
+   "ja": "雲南昆明",
+   "ko": "윈난성 쿤밍"
+  },
+  "云南昆明一带": {
+   "en": "Kunming area, Yunnan",
+   "ja": "雲南昆明一帯",
+   "ko": "윈난성 쿤밍 일대"
+  },
+  "云南昭通市巧家县": {
+   "en": "Qiaojia County, Zhaotong, Yunnan",
+   "ja": "雲南昭通市巧家県",
+   "ko": "윈난성 자오퉁 차오자현"
+  },
+  "云南曲靖": {
+   "en": "Qujing, Yunnan",
+   "ja": "雲南曲靖",
+   "ko": "윈난성 취징"
+  },
+  "云南楚雄州大姚县": {
+   "en": "Dayao County, Chuxiong Prefecture, Yunnan",
+   "ja": "雲南楚雄州大姚県",
+   "ko": "윈난성 추슝주 다야오현"
+  },
+  "云南省大理白族自治州大理市": {
+   "en": "Dali, Dali Prefecture, Yunnan",
+   "ja": "雲南省大理白族自治州大理市",
+   "ko": "윈난성 다리주 다리"
+  },
+  "俄罗斯恰克图": {
+   "en": "Kyakhta, Russia",
+   "ja": "ロシア・キャフタ",
+   "ko": "러시아 캬흐타"
+  },
+  "俄罗斯涅尔琴斯克": {
+   "en": "Nerchinsk, Russia",
+   "ja": "ロシア・ネルチンスク",
+   "ko": "러시아 네르친스크"
+  },
+  "俄罗斯贝加尔湖": {
+   "en": "Lake Baikal, Russia",
+   "ja": "ロシア・バイカル湖",
+   "ko": "러시아 바이칼호"
+  },
+  "俄罗斯阿尔巴济诺": {
+   "en": "Albazin, Russia",
+   "ja": "ロシア・アルバジン",
+   "ko": "러시아 알바진"
+  },
+  "内蒙古乌兰察布市察哈尔右翼前旗": {
+   "en": "Chahar Right Wing Front Banner, Ulanqab, Inner Mongolia",
+   "ja": "内蒙古烏蘭察布市察哈爾右翼前旗",
+   "ko": "네이멍구 우란차부 차하얼유이첸기"
+  },
+  "内蒙古准格尔旗": {
+   "en": "Jungar Banner, Inner Mongolia",
+   "ja": "内蒙古準格爾旗",
+   "ko": "네이멍구 준거얼기"
+  },
+  "内蒙古包头市": {
+   "en": "Baotou, Inner Mongolia",
+   "ja": "内蒙古包頭市",
+   "ko": "네이멍구 바오터우"
+  },
+  "内蒙古呼伦贝尔市与蒙古国交界贝尔湖": {
+   "en": "Lake Buir on the Mongolian border, Hulunbuir, Inner Mongolia",
+   "ja": "内蒙古呼倫貝爾市（モンゴル国境）ブイル湖",
+   "ko": "네이멍구 후룬베이얼 몽골 국경 베이얼호"
+  },
+  "内蒙古呼和浩特": {
+   "en": "Hohhot, Inner Mongolia",
+   "ja": "内蒙古呼和浩特",
+   "ko": "네이멍구 후허하오터"
+  },
+  "内蒙古呼和浩特和林格尔县": {
+   "en": "Horinger County, Hohhot, Inner Mongolia",
+   "ja": "内蒙古呼和浩特和林格爾県",
+   "ko": "네이멍구 후허하오터 허린거얼현"
+  },
+  "内蒙古托克托县": {
+   "en": "Togtoh County, Inner Mongolia",
+   "ja": "内蒙古托克托県",
+   "ko": "네이멍구 퉈커퉈현"
+  },
+  "内蒙古自治区包头市": {
+   "en": "Baotou, Inner Mongolia",
+   "ja": "内蒙古自治区包頭市",
+   "ko": "네이멍구 바오터우"
+  },
+  "内蒙古自治区呼和浩特市和林格尔县": {
+   "en": "Horinger County, Hohhot, Inner Mongolia",
+   "ja": "内蒙古自治区呼和浩特市和林格爾県",
+   "ko": "네이멍구 후허하오터 허린거얼현"
+  },
+  "内蒙古自治区巴彦淖尔市": {
+   "en": "Bayannur, Inner Mongolia",
+   "ja": "内蒙古自治区巴彥淖爾市",
+   "ko": "네이멍구 바옌나오얼"
+  },
+  "内蒙古自治区鄂尔多斯市鄂托克前旗": {
+   "en": "Otog Front Banner, Ordos, Inner Mongolia",
+   "ja": "内蒙古自治区鄂爾多斯市鄂托克前旗",
+   "ko": "네이멍구 어얼둬쓰 어퉈커첸기"
+  },
+  "内蒙古赤峰市克什克腾旗乌兰布统": {
+   "en": "Ulan Butong, Hexigten Banner, Chifeng, Inner Mongolia",
+   "ja": "内蒙古赤峰市克什克騰旗烏蘭布統",
+   "ko": "네이멍구 츠펑 커선커텅기 우란부퉁"
+  },
+  "内蒙古赤峰市宁城县": {
+   "en": "Ningcheng County, Chifeng, Inner Mongolia",
+   "ja": "内蒙古赤峰市寧城県",
+   "ko": "네이멍구 츠펑 닝청현"
+  },
+  "内蒙古赤峰市巴林左旗": {
+   "en": "Bairin Left Banner, Chifeng, Inner Mongolia",
+   "ja": "内蒙古赤峰市巴林左旗",
+   "ko": "네이멍구 츠펑 바린쭤기"
+  },
+  "内蒙古锡林郭勒盟多伦县": {
+   "en": "Duolun County, Xilin Gol League, Inner Mongolia",
+   "ja": "内蒙古錫林郭勒盟多倫県",
+   "ko": "네이멍구 시린궈레이맹 둬룬현"
+  },
+  "内蒙古锡林郭勒盟正蓝旗": {
+   "en": "Zhenglan Banner, Xilin Gol League, Inner Mongolia",
+   "ja": "内蒙古錫林郭勒盟正藍旗",
+   "ko": "네이멍구 시린궈레이맹 정란기"
+  },
+  "内蒙古阿拉善盟额济纳旗": {
+   "en": "Ejin Banner, Alxa League, Inner Mongolia",
+   "ja": "内蒙古阿拉善盟額済納旗",
+   "ko": "네이멍구 아라산맹 어지나기"
+  },
+  "内蒙古额济纳旗（酒泉卫星发射中心）": {
+   "en": "Jiuquan Satellite Launch Center, Ejin Banner, Inner Mongolia",
+   "ja": "内蒙古額済納旗（酒泉衛星発射センター）",
+   "ko": "네이멍구 어지나기(주취안 위성발사센터)"
+  },
+  "北京": {
+   "en": "Beijing",
+   "ja": "北京",
+   "ko": "베이징"
+  },
+  "北京市": {
+   "en": "Beijing",
+   "ja": "北京市",
+   "ko": "베이징"
+  },
+  "北京市密云区古北口镇": {
+   "en": "Gubeikou Town, Miyun District, Beijing",
+   "ja": "北京市密雲区古北口鎮",
+   "ko": "베이징 미윈구 구베이커우진"
+  },
+  "北京西直门外": {
+   "en": "Outside Xizhimen, Beijing",
+   "ja": "北京西直門外",
+   "ko": "베이징 시즈먼 바깥"
+  },
+  "北京通州区": {
+   "en": "Tongzhou District, Beijing",
+   "ja": "北京通州区",
+   "ko": "베이징 퉁저우구"
+  },
+  "印度尼西亚亚齐省洛克肖马韦": {
+   "en": "Lhokseumawe, Aceh, Indonesia",
+   "ja": "インドネシア・アチェ州ロクスマウェ",
+   "ko": "인도네시아 아체주 록세우마웨"
+  },
+  "印度恒河流域": {
+   "en": "Ganges Basin, India",
+   "ja": "インド・ガンジス川流域",
+   "ko": "인도 갠지스강 유역"
+  },
+  "印度科泽科德": {
+   "en": "Kozhikode, India",
+   "ja": "インド・コーリコード",
+   "ko": "인도 코지코드"
+  },
+  "台湾台南": {
+   "en": "Tainan, Taiwan",
+   "ja": "台湾台南",
+   "ko": "타이완 타이난"
+  },
+  "台湾台南一带": {
+   "en": "Tainan area, Taiwan",
+   "ja": "台湾台南一帯",
+   "ko": "타이완 타이난 일대"
+  },
+  "台湾台南市": {
+   "en": "Tainan, Taiwan",
+   "ja": "台湾台南市",
+   "ko": "타이완 타이난"
+  },
+  "台湾嘉义市": {
+   "en": "Chiayi, Taiwan",
+   "ja": "台湾嘉義市",
+   "ko": "타이완 자이"
+  },
+  "台湾屏东县恒春镇": {
+   "en": "Hengchun Town, Pingtung County, Taiwan",
+   "ja": "台湾屏東県恒春鎮",
+   "ko": "타이완 핑둥현 헝춘진"
+  },
+  "台湾彰化县": {
+   "en": "Changhua County, Taiwan",
+   "ja": "台湾彰化県",
+   "ko": "타이완 장화현"
+  },
+  "台湾澎湖县": {
+   "en": "Penghu County, Taiwan",
+   "ja": "台湾澎湖県",
+   "ko": "타이완 펑후현"
+  },
+  "吉尔吉斯斯坦卡拉科尔": {
+   "en": "Karakol, Kyrgyzstan",
+   "ja": "キルギス・カラコル",
+   "ko": "키르기스스탄 카라콜"
+  },
+  "吉尔吉斯斯坦托克马克": {
+   "en": "Tokmok, Kyrgyzstan",
+   "ja": "キルギス・トクモク",
+   "ko": "키르기스스탄 토크목"
+  },
+  "吉林吉林市": {
+   "en": "Jilin, Jilin",
+   "ja": "吉林吉林市",
+   "ko": "지린성 지린"
+  },
+  "吉林松原市": {
+   "en": "Songyuan, Jilin",
+   "ja": "吉林松原市",
+   "ko": "지린성 쑹위안"
+  },
+  "吉林省吉林市": {
+   "en": "Jilin, Jilin",
+   "ja": "吉林省吉林市",
+   "ko": "지린성 지린"
+  },
+  "吉林长春": {
+   "en": "Changchun, Jilin",
+   "ja": "吉林長春",
+   "ko": "지린성 창춘"
+  },
+  "吉林长春市农安县": {
+   "en": "Nong'an County, Changchun, Jilin",
+   "ja": "吉林長春市農安県",
+   "ko": "지린성 창춘 눙안현"
+  },
+  "吉林集安市": {
+   "en": "Ji'an, Jilin",
+   "ja": "吉林集安市",
+   "ko": "지린성 지안"
+  },
+  "哈萨克斯坦图尔盖": {
+   "en": "Turgay, Kazakhstan",
+   "ja": "カザフスタン・トルガイ",
+   "ko": "카자흐스탄 투르가이"
+  },
+  "哈萨克斯坦塔拉兹": {
+   "en": "Taraz, Kazakhstan",
+   "ja": "カザフスタン・タラズ",
+   "ko": "카자흐스탄 타라즈"
+  },
+  "哈萨克斯坦巴尔喀什湖": {
+   "en": "Lake Balkhash, Kazakhstan",
+   "ja": "カザフスタン・バルハシ湖",
+   "ko": "카자흐스탄 발하시호"
+  },
+  "哈萨克斯坦阿斯塔纳": {
+   "en": "Astana, Kazakhstan",
+   "ja": "カザフスタン・アスタナ",
+   "ko": "카자흐스탄 아스타나"
+  },
+  "四川凉山州越西县": {
+   "en": "Yuexi County, Liangshan Prefecture, Sichuan",
+   "ja": "四川涼山州越西県",
+   "ko": "쓰촨성 량산주 웨시현"
+  },
+  "四川剑阁县": {
+   "en": "Jiange County, Sichuan",
+   "ja": "四川劍閣県",
+   "ko": "쓰촨성 젠거현"
+  },
+  "四川南充市西充县": {
+   "en": "Xichong County, Nanchong, Sichuan",
+   "ja": "四川南充市西充県",
+   "ko": "쓰촨성 난충 시충현"
+  },
+  "四川南充市阆中市": {
+   "en": "Langzhong, Nanchong, Sichuan",
+   "ja": "四川南充市閬中市",
+   "ko": "쓰촨성 난충 랑중"
+  },
+  "四川广元": {
+   "en": "Guangyuan, Sichuan",
+   "ja": "四川広元",
+   "ko": "쓰촨성 광위안"
+  },
+  "四川广元市": {
+   "en": "Guangyuan, Sichuan",
+   "ja": "四川広元市",
+   "ko": "쓰촨성 광위안"
+  },
+  "四川广元市剑阁县": {
+   "en": "Jiange County, Guangyuan, Sichuan",
+   "ja": "四川広元市劍閣県",
+   "ko": "쓰촨성 광위안 젠거현"
+  },
+  "四川广汉市": {
+   "en": "Guanghan, Sichuan",
+   "ja": "四川広漢市",
+   "ko": "쓰촨성 광한"
+  },
+  "四川德阳市": {
+   "en": "Deyang, Sichuan",
+   "ja": "四川徳陽市",
+   "ko": "쓰촨성 더양"
+  },
+  "四川成都市": {
+   "en": "Chengdu, Sichuan",
+   "ja": "四川成都市",
+   "ko": "쓰촨성 청두"
+  },
+  "四川成都市彭州市": {
+   "en": "Pengzhou, Chengdu, Sichuan",
+   "ja": "四川成都市彭州市",
+   "ko": "쓰촨성 청두 펑저우"
+  },
+  "四川成都市都江堰市": {
+   "en": "Dujiangyan, Chengdu, Sichuan",
+   "ja": "四川成都市都江堰市",
+   "ko": "쓰촨성 청두 두장옌"
+  },
+  "四川成都市金堂县": {
+   "en": "Jintang County, Chengdu, Sichuan",
+   "ja": "四川成都市金堂県",
+   "ko": "쓰촨성 청두 진탕현"
+  },
+  "四川汶川（震中映秀镇）": {
+   "en": "Wenchuan (epicenter: Yingxiu Town), Sichuan",
+   "ja": "四川汶川（震央・映秀鎮）",
+   "ko": "쓰촨성 원촨(진앙 잉슈진)"
+  },
+  "四川泸州": {
+   "en": "Luzhou, Sichuan",
+   "ja": "四川瀘州",
+   "ko": "쓰촨성 루저우"
+  },
+  "四川甘孜州康定市": {
+   "en": "Kangding, Garze Prefecture, Sichuan",
+   "ja": "四川甘孜州康定市",
+   "ko": "쓰촨성 간쯔주 캉딩"
+  },
+  "四川甘孜州新龙县": {
+   "en": "Xinlong County, Garze Prefecture, Sichuan",
+   "ja": "四川甘孜州新竜県",
+   "ko": "쓰촨성 간쯔주 신룽현"
+  },
+  "四川省凉山彝族自治州冕宁县": {
+   "en": "Mianning County, Liangshan Prefecture, Sichuan",
+   "ja": "四川省涼山彝族自治州冕寧県",
+   "ko": "쓰촨성 량산주 몐닝현"
+  },
+  "四川省阿坝藏族羌族自治州理县": {
+   "en": "Li County, Aba Prefecture, Sichuan",
+   "ja": "四川省阿壩藏族羌族自治州理県",
+   "ko": "쓰촨성 아바주 리현"
+  },
+  "四川省雅安市": {
+   "en": "Ya'an, Sichuan",
+   "ja": "四川省雅安市",
+   "ko": "쓰촨성 야안"
+  },
+  "四川眉山市彭山区": {
+   "en": "Pengshan District, Meishan, Sichuan",
+   "ja": "四川眉山市彭山区",
+   "ko": "쓰촨성 메이산 펑산구"
+  },
+  "四川绵阳市": {
+   "en": "Mianyang, Sichuan",
+   "ja": "四川綿陽市",
+   "ko": "쓰촨성 몐양"
+  },
+  "四川绵阳市三台县": {
+   "en": "Santai County, Mianyang, Sichuan",
+   "ja": "四川綿陽市三台県",
+   "ko": "쓰촨성 몐양 싼타이현"
+  },
+  "四川西昌市": {
+   "en": "Xichang, Sichuan",
+   "ja": "四川西昌市",
+   "ko": "쓰촨성 시창"
+  },
+  "四川西昌（卫星发射中心）": {
+   "en": "Xichang (Satellite Launch Center), Sichuan",
+   "ja": "四川西昌（衛星発射センター）",
+   "ko": "쓰촨성 시창(위성발사센터)"
+  },
+  "四川阿坝州小金县": {
+   "en": "Xiaojin County, Aba Prefecture, Sichuan",
+   "ja": "四川阿壩州小金県",
+   "ko": "쓰촨성 아바주 샤오진현"
+  },
+  "四川阿坝州松潘县": {
+   "en": "Songpan County, Aba Prefecture, Sichuan",
+   "ja": "四川阿壩州松潘県",
+   "ko": "쓰촨성 아바주 쑹판현"
+  },
+  "四川阿坝州理县": {
+   "en": "Li County, Aba Prefecture, Sichuan",
+   "ja": "四川阿壩州理県",
+   "ko": "쓰촨성 아바주 리현"
+  },
+  "四川阿坝州金川县": {
+   "en": "Jinchuan County, Aba Prefecture, Sichuan",
+   "ja": "四川阿壩州金川県",
+   "ko": "쓰촨성 아바주 진촨현"
+  },
+  "四川雅安市汉源县": {
+   "en": "Hanyuan County, Ya'an, Sichuan",
+   "ja": "四川雅安市漢源県",
+   "ko": "쓰촨성 야안 한위안현"
+  },
+  "四川雅安市石棉县": {
+   "en": "Shimian County, Ya'an, Sichuan",
+   "ja": "四川雅安市石棉県",
+   "ko": "쓰촨성 야안 스몐현"
+  },
+  "天津市": {
+   "en": "Tianjin",
+   "ja": "天津市",
+   "ko": "톈진"
+  },
+  "天津市滨海新区": {
+   "en": "Binhai New Area, Tianjin",
+   "ja": "天津市浜海新区",
+   "ko": "톈진 빈하이신구"
+  },
+  "天津市蓟州区": {
+   "en": "Jizhou District, Tianjin",
+   "ja": "天津市薊州区",
+   "ko": "톈진 지저우구"
+  },
+  "宁夏吴忠市": {
+   "en": "Wuzhong, Ningxia",
+   "ja": "寧夏呉忠市",
+   "ko": "닝샤 우중"
+  },
+  "宁夏吴忠市盐池县": {
+   "en": "Yanchi County, Wuzhong, Ningxia",
+   "ja": "寧夏呉忠市塩池県",
+   "ko": "닝샤 우중 옌츠현"
+  },
+  "宁夏回族自治区固原市": {
+   "en": "Guyuan, Ningxia",
+   "ja": "寧夏回族自治区固原市",
+   "ko": "닝샤 구위안"
+  },
+  "宁夏回族自治区银川市灵武市": {
+   "en": "Lingwu, Yinchuan, Ningxia",
+   "ja": "寧夏回族自治区銀川市霊武市",
+   "ko": "닝샤 인촨 링우"
+  },
+  "宁夏固原": {
+   "en": "Guyuan, Ningxia",
+   "ja": "寧夏固原",
+   "ko": "닝샤 구위안"
+  },
+  "宁夏固原六盘山": {
+   "en": "Liupan Mountains, Guyuan, Ningxia",
+   "ja": "寧夏固原六盤山",
+   "ko": "닝샤 구위안 류판산"
+  },
+  "宁夏固原市": {
+   "en": "Guyuan, Ningxia",
+   "ja": "寧夏固原市",
+   "ko": "닝샤 구위안"
+  },
+  "宁夏固原市隆德县": {
+   "en": "Longde County, Guyuan, Ningxia",
+   "ja": "寧夏固原市隆徳県",
+   "ko": "닝샤 구위안 룽더현"
+  },
+  "宁夏灵武市": {
+   "en": "Lingwu, Ningxia",
+   "ja": "寧夏霊武市",
+   "ko": "닝샤 링우"
+  },
+  "宁夏银川": {
+   "en": "Yinchuan, Ningxia",
+   "ja": "寧夏銀川",
+   "ko": "닝샤 인촨"
+  },
+  "宁夏银川市": {
+   "en": "Yinchuan, Ningxia",
+   "ja": "寧夏銀川市",
+   "ko": "닝샤 인촨"
+  },
+  "安徽亳州东南": {
+   "en": "southeast of Bozhou, Anhui",
+   "ja": "安徽亳州東南",
+   "ko": "안후이성 보저우 동남쪽"
+  },
+  "安徽亳州蒙城县": {
+   "en": "Mengcheng County, Bozhou, Anhui",
+   "ja": "安徽亳州蒙城県",
+   "ko": "안후이성 보저우 멍청현"
+  },
+  "安徽六安市": {
+   "en": "Lu'an, Anhui",
+   "ja": "安徽六安市",
+   "ko": "안후이성 루안"
+  },
+  "安徽合肥": {
+   "en": "Hefei, Anhui",
+   "ja": "安徽合肥",
+   "ko": "안후이성 허페이"
+  },
+  "安徽合肥市": {
+   "en": "Hefei, Anhui",
+   "ja": "安徽合肥市",
+   "ko": "안후이성 허페이"
+  },
+  "安徽含山县": {
+   "en": "Hanshan County, Anhui",
+   "ja": "安徽含山県",
+   "ko": "안후이성 한산현"
+  },
+  "安徽和县乌江镇": {
+   "en": "Wujiang Town, He County, Anhui",
+   "ja": "安徽和県烏江鎮",
+   "ko": "안후이성 허현 우장진"
+  },
+  "安徽安庆": {
+   "en": "Anqing, Anhui",
+   "ja": "安徽安慶",
+   "ko": "안후이성 안칭"
+  },
+  "安徽定远县": {
+   "en": "Dingyuan County, Anhui",
+   "ja": "安徽定遠県",
+   "ko": "안후이성 딩위안현"
+  },
+  "安徽宣城": {
+   "en": "Xuancheng, Anhui",
+   "ja": "安徽宣城",
+   "ko": "안후이성 쉬안청"
+  },
+  "安徽宿州": {
+   "en": "Suzhou, Anhui",
+   "ja": "安徽宿州",
+   "ko": "안후이성 쑤저우"
+  },
+  "安徽宿州市": {
+   "en": "Suzhou, Anhui",
+   "ja": "安徽宿州市",
+   "ko": "안후이성 쑤저우"
+  },
+  "安徽寿县": {
+   "en": "Shou County, Anhui",
+   "ja": "安徽寿県",
+   "ko": "안후이성 서우현"
+  },
+  "安徽泾县": {
+   "en": "Jing County, Anhui",
+   "ja": "安徽涇県",
+   "ko": "안후이성 징현"
+  },
+  "安徽淮南寿县": {
+   "en": "Shou County, Huainan, Anhui",
+   "ja": "安徽淮南寿県",
+   "ko": "안후이성 화이난 서우현"
+  },
+  "安徽淮南市寿县": {
+   "en": "Shou County, Huainan, Anhui",
+   "ja": "安徽淮南市寿県",
+   "ko": "안후이성 화이난 서우현"
+  },
+  "安徽滁州": {
+   "en": "Chuzhou, Anhui",
+   "ja": "安徽滁州",
+   "ko": "안후이성 추저우"
+  },
+  "安徽滁州凤阳县": {
+   "en": "Fengyang County, Chuzhou, Anhui",
+   "ja": "安徽滁州鳳陽県",
+   "ko": "안후이성 추저우 펑양현"
+  },
+  "安徽滁州市凤阳县": {
+   "en": "Fengyang County, Chuzhou, Anhui",
+   "ja": "安徽滁州市鳳陽県",
+   "ko": "안후이성 추저우 펑양현"
+  },
+  "安徽滁州市定远县": {
+   "en": "Dingyuan County, Chuzhou, Anhui",
+   "ja": "安徽滁州市定遠県",
+   "ko": "안후이성 추저우 딩위안현"
+  },
+  "安徽灵璧": {
+   "en": "Lingbi, Anhui",
+   "ja": "安徽霊璧",
+   "ko": "안후이성 링비"
+  },
+  "安徽省宣城市": {
+   "en": "Xuancheng, Anhui",
+   "ja": "安徽省宣城市",
+   "ko": "안후이성 쉬안청"
+  },
+  "安徽芜湖": {
+   "en": "Wuhu, Anhui",
+   "ja": "安徽蕪湖",
+   "ko": "안후이성 우후"
+  },
+  "安徽铜陵": {
+   "en": "Tongling, Anhui",
+   "ja": "安徽銅陵",
+   "ko": "안후이성 퉁링"
+  },
+  "安徽阜阳": {
+   "en": "Fuyang, Anhui",
+   "ja": "安徽阜陽",
+   "ko": "안후이성 푸양"
+  },
+  "安徽马鞍山": {
+   "en": "Ma'anshan, Anhui",
+   "ja": "安徽馬鞍山",
+   "ko": "안후이성 마안산"
+  },
+  "安徽马鞍山和县": {
+   "en": "He County, Ma'anshan, Anhui",
+   "ja": "安徽馬鞍山和県",
+   "ko": "안후이성 마안산 허현"
+  },
+  "安徽马鞍山市": {
+   "en": "Ma'anshan, Anhui",
+   "ja": "安徽馬鞍山市",
+   "ko": "안후이성 마안산"
+  },
+  "安徽马鞍山市当涂县": {
+   "en": "Dangtu County, Ma'anshan, Anhui",
+   "ja": "安徽馬鞍山市当塗県",
+   "ko": "안후이성 마안산 당투현"
+  },
+  "安徽马鞍山当涂县": {
+   "en": "Dangtu County, Ma'anshan, Anhui",
+   "ja": "安徽馬鞍山当塗県",
+   "ko": "안후이성 마안산 당투현"
+  },
+  "山东临沂市": {
+   "en": "Linyi, Shandong",
+   "ja": "山東臨沂市",
+   "ko": "산둥성 린이"
+  },
+  "山东临沂郯城县": {
+   "en": "Tancheng County, Linyi, Shandong",
+   "ja": "山東臨沂郯城県",
+   "ko": "산둥성 린이 탄청현"
+  },
+  "山东博兴县东南": {
+   "en": "southeast of Boxing County, Shandong",
+   "ja": "山東博興県東南",
+   "ko": "산둥성 보싱현 동남쪽"
+  },
+  "山东巨野": {
+   "en": "Juye, Shandong",
+   "ja": "山東鉅野",
+   "ko": "산둥성 쥐예"
+  },
+  "山东平原县": {
+   "en": "Pingyuan County, Shandong",
+   "ja": "山東平原県",
+   "ko": "산둥성 핑위안현"
+  },
+  "山东日照市莒县": {
+   "en": "Ju County, Rizhao, Shandong",
+   "ja": "山東日照市莒県",
+   "ko": "산둥성 르자오 쥐현"
+  },
+  "山东曲阜": {
+   "en": "Qufu, Shandong",
+   "ja": "山東曲阜",
+   "ko": "산둥성 취푸"
+  },
+  "山东曲阜一带": {
+   "en": "Qufu area, Shandong",
+   "ja": "山東曲阜一帯",
+   "ko": "산둥성 취푸 일대"
+  },
+  "山东曲阜东南（尼山一带）": {
+   "en": "Southeast of Qufu (Mount Ni area), Shandong",
+   "ja": "山東曲阜東南（尼山一帯）",
+   "ko": "산둥성 취푸 동남쪽(니산 일대)"
+  },
+  "山东枣庄台儿庄区": {
+   "en": "Tai'erzhuang District, Zaozhuang, Shandong",
+   "ja": "山東棗荘台児荘区",
+   "ko": "산둥성 짜오좡 타이얼좡구"
+  },
+  "山东枣庄市滕州市": {
+   "en": "Tengzhou, Zaozhuang, Shandong",
+   "ja": "山東棗荘市滕州市",
+   "ko": "산둥성 짜오좡 텅저우"
+  },
+  "山东泰安市": {
+   "en": "Tai'an, Shandong",
+   "ja": "山東泰安市",
+   "ko": "산둥성 타이안"
+  },
+  "山东泰安市东平县": {
+   "en": "Dongping County, Tai'an, Shandong",
+   "ja": "山東泰安市東平県",
+   "ko": "산둥성 타이안 둥핑현"
+  },
+  "山东济南": {
+   "en": "Jinan, Shandong",
+   "ja": "山東済南",
+   "ko": "산둥성 지난"
+  },
+  "山东济南北": {
+   "en": "north of Jinan, Shandong",
+   "ja": "山東済南北",
+   "ko": "산둥성 지난 북쪽"
+  },
+  "山东济南市莱芜区": {
+   "en": "Laiwu District, Jinan, Shandong",
+   "ja": "山東済南市萊蕪区",
+   "ko": "산둥성 지난 라이우구"
+  },
+  "山东济南莱芜区东北": {
+   "en": "northeast of Laiwu District, Jinan, Shandong",
+   "ja": "山東済南萊蕪区東北",
+   "ko": "산둥성 지난 라이우구 동북쪽"
+  },
+  "山东济南莱芜区东北（一说泰安东南）": {
+   "en": "Northeast of Laiwu District, Jinan, Shandong (alt.: southeast of Tai'an)",
+   "ja": "山東済南莱蕪区東北（一説に泰安東南）",
+   "ko": "산둥성 지난 라이우구 동북쪽(일설에는 타이안 동남쪽)"
+  },
+  "山东济南西北": {
+   "en": "northwest of Jinan, Shandong",
+   "ja": "山東済南西北",
+   "ko": "산둥성 지난 서북쪽"
+  },
+  "山东济宁": {
+   "en": "Jining, Shandong",
+   "ja": "山東済寧",
+   "ko": "산둥성 지닝"
+  },
+  "山东济宁市兖州区": {
+   "en": "Yanzhou District, Jining, Shandong",
+   "ja": "山東済寧市兗州区",
+   "ko": "산둥성 지닝 옌저우구"
+  },
+  "山东济宁市汶上县": {
+   "en": "Wenshang County, Jining, Shandong",
+   "ja": "山東済寧市汶上県",
+   "ko": "산둥성 지닝 원상현"
+  },
+  "山东济宁市金乡县": {
+   "en": "Jinxiang County, Jining, Shandong",
+   "ja": "山東済寧市金郷県",
+   "ko": "산둥성 지닝 진샹현"
+  },
+  "山东淄博市临淄区": {
+   "en": "Linzi District, Zibo, Shandong",
+   "ja": "山東淄博市臨淄区",
+   "ko": "산둥성 쯔보 린쯔구"
+  },
+  "山东淄博淄川区": {
+   "en": "Zichuan District, Zibo, Shandong",
+   "ja": "山東淄博淄川区",
+   "ko": "산둥성 쯔보 쯔촨구"
+  },
+  "山东滨州市惠民县": {
+   "en": "Huimin County, Binzhou, Shandong",
+   "ja": "山東浜州市惠民県",
+   "ko": "산둥성 빈저우 후이민현"
+  },
+  "山东滨州邹平市": {
+   "en": "Zouping, Binzhou, Shandong",
+   "ja": "山東浜州鄒平市",
+   "ko": "산둥성 빈저우 쩌우핑"
+  },
+  "山东潍坊临朐县": {
+   "en": "Linqu County, Weifang, Shandong",
+   "ja": "山東濰坊臨朐県",
+   "ko": "산둥성 웨이팡 린취현"
+  },
+  "山东潍坊市青州市": {
+   "en": "Qingzhou, Weifang, Shandong",
+   "ja": "山東濰坊市青州市",
+   "ko": "산둥성 웨이팡 칭저우"
+  },
+  "山东烟台市": {
+   "en": "Yantai, Shandong",
+   "ja": "山東煙台市",
+   "ko": "산둥성 옌타이"
+  },
+  "山东烟台市蓬莱区": {
+   "en": "Penglai District, Yantai, Shandong",
+   "ja": "山東煙台市蓬萊区",
+   "ko": "산둥성 옌타이 펑라이구"
+  },
+  "山东省日照市": {
+   "en": "Rizhao, Shandong",
+   "ja": "山東省日照市",
+   "ko": "산둥성 르자오"
+  },
+  "山东省泰安市东平县": {
+   "en": "Dongping County, Tai'an, Shandong",
+   "ja": "山東省泰安市東平県",
+   "ko": "산둥성 타이안 둥핑현"
+  },
+  "山东省济南市长清区": {
+   "en": "Changqing District, Jinan, Shandong",
+   "ja": "山東省済南市長清区",
+   "ko": "산둥성 지난 창칭구"
+  },
+  "山东省聊城市": {
+   "en": "Liaocheng, Shandong",
+   "ja": "山東省聊城市",
+   "ko": "산둥성 랴오청"
+  },
+  "山东省菏泽市巨野县": {
+   "en": "Juye County, Heze, Shandong",
+   "ja": "山東省菏沢市鉅野県",
+   "ko": "산둥성 허쩌 쥐예현"
+  },
+  "山东聊城市临清市": {
+   "en": "Linqing, Liaocheng, Shandong",
+   "ja": "山東聊城市臨清市",
+   "ko": "산둥성 랴오청 린칭"
+  },
+  "山东聊城市茌平区": {
+   "en": "Chiping District, Liaocheng, Shandong",
+   "ja": "山東聊城市茌平区",
+   "ko": "산둥성 랴오청 츠핑구"
+  },
+  "山东聊城市阳谷县": {
+   "en": "Yanggu County, Liaocheng, Shandong",
+   "ja": "山東聊城市陽谷県",
+   "ko": "산둥성 랴오청 양구현"
+  },
+  "山东荣成市": {
+   "en": "Rongcheng, Shandong",
+   "ja": "山東栄成市",
+   "ko": "산둥성 룽청"
+  },
+  "山东莱州": {
+   "en": "Laizhou, Shandong",
+   "ja": "山東萊州",
+   "ko": "산둥성 라이저우"
+  },
+  "山东莱芜一带（一说江苏赣榆）": {
+   "en": "Laiwu area, Shandong (alt.: Ganyu, Jiangsu)",
+   "ja": "山東莱蕪一帯（一説に江蘇贛榆）",
+   "ko": "산둥성 라이우 일대(일설에는 장쑤성 간위)"
+  },
+  "山东菏泽市": {
+   "en": "Heze, Shandong",
+   "ja": "山東菏沢市",
+   "ko": "산둥성 허쩌"
+  },
+  "山东菏泽市曹县": {
+   "en": "Cao County, Heze, Shandong",
+   "ja": "山東菏沢市曹県",
+   "ko": "산둥성 허쩌 차오현"
+  },
+  "山东菏泽市鄄城县": {
+   "en": "Juancheng County, Heze, Shandong",
+   "ja": "山東菏沢市鄄城県",
+   "ko": "산둥성 허쩌 쥐안청현"
+  },
+  "山东费县西北": {
+   "en": "northwest of Fei County, Shandong",
+   "ja": "山東費県西北",
+   "ko": "산둥성 페이현 서북쪽"
+  },
+  "山东郯城县": {
+   "en": "Tancheng County, Shandong",
+   "ja": "山東郯城県",
+   "ko": "산둥성 탄청현"
+  },
+  "山东鄄城北": {
+   "en": "north of Juancheng, Shandong",
+   "ja": "山東鄄城北",
+   "ko": "산둥성 쥐안청 북쪽"
+  },
+  "山东鄄城县": {
+   "en": "Juancheng County, Shandong",
+   "ja": "山東鄄城県",
+   "ko": "산둥성 쥐안청현"
+  },
+  "山东鄄城西南": {
+   "en": "southwest of Juancheng, Shandong",
+   "ja": "山東鄄城西南",
+   "ko": "산둥성 쥐안청 서남쪽"
+  },
+  "山东阳谷县东北阿城镇": {
+   "en": "Acheng Town, northeast of Yanggu County, Shandong",
+   "ja": "山東陽谷県東北阿城鎮",
+   "ko": "산둥성 양구현 동북쪽 아청진"
+  },
+  "山东青岛市": {
+   "en": "Qingdao, Shandong",
+   "ja": "山東青島市",
+   "ko": "산둥성 칭다오"
+  },
+  "山东青岛市平度市": {
+   "en": "Pingdu, Qingdao, Shandong",
+   "ja": "山東青島市平度市",
+   "ko": "산둥성 칭다오 핑두"
+  },
+  "山东青州": {
+   "en": "Qingzhou, Shandong",
+   "ja": "山東青州",
+   "ko": "산둥성 칭저우"
+  },
+  "山西临汾": {
+   "en": "Linfen, Shanxi",
+   "ja": "山西臨汾",
+   "ko": "산시성 린펀"
+  },
+  "山西临汾市洪洞县赵城镇": {
+   "en": "Zhaocheng Town, Hongdong County, Linfen, Shanxi",
+   "ja": "山西臨汾市洪洞県趙城鎮",
+   "ko": "산시성 린펀 훙둥현 자오청진"
+  },
+  "山西临汾市隰县": {
+   "en": "Xi County, Linfen, Shanxi",
+   "ja": "山西臨汾市隰県",
+   "ko": "산시성 린펀 시현"
+  },
+  "山西临汾市霍州市": {
+   "en": "Huozhou, Linfen, Shanxi",
+   "ja": "山西臨汾市霍州市",
+   "ko": "산시성 린펀 훠저우"
+  },
+  "山西临汾隰县": {
+   "en": "Xi County, Linfen, Shanxi",
+   "ja": "山西臨汾隰県",
+   "ko": "산시성 린펀 시현"
+  },
+  "山西介休一带": {
+   "en": "Jiexiu area, Shanxi",
+   "ja": "山西介休一帯",
+   "ko": "산시성 제슈 일대"
+  },
+  "山西侯马": {
+   "en": "Houma, Shanxi",
+   "ja": "山西侯馬",
+   "ko": "산시성 허우마"
+  },
+  "山西吕梁市离石区": {
+   "en": "Lishi District, Lüliang, Shanxi",
+   "ja": "山西呂梁市離石区",
+   "ko": "산시성 뤼량 리스구"
+  },
+  "山西吕梁离石区": {
+   "en": "Lishi District, Lüliang, Shanxi",
+   "ja": "山西呂梁離石区",
+   "ko": "산시성 뤼량 리스구"
+  },
+  "山西大同": {
+   "en": "Datong, Shanxi",
+   "ja": "山西大同",
+   "ko": "산시성 다퉁"
+  },
+  "山西大同一带": {
+   "en": "Datong area, Shanxi",
+   "ja": "山西大同一帯",
+   "ko": "산시성 다퉁 일대"
+  },
+  "山西太原": {
+   "en": "Taiyuan, Shanxi",
+   "ja": "山西太原",
+   "ko": "산시성 타이위안"
+  },
+  "山西太原一带": {
+   "en": "Taiyuan area, Shanxi",
+   "ja": "山西太原一帯",
+   "ko": "산시성 타이위안 일대"
+  },
+  "山西平陆东北": {
+   "en": "northeast of Pinglu, Shanxi",
+   "ja": "山西平陸東北",
+   "ko": "산시성 핑루 동북쪽"
+  },
+  "山西忻州市代县": {
+   "en": "Dai County, Xinzhou, Shanxi",
+   "ja": "山西忻州市代県",
+   "ko": "산시성 신저우 다이현"
+  },
+  "山西晋中市和顺县": {
+   "en": "Heshun County, Jinzhong, Shanxi",
+   "ja": "山西晉中市和順県",
+   "ko": "산시성 진중 허순현"
+  },
+  "山西晋中市榆次区": {
+   "en": "Yuci District, Jinzhong, Shanxi",
+   "ja": "山西晉中市榆次区",
+   "ko": "산시성 진중 위츠구"
+  },
+  "山西晋城市高平市": {
+   "en": "Gaoping, Jincheng, Shanxi",
+   "ja": "山西晉城市高平市",
+   "ko": "산시성 진청 가오핑"
+  },
+  "山西朔州市应县": {
+   "en": "Ying County, Shuozhou, Shanxi",
+   "ja": "山西朔州市応県",
+   "ko": "산시성 숴저우 잉현"
+  },
+  "山西永济": {
+   "en": "Yongji, Shanxi",
+   "ja": "山西永済",
+   "ko": "산시성 용지"
+  },
+  "山西河津、万荣之间（一说陕西韩城）": {
+   "en": "Between Hejin and Wanrong, Shanxi (alt.: Hancheng, Shaanxi)",
+   "ja": "山西河津・万栄の間（一説に陝西韓城）",
+   "ko": "산시성 허진과 완룽 사이(일설에는 섬서성 한청)"
+  },
+  "山西省大同市": {
+   "en": "Datong, Shanxi",
+   "ja": "山西省大同市",
+   "ko": "산시성 다퉁"
+  },
+  "山西省太原市": {
+   "en": "Taiyuan, Shanxi",
+   "ja": "山西省太原市",
+   "ko": "산시성 타이위안"
+  },
+  "山西省晋中市介休市": {
+   "en": "Jiexiu, Jinzhong, Shanxi",
+   "ja": "山西省晉中市介休市",
+   "ko": "산시성 진중 제슈"
+  },
+  "山西省晋中市太谷区": {
+   "en": "Taigu District, Jinzhong, Shanxi",
+   "ja": "山西省晉中市太谷区",
+   "ko": "산시성 진중 타이구구"
+  },
+  "山西省朔州市": {
+   "en": "Shuozhou, Shanxi",
+   "ja": "山西省朔州市",
+   "ko": "산시성 숴저우"
+  },
+  "山西省朔州市右玉县": {
+   "en": "Youyu County, Shuozhou, Shanxi",
+   "ja": "山西省朔州市右玉県",
+   "ko": "산시성 숴저우 유위현"
+  },
+  "山西省运城市永济市": {
+   "en": "Yongji, Yuncheng, Shanxi",
+   "ja": "山西省運城市永済市",
+   "ko": "산시성 윈청 용지"
+  },
+  "山西省长治市": {
+   "en": "Changzhi, Shanxi",
+   "ja": "山西省長治市",
+   "ko": "산시성 창즈"
+  },
+  "山西翼城东南": {
+   "en": "southeast of Yicheng, Shanxi",
+   "ja": "山西翼城東南",
+   "ko": "산시성 이청 동남쪽"
+  },
+  "山西运城一带": {
+   "en": "Yuncheng area, Shanxi",
+   "ja": "山西運城一帯",
+   "ko": "산시성 윈청 일대"
+  },
+  "山西运城市": {
+   "en": "Yuncheng, Shanxi",
+   "ja": "山西運城市",
+   "ko": "산시성 윈청"
+  },
+  "山西运城市万荣县": {
+   "en": "Wanrong County, Yuncheng, Shanxi",
+   "ja": "山西運城市万栄県",
+   "ko": "산시성 윈청 완룽현"
+  },
+  "山西运城市夏县": {
+   "en": "Xia County, Yuncheng, Shanxi",
+   "ja": "山西運城市夏県",
+   "ko": "산시성 윈청 샤현"
+  },
+  "山西运城市河津市": {
+   "en": "Hejin, Yuncheng, Shanxi",
+   "ja": "山西運城市河津市",
+   "ko": "산시성 윈청 허진"
+  },
+  "山西运城市河津市禹门口": {
+   "en": "Yumenkou, Hejin, Yuncheng, Shanxi",
+   "ja": "山西運城市河津市禹門口",
+   "ko": "산시성 윈청 허진 위먼커우"
+  },
+  "山西运城稷山县": {
+   "en": "Jishan County, Yuncheng, Shanxi",
+   "ja": "山西運城稷山県",
+   "ko": "산시성 윈청 지산현"
+  },
+  "山西长治市": {
+   "en": "Changzhi, Shanxi",
+   "ja": "山西長治市",
+   "ko": "산시성 창즈"
+  },
+  "山西长治长子县": {
+   "en": "Zhangzi County, Changzhi, Shanxi",
+   "ja": "山西長治長子県",
+   "ko": "산시성 창즈 장쯔현"
+  },
+  "山西闻喜东北（古曲沃）": {
+   "en": "Northeast of Wenxi, Shanxi (ancient Quwo)",
+   "ja": "山西聞喜東北（古の曲沃）",
+   "ko": "산시성 원시 동북쪽(옛 취워)"
+  },
+  "山西霍州": {
+   "en": "Huozhou, Shanxi",
+   "ja": "山西霍州",
+   "ko": "산시성 훠저우"
+  },
+  "巴基斯坦罕萨": {
+   "en": "Hunza, Pakistan",
+   "ja": "パキスタン・フンザ",
+   "ko": "파키스탄 훈자"
+  },
+  "广东东莞市虎门镇": {
+   "en": "Humen Town, Dongguan, Guangdong",
+   "ja": "広東東莞市虎門鎮",
+   "ko": "광둥성 둥관 후먼진"
+  },
+  "广东广州市": {
+   "en": "Guangzhou, Guangdong",
+   "ja": "広東広州市",
+   "ko": "광둥성 광저우"
+  },
+  "广东江门市新会区": {
+   "en": "Xinhui District, Jiangmen, Guangdong",
+   "ja": "広東江門市新会区",
+   "ko": "광둥성 장먼 신후이구"
+  },
+  "广东深圳": {
+   "en": "Shenzhen, Guangdong",
+   "ja": "広東深圳",
+   "ko": "광둥성 선전"
+  },
+  "广东清远市连山县": {
+   "en": "Lianshan County, Qingyuan, Guangdong",
+   "ja": "広東清遠市連山県",
+   "ko": "광둥성 칭위안 롄산현"
+  },
+  "广东湛江市": {
+   "en": "Zhanjiang, Guangdong",
+   "ja": "広東湛江市",
+   "ko": "광둥성 잔장"
+  },
+  "广东潮州市": {
+   "en": "Chaozhou, Guangdong",
+   "ja": "広東潮州市",
+   "ko": "광둥성 차오저우"
+  },
+  "广东省云浮市罗定市": {
+   "en": "Luoding, Yunfu, Guangdong",
+   "ja": "広東省雲浮市羅定市",
+   "ko": "광둥성 윈푸 뤄딩"
+  },
+  "广东省广州市": {
+   "en": "Guangzhou, Guangdong",
+   "ja": "広東省広州市",
+   "ko": "광둥성 광저우"
+  },
+  "广东省韶关市": {
+   "en": "Shaoguan, Guangdong",
+   "ja": "広東省韶関市",
+   "ko": "광둥성 사오관"
+  },
+  "广西南宁市兴宁区昆仑镇": {
+   "en": "Kunlun Town, Xingning District, Nanning, Guangxi",
+   "ja": "広西南寧市興寧区崑崙鎮",
+   "ko": "광시 난닝 싱닝구 쿤룬진"
+  },
+  "广西南宁市宾阳县": {
+   "en": "Binyang County, Nanning, Guangxi",
+   "ja": "広西南寧市賓陽県",
+   "ko": "광시 난닝 빈양현"
+  },
+  "广西壮族自治区南宁市": {
+   "en": "Nanning, Guangxi",
+   "ja": "広西壮族自治区南寧市",
+   "ko": "광시 난닝"
+  },
+  "广西壮族自治区桂林市": {
+   "en": "Guilin, Guangxi",
+   "ja": "広西壮族自治区桂林市",
+   "ko": "광시 구이린"
+  },
+  "广西崇左市凭祥市": {
+   "en": "Pingxiang, Chongzuo, Guangxi",
+   "ja": "広西崇左市憑祥市",
+   "ko": "광시 충쭤 핑샹"
+  },
+  "广西桂林市": {
+   "en": "Guilin, Guangxi",
+   "ja": "広西桂林市",
+   "ko": "광시 구이린"
+  },
+  "广西桂林市全州县": {
+   "en": "Quanzhou County, Guilin, Guangxi",
+   "ja": "広西桂林市全州県",
+   "ko": "광시 구이린 취안저우현"
+  },
+  "广西桂林市兴安县": {
+   "en": "Xing'an County, Guilin, Guangxi",
+   "ja": "広西桂林市興安県",
+   "ko": "광시 구이린 싱안현"
+  },
+  "广西梧州": {
+   "en": "Wuzhou, Guangxi",
+   "ja": "広西梧州",
+   "ko": "광시 우저우"
+  },
+  "广西梧州市蒙山县": {
+   "en": "Mengshan County, Wuzhou, Guangxi",
+   "ja": "広西梧州市蒙山県",
+   "ko": "광시 우저우 멍산현"
+  },
+  "广西贵港市桂平市": {
+   "en": "Guiping, Guigang, Guangxi",
+   "ja": "広西貴港市桂平市",
+   "ko": "광시 구이강 구이핑"
+  },
+  "广西贺州市": {
+   "en": "Hezhou, Guangxi",
+   "ja": "広西賀州市",
+   "ko": "광시 허저우"
+  },
+  "新疆乌鲁木齐市": {
+   "en": "Urumqi, Xinjiang",
+   "ja": "新疆烏魯木斉市",
+   "ko": "신장 우루무치"
+  },
+  "新疆伊宁市": {
+   "en": "Yining, Xinjiang",
+   "ja": "新疆伊寧市",
+   "ko": "신장 이닝"
+  },
+  "新疆吐鲁番市": {
+   "en": "Turpan, Xinjiang",
+   "ja": "新疆吐魯番市",
+   "ko": "신장 투루판"
+  },
+  "新疆和田市": {
+   "en": "Hotan, Xinjiang",
+   "ja": "新疆和田市",
+   "ko": "신장 허톈"
+  },
+  "新疆哈密": {
+   "en": "Hami, Xinjiang",
+   "ja": "新疆哈密",
+   "ko": "신장 하미"
+  },
+  "新疆哈密市巴里坤哈萨克自治县": {
+   "en": "Balikun County, Hami, Xinjiang",
+   "ja": "新疆哈密市巴里坤哈薩克自治県",
+   "ko": "신장 하미 바리쿤현"
+  },
+  "新疆喀什地区英吉沙县": {
+   "en": "Yengisar County, Kashgar Prefecture, Xinjiang",
+   "ja": "新疆喀什地区英吉沙県",
+   "ko": "신장 카슈가르지구 잉지사현"
+  },
+  "新疆喀什地区莎车县": {
+   "en": "Shache County, Kashgar Prefecture, Xinjiang",
+   "ja": "新疆喀什地区莎車県",
+   "ko": "신장 카슈가르지구 사처현"
+  },
+  "新疆喀什市": {
+   "en": "Kashgar, Xinjiang",
+   "ja": "新疆喀什市",
+   "ko": "신장 카슈가르"
+  },
+  "新疆奇台县": {
+   "en": "Qitai County, Xinjiang",
+   "ja": "新疆奇台県",
+   "ko": "신장 치타이현"
+  },
+  "新疆维吾尔自治区博尔塔拉蒙古自治州博乐市": {
+   "en": "Bole, Bortala Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区博爾塔拉蒙古自治州博楽市",
+   "ko": "신장 보얼타라주 보러"
+  },
+  "新疆维吾尔自治区吐鲁番市": {
+   "en": "Turpan, Xinjiang",
+   "ja": "新疆維吾爾自治区吐魯番市",
+   "ko": "신장 투루판"
+  },
+  "新疆维吾尔自治区喀什地区莎车县": {
+   "en": "Shache County, Kashgar Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区喀什地区莎車県",
+   "ko": "신장 카슈가르지구 사처현"
+  },
+  "新疆维吾尔自治区巴音郭楞州库尔勒市": {
+   "en": "Korla, Bayingolin Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区巴音郭楞州庫爾勒市",
+   "ko": "신장 바인궈렁주 쿠얼러"
+  },
+  "新疆维吾尔自治区巴音郭楞州焉耆县": {
+   "en": "Yanqi County, Bayingolin Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区巴音郭楞州焉耆県",
+   "ko": "신장 바인궈렁주 옌치현"
+  },
+  "新疆维吾尔自治区巴音郭楞州若羌县": {
+   "en": "Ruoqiang County, Bayingolin Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区巴音郭楞州若羌県",
+   "ko": "신장 바인궈렁주 뤄창현"
+  },
+  "新疆维吾尔自治区巴音郭楞州轮台县": {
+   "en": "Luntai County, Bayingolin Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区巴音郭楞州輪台県",
+   "ko": "신장 바인궈렁주 룬타이현"
+  },
+  "新疆维吾尔自治区昌吉回族自治州吉木萨尔县": {
+   "en": "Jimsar County, Changji Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区昌吉回族自治州吉木薩爾県",
+   "ko": "신장 창지주 지무싸얼현"
+  },
+  "新疆维吾尔自治区阿克苏地区库车市": {
+   "en": "Kuqa, Aksu Prefecture, Xinjiang",
+   "ja": "新疆維吾爾自治区阿克蘇地区庫車市",
+   "ko": "신장 아커쑤지구 쿠처"
+  },
+  "新疆若羌县": {
+   "en": "Ruoqiang County, Xinjiang",
+   "ja": "新疆若羌県",
+   "ko": "신장 뤄창현"
+  },
+  "新疆若羌县罗布泊一带": {
+   "en": "Lop Nur area, Ruoqiang County, Xinjiang",
+   "ja": "新疆若羌県ロプノール一帯",
+   "ko": "신장 뤄창현 뤄부포 일대"
+  },
+  "新疆鄯善县": {
+   "en": "Shanshan County, Xinjiang",
+   "ja": "新疆鄯善県",
+   "ko": "신장 산산현"
+  },
+  "新疆阿克苏": {
+   "en": "Aksu, Xinjiang",
+   "ja": "新疆阿克蘇",
+   "ko": "신장 아커쑤"
+  },
+  "新疆阿克苏地区乌什县": {
+   "en": "Wushi County, Aksu Prefecture, Xinjiang",
+   "ja": "新疆阿克蘇地区烏什県",
+   "ko": "신장 아커쑤지구 우선현"
+  },
+  "日本下关": {
+   "en": "Shimonoseki, Japan",
+   "ja": "日本・下関",
+   "ko": "일본 시모노세키"
+  },
+  "日本冲绳县那霸市": {
+   "en": "Naha, Okinawa, Japan",
+   "ja": "日本・沖縄県那覇市",
+   "ko": "일본 오키나와현 나하"
+  },
+  "日本奈良": {
+   "en": "Nara, Japan",
+   "ja": "日本・奈良",
+   "ko": "일본 나라"
+  },
+  "日本福冈": {
+   "en": "Fukuoka, Japan",
+   "ja": "日本・福岡",
+   "ko": "일본 후쿠오카"
+  },
+  "日本镰仓": {
+   "en": "Kamakura, Japan",
+   "ja": "日本・鎌倉",
+   "ko": "일본 가마쿠라"
+  },
+  "日本长崎县平户市": {
+   "en": "Hirado, Nagasaki, Japan",
+   "ja": "日本・長崎県平戸市",
+   "ko": "일본 나가사키현 히라도"
+  },
+  "日本鹿儿岛": {
+   "en": "Kagoshima, Japan",
+   "ja": "日本・鹿児島",
+   "ko": "일본 가고시마"
+  },
+  "朝鲜平壤": {
+   "en": "Pyongyang, North Korea",
+   "ja": "北朝鮮・平壌",
+   "ko": "북한 평양"
+  },
+  "朝鲜平安南道安州": {
+   "en": "Anju, South Pyongan, North Korea",
+   "ja": "北朝鮮・平安南道安州",
+   "ko": "북한 평안남도 안주"
+  },
+  "朝鲜开城": {
+   "en": "Kaesong, North Korea",
+   "ja": "北朝鮮・開城",
+   "ko": "북한 개성"
+  },
+  "朝鲜清川江一带": {
+   "en": "Chongchon River area, North Korea",
+   "ja": "北朝鮮・清川江一帯",
+   "ko": "북한 청천강 일대"
+  },
+  "江苏南京": {
+   "en": "Nanjing, Jiangsu",
+   "ja": "江蘇南京",
+   "ko": "장쑤성 난징"
+  },
+  "江苏南京六合区": {
+   "en": "Luhe District, Nanjing, Jiangsu",
+   "ja": "江蘇南京六合区",
+   "ko": "장쑤성 난징 류허구"
+  },
+  "江苏南京市": {
+   "en": "Nanjing, Jiangsu",
+   "ja": "江蘇南京市",
+   "ko": "장쑤성 난징"
+  },
+  "江苏南通": {
+   "en": "Nantong, Jiangsu",
+   "ja": "江蘇南通",
+   "ko": "장쑤성 난퉁"
+  },
+  "江苏徐州市": {
+   "en": "Xuzhou, Jiangsu",
+   "ja": "江蘇徐州市",
+   "ko": "장쑤성 쉬저우"
+  },
+  "江苏徐州市邳州市": {
+   "en": "Pizhou, Xuzhou, Jiangsu",
+   "ja": "江蘇徐州市邳州市",
+   "ko": "장쑤성 쉬저우 피저우"
+  },
+  "江苏扬州": {
+   "en": "Yangzhou, Jiangsu",
+   "ja": "江蘇揚州",
+   "ko": "장쑤성 양저우"
+  },
+  "江苏扬州市高邮市": {
+   "en": "Gaoyou, Yangzhou, Jiangsu",
+   "ja": "江蘇揚州市高郵市",
+   "ko": "장쑤성 양저우 가오유"
+  },
+  "江苏无锡": {
+   "en": "Wuxi, Jiangsu",
+   "ja": "江蘇無錫",
+   "ko": "장쑤성 우시"
+  },
+  "江苏泰州市": {
+   "en": "Taizhou, Jiangsu",
+   "ja": "江蘇泰州市",
+   "ko": "장쑤성 타이저우"
+  },
+  "江苏淮安市洪泽区": {
+   "en": "Hongze District, Huai'an, Jiangsu",
+   "ja": "江蘇淮安市洪沢区",
+   "ko": "장쑤성 화이안 훙쩌구"
+  },
+  "江苏淮安市淮安区": {
+   "en": "Huai'an District, Huai'an, Jiangsu",
+   "ja": "江蘇淮安市淮安区",
+   "ko": "장쑤성 화이안 화이안구"
+  },
+  "江苏淮安市清江浦区": {
+   "en": "Qingjiangpu District, Huai'an, Jiangsu",
+   "ja": "江蘇淮安市清江浦区",
+   "ko": "장쑤성 화이안 칭장푸구"
+  },
+  "江苏淮安盱眙县": {
+   "en": "Xuyi County, Huai'an, Jiangsu",
+   "ja": "江蘇淮安盱眙県",
+   "ko": "장쑤성 화이안 쉬이현"
+  },
+  "江苏省徐州市": {
+   "en": "Xuzhou, Jiangsu",
+   "ja": "江蘇省徐州市",
+   "ko": "장쑤성 쉬저우"
+  },
+  "江苏省扬州市": {
+   "en": "Yangzhou, Jiangsu",
+   "ja": "江蘇省揚州市",
+   "ko": "장쑤성 양저우"
+  },
+  "江苏省淮安市": {
+   "en": "Huai'an, Jiangsu",
+   "ja": "江蘇省淮安市",
+   "ko": "장쑤성 화이안"
+  },
+  "江苏省镇江市": {
+   "en": "Zhenjiang, Jiangsu",
+   "ja": "江蘇省鎮江市",
+   "ko": "장쑤성 전장"
+  },
+  "江苏睢宁县": {
+   "en": "Suining County, Jiangsu",
+   "ja": "江蘇睢寧県",
+   "ko": "장쑤성 쑤이닝현"
+  },
+  "江苏苏州": {
+   "en": "Suzhou, Jiangsu",
+   "ja": "江蘇蘇州",
+   "ko": "장쑤성 쑤저우"
+  },
+  "江苏苏州太湖一带": {
+   "en": "Lake Tai area, Suzhou, Jiangsu",
+   "ja": "江蘇蘇州太湖一帯",
+   "ko": "장쑤성 쑤저우 타이후 일대"
+  },
+  "江苏苏州市太仓市": {
+   "en": "Taicang, Suzhou, Jiangsu",
+   "ja": "江蘇蘇州市太倉市",
+   "ko": "장쑤성 쑤저우 타이창"
+  },
+  "江苏连云港": {
+   "en": "Lianyungang, Jiangsu",
+   "ja": "江蘇連雲港",
+   "ko": "장쑤성 롄윈강"
+  },
+  "江苏镇江": {
+   "en": "Zhenjiang, Jiangsu",
+   "ja": "江蘇鎮江",
+   "ko": "장쑤성 전장"
+  },
+  "江苏镇江丹阳市": {
+   "en": "Danyang, Zhenjiang, Jiangsu",
+   "ja": "江蘇鎮江丹陽市",
+   "ko": "장쑤성 전장 단양"
+  },
+  "江西上饶市余干县康山": {
+   "en": "Kangshan, Yugan County, Shangrao, Jiangxi",
+   "ja": "江西上饒市餘干県康山",
+   "ko": "장시성 상라오 위간현 캉산"
+  },
+  "江西上饶市鄱阳县": {
+   "en": "Poyang County, Shangrao, Jiangxi",
+   "ja": "江西上饒市鄱陽県",
+   "ko": "장시성 상라오 포양현"
+  },
+  "江西九江": {
+   "en": "Jiujiang, Jiangxi",
+   "ja": "江西九江",
+   "ko": "장시성 주장"
+  },
+  "江西九江市庐山市": {
+   "en": "Lushan, Jiujiang, Jiangxi",
+   "ja": "江西九江市廬山市",
+   "ko": "장시성 주장 루산"
+  },
+  "江西九江市湖口县": {
+   "en": "Hukou County, Jiujiang, Jiangxi",
+   "ja": "江西九江市湖口県",
+   "ko": "장시성 주장 후커우현"
+  },
+  "江西九江庐山": {
+   "en": "Mount Lu, Jiujiang, Jiangxi",
+   "ja": "江西九江廬山",
+   "ko": "장시성 주장 루산"
+  },
+  "江西分宜": {
+   "en": "Fenyi, Jiangxi",
+   "ja": "江西分宜",
+   "ko": "장시성 펀이"
+  },
+  "江西南昌": {
+   "en": "Nanchang, Jiangxi",
+   "ja": "江西南昌",
+   "ko": "장시성 난창"
+  },
+  "江西吉安市永丰县": {
+   "en": "Yongfeng County, Ji'an, Jiangxi",
+   "ja": "江西吉安市永豊県",
+   "ko": "장시성 지안 용펑현"
+  },
+  "江西彭泽": {
+   "en": "Pengze, Jiangxi",
+   "ja": "江西彭沢",
+   "ko": "장시성 펑쩌"
+  },
+  "江西抚州": {
+   "en": "Fuzhou, Jiangxi",
+   "ja": "江西撫州",
+   "ko": "장시성 푸저우"
+  },
+  "江西瑞金": {
+   "en": "Ruijin, Jiangxi",
+   "ja": "江西瑞金",
+   "ko": "장시성 루이진"
+  },
+  "江西省南昌市": {
+   "en": "Nanchang, Jiangxi",
+   "ja": "江西省南昌市",
+   "ko": "장시성 난창"
+  },
+  "江西赣州": {
+   "en": "Ganzhou, Jiangxi",
+   "ja": "江西贛州",
+   "ko": "장시성 간저우"
+  },
+  "江西赣州市宁都县": {
+   "en": "Ningdu County, Ganzhou, Jiangxi",
+   "ja": "江西贛州市寧都県",
+   "ko": "장시성 간저우 닝두현"
+  },
+  "河北保定市": {
+   "en": "Baoding, Hebei",
+   "ja": "河北保定市",
+   "ko": "허베이성 바오딩"
+  },
+  "河北保定市定州市": {
+   "en": "Dingzhou, Baoding, Hebei",
+   "ja": "河北保定市定州市",
+   "ko": "허베이성 바오딩 딩저우"
+  },
+  "河北保定市徐水区": {
+   "en": "Xushui District, Baoding, Hebei",
+   "ja": "河北保定市徐水区",
+   "ko": "허베이성 바오딩 쉬수이구"
+  },
+  "河北保定市望都县": {
+   "en": "Wangdu County, Baoding, Hebei",
+   "ja": "河北保定市望都県",
+   "ko": "허베이성 바오딩 왕두현"
+  },
+  "河北保定市涿州市": {
+   "en": "Zhuozhou, Baoding, Hebei",
+   "ja": "河北保定市涿州市",
+   "ko": "허베이성 바오딩 줘저우"
+  },
+  "河北保定市涿州市西南": {
+   "en": "southwest of Zhuozhou, Baoding, Hebei",
+   "ja": "河北保定市涿州市西南",
+   "ko": "허베이성 바오딩 줘저우 서남쪽"
+  },
+  "河北保定市雄县": {
+   "en": "Xiong County, Baoding, Hebei",
+   "ja": "河北保定市雄県",
+   "ko": "허베이성 바오딩 슝현"
+  },
+  "河北保定市顺平县": {
+   "en": "Shunping County, Baoding, Hebei",
+   "ja": "河北保定市順平県",
+   "ko": "허베이성 바오딩 순핑현"
+  },
+  "河北保定市高碑店市白沟镇": {
+   "en": "Baigou Town, Gaobeidian, Baoding, Hebei",
+   "ja": "河北保定市高碑店市白溝鎮",
+   "ko": "허베이성 바오딩 가오베이뎬 바이거우진"
+  },
+  "河北南皮县": {
+   "en": "Nanpi County, Hebei",
+   "ja": "河北南皮県",
+   "ko": "허베이성 난피현"
+  },
+  "河北卢龙南": {
+   "en": "south of Lulong, Hebei",
+   "ja": "河北盧竜南",
+   "ko": "허베이성 루룽 남쪽"
+  },
+  "河北唐山": {
+   "en": "Tangshan, Hebei",
+   "ja": "河北唐山",
+   "ko": "허베이성 탕산"
+  },
+  "河北唐山市遵化市": {
+   "en": "Zunhua, Tangshan, Hebei",
+   "ja": "河北唐山市遵化市",
+   "ko": "허베이성 탕산 쭌화"
+  },
+  "河北大名": {
+   "en": "Daming, Hebei",
+   "ja": "河北大名",
+   "ko": "허베이성 다밍"
+  },
+  "河北威县": {
+   "en": "Wei County, Hebei",
+   "ja": "河北威県",
+   "ko": "허베이성 웨이현"
+  },
+  "河北定州": {
+   "en": "Dingzhou, Hebei",
+   "ja": "河北定州",
+   "ko": "허베이성 딩저우"
+  },
+  "河北尚义县": {
+   "en": "Shangyi County, Hebei",
+   "ja": "河北尚義県",
+   "ko": "허베이성 상이현"
+  },
+  "河北廊坊市文安县": {
+   "en": "Wen'an County, Langfang, Hebei",
+   "ja": "河北廊坊市文安県",
+   "ko": "허베이성 랑팡 원안현"
+  },
+  "河北廊坊市霸州市": {
+   "en": "Bazhou, Langfang, Hebei",
+   "ja": "河北廊坊市覇州市",
+   "ko": "허베이성 랑팡 바저우"
+  },
+  "河北张家口": {
+   "en": "Zhangjiakou, Hebei",
+   "ja": "河北張家口",
+   "ko": "허베이성 장자커우"
+  },
+  "河北张家口市宣化区": {
+   "en": "Xuanhua District, Zhangjiakou, Hebei",
+   "ja": "河北張家口市宣化区",
+   "ko": "허베이성 장자커우 쉬안화구"
+  },
+  "河北张家口市张北县": {
+   "en": "Zhangbei County, Zhangjiakou, Hebei",
+   "ja": "河北張家口市張北県",
+   "ko": "허베이성 장자커우 장베이현"
+  },
+  "河北张家口市怀安县": {
+   "en": "Huai'an County, Zhangjiakou, Hebei",
+   "ja": "河北張家口市懐安県",
+   "ko": "허베이성 장자커우 화이안현"
+  },
+  "河北张家口市怀来县": {
+   "en": "Huailai County, Zhangjiakou, Hebei",
+   "ja": "河北張家口市懐来県",
+   "ko": "허베이성 장자커우 화이라이현"
+  },
+  "河北张家口市蔚县": {
+   "en": "Yu County, Zhangjiakou, Hebei",
+   "ja": "河北張家口市蔚県",
+   "ko": "허베이성 장자커우 위현"
+  },
+  "河北承德市": {
+   "en": "Chengde, Hebei",
+   "ja": "河北承徳市",
+   "ko": "허베이성 청더"
+  },
+  "河北承德市滦平县": {
+   "en": "Luanping County, Chengde, Hebei",
+   "ja": "河北承徳市灤平県",
+   "ko": "허베이성 청더 롼핑현"
+  },
+  "河北正定": {
+   "en": "Zhengding, Hebei",
+   "ja": "河北正定",
+   "ko": "허베이성 정딩"
+  },
+  "河北沧州市东光县": {
+   "en": "Dongguang County, Cangzhou, Hebei",
+   "ja": "河北滄州市東光県",
+   "ko": "허베이성 창저우 둥광현"
+  },
+  "河北沧州市任丘市": {
+   "en": "Renqiu, Cangzhou, Hebei",
+   "ja": "河北滄州市任丘市",
+   "ko": "허베이성 창저우 런추"
+  },
+  "河北沧州市河间市": {
+   "en": "Hejian, Cangzhou, Hebei",
+   "ja": "河北滄州市河間市",
+   "ko": "허베이성 창저우 허젠"
+  },
+  "河北涿鹿": {
+   "en": "Zhuolu, Hebei",
+   "ja": "河北涿鹿",
+   "ko": "허베이성 줘루"
+  },
+  "河北献县": {
+   "en": "Xian County, Hebei",
+   "ja": "河北獻県",
+   "ko": "허베이성 셴현"
+  },
+  "河北省保定市定州市": {
+   "en": "Dingzhou, Baoding, Hebei",
+   "ja": "河北省保定市定州市",
+   "ko": "허베이성 바오딩 딩저우"
+  },
+  "河北省张家口市蔚县": {
+   "en": "Yu County, Zhangjiakou, Hebei",
+   "ja": "河北省張家口市蔚県",
+   "ko": "허베이성 장자커우 위현"
+  },
+  "河北省沧州市": {
+   "en": "Cangzhou, Hebei",
+   "ja": "河北省滄州市",
+   "ko": "허베이성 창저우"
+  },
+  "河北省石家庄市正定县": {
+   "en": "Zhengding County, Shijiazhuang, Hebei",
+   "ja": "河北省石家荘市正定県",
+   "ko": "허베이성 스자좡 정딩현"
+  },
+  "河北省衡水市冀州区": {
+   "en": "Jizhou District, Hengshui, Hebei",
+   "ja": "河北省衡水市冀州区",
+   "ko": "허베이성 헝수이 지저우구"
+  },
+  "河北省衡水市饶阳县": {
+   "en": "Raoyang County, Hengshui, Hebei",
+   "ja": "河北省衡水市饒陽県",
+   "ko": "허베이성 헝수이 라오양현"
+  },
+  "河北省邢台市": {
+   "en": "Xingtai, Hebei",
+   "ja": "河北省邢台市",
+   "ko": "허베이성 싱타이"
+  },
+  "河北省邢台市清河县": {
+   "en": "Qinghe County, Xingtai, Hebei",
+   "ja": "河北省邢台市清河県",
+   "ko": "허베이성 싱타이 칭허현"
+  },
+  "河北省邢台市隆尧县": {
+   "en": "Longyao County, Xingtai, Hebei",
+   "ja": "河北省邢台市隆尭県",
+   "ko": "허베이성 싱타이 룽야오현"
+  },
+  "河北省邯郸市大名县": {
+   "en": "Daming County, Handan, Hebei",
+   "ja": "河北省邯鄲市大名県",
+   "ko": "허베이성 한단 다밍현"
+  },
+  "河北省邯郸市永年区": {
+   "en": "Yongnian District, Handan, Hebei",
+   "ja": "河北省邯鄲市永年区",
+   "ko": "허베이성 한단 용녠구"
+  },
+  "河北石家庄市井陉县": {
+   "en": "Jingxing County, Shijiazhuang, Hebei",
+   "ja": "河北石家荘市井陘県",
+   "ko": "허베이성 스자좡 징싱현"
+  },
+  "河北石家庄市平山县": {
+   "en": "Pingshan County, Shijiazhuang, Hebei",
+   "ja": "河北石家荘市平山県",
+   "ko": "허베이성 스자좡 핑산현"
+  },
+  "河北石家庄无极县": {
+   "en": "Wuji County, Shijiazhuang, Hebei",
+   "ja": "河北石家荘無極県",
+   "ko": "허베이성 스자좡 우지현"
+  },
+  "河北秦皇岛市卢龙县": {
+   "en": "Lulong County, Qinhuangdao, Hebei",
+   "ja": "河北秦皇島市盧竜県",
+   "ko": "허베이성 친황다오 루룽현"
+  },
+  "河北秦皇岛市山海关区": {
+   "en": "Shanhaiguan District, Qinhuangdao, Hebei",
+   "ja": "河北秦皇島市山海関区",
+   "ko": "허베이성 친황다오 산하이관구"
+  },
+  "河北衡水市武邑县": {
+   "en": "Wuyi County, Hengshui, Hebei",
+   "ja": "河北衡水市武邑県",
+   "ko": "허베이성 헝수이 우이현"
+  },
+  "河北赵县": {
+   "en": "Zhao County, Hebei",
+   "ja": "河北趙県",
+   "ko": "허베이성 자오현"
+  },
+  "河北赵县洨河": {
+   "en": "Xiao River, Zhao County, Hebei",
+   "ja": "河北趙県洨河",
+   "ko": "허베이성 자오현 샤오허"
+  },
+  "河北邢台": {
+   "en": "Xingtai, Hebei",
+   "ja": "河北邢台",
+   "ko": "허베이성 싱타이"
+  },
+  "河北邢台市威县": {
+   "en": "Wei County, Xingtai, Hebei",
+   "ja": "河北邢台市威県",
+   "ko": "허베이성 싱타이 웨이현"
+  },
+  "河北邢台市巨鹿县": {
+   "en": "Julu County, Xingtai, Hebei",
+   "ja": "河北邢台市鉅鹿県",
+   "ko": "허베이성 싱타이 쥐루현"
+  },
+  "河北邢台市平乡县": {
+   "en": "Pingxiang County, Xingtai, Hebei",
+   "ja": "河北邢台市平郷県",
+   "ko": "허베이성 싱타이 핑샹현"
+  },
+  "河北邢台市广宗县": {
+   "en": "Guangzong County, Xingtai, Hebei",
+   "ja": "河北邢台市広宗県",
+   "ko": "허베이성 싱타이 광쭝현"
+  },
+  "河北邢台市柏乡县": {
+   "en": "Baixiang County, Xingtai, Hebei",
+   "ja": "河北邢台市柏郷県",
+   "ko": "허베이성 싱타이 바이샹현"
+  },
+  "河北邢台市清河县": {
+   "en": "Qinghe County, Xingtai, Hebei",
+   "ja": "河北邢台市清河県",
+   "ko": "허베이성 싱타이 칭허현"
+  },
+  "河北邯郸临漳县": {
+   "en": "Linzhang County, Handan, Hebei",
+   "ja": "河北邯鄲臨漳県",
+   "ko": "허베이성 한단 린장현"
+  },
+  "河北邯郸市": {
+   "en": "Handan, Hebei",
+   "ja": "河北邯鄲市",
+   "ko": "허베이성 한단"
+  },
+  "河北邯郸市临漳县": {
+   "en": "Linzhang County, Handan, Hebei",
+   "ja": "河北邯鄲市臨漳県",
+   "ko": "허베이성 한단 린장현"
+  },
+  "河北邯郸市大名县": {
+   "en": "Daming County, Handan, Hebei",
+   "ja": "河北邯鄲市大名県",
+   "ko": "허베이성 한단 다밍현"
+  },
+  "河北雄县": {
+   "en": "Xiong County, Hebei",
+   "ja": "河北雄県",
+   "ko": "허베이성 슝현"
+  },
+  "河北雄县西北": {
+   "en": "northwest of Xiong County, Hebei",
+   "ja": "河北雄県西北",
+   "ko": "허베이성 슝현 서북쪽"
+  },
+  "河北高邑县": {
+   "en": "Gaoyi County, Hebei",
+   "ja": "河北高邑県",
+   "ko": "허베이성 가오이현"
+  },
+  "河北高阳": {
+   "en": "Gaoyang, Hebei",
+   "ja": "河北高陽",
+   "ko": "허베이성 가오양"
+  },
+  "河南三门峡": {
+   "en": "Sanmenxia, Henan",
+   "ja": "河南三門峡",
+   "ko": "허난성 싼먼샤"
+  },
+  "河南三门峡市": {
+   "en": "Sanmenxia, Henan",
+   "ja": "河南三門峡市",
+   "ko": "허난성 싼먼샤"
+  },
+  "河南三门峡市渑池县": {
+   "en": "Mianchi County, Sanmenxia, Henan",
+   "ja": "河南三門峡市澠池県",
+   "ko": "허난성 싼먼샤 몐츠현"
+  },
+  "河南三门峡市灵宝市": {
+   "en": "Lingbao, Sanmenxia, Henan",
+   "ja": "河南三門峡市霊宝市",
+   "ko": "허난성 싼먼샤 링바오"
+  },
+  "河南三门峡陕州区东南（崤山）": {
+   "en": "Mount Xiao, southeast of Shanzhou District, Sanmenxia, Henan",
+   "ja": "河南三門峡陝州区東南（崤山）",
+   "ko": "허난성 싼먼샤 산저우구 동남쪽(샤오산)"
+  },
+  "河南上蔡": {
+   "en": "Shangcai, Henan",
+   "ja": "河南上蔡",
+   "ko": "허난성 상차이"
+  },
+  "河南中牟县": {
+   "en": "Zhongmu County, Henan",
+   "ja": "河南中牟県",
+   "ko": "허난성 중무현"
+  },
+  "河南信阳": {
+   "en": "Xinyang, Henan",
+   "ja": "河南信陽",
+   "ko": "허난성 신양"
+  },
+  "河南偃师": {
+   "en": "Yanshi, Henan",
+   "ja": "河南偃師",
+   "ko": "허난성 옌스"
+  },
+  "河南兰考": {
+   "en": "Lankao, Henan",
+   "ja": "河南蘭考",
+   "ko": "허난성 란카오"
+  },
+  "河南南阳": {
+   "en": "Nanyang, Henan",
+   "ja": "河南南陽",
+   "ko": "허난성 난양"
+  },
+  "河南南阳北": {
+   "en": "north of Nanyang, Henan",
+   "ja": "河南南陽北",
+   "ko": "허난성 난양 북쪽"
+  },
+  "河南原阳西南": {
+   "en": "southwest of Yuanyang, Henan",
+   "ja": "河南原陽西南",
+   "ko": "허난성 위안양 서남쪽"
+  },
+  "河南周口市淮阳区": {
+   "en": "Huaiyang District, Zhoukou, Henan",
+   "ja": "河南周口市淮陽区",
+   "ko": "허난성 저우커우 화이양구"
+  },
+  "河南周口市项城市": {
+   "en": "Xiangcheng, Zhoukou, Henan",
+   "ja": "河南周口市項城市",
+   "ko": "허난성 저우커우 샹청"
+  },
+  "河南商丘": {
+   "en": "Shangqiu, Henan",
+   "ja": "河南商丘",
+   "ko": "허난성 상추"
+  },
+  "河南商丘一带": {
+   "en": "Shangqiu area, Henan",
+   "ja": "河南商丘一帯",
+   "ko": "허난성 상추 일대"
+  },
+  "河南商丘市": {
+   "en": "Shangqiu, Henan",
+   "ja": "河南商丘市",
+   "ko": "허난성 상추"
+  },
+  "河南商丘睢县": {
+   "en": "Sui County, Shangqiu, Henan",
+   "ja": "河南商丘睢県",
+   "ko": "허난성 상추 쑤이현"
+  },
+  "河南安阳": {
+   "en": "Anyang, Henan",
+   "ja": "河南安陽",
+   "ko": "허난성 안양"
+  },
+  "河南安阳市": {
+   "en": "Anyang, Henan",
+   "ja": "河南安陽市",
+   "ko": "허난성 안양"
+  },
+  "河南安阳市滑县": {
+   "en": "Hua County, Anyang, Henan",
+   "ja": "河南安陽市滑県",
+   "ko": "허난성 안양 화현"
+  },
+  "河南安阳滑县": {
+   "en": "Hua County, Anyang, Henan",
+   "ja": "河南安陽滑県",
+   "ko": "허난성 안양 화현"
+  },
+  "河南封丘": {
+   "en": "Fengqiu, Henan",
+   "ja": "河南封丘",
+   "ko": "허난성 펑추"
+  },
+  "河南巩义洛河入黄河处": {
+   "en": "Confluence of the Luo and Yellow Rivers, Gongyi, Henan",
+   "ja": "河南鞏義・洛河が黄河に注ぐ所",
+   "ko": "허난성 궁이 뤄허가 황허로 합류하는 곳"
+  },
+  "河南平顶山宝丰县东（楚北城父）": {
+   "en": "East of Baofeng County, Pingdingshan, Henan (Chengfu in northern Chu)",
+   "ja": "河南平頂山宝豊県東（楚北の城父）",
+   "ko": "허난성 핑딩산 바오펑현 동쪽(초나라 북쪽 청푸)"
+  },
+  "河南平顶山市叶县": {
+   "en": "Ye County, Pingdingshan, Henan",
+   "ja": "河南平頂山市葉県",
+   "ko": "허난성 핑딩산 예현"
+  },
+  "河南平顶山市鲁山县": {
+   "en": "Lushan County, Pingdingshan, Henan",
+   "ja": "河南平頂山市魯山県",
+   "ko": "허난성 핑딩산 루산현"
+  },
+  "河南延津县": {
+   "en": "Yanjin County, Henan",
+   "ja": "河南延津県",
+   "ko": "허난성 옌진현"
+  },
+  "河南开封": {
+   "en": "Kaifeng, Henan",
+   "ja": "河南開封",
+   "ko": "허난성 카이펑"
+  },
+  "河南开封市": {
+   "en": "Kaifeng, Henan",
+   "ja": "河南開封市",
+   "ko": "허난성 카이펑"
+  },
+  "河南开封市杞县": {
+   "en": "Qi County, Kaifeng, Henan",
+   "ja": "河南開封市杞県",
+   "ko": "허난성 카이펑 치현"
+  },
+  "河南开封杞县": {
+   "en": "Qi County, Kaifeng, Henan",
+   "ja": "河南開封杞県",
+   "ko": "허난성 카이펑 치현"
+  },
+  "河南开封（北宋东京）": {
+   "en": "Kaifeng, Henan (Dongjing of Northern Song)",
+   "ja": "河南開封（北宋の東京）",
+   "ko": "허난성 카이펑(북송 동경)"
+  },
+  "河南新乡市": {
+   "en": "Xinxiang, Henan",
+   "ja": "河南新郷市",
+   "ko": "허난성 신샹"
+  },
+  "河南新乡市卫辉市": {
+   "en": "Weihui, Xinxiang, Henan",
+   "ja": "河南新郷市衛輝市",
+   "ko": "허난성 신샹 웨이후이"
+  },
+  "河南新乡市原阳县": {
+   "en": "Yuanyang County, Xinxiang, Henan",
+   "ja": "河南新郷市原陽県",
+   "ko": "허난성 신샹 위안양현"
+  },
+  "河南新乡市长垣市": {
+   "en": "Changyuan, Xinxiang, Henan",
+   "ja": "河南新郷市長垣市",
+   "ko": "허난성 신샹 창위안"
+  },
+  "河南新郑市": {
+   "en": "Xinzheng, Henan",
+   "ja": "河南新鄭市",
+   "ko": "허난성 신정"
+  },
+  "河南新野县": {
+   "en": "Xinye County, Henan",
+   "ja": "河南新野県",
+   "ko": "허난성 신예현"
+  },
+  "河南柘城北": {
+   "en": "north of Zhecheng, Henan",
+   "ja": "河南柘城北",
+   "ko": "허난성 저청 북쪽"
+  },
+  "河南民权": {
+   "en": "Minquan, Henan",
+   "ja": "河南民権",
+   "ko": "허난성 민취안"
+  },
+  "河南汝阳一带": {
+   "en": "Ruyang area, Henan",
+   "ja": "河南汝陽一帯",
+   "ko": "허난성 루양 일대"
+  },
+  "河南汤阴县": {
+   "en": "Tangyin County, Henan",
+   "ja": "河南湯陰県",
+   "ko": "허난성 탕인현"
+  },
+  "河南洛宁县": {
+   "en": "Luoning County, Henan",
+   "ja": "河南洛寧県",
+   "ko": "허난성 뤄닝현"
+  },
+  "河南洛阳北": {
+   "en": "north of Luoyang, Henan",
+   "ja": "河南洛陽北",
+   "ko": "허난성 뤄양 북쪽"
+  },
+  "河南洛阳孟津区": {
+   "en": "Mengjin District, Luoyang, Henan",
+   "ja": "河南洛陽孟津区",
+   "ko": "허난성 뤄양 멍진구"
+  },
+  "河南洛阳市": {
+   "en": "Luoyang, Henan",
+   "ja": "河南洛陽市",
+   "ko": "허난성 뤄양"
+  },
+  "河南洛阳市孟津区": {
+   "en": "Mengjin District, Luoyang, Henan",
+   "ja": "河南洛陽市孟津区",
+   "ko": "허난성 뤄양 멍진구"
+  },
+  "河南洛阳市宜阳县": {
+   "en": "Yiyang County, Luoyang, Henan",
+   "ja": "河南洛陽市宜陽県",
+   "ko": "허난성 뤄양 이양현"
+  },
+  "河南济源市": {
+   "en": "Jiyuan, Henan",
+   "ja": "河南済源市",
+   "ko": "허난성 지위안"
+  },
+  "河南浚县": {
+   "en": "Xun County, Henan",
+   "ja": "河南浚県",
+   "ko": "허난성 쉰현"
+  },
+  "河南淇县": {
+   "en": "Qi County, Henan",
+   "ja": "河南淇県",
+   "ko": "허난성 치현"
+  },
+  "河南滑县": {
+   "en": "Hua County, Henan",
+   "ja": "河南滑県",
+   "ko": "허난성 화현"
+  },
+  "河南漯河召陵区": {
+   "en": "Shaoling District, Luohe, Henan",
+   "ja": "河南漯河召陵区",
+   "ko": "허난성 뤄허 자오링구"
+  },
+  "河南漯河市郾城区": {
+   "en": "Yancheng District, Luohe, Henan",
+   "ja": "河南漯河市郾城区",
+   "ko": "허난성 뤄허 옌청구"
+  },
+  "河南濮阳一带": {
+   "en": "Puyang area, Henan",
+   "ja": "河南濮陽一帯",
+   "ko": "허난성 푸양 일대"
+  },
+  "河南濮阳市": {
+   "en": "Puyang, Henan",
+   "ja": "河南濮陽市",
+   "ko": "허난성 푸양"
+  },
+  "河南濮阳市范县": {
+   "en": "Fan County, Puyang, Henan",
+   "ja": "河南濮陽市範県",
+   "ko": "허난성 푸양 판현"
+  },
+  "河南濮阳西北": {
+   "en": "northwest of Puyang, Henan",
+   "ja": "河南濮陽西北",
+   "ko": "허난성 푸양 서북쪽"
+  },
+  "河南焦作孟州市": {
+   "en": "Mengzhou, Jiaozuo, Henan",
+   "ja": "河南焦作孟州市",
+   "ko": "허난성 자오쭤 멍저우"
+  },
+  "河南焦作市武陟县": {
+   "en": "Wuzhi County, Jiaozuo, Henan",
+   "ja": "河南焦作市武陟県",
+   "ko": "허난성 자오쭤 우즈현"
+  },
+  "河南省三门峡市": {
+   "en": "Sanmenxia, Henan",
+   "ja": "河南省三門峡市",
+   "ko": "허난성 싼먼샤"
+  },
+  "河南省三门峡市灵宝市": {
+   "en": "Lingbao, Sanmenxia, Henan",
+   "ja": "河南省三門峡市霊宝市",
+   "ko": "허난성 싼먼샤 링바오"
+  },
+  "河南省南阳市": {
+   "en": "Nanyang, Henan",
+   "ja": "河南省南陽市",
+   "ko": "허난성 난양"
+  },
+  "河南省周口市淮阳区": {
+   "en": "Huaiyang District, Zhoukou, Henan",
+   "ja": "河南省周口市淮陽区",
+   "ko": "허난성 저우커우 화이양구"
+  },
+  "河南省商丘市": {
+   "en": "Shangqiu, Henan",
+   "ja": "河南省商丘市",
+   "ko": "허난성 상추"
+  },
+  "河南省安阳市内黄县": {
+   "en": "Neihuang County, Anyang, Henan",
+   "ja": "河南省安陽市内黄県",
+   "ko": "허난성 안양 네이황현"
+  },
+  "河南省安阳市滑县": {
+   "en": "Hua County, Anyang, Henan",
+   "ja": "河南省安陽市滑県",
+   "ko": "허난성 안양 화현"
+  },
+  "河南省平顶山市叶县": {
+   "en": "Ye County, Pingdingshan, Henan",
+   "ja": "河南省平頂山市葉県",
+   "ko": "허난성 핑딩산 예현"
+  },
+  "河南省开封市": {
+   "en": "Kaifeng, Henan",
+   "ja": "河南省開封市",
+   "ko": "허난성 카이펑"
+  },
+  "河南省开封市杞县": {
+   "en": "Qi County, Kaifeng, Henan",
+   "ja": "河南省開封市杞県",
+   "ko": "허난성 카이펑 치현"
+  },
+  "河南省新乡市长垣市": {
+   "en": "Changyuan, Xinxiang, Henan",
+   "ja": "河南省新郷市長垣市",
+   "ko": "허난성 신샹 창위안"
+  },
+  "河南省焦作市孟州市": {
+   "en": "Mengzhou, Jiaozuo, Henan",
+   "ja": "河南省焦作市孟州市",
+   "ko": "허난성 자오쭤 멍저우"
+  },
+  "河南省郑州市荥阳市": {
+   "en": "Xingyang, Zhengzhou, Henan",
+   "ja": "河南省鄭州市滎陽市",
+   "ko": "허난성 정저우 싱양"
+  },
+  "河南省驻马店市汝南县": {
+   "en": "Runan County, Zhumadian, Henan",
+   "ja": "河南省駐馬店市汝南県",
+   "ko": "허난성 주마뎬 루난현"
+  },
+  "河南睢县西北": {
+   "en": "northwest of Sui County, Henan",
+   "ja": "河南睢県西北",
+   "ko": "허난성 쑤이현 서북쪽"
+  },
+  "河南荥阳东南": {
+   "en": "southeast of Xingyang, Henan",
+   "ja": "河南滎陽東南",
+   "ko": "허난성 싱양 동남쪽"
+  },
+  "河南荥阳市": {
+   "en": "Xingyang, Henan",
+   "ja": "河南滎陽市",
+   "ko": "허난성 싱양"
+  },
+  "河南虞城县东南（传统说法）": {
+   "en": "Southeast of Yucheng County, Henan (traditional view)",
+   "ja": "河南虞城県東南（伝統的な説）",
+   "ko": "허난성 위청현 동남쪽(전통적 설)"
+  },
+  "河南许昌": {
+   "en": "Xuchang, Henan",
+   "ja": "河南許昌",
+   "ko": "허난성 쉬창"
+  },
+  "河南许昌市": {
+   "en": "Xuchang, Henan",
+   "ja": "河南許昌市",
+   "ko": "허난성 쉬창"
+  },
+  "河南许昌市禹州市": {
+   "en": "Yuzhou, Xuchang, Henan",
+   "ja": "河南許昌市禹州市",
+   "ko": "허난성 쉬창 위저우"
+  },
+  "河南许昌市襄城县": {
+   "en": "Xiangcheng County, Xuchang, Henan",
+   "ja": "河南許昌市襄城県",
+   "ko": "허난성 쉬창 샹청현"
+  },
+  "河南许昌鄢陵县": {
+   "en": "Yanling County, Xuchang, Henan",
+   "ja": "河南許昌鄢陵県",
+   "ko": "허난성 쉬창 옌링현"
+  },
+  "河南郑州北": {
+   "en": "north of Zhengzhou, Henan",
+   "ja": "河南鄭州北",
+   "ko": "허난성 정저우 북쪽"
+  },
+  "河南郑州巩义市": {
+   "en": "Gongyi, Zhengzhou, Henan",
+   "ja": "河南鄭州鞏義市",
+   "ko": "허난성 정저우 궁이"
+  },
+  "河南郑州市": {
+   "en": "Zhengzhou, Henan",
+   "ja": "河南鄭州市",
+   "ko": "허난성 정저우"
+  },
+  "河南郑州市巩义市": {
+   "en": "Gongyi, Zhengzhou, Henan",
+   "ja": "河南鄭州市鞏義市",
+   "ko": "허난성 정저우 궁이"
+  },
+  "河南郑州市荥阳市": {
+   "en": "Xingyang, Zhengzhou, Henan",
+   "ja": "河南鄭州市滎陽市",
+   "ko": "허난성 정저우 싱양"
+  },
+  "河南郑州花园口镇": {
+   "en": "Huayuankou Town, Zhengzhou, Henan",
+   "ja": "河南鄭州花園口鎮",
+   "ko": "허난성 정저우 화위안커우진"
+  },
+  "河南郑州荥阳市": {
+   "en": "Xingyang, Zhengzhou, Henan",
+   "ja": "河南鄭州滎陽市",
+   "ko": "허난성 정저우 싱양"
+  },
+  "河南长葛": {
+   "en": "Changge, Henan",
+   "ja": "河南長葛",
+   "ko": "허난성 창거"
+  },
+  "河南驻马店市汝南县": {
+   "en": "Runan County, Zhumadian, Henan",
+   "ja": "河南駐馬店市汝南県",
+   "ko": "허난성 주마뎬 루난현"
+  },
+  "河南驻马店新蔡县": {
+   "en": "Xincai County, Zhumadian, Henan",
+   "ja": "河南駐馬店新蔡県",
+   "ko": "허난성 주마뎬 신차이현"
+  },
+  "河南鹤壁浚县": {
+   "en": "Xun County, Hebi, Henan",
+   "ja": "河南鶴壁浚県",
+   "ko": "허난성 허비 쉰현"
+  },
+  "泰国清迈": {
+   "en": "Chiang Mai, Thailand",
+   "ja": "タイ・チェンマイ",
+   "ko": "태국 치앙마이"
+  },
+  "浙江丽水市庆元县": {
+   "en": "Qingyuan County, Lishui, Zhejiang",
+   "ja": "浙江麗水市慶元県",
+   "ko": "저장성 리수이 칭위안현"
+  },
+  "浙江台州市临海市": {
+   "en": "Linhai, Taizhou, Zhejiang",
+   "ja": "浙江台州市臨海市",
+   "ko": "저장성 타이저우 린하이"
+  },
+  "浙江嘉兴市平湖市": {
+   "en": "Pinghu, Jiaxing, Zhejiang",
+   "ja": "浙江嘉興市平湖市",
+   "ko": "저장성 자싱 핑후"
+  },
+  "浙江嘉兴市桐乡市": {
+   "en": "Tongxiang, Jiaxing, Zhejiang",
+   "ja": "浙江嘉興市桐郷市",
+   "ko": "저장성 자싱 퉁샹"
+  },
+  "浙江嘉兴市海宁市": {
+   "en": "Haining, Jiaxing, Zhejiang",
+   "ja": "浙江嘉興市海寧市",
+   "ko": "저장성 자싱 하이닝"
+  },
+  "浙江嘉兴市秀洲区王江泾镇": {
+   "en": "Wangjiangjing Town, Xiuzhou District, Jiaxing, Zhejiang",
+   "ja": "浙江嘉興市秀洲区王江涇鎮",
+   "ko": "저장성 자싱 슈저우구 왕장징진"
+  },
+  "浙江嘉兴西南": {
+   "en": "southwest of Jiaxing, Zhejiang",
+   "ja": "浙江嘉興西南",
+   "ko": "저장성 자싱 서남쪽"
+  },
+  "浙江宁波": {
+   "en": "Ningbo, Zhejiang",
+   "ja": "浙江寧波",
+   "ko": "저장성 닝보"
+  },
+  "浙江宁波市": {
+   "en": "Ningbo, Zhejiang",
+   "ja": "浙江寧波市",
+   "ko": "저장성 닝보"
+  },
+  "浙江杭州": {
+   "en": "Hangzhou, Zhejiang",
+   "ja": "浙江杭州",
+   "ko": "저장성 항저우"
+  },
+  "浙江杭州市": {
+   "en": "Hangzhou, Zhejiang",
+   "ja": "浙江杭州市",
+   "ko": "저장성 항저우"
+  },
+  "浙江杭州市淳安县": {
+   "en": "Chun'an County, Hangzhou, Zhejiang",
+   "ja": "浙江杭州市淳安県",
+   "ko": "저장성 항저우 춘안현"
+  },
+  "浙江湖州": {
+   "en": "Huzhou, Zhejiang",
+   "ja": "浙江湖州",
+   "ko": "저장성 후저우"
+  },
+  "浙江湖州市": {
+   "en": "Huzhou, Zhejiang",
+   "ja": "浙江湖州市",
+   "ko": "저장성 후저우"
+  },
+  "浙江省杭州市淳安县": {
+   "en": "Chun'an County, Hangzhou, Zhejiang",
+   "ja": "浙江省杭州市淳安県",
+   "ko": "저장성 항저우 춘안현"
+  },
+  "浙江省温州市": {
+   "en": "Wenzhou, Zhejiang",
+   "ja": "浙江省溫州市",
+   "ko": "저장성 원저우"
+  },
+  "浙江省绍兴市嵊州市": {
+   "en": "Shengzhou, Shaoxing, Zhejiang",
+   "ja": "浙江省紹興市嵊州市",
+   "ko": "저장성 사오싱 성저우"
+  },
+  "浙江绍兴": {
+   "en": "Shaoxing, Zhejiang",
+   "ja": "浙江紹興",
+   "ko": "저장성 사오싱"
+  },
+  "浙江绍兴市": {
+   "en": "Shaoxing, Zhejiang",
+   "ja": "浙江紹興市",
+   "ko": "저장성 사오싱"
+  },
+  "浙江舟山": {
+   "en": "Zhoushan, Zhejiang",
+   "ja": "浙江舟山",
+   "ko": "저장성 저우산"
+  },
+  "浙江舟山市定海区": {
+   "en": "Dinghai District, Zhoushan, Zhejiang",
+   "ja": "浙江舟山市定海区",
+   "ko": "저장성 저우산 딩하이구"
+  },
+  "浙江遂昌": {
+   "en": "Suichang, Zhejiang",
+   "ja": "浙江遂昌",
+   "ko": "저장성 쑤이창"
+  },
+  "浙江金华": {
+   "en": "Jinhua, Zhejiang",
+   "ja": "浙江金華",
+   "ko": "저장성 진화"
+  },
+  "海南三亚": {
+   "en": "Sanya, Hainan",
+   "ja": "海南三亜",
+   "ko": "하이난성 싼야"
+  },
+  "海南文昌（航天发射场）": {
+   "en": "Wenchang (Spaceport), Hainan",
+   "ja": "海南文昌（宇宙発射場）",
+   "ko": "하이난성 원창(우주발사장)"
+  },
+  "海南海口": {
+   "en": "Haikou, Hainan",
+   "ja": "海南海口",
+   "ko": "하이난성 하이커우"
+  },
+  "海南省海口市": {
+   "en": "Haikou, Hainan",
+   "ja": "海南省海口市",
+   "ko": "하이난성 하이커우"
+  },
+  "湖北十堰市房县": {
+   "en": "Fang County, Shiyan, Hubei",
+   "ja": "湖北十堰市房県",
+   "ko": "후베이성 스옌 팡현"
+  },
+  "湖北十堰市竹山县": {
+   "en": "Zhushan County, Shiyan, Hubei",
+   "ja": "湖北十堰市竹山県",
+   "ko": "후베이성 스옌 주산현"
+  },
+  "湖北十堰市郧西县": {
+   "en": "Yunxi County, Shiyan, Hubei",
+   "ja": "湖北十堰市鄖西県",
+   "ko": "후베이성 스옌 윈시현"
+  },
+  "湖北十堰市郧阳区": {
+   "en": "Yunyang District, Shiyan, Hubei",
+   "ja": "湖北十堰市鄖陽区",
+   "ko": "후베이성 스옌 윈양구"
+  },
+  "湖北孝感市云梦县": {
+   "en": "Yunmeng County, Xiaogan, Hubei",
+   "ja": "湖北孝感市雲夢県",
+   "ko": "후베이성 샤오간 윈멍현"
+  },
+  "湖北孝感市安陆市": {
+   "en": "Anlu, Xiaogan, Hubei",
+   "ja": "湖北孝感市安陸市",
+   "ko": "후베이성 샤오간 안루"
+  },
+  "湖北宜昌": {
+   "en": "Yichang, Hubei",
+   "ja": "湖北宜昌",
+   "ko": "후베이성 이창"
+  },
+  "湖北宜昌市": {
+   "en": "Yichang, Hubei",
+   "ja": "湖北宜昌市",
+   "ko": "후베이성 이창"
+  },
+  "湖北宜昌市兴山县": {
+   "en": "Xingshan County, Yichang, Hubei",
+   "ja": "湖北宜昌市興山県",
+   "ko": "후베이성 이창 싱산현"
+  },
+  "湖北宜昌市宜都市": {
+   "en": "Yidu, Yichang, Hubei",
+   "ja": "湖北宜昌市宜都市",
+   "ko": "후베이성 이창 이두"
+  },
+  "湖北宜昌市当阳市": {
+   "en": "Dangyang, Yichang, Hubei",
+   "ja": "湖北宜昌市当陽市",
+   "ko": "후베이성 이창 당양"
+  },
+  "湖北宜昌市枝江市": {
+   "en": "Zhijiang, Yichang, Hubei",
+   "ja": "湖北宜昌市枝江市",
+   "ko": "후베이성 이창 즈장"
+  },
+  "湖北宜都市": {
+   "en": "Yidu, Hubei",
+   "ja": "湖北宜都市",
+   "ko": "후베이성 이두"
+  },
+  "湖北当阳市": {
+   "en": "Dangyang, Hubei",
+   "ja": "湖北当陽市",
+   "ko": "후베이성 당양"
+  },
+  "湖北武汉": {
+   "en": "Wuhan, Hubei",
+   "ja": "湖北武漢",
+   "ko": "후베이성 우한"
+  },
+  "湖北武汉市武昌区": {
+   "en": "Wuchang District, Wuhan, Hubei",
+   "ja": "湖北武漢市武昌区",
+   "ko": "후베이성 우한 우창구"
+  },
+  "湖北武汉市汉阳区": {
+   "en": "Hanyang District, Wuhan, Hubei",
+   "ja": "湖北武漢市漢陽区",
+   "ko": "후베이성 우한 한양구"
+  },
+  "湖北武汉市江岸区": {
+   "en": "Jiang'an District, Wuhan, Hubei",
+   "ja": "湖北武漢市江岸区",
+   "ko": "후베이성 우한 장안구"
+  },
+  "湖北武汉新洲区": {
+   "en": "Xinzhou District, Wuhan, Hubei",
+   "ja": "湖北武漢新洲区",
+   "ko": "후베이성 우한 신저우구"
+  },
+  "湖北省十堰市竹山县": {
+   "en": "Zhushan County, Shiyan, Hubei",
+   "ja": "湖北省十堰市竹山県",
+   "ko": "후베이성 스옌 주산현"
+  },
+  "湖北省荆门市京山市": {
+   "en": "Jingshan, Jingmen, Hubei",
+   "ja": "湖北省荊門市京山市",
+   "ko": "후베이성 징먼 징산"
+  },
+  "湖北省襄阳市枣阳市": {
+   "en": "Zaoyang, Xiangyang, Hubei",
+   "ja": "湖北省襄陽市棗陽市",
+   "ko": "후베이성 샹양 짜오양"
+  },
+  "湖北省黄冈市蕲春县": {
+   "en": "Qichun County, Huanggang, Hubei",
+   "ja": "湖北省黄岡市蘄春県",
+   "ko": "후베이성 황강 치춘현"
+  },
+  "湖北省黄冈市黄梅县": {
+   "en": "Huangmei County, Huanggang, Hubei",
+   "ja": "湖北省黄岡市黄梅県",
+   "ko": "후베이성 황강 황메이현"
+  },
+  "湖北荆州": {
+   "en": "Jingzhou, Hubei",
+   "ja": "湖北荊州",
+   "ko": "후베이성 징저우"
+  },
+  "湖北荆州市": {
+   "en": "Jingzhou, Hubei",
+   "ja": "湖北荊州市",
+   "ko": "후베이성 징저우"
+  },
+  "湖北荆门市钟祥市": {
+   "en": "Zhongxiang, Jingmen, Hubei",
+   "ja": "湖北荊門市鍾祥市",
+   "ko": "후베이성 징먼 중샹"
+  },
+  "湖北荆门钟祥市": {
+   "en": "Zhongxiang, Jingmen, Hubei",
+   "ja": "湖北荊門鍾祥市",
+   "ko": "후베이성 징먼 중샹"
+  },
+  "湖北襄阳": {
+   "en": "Xiangyang, Hubei",
+   "ja": "湖北襄陽",
+   "ko": "후베이성 샹양"
+  },
+  "湖北襄阳一带汉水": {
+   "en": "Han River near Xiangyang, Hubei",
+   "ja": "湖北襄陽一帯の漢水",
+   "ko": "후베이성 샹양 일대 한수이"
+  },
+  "湖北襄阳市": {
+   "en": "Xiangyang, Hubei",
+   "ja": "湖北襄陽市",
+   "ko": "후베이성 샹양"
+  },
+  "湖北襄阳市南漳县": {
+   "en": "Nanzhang County, Xiangyang, Hubei",
+   "ja": "湖北襄陽市南漳県",
+   "ko": "후베이성 샹양 난장현"
+  },
+  "湖北襄阳市宜城市": {
+   "en": "Yicheng, Xiangyang, Hubei",
+   "ja": "湖北襄陽市宜城市",
+   "ko": "후베이성 샹양 이청"
+  },
+  "湖北襄阳市枣阳市": {
+   "en": "Zaoyang, Xiangyang, Hubei",
+   "ja": "湖北襄陽市棗陽市",
+   "ko": "후베이성 샹양 짜오양"
+  },
+  "湖北襄阳市谷城县": {
+   "en": "Gucheng County, Xiangyang, Hubei",
+   "ja": "湖北襄陽市谷城県",
+   "ko": "후베이성 샹양 구청현"
+  },
+  "湖北襄阳西": {
+   "en": "west of Xiangyang, Hubei",
+   "ja": "湖北襄陽西",
+   "ko": "후베이성 샹양 서쪽"
+  },
+  "湖北赤壁市": {
+   "en": "Chibi, Hubei",
+   "ja": "湖北赤壁市",
+   "ko": "후베이성 츠비"
+  },
+  "湖北鄂州市": {
+   "en": "Ezhou, Hubei",
+   "ja": "湖北鄂州市",
+   "ko": "후베이성 어저우"
+  },
+  "湖北随州": {
+   "en": "Suizhou, Hubei",
+   "ja": "湖北隨州",
+   "ko": "후베이성 쑤이저우"
+  },
+  "湖北麻城": {
+   "en": "Macheng, Hubei",
+   "ja": "湖北麻城",
+   "ko": "후베이성 마청"
+  },
+  "湖北黄冈市": {
+   "en": "Huanggang, Hubei",
+   "ja": "湖北黄岡市",
+   "ko": "후베이성 황강"
+  },
+  "湖南临武县": {
+   "en": "Linwu County, Hunan",
+   "ja": "湖南臨武県",
+   "ko": "후난성 린우현"
+  },
+  "湖南岳阳": {
+   "en": "Yueyang, Hunan",
+   "ja": "湖南岳陽",
+   "ko": "후난성 웨양"
+  },
+  "湖南岳阳市": {
+   "en": "Yueyang, Hunan",
+   "ja": "湖南岳陽市",
+   "ko": "후난성 웨양"
+  },
+  "湖南常德": {
+   "en": "Changde, Hunan",
+   "ja": "湖南常徳",
+   "ko": "후난성 창더"
+  },
+  "湖南常德市": {
+   "en": "Changde, Hunan",
+   "ja": "湖南常徳市",
+   "ko": "후난성 창더"
+  },
+  "湖南怀化市沅陵县": {
+   "en": "Yuanling County, Huaihua, Hunan",
+   "ja": "湖南懐化市沅陵県",
+   "ko": "후난성 화이화 위안링현"
+  },
+  "湖南怀化市靖州苗族侗族自治县": {
+   "en": "Jingzhou County, Huaihua, Hunan",
+   "ja": "湖南懐化市靖州苗族侗族自治県",
+   "ko": "후난성 화이화 징저우현"
+  },
+  "湖南永州": {
+   "en": "Yongzhou, Hunan",
+   "ja": "湖南永州",
+   "ko": "후난성 용저우"
+  },
+  "湖南永州市宁远县": {
+   "en": "Ningyuan County, Yongzhou, Hunan",
+   "ja": "湖南永州市寧遠県",
+   "ko": "후난성 용저우 닝위안현"
+  },
+  "湖南永州市江华县": {
+   "en": "Jianghua County, Yongzhou, Hunan",
+   "ja": "湖南永州市江華県",
+   "ko": "후난성 용저우 장화현"
+  },
+  "湖南永州市道县": {
+   "en": "Dao County, Yongzhou, Hunan",
+   "ja": "湖南永州市道県",
+   "ko": "후난성 용저우 다오현"
+  },
+  "湖南汨罗": {
+   "en": "Miluo, Hunan",
+   "ja": "湖南汨羅",
+   "ko": "후난성 미뤄"
+  },
+  "湖南沅陵县": {
+   "en": "Yuanling County, Hunan",
+   "ja": "湖南沅陵県",
+   "ko": "후난성 위안링현"
+  },
+  "湖南洪江安江镇": {
+   "en": "Anjiang Town, Hongjiang, Hunan",
+   "ja": "湖南洪江安江鎮",
+   "ko": "후난성 훙장 안장진"
+  },
+  "湖南湘潭市": {
+   "en": "Xiangtan, Hunan",
+   "ja": "湖南湘潭市",
+   "ko": "후난성 샹탄"
+  },
+  "湖南湘西土家族苗族自治州永顺县": {
+   "en": "Yongshun County, Xiangxi Prefecture, Hunan",
+   "ja": "湖南湘西土家族苗族自治州永順県",
+   "ko": "후난성 샹시주 용순현"
+  },
+  "湖南省长沙市": {
+   "en": "Changsha, Hunan",
+   "ja": "湖南省長沙市",
+   "ko": "후난성 창사"
+  },
+  "湖南衡阳市": {
+   "en": "Hengyang, Hunan",
+   "ja": "湖南衡陽市",
+   "ko": "후난성 헝양"
+  },
+  "湖南邵阳市城步县": {
+   "en": "Chengbu County, Shaoyang, Hunan",
+   "ja": "湖南邵陽市城步県",
+   "ko": "후난성 사오양 청부현"
+  },
+  "湖南邵阳市武冈市": {
+   "en": "Wugang, Shaoyang, Hunan",
+   "ja": "湖南邵陽市武岡市",
+   "ko": "후난성 사오양 우강"
+  },
+  "湖南邵阳市绥宁县": {
+   "en": "Suining County, Shaoyang, Hunan",
+   "ja": "湖南邵陽市綏寧県",
+   "ko": "후난성 사오양 쑤이닝현"
+  },
+  "湖南郴州": {
+   "en": "Chenzhou, Hunan",
+   "ja": "湖南郴州",
+   "ko": "후난성 천저우"
+  },
+  "湖南郴州市": {
+   "en": "Chenzhou, Hunan",
+   "ja": "湖南郴州市",
+   "ko": "후난성 천저우"
+  },
+  "湖南长沙市": {
+   "en": "Changsha, Hunan",
+   "ja": "湖南長沙市",
+   "ko": "후난성 창사"
+  },
+  "澳门": {
+   "en": "Macao",
+   "ja": "澳門",
+   "ko": "마카오"
+  },
+  "甘肃临夏市": {
+   "en": "Linxia, Gansu",
+   "ja": "甘粛臨夏市",
+   "ko": "간쑤성 린샤"
+  },
+  "甘肃临洮": {
+   "en": "Lintao, Gansu",
+   "ja": "甘粛臨洮",
+   "ko": "간쑤성 린타오"
+  },
+  "甘肃临洮以西": {
+   "en": "west of Lintao, Gansu",
+   "ja": "甘粛臨洮以西",
+   "ko": "간쑤성 린타오 서쪽"
+  },
+  "甘肃兰州市": {
+   "en": "Lanzhou, Gansu",
+   "ja": "甘粛蘭州市",
+   "ko": "간쑤성 란저우"
+  },
+  "甘肃天水": {
+   "en": "Tianshui, Gansu",
+   "ja": "甘粛天水",
+   "ko": "간쑤성 톈수이"
+  },
+  "甘肃天水市": {
+   "en": "Tianshui, Gansu",
+   "ja": "甘粛天水市",
+   "ko": "간쑤성 톈수이"
+  },
+  "甘肃天水秦安县": {
+   "en": "Qin'an County, Tianshui, Gansu",
+   "ja": "甘粛天水秦安県",
+   "ko": "간쑤성 톈수이 친안현"
+  },
+  "甘肃定西市临洮县": {
+   "en": "Lintao County, Dingxi, Gansu",
+   "ja": "甘粛定西市臨洮県",
+   "ko": "간쑤성 딩시 린타오현"
+  },
+  "甘肃定西市安定区": {
+   "en": "Anding District, Dingxi, Gansu",
+   "ja": "甘粛定西市安定区",
+   "ko": "간쑤성 딩시 안딩구"
+  },
+  "甘肃定西市岷县": {
+   "en": "Min County, Dingxi, Gansu",
+   "ja": "甘粛定西市岷県",
+   "ko": "간쑤성 딩시 민현"
+  },
+  "甘肃定西市通渭县": {
+   "en": "Tongwei County, Dingxi, Gansu",
+   "ja": "甘粛定西市通渭県",
+   "ko": "간쑤성 딩시 퉁웨이현"
+  },
+  "甘肃庆阳": {
+   "en": "Qingyang, Gansu",
+   "ja": "甘粛慶陽",
+   "ko": "간쑤성 칭양"
+  },
+  "甘肃庆阳市宁县": {
+   "en": "Ning County, Qingyang, Gansu",
+   "ja": "甘粛慶陽市寧県",
+   "ko": "간쑤성 칭양 닝현"
+  },
+  "甘肃张掖": {
+   "en": "Zhangye, Gansu",
+   "ja": "甘粛張掖",
+   "ko": "간쑤성 장예"
+  },
+  "甘肃张掖市": {
+   "en": "Zhangye, Gansu",
+   "ja": "甘粛張掖市",
+   "ko": "간쑤성 장예"
+  },
+  "甘肃成县": {
+   "en": "Cheng County, Gansu",
+   "ja": "甘粛成県",
+   "ko": "간쑤성 청현"
+  },
+  "甘肃武威": {
+   "en": "Wuwei, Gansu",
+   "ja": "甘粛武威",
+   "ko": "간쑤성 우웨이"
+  },
+  "甘肃武山县": {
+   "en": "Wushan County, Gansu",
+   "ja": "甘粛武山県",
+   "ko": "간쑤성 우산현"
+  },
+  "甘肃甘南藏族自治州临潭县": {
+   "en": "Lintan County, Gannan Prefecture, Gansu",
+   "ja": "甘粛甘南藏族自治州臨潭県",
+   "ko": "간쑤성 간난주 린탄현"
+  },
+  "甘肃甘谷县": {
+   "en": "Gangu County, Gansu",
+   "ja": "甘粛甘谷県",
+   "ko": "간쑤성 간구현"
+  },
+  "甘肃省兰州市": {
+   "en": "Lanzhou, Gansu",
+   "ja": "甘粛省蘭州市",
+   "ko": "간쑤성 란저우"
+  },
+  "甘肃省天水市": {
+   "en": "Tianshui, Gansu",
+   "ja": "甘粛省天水市",
+   "ko": "간쑤성 톈수이"
+  },
+  "甘肃省定西市临洮县": {
+   "en": "Lintao County, Dingxi, Gansu",
+   "ja": "甘粛省定西市臨洮県",
+   "ko": "간쑤성 딩시 린타오현"
+  },
+  "甘肃省定西市陇西县": {
+   "en": "Longxi County, Dingxi, Gansu",
+   "ja": "甘粛省定西市隴西県",
+   "ko": "간쑤성 딩시 룽시현"
+  },
+  "甘肃省平凉市": {
+   "en": "Pingliang, Gansu",
+   "ja": "甘粛省平涼市",
+   "ko": "간쑤성 핑량"
+  },
+  "甘肃省平凉市泾川县": {
+   "en": "Jingchuan County, Pingliang, Gansu",
+   "ja": "甘粛省平涼市涇川県",
+   "ko": "간쑤성 핑량 징촨현"
+  },
+  "甘肃省张掖市山丹县": {
+   "en": "Shandan County, Zhangye, Gansu",
+   "ja": "甘粛省張掖市山丹県",
+   "ko": "간쑤성 장예 산단현"
+  },
+  "甘肃省酒泉市敦煌市": {
+   "en": "Dunhuang, Jiuquan, Gansu",
+   "ja": "甘粛省酒泉市敦煌市",
+   "ko": "간쑤성 주취안 둔황"
+  },
+  "甘肃省酒泉市瓜州县": {
+   "en": "Guazhou County, Jiuquan, Gansu",
+   "ja": "甘粛省酒泉市瓜州県",
+   "ko": "간쑤성 주취안 과저우현"
+  },
+  "甘肃礼县": {
+   "en": "Li County, Gansu",
+   "ja": "甘粛礼県",
+   "ko": "간쑤성 리현"
+  },
+  "甘肃礼县东北": {
+   "en": "northeast of Li County, Gansu",
+   "ja": "甘粛礼県東北",
+   "ko": "간쑤성 리현 동북쪽"
+  },
+  "甘肃秦安县": {
+   "en": "Qin'an County, Gansu",
+   "ja": "甘粛秦安県",
+   "ko": "간쑤성 친안현"
+  },
+  "甘肃通渭县": {
+   "en": "Tongwei County, Gansu",
+   "ja": "甘粛通渭県",
+   "ko": "간쑤성 퉁웨이현"
+  },
+  "甘肃酒泉": {
+   "en": "Jiuquan, Gansu",
+   "ja": "甘粛酒泉",
+   "ko": "간쑤성 주취안"
+  },
+  "甘肃镇原县": {
+   "en": "Zhenyuan County, Gansu",
+   "ja": "甘粛鎮原県",
+   "ko": "간쑤성 전위안현"
+  },
+  "甘肃陇南市文县": {
+   "en": "Wen County, Longnan, Gansu",
+   "ja": "甘粛隴南市文県",
+   "ko": "간쑤성 룽난 원현"
+  },
+  "甘肃陇南西和县": {
+   "en": "Xihe County, Longnan, Gansu",
+   "ja": "甘粛隴南西和県",
+   "ko": "간쑤성 룽난 시허현"
+  },
+  "福建三明市沙县区": {
+   "en": "Shaxian District, Sanming, Fujian",
+   "ja": "福建三明市沙県区",
+   "ko": "푸젠성 싼밍 사셴구"
+  },
+  "福建南平市延平区": {
+   "en": "Yanping District, Nanping, Fujian",
+   "ja": "福建南平市延平区",
+   "ko": "푸젠성 난핑 옌핑구"
+  },
+  "福建南平市建瓯市": {
+   "en": "Jian'ou, Nanping, Fujian",
+   "ja": "福建南平市建甌市",
+   "ko": "푸젠성 난핑 젠어우"
+  },
+  "福建南平市建阳区": {
+   "en": "Jianyang District, Nanping, Fujian",
+   "ja": "福建南平市建陽区",
+   "ko": "푸젠성 난핑 젠양구"
+  },
+  "福建南平市政和县": {
+   "en": "Zhenghe County, Nanping, Fujian",
+   "ja": "福建南平市政和県",
+   "ko": "푸젠성 난핑 정허현"
+  },
+  "福建厦门市": {
+   "en": "Xiamen, Fujian",
+   "ja": "福建廈門市",
+   "ko": "푸젠성 샤먼"
+  },
+  "福建泉州市": {
+   "en": "Quanzhou, Fujian",
+   "ja": "福建泉州市",
+   "ko": "푸젠성 취안저우"
+  },
+  "福建漳州": {
+   "en": "Zhangzhou, Fujian",
+   "ja": "福建漳州",
+   "ko": "푸젠성 장저우"
+  },
+  "福建漳州市东山县": {
+   "en": "Dongshan County, Zhangzhou, Fujian",
+   "ja": "福建漳州市東山県",
+   "ko": "푸젠성 장저우 둥산현"
+  },
+  "福建漳州市诏安县": {
+   "en": "Zhao'an County, Zhangzhou, Fujian",
+   "ja": "福建漳州市詔安県",
+   "ko": "푸젠성 장저우 자오안현"
+  },
+  "福建漳州市龙海区": {
+   "en": "Longhai District, Zhangzhou, Fujian",
+   "ja": "福建漳州市竜海区",
+   "ko": "푸젠성 장저우 룽하이구"
+  },
+  "福建省福州市": {
+   "en": "Fuzhou, Fujian",
+   "ja": "福建省福州市",
+   "ko": "푸젠성 푸저우"
+  },
+  "福建福州市": {
+   "en": "Fuzhou, Fujian",
+   "ja": "福建福州市",
+   "ko": "푸젠성 푸저우"
+  },
+  "福建莆田": {
+   "en": "Putian, Fujian",
+   "ja": "福建莆田",
+   "ko": "푸젠성 푸톈"
+  },
+  "福建金门县": {
+   "en": "Kinmen County, Fujian",
+   "ja": "福建金門県",
+   "ko": "푸젠성 진먼현"
+  },
+  "福建龙岩市长汀县": {
+   "en": "Changting County, Longyan, Fujian",
+   "ja": "福建竜岩市長汀県",
+   "ko": "푸젠성 룽옌 창팅현"
+  },
+  "缅甸八莫": {
+   "en": "Bhamo, Myanmar",
+   "ja": "ミャンマー・バモー",
+   "ko": "미얀마 바모"
+  },
+  "缅甸兴威": {
+   "en": "Hsenwi, Myanmar",
+   "ja": "ミャンマー・シェンウィ",
+   "ko": "미얀마 센위"
+  },
+  "蒙古国乌兰巴托": {
+   "en": "Ulaanbaatar, Mongolia",
+   "ja": "モンゴル国・ウランバートル",
+   "ko": "몽골 울란바토르"
+  },
+  "蒙古国克鲁伦河上游一带": {
+   "en": "Upper Kherlen River area, Mongolia",
+   "ja": "モンゴル国・ヘルレン川上流一帯",
+   "ko": "몽골 헤를렌강 상류 일대"
+  },
+  "蒙古国哈拉和林": {
+   "en": "Karakorum, Mongolia",
+   "ja": "モンゴル国・カラコルム",
+   "ko": "몽골 카라코룸"
+  },
+  "蒙古国宗莫德": {
+   "en": "Zuunmod, Mongolia",
+   "ja": "モンゴル国・ゾーンモド",
+   "ko": "몽골 준모드"
+  },
+  "蒙古国温都尔汗": {
+   "en": "Öndörkhaan, Mongolia",
+   "ja": "モンゴル国・ウンドゥルハーン",
+   "ko": "몽골 온더르항"
+  },
+  "蒙古国科布多": {
+   "en": "Khovd, Mongolia",
+   "ja": "モンゴル国・ホブド",
+   "ko": "몽골 호브드"
+  },
+  "蒙古国科布多一带": {
+   "en": "Khovd area, Mongolia",
+   "ja": "モンゴル国・ホブド一帯",
+   "ko": "몽골 호브드 일대"
+  },
+  "西藏拉萨": {
+   "en": "Lhasa, Tibet",
+   "ja": "西藏拉薩",
+   "ko": "시짱 라싸"
+  },
+  "西藏拉萨市": {
+   "en": "Lhasa, Tibet",
+   "ja": "西藏拉薩市",
+   "ko": "시짱 라싸"
+  },
+  "西藏日喀则市": {
+   "en": "Shigatse, Tibet",
+   "ja": "西藏日喀則市",
+   "ko": "시짱 르카쩌"
+  },
+  "西藏日喀则市亚东县": {
+   "en": "Yadong County, Shigatse, Tibet",
+   "ja": "西藏日喀則市亜東県",
+   "ko": "시짱 르카쩌 야둥현"
+  },
+  "西藏日喀则市吉隆县": {
+   "en": "Gyirong County, Shigatse, Tibet",
+   "ja": "西藏日喀則市吉隆県",
+   "ko": "시짱 르카쩌 지룽현"
+  },
+  "西藏日喀则市定日县": {
+   "en": "Tingri County, Shigatse, Tibet",
+   "ja": "西藏日喀則市定日県",
+   "ko": "시짱 르카쩌 딩르현"
+  },
+  "西藏日喀则市江孜县": {
+   "en": "Gyantse County, Shigatse, Tibet",
+   "ja": "西藏日喀則市江孜県",
+   "ko": "시짱 르카쩌 장쯔현"
+  },
+  "西藏自治区拉萨市": {
+   "en": "Lhasa, Tibet",
+   "ja": "西藏自治区拉薩市",
+   "ko": "시짱 라싸"
+  },
+  "西藏那曲市": {
+   "en": "Nagqu, Tibet",
+   "ja": "西藏那曲市",
+   "ko": "시짱 나취"
+  },
+  "贵州安顺市": {
+   "en": "Anshun, Guizhou",
+   "ja": "貴州安順市",
+   "ko": "구이저우성 안순"
+  },
+  "贵州平塘县": {
+   "en": "Pingtang County, Guizhou",
+   "ja": "貴州平塘県",
+   "ko": "구이저우성 핑탕현"
+  },
+  "贵州毕节市大方县": {
+   "en": "Dafang County, Bijie, Guizhou",
+   "ja": "貴州畢節市大方県",
+   "ko": "구이저우성 비제시 다팡현"
+  },
+  "贵州毕节市威宁县": {
+   "en": "Weining County, Bijie, Guizhou",
+   "ja": "貴州畢節市威寧県",
+   "ko": "구이저우성 비제시 웨이닝현"
+  },
+  "贵州贵阳": {
+   "en": "Guiyang, Guizhou",
+   "ja": "貴州貴陽",
+   "ko": "구이저우성 구이양"
+  },
+  "贵州贵阳一带": {
+   "en": "Around Guiyang, Guizhou",
+   "ja": "貴州貴陽一帯",
+   "ko": "구이저우성 구이양 일대"
+  },
+  "贵州遵义": {
+   "en": "Zunyi, Guizhou",
+   "ja": "貴州遵義",
+   "ko": "구이저우성 쭌이"
+  },
+  "贵州遵义市": {
+   "en": "Zunyi, Guizhou",
+   "ja": "貴州遵義市",
+   "ko": "구이저우성 쭌이시"
+  },
+  "贵州黔西南州安龙县": {
+   "en": "Anlong County, Qianxinan Prefecture, Guizhou",
+   "ja": "貴州黔西南州安龍県",
+   "ko": "구이저우성 첸시난주 안룽현"
+  },
+  "越南北宁": {
+   "en": "Bắc Ninh, Vietnam",
+   "ja": "ベトナム・バクニン",
+   "ko": "베트남 박닌"
+  },
+  "越南归仁": {
+   "en": "Quy Nhơn, Vietnam",
+   "ja": "ベトナム・クイニョン",
+   "ko": "베트남 꾸이년"
+  },
+  "越南河内": {
+   "en": "Hanoi, Vietnam",
+   "ja": "ベトナム・ハノイ",
+   "ko": "베트남 하노이"
+  },
+  "越南清化": {
+   "en": "Thanh Hóa, Vietnam",
+   "ja": "ベトナム・タインホア",
+   "ko": "베트남 타인호아"
+  },
+  "越南谅山": {
+   "en": "Lạng Sơn, Vietnam",
+   "ja": "ベトナム・ランソン",
+   "ko": "베트남 랑선"
+  },
+  "越南高平": {
+   "en": "Cao Bằng, Vietnam",
+   "ja": "ベトナム・カオバン",
+   "ko": "베트남 까오방"
+  },
+  "辽宁丹东市东港市": {
+   "en": "Donggang, Dandong, Liaoning",
+   "ja": "遼寧丹東市東港市",
+   "ko": "랴오닝성 단둥시 둥강시"
+  },
+  "辽宁丹东市宽甸满族自治县": {
+   "en": "Kuandian Manchu Autonomous County, Dandong, Liaoning",
+   "ja": "遼寧丹東市寛甸満族自治県",
+   "ko": "랴오닝성 단둥시 콴뎬 만주족 자치현"
+  },
+  "辽宁喀喇沁左翼蒙古族自治县": {
+   "en": "Harqin Left Wing Mongol Autonomous County, Liaoning",
+   "ja": "遼寧喀喇沁左翼蒙古族自治県",
+   "ko": "랴오닝성 카라친 좌익 몽골족 자치현"
+  },
+  "辽宁大连市旅顺口区": {
+   "en": "Lushunkou District, Dalian, Liaoning",
+   "ja": "遼寧大連市旅順口区",
+   "ko": "랴오닝성 다롄시 뤼순커우구"
+  },
+  "辽宁大连市金州区": {
+   "en": "Jinzhou District, Dalian, Liaoning",
+   "ja": "遼寧大連市金州区",
+   "ko": "랴오닝성 다롄시 진저우구"
+  },
+  "辽宁建平县与凌源市交界": {
+   "en": "Border of Jianping County and Lingyuan, Liaoning",
+   "ja": "遼寧建平県と凌源市の境",
+   "ko": "랴오닝성 젠핑현·링위안시 경계"
+  },
+  "辽宁抚顺": {
+   "en": "Fushun, Liaoning",
+   "ja": "遼寧撫順",
+   "ko": "랴오닝성 푸순"
+  },
+  "辽宁抚顺市东郊": {
+   "en": "Eastern suburbs of Fushun, Liaoning",
+   "ja": "遼寧撫順市東郊",
+   "ko": "랴오닝성 푸순시 동쪽 교외"
+  },
+  "辽宁抚顺市新宾满族自治县": {
+   "en": "Xinbin Manchu Autonomous County, Fushun, Liaoning",
+   "ja": "遼寧撫順市新賓満族自治県",
+   "ko": "랴오닝성 푸순시 신빈 만주족 자치현"
+  },
+  "辽宁新宾": {
+   "en": "Xinbin County, Liaoning",
+   "ja": "遼寧新賓",
+   "ko": "랴오닝성 신빈"
+  },
+  "辽宁朝阳": {
+   "en": "Chaoyang, Liaoning",
+   "ja": "遼寧朝陽",
+   "ko": "랴오닝성 차오양"
+  },
+  "辽宁朝阳市": {
+   "en": "Chaoyang, Liaoning",
+   "ja": "遼寧朝陽市",
+   "ko": "랴오닝성 차오양시"
+  },
+  "辽宁沈阳": {
+   "en": "Shenyang, Liaoning",
+   "ja": "遼寧瀋陽",
+   "ko": "랴오닝성 선양"
+  },
+  "辽宁沈阳市": {
+   "en": "Shenyang, Liaoning",
+   "ja": "遼寧瀋陽市",
+   "ko": "랴오닝성 선양시"
+  },
+  "辽宁省抚顺市": {
+   "en": "Fushun, Liaoning",
+   "ja": "遼寧省撫順市",
+   "ko": "랴오닝성 푸순시"
+  },
+  "辽宁省朝阳市": {
+   "en": "Chaoyang, Liaoning",
+   "ja": "遼寧省朝陽市",
+   "ko": "랴오닝성 차오양시"
+  },
+  "辽宁省辽阳市": {
+   "en": "Liaoyang, Liaoning",
+   "ja": "遼寧省遼陽市",
+   "ko": "랴오닝성 랴오양시"
+  },
+  "辽宁省鞍山市海城市": {
+   "en": "Haicheng, Anshan, Liaoning",
+   "ja": "遼寧省鞍山市海城市",
+   "ko": "랴오닝성 안산시 하이청시"
+  },
+  "辽宁营口盖州市": {
+   "en": "Gaizhou, Yingkou, Liaoning",
+   "ja": "遼寧営口蓋州市",
+   "ko": "랴오닝성 잉커우 가이저우시"
+  },
+  "辽宁葫芦岛市兴城市": {
+   "en": "Xingcheng, Huludao, Liaoning",
+   "ja": "遼寧葫蘆島市興城市",
+   "ko": "랴오닝성 후루다오시 싱청시"
+  },
+  "辽宁辽阳": {
+   "en": "Liaoyang, Liaoning",
+   "ja": "遼寧遼陽",
+   "ko": "랴오닝성 랴오양"
+  },
+  "辽宁辽阳市": {
+   "en": "Liaoyang, Liaoning",
+   "ja": "遼寧遼陽市",
+   "ko": "랴오닝성 랴오양시"
+  },
+  "辽宁锦州": {
+   "en": "Jinzhou, Liaoning",
+   "ja": "遼寧錦州",
+   "ko": "랴오닝성 진저우"
+  },
+  "辽宁锦州义县": {
+   "en": "Yi County, Jinzhou, Liaoning",
+   "ja": "遼寧錦州義県",
+   "ko": "랴오닝성 진저우 이현"
+  },
+  "辽宁锦州市凌海市": {
+   "en": "Linghai, Jinzhou, Liaoning",
+   "ja": "遼寧錦州市凌海市",
+   "ko": "랴오닝성 진저우시 링하이시"
+  },
+  "辽宁锦州市北镇市": {
+   "en": "Beizhen, Jinzhou, Liaoning",
+   "ja": "遼寧錦州市北鎮市",
+   "ko": "랴오닝성 진저우시 베이전시"
+  },
+  "辽宁锦州市松山": {
+   "en": "Songshan, Jinzhou, Liaoning",
+   "ja": "遼寧錦州市松山",
+   "ko": "랴오닝성 진저우시 쑹산"
+  },
+  "重庆": {
+   "en": "Chongqing",
+   "ja": "重慶",
+   "ko": "충칭"
+  },
+  "重庆合川区": {
+   "en": "Hechuan District, Chongqing",
+   "ja": "重慶合川区",
+   "ko": "충칭시 허촨구"
+  },
+  "重庆奉节县": {
+   "en": "Fengjie County, Chongqing",
+   "ja": "重慶奉節県",
+   "ko": "충칭시 펑제현"
+  },
+  "重庆市": {
+   "en": "Chongqing",
+   "ja": "重慶市",
+   "ko": "충칭시"
+  },
+  "重庆市彭水苗族土家族自治县": {
+   "en": "Pengshui Miao and Tujia Autonomous County, Chongqing",
+   "ja": "重慶市彭水苗族土家族自治県",
+   "ko": "충칭시 펑수이 먀오족 투자족 자치현"
+  },
+  "重庆市綦江区": {
+   "en": "Qijiang District, Chongqing",
+   "ja": "重慶市綦江区",
+   "ko": "충칭시 치장구"
+  },
+  "阿富汗巴尔赫": {
+   "en": "Balkh, Afghanistan",
+   "ja": "アフガニスタン・バルフ",
+   "ko": "아프가니스탄 발흐"
+  },
+  "陕西东部黄河西岸（韩城、大荔一带）": {
+   "en": "Western bank of the Yellow River, eastern Shaanxi (around Hancheng and Dali)",
+   "ja": "陝西東部、黄河西岸（韓城・大荔一帯）",
+   "ko": "산시성 동부 황허 서안(한청·다리 일대)"
+  },
+  "陕西勉县": {
+   "en": "Mian County, Shaanxi",
+   "ja": "陝西勉県",
+   "ko": "산시성 몐현"
+  },
+  "陕西咸阳乾县": {
+   "en": "Qian County, Xianyang, Shaanxi",
+   "ja": "陝西咸陽乾県",
+   "ko": "산시성 셴양 첸현"
+  },
+  "陕西咸阳市": {
+   "en": "Xianyang, Shaanxi",
+   "ja": "陝西咸陽市",
+   "ko": "산시성 셴양시"
+  },
+  "陕西咸阳市泾阳县": {
+   "en": "Jingyang County, Xianyang, Shaanxi",
+   "ja": "陝西咸陽市涇陽県",
+   "ko": "산시성 셴양시 징양현"
+  },
+  "陕西咸阳彬州市": {
+   "en": "Binzhou, Xianyang, Shaanxi",
+   "ja": "陝西咸陽彬州市",
+   "ko": "산시성 셴양 빈저우시"
+  },
+  "陕西商洛市丹凤县": {
+   "en": "Danfeng County, Shangluo, Shaanxi",
+   "ja": "陝西商洛市丹鳳県",
+   "ko": "산시성 상뤄시 단펑현"
+  },
+  "陕西安康市宁陕县": {
+   "en": "Ningshan County, Ankang, Shaanxi",
+   "ja": "陝西安康市寧陝県",
+   "ko": "산시성 안캉시 닝산현"
+  },
+  "陕西安康市石泉县": {
+   "en": "Shiquan County, Ankang, Shaanxi",
+   "ja": "陝西安康市石泉県",
+   "ko": "산시성 안캉시 스취안현"
+  },
+  "陕西宝鸡": {
+   "en": "Baoji, Shaanxi",
+   "ja": "陝西宝雞",
+   "ko": "산시성 바오지"
+  },
+  "陕西宝鸡市凤翔区": {
+   "en": "Fengxiang District, Baoji, Shaanxi",
+   "ja": "陝西宝雞市鳳翔区",
+   "ko": "산시성 바오지시 펑샹구"
+  },
+  "陕西宝鸡麟游县": {
+   "en": "Linyou County, Baoji, Shaanxi",
+   "ja": "陝西宝雞麟遊県",
+   "ko": "산시성 바오지 린유현"
+  },
+  "陕西岐山县": {
+   "en": "Qishan County, Shaanxi",
+   "ja": "陝西岐山県",
+   "ko": "산시성 치산현"
+  },
+  "陕西岐山县、扶风县之间": {
+   "en": "Between Qishan and Fufeng Counties, Shaanxi",
+   "ja": "陝西岐山県と扶風県の間",
+   "ko": "산시성 치산현·푸펑현 사이"
+  },
+  "陕西延安": {
+   "en": "Yan'an, Shaanxi",
+   "ja": "陝西延安",
+   "ko": "산시성 옌안"
+  },
+  "陕西延安市": {
+   "en": "Yan'an, Shaanxi",
+   "ja": "陝西延安市",
+   "ko": "산시성 옌안시"
+  },
+  "陕西延安黄陵县": {
+   "en": "Huangling County, Yan'an, Shaanxi",
+   "ja": "陝西延安黄陵県",
+   "ko": "산시성 옌안 황링현"
+  },
+  "陕西彬州、旬邑一带": {
+   "en": "Around Binzhou and Xunyi, Shaanxi",
+   "ja": "陝西彬州・旬邑一帯",
+   "ko": "산시성 빈저우·쉰이 일대"
+  },
+  "陕西榆林": {
+   "en": "Yulin, Shaanxi",
+   "ja": "陝西榆林",
+   "ko": "산시성 위린"
+  },
+  "陕西榆林市府谷县": {
+   "en": "Fugu County, Yulin, Shaanxi",
+   "ja": "陝西榆林市府谷県",
+   "ko": "산시성 위린시 푸구현"
+  },
+  "陕西榆林市米脂县": {
+   "en": "Mizhi County, Yulin, Shaanxi",
+   "ja": "陝西榆林市米脂県",
+   "ko": "산시성 위린시 미즈현"
+  },
+  "陕西榆林靖边县": {
+   "en": "Jingbian County, Yulin, Shaanxi",
+   "ja": "陝西榆林靖辺県",
+   "ko": "산시성 위린 징볜현"
+  },
+  "陕西汉中市": {
+   "en": "Hanzhong, Shaanxi",
+   "ja": "陝西漢中市",
+   "ko": "산시성 한중시"
+  },
+  "陕西汉中市洋县": {
+   "en": "Yang County, Hanzhong, Shaanxi",
+   "ja": "陝西漢中市洋県",
+   "ko": "산시성 한중시 양현"
+  },
+  "陕西泾河下游（泾阳、高陵一带）": {
+   "en": "Lower Jing River (around Jingyang and Gaoling), Shaanxi",
+   "ja": "陝西、涇河下流（涇陽・高陵一帯）",
+   "ko": "산시성 징허강 하류(징양·가오링 일대)"
+  },
+  "陕西洋县": {
+   "en": "Yang County, Shaanxi",
+   "ja": "陝西洋県",
+   "ko": "산시성 양현"
+  },
+  "陕西渭南华州区（郑桓公初封地）": {
+   "en": "Huazhou District, Weinan, Shaanxi (first fief of Duke Huan of Zheng)",
+   "ja": "陝西渭南市華州区（鄭桓公の初封地）",
+   "ko": "산시성 웨이난시 화저우구(정 환공의 첫 봉지)"
+  },
+  "陕西渭南大荔县": {
+   "en": "Dali County, Weinan, Shaanxi",
+   "ja": "陝西渭南大荔県",
+   "ko": "산시성 웨이난 다리현"
+  },
+  "陕西渭南市": {
+   "en": "Weinan, Shaanxi",
+   "ja": "陝西渭南市",
+   "ko": "산시성 웨이난시"
+  },
+  "陕西渭南市大荔县": {
+   "en": "Dali County, Weinan, Shaanxi",
+   "ja": "陝西渭南市大荔県",
+   "ko": "산시성 웨이난시 다리현"
+  },
+  "陕西渭南市白水县": {
+   "en": "Baishui County, Weinan, Shaanxi",
+   "ja": "陝西渭南市白水県",
+   "ko": "산시성 웨이난시 바이수이현"
+  },
+  "陕西渭南市韩城市": {
+   "en": "Hancheng, Weinan, Shaanxi",
+   "ja": "陝西渭南市韓城市",
+   "ko": "산시성 웨이난시 한청시"
+  },
+  "陕西潼关县": {
+   "en": "Tongguan County, Shaanxi",
+   "ja": "陝西潼関県",
+   "ko": "산시성 퉁관현"
+  },
+  "陕西省咸阳市": {
+   "en": "Xianyang, Shaanxi",
+   "ja": "陝西省咸陽市",
+   "ko": "산시성 셴양시"
+  },
+  "陕西省咸阳市乾县": {
+   "en": "Qian County, Xianyang, Shaanxi",
+   "ja": "陝西省咸陽市乾県",
+   "ko": "산시성 셴양시 첸현"
+  },
+  "陕西省咸阳市兴平市": {
+   "en": "Xingping, Xianyang, Shaanxi",
+   "ja": "陝西省咸陽市興平市",
+   "ko": "산시성 셴양시 싱핑시"
+  },
+  "陕西省咸阳市彬州市": {
+   "en": "Binzhou, Xianyang, Shaanxi",
+   "ja": "陝西省咸陽市彬州市",
+   "ko": "산시성 셴양시 빈저우시"
+  },
+  "陕西省咸阳市泾阳县": {
+   "en": "Jingyang County, Xianyang, Shaanxi",
+   "ja": "陝西省咸陽市涇陽県",
+   "ko": "산시성 셴양시 징양현"
+  },
+  "陕西省咸阳市淳化县": {
+   "en": "Chunhua County, Xianyang, Shaanxi",
+   "ja": "陝西省咸陽市淳化県",
+   "ko": "산시성 셴양시 춘화현"
+  },
+  "陕西省宝鸡市凤翔区": {
+   "en": "Fengxiang District, Baoji, Shaanxi",
+   "ja": "陝西省宝雞市鳳翔区",
+   "ko": "산시성 바오지시 펑샹구"
+  },
+  "陕西省宝鸡市扶风县": {
+   "en": "Fufeng County, Baoji, Shaanxi",
+   "ja": "陝西省宝雞市扶風県",
+   "ko": "산시성 바오지시 푸펑현"
+  },
+  "陕西省榆林市": {
+   "en": "Yulin, Shaanxi",
+   "ja": "陝西省榆林市",
+   "ko": "산시성 위린시"
+  },
+  "陕西省榆林市靖边县": {
+   "en": "Jingbian County, Yulin, Shaanxi",
+   "ja": "陝西省榆林市靖辺県",
+   "ko": "산시성 위린시 징볜현"
+  },
+  "陕西省汉中市": {
+   "en": "Hanzhong, Shaanxi",
+   "ja": "陝西省漢中市",
+   "ko": "산시성 한중시"
+  },
+  "陕西省渭南市华州区": {
+   "en": "Huazhou District, Weinan, Shaanxi",
+   "ja": "陝西省渭南市華州区",
+   "ko": "산시성 웨이난시 화저우구"
+  },
+  "陕西省渭南市大荔县": {
+   "en": "Dali County, Weinan, Shaanxi",
+   "ja": "陝西省渭南市大荔県",
+   "ko": "산시성 웨이난시 다리현"
+  },
+  "陕西省西安市": {
+   "en": "Xi'an, Shaanxi",
+   "ja": "陝西省西安市",
+   "ko": "산시성 시안시"
+  },
+  "陕西眉县": {
+   "en": "Mei County, Shaanxi",
+   "ja": "陝西眉県",
+   "ko": "산시성 메이현"
+  },
+  "陕西神木市": {
+   "en": "Shenmu, Shaanxi",
+   "ja": "陝西神木市",
+   "ko": "산시성 선무시"
+  },
+  "陕西西安": {
+   "en": "Xi'an, Shaanxi",
+   "ja": "陝西西安",
+   "ko": "산시성 시안"
+  },
+  "陕西西安临潼": {
+   "en": "Lintong District, Xi'an, Shaanxi",
+   "ja": "陝西西安臨潼",
+   "ko": "산시성 시안 린퉁"
+  },
+  "陕西西安临潼东": {
+   "en": "East of Lintong District, Xi'an, Shaanxi",
+   "ja": "陝西西安臨潼東",
+   "ko": "산시성 시안 린퉁 동쪽"
+  },
+  "陕西西安市": {
+   "en": "Xi'an, Shaanxi",
+   "ja": "陝西西安市",
+   "ko": "산시성 시안시"
+  },
+  "陕西西安市周至县": {
+   "en": "Zhouzhi County, Xi'an, Shaanxi",
+   "ja": "陝西西安市周至県",
+   "ko": "산시성 시안시 저우즈현"
+  },
+  "陕西西安市灞桥区": {
+   "en": "Baqiao District, Xi'an, Shaanxi",
+   "ja": "陝西西安市灞橋区",
+   "ko": "산시성 시안시 바차오구"
+  },
+  "陕西西安市蓝田县": {
+   "en": "Lantian County, Xi'an, Shaanxi",
+   "ja": "陝西西安市藍田県",
+   "ko": "산시성 시안시 란톈현"
+  },
+  "陕西西安市阎良区": {
+   "en": "Yanliang District, Xi'an, Shaanxi",
+   "ja": "陝西西安市閻良区",
+   "ko": "산시성 시안시 옌량구"
+  },
+  "陕西西安鄠邑区西南": {
+   "en": "Southwest of Huyi District, Xi'an, Shaanxi",
+   "ja": "陝西西安鄠邑区西南",
+   "ko": "산시성 시안 후이구 남서쪽"
+  },
+  "陕西西安长安区子午镇一带": {
+   "en": "Around Ziwu Town, Chang'an District, Xi'an, Shaanxi",
+   "ja": "陝西西安長安区子午鎮一帯",
+   "ko": "산시성 시안 창안구 쯔우진 일대"
+  },
+  "陕西铜川市宜君县": {
+   "en": "Yijun County, Tongchuan, Shaanxi",
+   "ja": "陝西銅川市宜君県",
+   "ko": "산시성 퉁촨시 이쥔현"
+  },
+  "青海果洛州玛多县": {
+   "en": "Maduo County, Golog Prefecture, Qinghai",
+   "ja": "青海果洛州瑪多県",
+   "ko": "칭하이성 궈뤄주 마둬현"
+  },
+  "青海果洛州玛多县扎陵湖、鄂陵湖一带": {
+   "en": "Around Gyaring and Ngoring Lakes, Maduo County, Golog, Qinghai",
+   "ja": "青海果洛州瑪多県、扎陵湖・鄂陵湖一帯",
+   "ko": "칭하이성 궈뤄주 마둬현 자링호·어링호 일대"
+  },
+  "青海海东乐都区": {
+   "en": "Ledu District, Haidong, Qinghai",
+   "ja": "青海海東楽都区",
+   "ko": "칭하이성 하이둥 러두구"
+  },
+  "青海海东市乐都区": {
+   "en": "Ledu District, Haidong, Qinghai",
+   "ja": "青海海東市楽都区",
+   "ko": "칭하이성 하이둥시 러두구"
+  },
+  "青海海东市循化县": {
+   "en": "Xunhua County, Haidong, Qinghai",
+   "ja": "青海海東市循化県",
+   "ko": "칭하이성 하이둥시 쉰화현"
+  },
+  "青海海南藏族自治州贵德县": {
+   "en": "Guide County, Hainan Tibetan Autonomous Prefecture, Qinghai",
+   "ja": "青海海南蔵族自治州貴徳県",
+   "ko": "칭하이성 하이난 티베트족 자치주 구이더현"
+  },
+  "青海湟源县": {
+   "en": "Huangyuan County, Qinghai",
+   "ja": "青海湟源県",
+   "ko": "칭하이성 황위안현"
+  },
+  "青海省果洛藏族自治州玛多县": {
+   "en": "Maduo County, Golog Tibetan Autonomous Prefecture, Qinghai",
+   "ja": "青海省果洛蔵族自治州瑪多県",
+   "ko": "칭하이성 궈뤄 티베트족 자치주 마둬현"
+  },
+  "青海省海东市乐都区": {
+   "en": "Ledu District, Haidong, Qinghai",
+   "ja": "青海省海東市楽都区",
+   "ko": "칭하이성 하이둥시 러두구"
+  },
+  "青海省海北藏族自治州海晏县": {
+   "en": "Haiyan County, Haibei Tibetan Autonomous Prefecture, Qinghai",
+   "ja": "青海省海北蔵族自治州海晏県",
+   "ko": "칭하이성 하이베이 티베트족 자치주 하이옌현"
+  },
+  "青海省海南藏族自治州共和县": {
+   "en": "Gonghe County, Hainan Tibetan Autonomous Prefecture, Qinghai",
+   "ja": "青海省海南蔵族自治州共和県",
+   "ko": "칭하이성 하이난 티베트족 자치주 궁허현"
+  },
+  "青海省西宁市": {
+   "en": "Xining, Qinghai",
+   "ja": "青海省西寧市",
+   "ko": "칭하이성 시닝시"
+  },
+  "青海省西宁市湟源县": {
+   "en": "Huangyuan County, Xining, Qinghai",
+   "ja": "青海省西寧市湟源県",
+   "ko": "칭하이성 시닝시 황위안현"
+  },
+  "青海省青海湖": {
+   "en": "Qinghai Lake, Qinghai",
+   "ja": "青海省青海湖",
+   "ko": "칭하이성 칭하이호"
+  },
+  "青海西宁市": {
+   "en": "Xining, Qinghai",
+   "ja": "青海西寧市",
+   "ko": "칭하이성 시닝시"
+  },
+  "韩国全罗北道群山市": {
+   "en": "Gunsan, North Jeolla, South Korea",
+   "ja": "韓国・全羅北道群山市",
+   "ko": "한국 전라북도 군산시"
+  },
+  "韩国庆尚南道南海郡": {
+   "en": "Namhae County, South Gyeongsang, South Korea",
+   "ja": "韓国・慶尚南道南海郡",
+   "ko": "한국 경상남도 남해군"
+  },
+  "韩国忠清南道扶余郡": {
+   "en": "Buyeo County, South Chungcheong, South Korea",
+   "ja": "韓国・忠清南道扶余郡",
+   "ko": "한국 충청남도 부여군"
+  },
+  "韩国蔚山": {
+   "en": "Ulsan, South Korea",
+   "ja": "韓国・蔚山",
+   "ko": "한국 울산"
+  },
+  "韩国釜山": {
+   "en": "Busan, South Korea",
+   "ja": "韓国・釜山",
+   "ko": "한국 부산"
+  },
+  "韩国首尔": {
+   "en": "Seoul, South Korea",
+   "ja": "韓国・ソウル",
+   "ko": "한국 서울"
+  },
+  "香港特别行政区": {
+   "en": "Hong Kong SAR",
+   "ja": "香港特別行政区",
+   "ko": "홍콩 특별행정구"
+  },
+  "黑龙江哈尔滨": {
+   "en": "Harbin, Heilongjiang",
+   "ja": "黒龍江哈爾濱",
+   "ko": "헤이룽장성 하얼빈"
+  },
+  "黑龙江哈尔滨市阿城区": {
+   "en": "Acheng District, Harbin, Heilongjiang",
+   "ja": "黒龍江哈爾濱市阿城区",
+   "ko": "헤이룽장성 하얼빈시 아청구"
+  },
+  "黑龙江虎林乌苏里江中": {
+   "en": "Ussuri River near Hulin, Heilongjiang",
+   "ja": "黒龍江虎林、ウスリー江中",
+   "ko": "헤이룽장성 후린 우수리강 중류"
+  },
+  "黑龙江黑河市": {
+   "en": "Heihe, Heilongjiang",
+   "ja": "黒龍江黒河市",
+   "ko": "헤이룽장성 헤이허시"
+  }
+ },
+ "年号": {
+  "万历": {
+   "en": "Wanli",
+   "ja": "万暦",
+   "ko": "만력"
+  },
+  "万岁登封": {
+   "en": "Wansui Dengfeng",
+   "ja": "万歳登封",
+   "ko": "만세등봉"
+  },
+  "万岁通天": {
+   "en": "Wansui Tongtian",
+   "ja": "万歳通天",
+   "ko": "만세통천"
+  },
+  "上元": {
+   "en": "Shangyuan",
+   "ja": "上元",
+   "ko": "상원"
+  },
+  "中兴": {
+   "en": "Zhongxing",
+   "ja": "中興",
+   "ko": "중흥"
+  },
+  "中和": {
+   "en": "Zhonghe",
+   "ja": "中和",
+   "ko": "중화"
+  },
+  "中大同": {
+   "en": "Zhongdatong",
+   "ja": "中大同",
+   "ko": "중대동"
+  },
+  "中大通": {
+   "en": "Zhongdatong",
+   "ja": "中大通",
+   "ko": "중대통"
+  },
+  "中平": {
+   "en": "Zhongping",
+   "ja": "中平",
+   "ko": "중평"
+  },
+  "中统": {
+   "en": "Zhongtong",
+   "ja": "中統",
+   "ko": "중통"
+  },
+  "久视": {
+   "en": "Jiushi",
+   "ja": "久視",
+   "ko": "구시"
+  },
+  "义宁": {
+   "en": "Yining",
+   "ja": "義寧",
+   "ko": "의녕"
+  },
+  "义熙": {
+   "en": "Yixi",
+   "ja": "義熙",
+   "ko": "의희"
+  },
+  "乾元": {
+   "en": "Qianyuan",
+   "ja": "乾元",
+   "ko": "건원"
+  },
+  "乾兴": {
+   "en": "Qianxing",
+   "ja": "乾興",
+   "ko": "건흥"
+  },
+  "乾化": {
+   "en": "Qianhua",
+   "ja": "乾化",
+   "ko": "건화"
+  },
+  "乾宁": {
+   "en": "Qianning",
+   "ja": "乾寧",
+   "ko": "건녕"
+  },
+  "乾封": {
+   "en": "Qianfeng",
+   "ja": "乾封",
+   "ko": "건봉"
+  },
+  "乾德": {
+   "en": "Qiande",
+   "ja": "乾徳",
+   "ko": "건덕"
+  },
+  "乾祐": {
+   "en": "Qianyou",
+   "ja": "乾祐",
+   "ko": "건우"
+  },
+  "乾符": {
+   "en": "Qianfu",
+   "ja": "乾符",
+   "ko": "건부"
+  },
+  "乾道": {
+   "en": "Qiandao",
+   "ja": "乾道",
+   "ko": "건도"
+  },
+  "乾隆": {
+   "en": "Qianlong",
+   "ja": "乾隆",
+   "ko": "건륭"
+  },
+  "五凤": {
+   "en": "Wufeng",
+   "ja": "五鳳",
+   "ko": "오봉"
+  },
+  "仁寿": {
+   "en": "Renshou",
+   "ja": "仁寿",
+   "ko": "인수"
+  },
+  "仪凤": {
+   "en": "Yifeng",
+   "ja": "儀鳳",
+   "ko": "의봉"
+  },
+  "会昌": {
+   "en": "Huichang",
+   "ja": "会昌",
+   "ko": "회창"
+  },
+  "元丰": {
+   "en": "Yuanfeng",
+   "ja": "元豊",
+   "ko": "원풍"
+  },
+  "元光": {
+   "en": "Yuanguang",
+   "ja": "元光",
+   "ko": "원광"
+  },
+  "元兴": {
+   "en": "Yuanxing",
+   "ja": "元興",
+   "ko": "원흥"
+  },
+  "元凤": {
+   "en": "Yuanfeng",
+   "ja": "元鳳",
+   "ko": "원봉"
+  },
+  "元初": {
+   "en": "Yuanchu",
+   "ja": "元初",
+   "ko": "원초"
+  },
+  "元和": {
+   "en": "Yuanhe",
+   "ja": "元和",
+   "ko": "원화"
+  },
+  "元嘉": {
+   "en": "Yuanjia",
+   "ja": "元嘉",
+   "ko": "원가"
+  },
+  "元始": {
+   "en": "Yuanshi",
+   "ja": "元始",
+   "ko": "원시"
+  },
+  "元寿": {
+   "en": "Yuanshou",
+   "ja": "元寿",
+   "ko": "원수"
+  },
+  "元封": {
+   "en": "Yuanfeng",
+   "ja": "元封",
+   "ko": "원봉"
+  },
+  "元平": {
+   "en": "Yuanping",
+   "ja": "元平",
+   "ko": "원평"
+  },
+  "元康": {
+   "en": "Yuankang",
+   "ja": "元康",
+   "ko": "원강"
+  },
+  "元延": {
+   "en": "Yuanyan",
+   "ja": "元延",
+   "ko": "원연"
+  },
+  "元徽": {
+   "en": "Yuanhui",
+   "ja": "元徽",
+   "ko": "원휘"
+  },
+  "元朔": {
+   "en": "Yuanshuo",
+   "ja": "元朔",
+   "ko": "원삭"
+  },
+  "元熙": {
+   "en": "Yuanxi",
+   "ja": "元熙",
+   "ko": "원희"
+  },
+  "元狩": {
+   "en": "Yuanshou",
+   "ja": "元狩",
+   "ko": "원수"
+  },
+  "元祐": {
+   "en": "Yuanyou",
+   "ja": "元祐",
+   "ko": "원우"
+  },
+  "元符": {
+   "en": "Yuanfu",
+   "ja": "元符",
+   "ko": "원부"
+  },
+  "元统": {
+   "en": "Yuantong",
+   "ja": "元統",
+   "ko": "원통"
+  },
+  "元贞": {
+   "en": "Yuanzhen",
+   "ja": "元貞",
+   "ko": "원정"
+  },
+  "元鼎": {
+   "en": "Yuanding",
+   "ja": "元鼎",
+   "ko": "원정"
+  },
+  "先天": {
+   "en": "Xiantian",
+   "ja": "先天",
+   "ko": "선천"
+  },
+  "光化": {
+   "en": "Guanghua",
+   "ja": "光化",
+   "ko": "광화"
+  },
+  "光启": {
+   "en": "Guangqi",
+   "ja": "光啓",
+   "ko": "광계"
+  },
+  "光和": {
+   "en": "Guanghe",
+   "ja": "光和",
+   "ko": "광화"
+  },
+  "光大": {
+   "en": "Guangda",
+   "ja": "光大",
+   "ko": "광대"
+  },
+  "光宅": {
+   "en": "Guangzhai",
+   "ja": "光宅",
+   "ko": "광택"
+  },
+  "光熙": {
+   "en": "Guangxi",
+   "ja": "光熙",
+   "ko": "광희"
+  },
+  "光熹": {
+   "en": "Guangxi",
+   "ja": "光熹",
+   "ko": "광희"
+  },
+  "光绪": {
+   "en": "Guangxu",
+   "ja": "光緒",
+   "ko": "광서"
+  },
+  "兴元": {
+   "en": "Xingyuan",
+   "ja": "興元",
+   "ko": "흥원"
+  },
+  "兴宁": {
+   "en": "Xingning",
+   "ja": "興寧",
+   "ko": "흥녕"
+  },
+  "兴平": {
+   "en": "Xingping",
+   "ja": "興平",
+   "ko": "흥평"
+  },
+  "凤历": {
+   "en": "Fengli",
+   "ja": "鳳歴",
+   "ko": "봉력"
+  },
+  "初元": {
+   "en": "Chuyuan",
+   "ja": "初元",
+   "ko": "초원"
+  },
+  "初始": {
+   "en": "Chushi",
+   "ja": "初始",
+   "ko": "초시"
+  },
+  "初平": {
+   "en": "Chuping",
+   "ja": "初平",
+   "ko": "초평"
+  },
+  "升平": {
+   "en": "Shengping",
+   "ja": "昇平",
+   "ko": "승평"
+  },
+  "升明": {
+   "en": "Shengming",
+   "ja": "升明",
+   "ko": "승명"
+  },
+  "同光": {
+   "en": "Tongguang",
+   "ja": "同光",
+   "ko": "동광"
+  },
+  "同治": {
+   "en": "Tongzhi",
+   "ja": "同治",
+   "ko": "동치"
+  },
+  "后元": {
+   "en": "Houyuan",
+   "ja": "後元",
+   "ko": "후원"
+  },
+  "和平": {
+   "en": "Heping",
+   "ja": "和平",
+   "ko": "화평"
+  },
+  "咸丰": {
+   "en": "Xianfeng",
+   "ja": "咸豊",
+   "ko": "함풍"
+  },
+  "咸亨": {
+   "en": "Xianheng",
+   "ja": "咸亨",
+   "ko": "함형"
+  },
+  "咸和": {
+   "en": "Xianhe",
+   "ja": "咸和",
+   "ko": "함화"
+  },
+  "咸宁": {
+   "en": "Xianning",
+   "ja": "咸寧",
+   "ko": "함녕"
+  },
+  "咸安": {
+   "en": "Xian'an",
+   "ja": "咸安",
+   "ko": "함안"
+  },
+  "咸平": {
+   "en": "Xianping",
+   "ja": "咸平",
+   "ko": "함평"
+  },
+  "咸康": {
+   "en": "Xiankang",
+   "ja": "咸康",
+   "ko": "함강"
+  },
+  "咸淳": {
+   "en": "Xianchun",
+   "ja": "咸淳",
+   "ko": "함순"
+  },
+  "咸熙": {
+   "en": "Xianxi",
+   "ja": "咸熙",
+   "ko": "함희"
+  },
+  "咸通": {
+   "en": "Xiantong",
+   "ja": "咸通",
+   "ko": "함통"
+  },
+  "唐隆": {
+   "en": "Tanglong",
+   "ja": "唐隆",
+   "ko": "당륭"
+  },
+  "嗣圣": {
+   "en": "Sisheng",
+   "ja": "嗣聖",
+   "ko": "사성"
+  },
+  "嘉定": {
+   "en": "Jiading",
+   "ja": "嘉定",
+   "ko": "가정"
+  },
+  "嘉平": {
+   "en": "Jiaping",
+   "ja": "嘉平",
+   "ko": "가평"
+  },
+  "嘉庆": {
+   "en": "Jiaqing",
+   "ja": "嘉慶",
+   "ko": "가경"
+  },
+  "嘉泰": {
+   "en": "Jiatai",
+   "ja": "嘉泰",
+   "ko": "가태"
+  },
+  "嘉熙": {
+   "en": "Jiaxi",
+   "ja": "嘉熙",
+   "ko": "가희"
+  },
+  "嘉祐": {
+   "en": "Jiayou",
+   "ja": "嘉祐",
+   "ko": "가우"
+  },
+  "嘉靖": {
+   "en": "Jiajing",
+   "ja": "嘉靖",
+   "ko": "가정"
+  },
+  "圣历": {
+   "en": "Shengli",
+   "ja": "聖歴",
+   "ko": "성력"
+  },
+  "地皇": {
+   "en": "Dihuang",
+   "ja": "地皇",
+   "ko": "지황"
+  },
+  "地节": {
+   "en": "Dijie",
+   "ja": "地節",
+   "ko": "지절"
+  },
+  "垂拱": {
+   "en": "Chuigong",
+   "ja": "垂拱",
+   "ko": "수공"
+  },
+  "大业": {
+   "en": "Daye",
+   "ja": "大業",
+   "ko": "대업"
+  },
+  "大中": {
+   "en": "Dazhong",
+   "ja": "大中",
+   "ko": "대중"
+  },
+  "大中祥符": {
+   "en": "Dazhong Xiangfu",
+   "ja": "大中祥符",
+   "ko": "대중상부"
+  },
+  "大亨": {
+   "en": "Daheng",
+   "ja": "大亨",
+   "ko": "대형"
+  },
+  "大兴": {
+   "en": "Daxing",
+   "ja": "大興",
+   "ko": "대흥"
+  },
+  "大历": {
+   "en": "Dali",
+   "ja": "大暦",
+   "ko": "대력"
+  },
+  "大同": {
+   "en": "Datong",
+   "ja": "大同",
+   "ko": "대동"
+  },
+  "大和": {
+   "en": "Dahe",
+   "ja": "大和",
+   "ko": "대화"
+  },
+  "大宝": {
+   "en": "Dabao",
+   "ja": "大宝",
+   "ko": "대보"
+  },
+  "大德": {
+   "en": "Dade",
+   "ja": "大徳",
+   "ko": "대덕"
+  },
+  "大明": {
+   "en": "Daming",
+   "ja": "大明",
+   "ko": "대명"
+  },
+  "大观": {
+   "en": "Daguan",
+   "ja": "大観",
+   "ko": "대관"
+  },
+  "大足": {
+   "en": "Dazu",
+   "ja": "大足",
+   "ko": "대족"
+  },
+  "大通": {
+   "en": "Datong",
+   "ja": "大通",
+   "ko": "대통"
+  },
+  "大顺": {
+   "en": "Dashun",
+   "ja": "大順",
+   "ko": "대순"
+  },
+  "天册万岁": {
+   "en": "Tiance Wansui",
+   "ja": "天冊万歳",
+   "ko": "천책만세"
+  },
+  "天凤": {
+   "en": "Tianfeng",
+   "ja": "天鳳",
+   "ko": "천봉"
+  },
+  "天历": {
+   "en": "Tianli",
+   "ja": "天暦",
+   "ko": "천력"
+  },
+  "天启": {
+   "en": "Tianqi",
+   "ja": "天啓",
+   "ko": "천계"
+  },
+  "天嘉": {
+   "en": "Tianjia",
+   "ja": "天嘉",
+   "ko": "천가"
+  },
+  "天圣": {
+   "en": "Tiansheng",
+   "ja": "天聖",
+   "ko": "천성"
+  },
+  "天复": {
+   "en": "Tianfu",
+   "ja": "天覆",
+   "ko": "천복"
+  },
+  "天宝": {
+   "en": "Tianbao",
+   "ja": "天宝",
+   "ko": "천보"
+  },
+  "天康": {
+   "en": "Tiankang",
+   "ja": "天康",
+   "ko": "천강"
+  },
+  "天成": {
+   "en": "Tiancheng",
+   "ja": "天成",
+   "ko": "천성"
+  },
+  "天授": {
+   "en": "Tianshou",
+   "ja": "天授",
+   "ko": "천수"
+  },
+  "天正": {
+   "en": "Tianzheng",
+   "ja": "天正",
+   "ko": "천정"
+  },
+  "天汉": {
+   "en": "Tianhan",
+   "ja": "天漢",
+   "ko": "천한"
+  },
+  "天监": {
+   "en": "Tianjian",
+   "ja": "天監",
+   "ko": "천감"
+  },
+  "天祐": {
+   "en": "Tianyou",
+   "ja": "天祐",
+   "ko": "천우"
+  },
+  "天福": {
+   "en": "Tianfu",
+   "ja": "天福",
+   "ko": "천복"
+  },
+  "天禧": {
+   "en": "Tianxi",
+   "ja": "天禧",
+   "ko": "천희"
+  },
+  "天顺": {
+   "en": "Tianshun",
+   "ja": "天順",
+   "ko": "천순"
+  },
+  "太元": {
+   "en": "Taiyuan",
+   "ja": "太元",
+   "ko": "태원"
+  },
+  "太初": {
+   "en": "Taichu",
+   "ja": "太初",
+   "ko": "태초"
+  },
+  "太初元将": {
+   "en": "Taichu Yuanjiang",
+   "ja": "太初元将",
+   "ko": "태초원장"
+  },
+  "太和": {
+   "en": "Taihe",
+   "ja": "太和",
+   "ko": "태화"
+  },
+  "太始": {
+   "en": "Taishi",
+   "ja": "太始",
+   "ko": "태시"
+  },
+  "太宁": {
+   "en": "Taining",
+   "ja": "太寧",
+   "ko": "태녕"
+  },
+  "太安": {
+   "en": "Tai'an",
+   "ja": "太安",
+   "ko": "태안"
+  },
+  "太平": {
+   "en": "Taiping",
+   "ja": "太平",
+   "ko": "태평"
+  },
+  "太平兴国": {
+   "en": "Taiping Xingguo",
+   "ja": "太平興国",
+   "ko": "태평흥국"
+  },
+  "太康": {
+   "en": "Taikang",
+   "ja": "太康",
+   "ko": "태강"
+  },
+  "太建": {
+   "en": "Taijian",
+   "ja": "太建",
+   "ko": "태건"
+  },
+  "太极": {
+   "en": "Taiji",
+   "ja": "太極",
+   "ko": "태극"
+  },
+  "太清": {
+   "en": "Taiqing",
+   "ja": "太清",
+   "ko": "태청"
+  },
+  "太熙": {
+   "en": "Taixi",
+   "ja": "太熙",
+   "ko": "태희"
+  },
+  "如意": {
+   "en": "Ruyi",
+   "ja": "如意",
+   "ko": "여의"
+  },
+  "始元": {
+   "en": "Shiyuan",
+   "ja": "始元",
+   "ko": "시원"
+  },
+  "始建国": {
+   "en": "Shijianguo",
+   "ja": "始建国",
+   "ko": "시건국"
+  },
+  "孝建": {
+   "en": "Xiaojian",
+   "ja": "孝建",
+   "ko": "효건"
+  },
+  "宁康": {
+   "en": "Ningkang",
+   "ja": "寧康",
+   "ko": "영강"
+  },
+  "宝元": {
+   "en": "Baoyuan",
+   "ja": "宝元",
+   "ko": "보원"
+  },
+  "宝历": {
+   "en": "Baoli",
+   "ja": "宝暦",
+   "ko": "보력"
+  },
+  "宝庆": {
+   "en": "Baoqing",
+   "ja": "宝慶",
+   "ko": "보경"
+  },
+  "宝应": {
+   "en": "Baoying",
+   "ja": "宝応",
+   "ko": "보응"
+  },
+  "宝祐": {
+   "en": "Baoyou",
+   "ja": "宝祐",
+   "ko": "보우"
+  },
+  "宣和": {
+   "en": "Xuanhe",
+   "ja": "宣和",
+   "ko": "선화"
+  },
+  "宣德": {
+   "en": "Xuande",
+   "ja": "宣徳",
+   "ko": "선덕"
+  },
+  "宣统": {
+   "en": "Xuantong",
+   "ja": "宣統",
+   "ko": "선통"
+  },
+  "居摄": {
+   "en": "Jushe",
+   "ja": "居摂",
+   "ko": "거섭"
+  },
+  "崇宁": {
+   "en": "Chongning",
+   "ja": "崇寧",
+   "ko": "숭녕"
+  },
+  "崇德": {
+   "en": "Chongde",
+   "ja": "崇徳",
+   "ko": "숭덕"
+  },
+  "崇祯": {
+   "en": "Chongzhen",
+   "ja": "崇禎",
+   "ko": "숭정"
+  },
+  "广德": {
+   "en": "Guangde",
+   "ja": "広徳",
+   "ko": "광덕"
+  },
+  "广明": {
+   "en": "Guangming",
+   "ja": "広明",
+   "ko": "광명"
+  },
+  "广顺": {
+   "en": "Guangshun",
+   "ja": "広順",
+   "ko": "광순"
+  },
+  "庆元": {
+   "en": "Qingyuan",
+   "ja": "慶元",
+   "ko": "경원"
+  },
+  "庆历": {
+   "en": "Qingli",
+   "ja": "慶暦",
+   "ko": "경력"
+  },
+  "应顺": {
+   "en": "Yingshun",
+   "ja": "応順",
+   "ko": "응순"
+  },
+  "康定": {
+   "en": "Kangding",
+   "ja": "康定",
+   "ko": "강정"
+  },
+  "康熙": {
+   "en": "Kangxi",
+   "ja": "康熙",
+   "ko": "강희"
+  },
+  "延光": {
+   "en": "Yanguang",
+   "ja": "延光",
+   "ko": "연광"
+  },
+  "延兴": {
+   "en": "Yanxing",
+   "ja": "延興",
+   "ko": "연흥"
+  },
+  "延和": {
+   "en": "Yanhe",
+   "ja": "延和",
+   "ko": "연화"
+  },
+  "延平": {
+   "en": "Yanping",
+   "ja": "延平",
+   "ko": "연평"
+  },
+  "延康": {
+   "en": "Yankang",
+   "ja": "延康",
+   "ko": "연강"
+  },
+  "延熹": {
+   "en": "Yanxi",
+   "ja": "延熹",
+   "ko": "연희"
+  },
+  "延祐": {
+   "en": "Yanyou",
+   "ja": "延祐",
+   "ko": "연우"
+  },
+  "延载": {
+   "en": "Yanzai",
+   "ja": "延載",
+   "ko": "연재"
+  },
+  "建中": {
+   "en": "Jianzhong",
+   "ja": "建中",
+   "ko": "건중"
+  },
+  "建中靖国": {
+   "en": "Jianzhong Jingguo",
+   "ja": "建中靖国",
+   "ko": "건중정국"
+  },
+  "建元": {
+   "en": "Jianyuan",
+   "ja": "建元",
+   "ko": "건원"
+  },
+  "建光": {
+   "en": "Jianguang",
+   "ja": "建光",
+   "ko": "건광"
+  },
+  "建兴": {
+   "en": "Jianxing",
+   "ja": "建興",
+   "ko": "건흥"
+  },
+  "建初": {
+   "en": "Jianchu",
+   "ja": "建初",
+   "ko": "건초"
+  },
+  "建和": {
+   "en": "Jianhe",
+   "ja": "建和",
+   "ko": "건화"
+  },
+  "建始": {
+   "en": "Jianshi",
+   "ja": "建始",
+   "ko": "건시"
+  },
+  "建宁": {
+   "en": "Jianning",
+   "ja": "建寧",
+   "ko": "건녕"
+  },
+  "建安": {
+   "en": "Jian'an",
+   "ja": "建安",
+   "ko": "건안"
+  },
+  "建平": {
+   "en": "Jianping",
+   "ja": "建平",
+   "ko": "건평"
+  },
+  "建康": {
+   "en": "Jiankang",
+   "ja": "建康",
+   "ko": "건강"
+  },
+  "建文": {
+   "en": "Jianwen",
+   "ja": "建文",
+   "ko": "건문"
+  },
+  "建昭": {
+   "en": "Jianzhao",
+   "ja": "建昭",
+   "ko": "건소"
+  },
+  "建武": {
+   "en": "Jianwu",
+   "ja": "建武",
+   "ko": "건무"
+  },
+  "建武中元": {
+   "en": "Jianwu Zhongyuan",
+   "ja": "建武中元",
+   "ko": "건무중원"
+  },
+  "建炎": {
+   "en": "Jianyan",
+   "ja": "建炎",
+   "ko": "건염"
+  },
+  "建隆": {
+   "en": "Jianlong",
+   "ja": "建隆",
+   "ko": "건륭"
+  },
+  "开元": {
+   "en": "Kaiyuan",
+   "ja": "開元",
+   "ko": "개원"
+  },
+  "开宝": {
+   "en": "Kaibao",
+   "ja": "開宝",
+   "ko": "개보"
+  },
+  "开平": {
+   "en": "Kaiping",
+   "ja": "開平",
+   "ko": "개평"
+  },
+  "开庆": {
+   "en": "Kaiqing",
+   "ja": "開慶",
+   "ko": "개경"
+  },
+  "开成": {
+   "en": "Kaicheng",
+   "ja": "開成",
+   "ko": "개성"
+  },
+  "开皇": {
+   "en": "Kaihuang",
+   "ja": "開皇",
+   "ko": "개황"
+  },
+  "开禧": {
+   "en": "Kaixi",
+   "ja": "開禧",
+   "ko": "개희"
+  },
+  "开耀": {
+   "en": "Kaiyao",
+   "ja": "開耀",
+   "ko": "개요"
+  },
+  "开运": {
+   "en": "Kaiyun",
+   "ja": "開運",
+   "ko": "개운"
+  },
+  "弘治": {
+   "en": "Hongzhi",
+   "ja": "弘治",
+   "ko": "홍치"
+  },
+  "弘道": {
+   "en": "Hongdao",
+   "ja": "弘道",
+   "ko": "홍도"
+  },
+  "征和": {
+   "en": "Zhenghe",
+   "ja": "徴和",
+   "ko": "징화"
+  },
+  "德祐": {
+   "en": "Deyou",
+   "ja": "徳祐",
+   "ko": "덕우"
+  },
+  "总章": {
+   "en": "Zongzhang",
+   "ja": "総章",
+   "ko": "총장"
+  },
+  "成化": {
+   "en": "Chenghua",
+   "ja": "成化",
+   "ko": "성화"
+  },
+  "承圣": {
+   "en": "Chengsheng",
+   "ja": "承聖",
+   "ko": "승성"
+  },
+  "政和": {
+   "en": "Zhenghe",
+   "ja": "政和",
+   "ko": "정화"
+  },
+  "文德": {
+   "en": "Wende",
+   "ja": "文徳",
+   "ko": "문덕"
+  },
+  "文明": {
+   "en": "Wenming",
+   "ja": "文明",
+   "ko": "문명"
+  },
+  "明道": {
+   "en": "Mingdao",
+   "ja": "明道",
+   "ko": "명도"
+  },
+  "昭宁": {
+   "en": "Zhaoning",
+   "ja": "昭寧",
+   "ko": "소녕"
+  },
+  "显庆": {
+   "en": "Xianqing",
+   "ja": "顕慶",
+   "ko": "현경"
+  },
+  "显德": {
+   "en": "Xiande",
+   "ja": "顕徳",
+   "ko": "현덕"
+  },
+  "普通": {
+   "en": "Putong",
+   "ja": "普通",
+   "ko": "보통"
+  },
+  "景云": {
+   "en": "Jingyun",
+   "ja": "景雲",
+   "ko": "경운"
+  },
+  "景元": {
+   "en": "Jingyuan",
+   "ja": "景元",
+   "ko": "경원"
+  },
+  "景初": {
+   "en": "Jingchu",
+   "ja": "景初",
+   "ko": "경초"
+  },
+  "景和": {
+   "en": "Jinghe",
+   "ja": "景和",
+   "ko": "경화"
+  },
+  "景定": {
+   "en": "Jingding",
+   "ja": "景定",
+   "ko": "경정"
+  },
+  "景平": {
+   "en": "Jingping",
+   "ja": "景平",
+   "ko": "경평"
+  },
+  "景德": {
+   "en": "Jingde",
+   "ja": "景徳",
+   "ko": "경덕"
+  },
+  "景泰": {
+   "en": "Jingtai",
+   "ja": "景泰",
+   "ko": "경태"
+  },
+  "景炎": {
+   "en": "Jingyan",
+   "ja": "景炎",
+   "ko": "경염"
+  },
+  "景祐": {
+   "en": "Jingyou",
+   "ja": "景祐",
+   "ko": "경우"
+  },
+  "景福": {
+   "en": "Jingfu",
+   "ja": "景福",
+   "ko": "경복"
+  },
+  "景龙": {
+   "en": "Jinglong",
+   "ja": "景龍",
+   "ko": "경룡"
+  },
+  "更始": {
+   "en": "Gengshi",
+   "ja": "更始",
+   "ko": "경시"
+  },
+  "本初": {
+   "en": "Benchu",
+   "ja": "本初",
+   "ko": "본초"
+  },
+  "本始": {
+   "en": "Benshi",
+   "ja": "本始",
+   "ko": "본시"
+  },
+  "正元": {
+   "en": "Zhengyuan",
+   "ja": "正元",
+   "ko": "정원"
+  },
+  "正始": {
+   "en": "Zhengshi",
+   "ja": "正始",
+   "ko": "정시"
+  },
+  "正德": {
+   "en": "Zhengde",
+   "ja": "正徳",
+   "ko": "정덕"
+  },
+  "正统": {
+   "en": "Zhengtong",
+   "ja": "正統",
+   "ko": "정통"
+  },
+  "武德": {
+   "en": "Wude",
+   "ja": "武徳",
+   "ko": "무덕"
+  },
+  "永乐": {
+   "en": "Yongle",
+   "ja": "永楽",
+   "ko": "영락"
+  },
+  "永元": {
+   "en": "Yongyuan",
+   "ja": "永元",
+   "ko": "영원"
+  },
+  "永光": {
+   "en": "Yongguang",
+   "ja": "永光",
+   "ko": "영광"
+  },
+  "永兴": {
+   "en": "Yongxing",
+   "ja": "永興",
+   "ko": "영흥"
+  },
+  "永初": {
+   "en": "Yongchu",
+   "ja": "永初",
+   "ko": "영초"
+  },
+  "永和": {
+   "en": "Yonghe",
+   "ja": "永和",
+   "ko": "영화"
+  },
+  "永嘉": {
+   "en": "Yongjia",
+   "ja": "永嘉",
+   "ko": "영가"
+  },
+  "永始": {
+   "en": "Yongshi",
+   "ja": "永始",
+   "ko": "영시"
+  },
+  "永宁": {
+   "en": "Yongning",
+   "ja": "永寧",
+   "ko": "영녕"
+  },
+  "永安": {
+   "en": "Yong'an",
+   "ja": "永安",
+   "ko": "영안"
+  },
+  "永定": {
+   "en": "Yongding",
+   "ja": "永定",
+   "ko": "영정"
+  },
+  "永寿": {
+   "en": "Yongshou",
+   "ja": "永寿",
+   "ko": "영수"
+  },
+  "永平": {
+   "en": "Yongping",
+   "ja": "永平",
+   "ko": "영평"
+  },
+  "永康": {
+   "en": "Yongkang",
+   "ja": "永康",
+   "ko": "영강"
+  },
+  "永建": {
+   "en": "Yongjian",
+   "ja": "永建",
+   "ko": "영건"
+  },
+  "永徽": {
+   "en": "Yonghui",
+   "ja": "永徽",
+   "ko": "영휘"
+  },
+  "永新": {
+   "en": "Yongxin",
+   "ja": "永新",
+   "ko": "영신"
+  },
+  "永昌": {
+   "en": "Yongchang",
+   "ja": "永昌",
+   "ko": "영창"
+  },
+  "永明": {
+   "en": "Yongming",
+   "ja": "永明",
+   "ko": "영명"
+  },
+  "永汉": {
+   "en": "Yonghan",
+   "ja": "永漢",
+   "ko": "영한"
+  },
+  "永泰": {
+   "en": "Yongtai",
+   "ja": "永泰",
+   "ko": "영태"
+  },
+  "永淳": {
+   "en": "Yongchun",
+   "ja": "永淳",
+   "ko": "영순"
+  },
+  "永熙": {
+   "en": "Yongxi",
+   "ja": "永熙",
+   "ko": "영희"
+  },
+  "永贞": {
+   "en": "Yongzhen",
+   "ja": "永貞",
+   "ko": "영정"
+  },
+  "永隆": {
+   "en": "Yonglong",
+   "ja": "永隆",
+   "ko": "영륭"
+  },
+  "汉安": {
+   "en": "Han'an",
+   "ja": "漢安",
+   "ko": "한안"
+  },
+  "河平": {
+   "en": "Heping",
+   "ja": "河平",
+   "ko": "하평"
+  },
+  "治平": {
+   "en": "Zhiping",
+   "ja": "治平",
+   "ko": "치평"
+  },
+  "泰始": {
+   "en": "Taishi",
+   "ja": "泰始",
+   "ko": "태시"
+  },
+  "泰定": {
+   "en": "Taiding",
+   "ja": "泰定",
+   "ko": "태정"
+  },
+  "泰昌": {
+   "en": "Taichang",
+   "ja": "泰昌",
+   "ko": "태창"
+  },
+  "泰豫": {
+   "en": "Taiyu",
+   "ja": "泰豫",
+   "ko": "태예"
+  },
+  "洪武": {
+   "en": "Hongwu",
+   "ja": "洪武",
+   "ko": "홍무"
+  },
+  "洪熙": {
+   "en": "Hongxi",
+   "ja": "洪熙",
+   "ko": "홍희"
+  },
+  "淳化": {
+   "en": "Chunhua",
+   "ja": "淳化",
+   "ko": "순화"
+  },
+  "淳熙": {
+   "en": "Chunxi",
+   "ja": "淳熙",
+   "ko": "순희"
+  },
+  "淳祐": {
+   "en": "Chunyou",
+   "ja": "淳祐",
+   "ko": "순우"
+  },
+  "清泰": {
+   "en": "Qingtai",
+   "ja": "清泰",
+   "ko": "청태"
+  },
+  "熙宁": {
+   "en": "Xining",
+   "ja": "熙寧",
+   "ko": "희녕"
+  },
+  "熹平": {
+   "en": "Xiping",
+   "ja": "熹平",
+   "ko": "희평"
+  },
+  "甘露": {
+   "en": "Ganlu",
+   "ja": "甘露",
+   "ko": "감로"
+  },
+  "皇庆": {
+   "en": "Huangqing",
+   "ja": "皇慶",
+   "ko": "황경"
+  },
+  "皇泰": {
+   "en": "Huangtai",
+   "ja": "皇泰",
+   "ko": "황태"
+  },
+  "皇祐": {
+   "en": "Huangyou",
+   "ja": "皇祐",
+   "ko": "황우"
+  },
+  "神功": {
+   "en": "Shengong",
+   "ja": "神功",
+   "ko": "신공"
+  },
+  "神爵": {
+   "en": "Shenjue",
+   "ja": "神爵",
+   "ko": "신작"
+  },
+  "神龙": {
+   "en": "Shenlong",
+   "ja": "神龍",
+   "ko": "신룡"
+  },
+  "祥兴": {
+   "en": "Xiangxing",
+   "ja": "祥興",
+   "ko": "상흥"
+  },
+  "祯明": {
+   "en": "Zhenming",
+   "ja": "禎明",
+   "ko": "정명"
+  },
+  "竟宁": {
+   "en": "Jingning",
+   "ja": "竟寧",
+   "ko": "경녕"
+  },
+  "章和": {
+   "en": "Zhanghe",
+   "ja": "章和",
+   "ko": "장화"
+  },
+  "端平": {
+   "en": "Duanping",
+   "ja": "端平",
+   "ko": "단평"
+  },
+  "端拱": {
+   "en": "Duangong",
+   "ja": "端拱",
+   "ko": "단공"
+  },
+  "绍兴": {
+   "en": "Shaoxing",
+   "ja": "紹興",
+   "ko": "소흥"
+  },
+  "绍圣": {
+   "en": "Shaosheng",
+   "ja": "紹聖",
+   "ko": "소성"
+  },
+  "绍定": {
+   "en": "Shaoding",
+   "ja": "紹定",
+   "ko": "소정"
+  },
+  "绍泰": {
+   "en": "Shaotai",
+   "ja": "紹泰",
+   "ko": "소태"
+  },
+  "绍熙": {
+   "en": "Shaoxi",
+   "ja": "紹熙",
+   "ko": "소희"
+  },
+  "绥和": {
+   "en": "Suihe",
+   "ja": "綏和",
+   "ko": "수화"
+  },
+  "至元": {
+   "en": "Zhiyuan",
+   "ja": "至元",
+   "ko": "지원"
+  },
+  "至和": {
+   "en": "Zhihe",
+   "ja": "至和",
+   "ko": "지화"
+  },
+  "至大": {
+   "en": "Zhida",
+   "ja": "至大",
+   "ko": "지대"
+  },
+  "至德": {
+   "en": "Zhide",
+   "ja": "至徳",
+   "ko": "지덕"
+  },
+  "至正": {
+   "en": "Zhizheng",
+   "ja": "至正",
+   "ko": "지정"
+  },
+  "至治": {
+   "en": "Zhizhi",
+   "ja": "至治",
+   "ko": "지치"
+  },
+  "至道": {
+   "en": "Zhidao",
+   "ja": "至道",
+   "ko": "지도"
+  },
+  "至顺": {
+   "en": "Zhishun",
+   "ja": "至順",
+   "ko": "지순"
+  },
+  "致和": {
+   "en": "Zhihe",
+   "ja": "致和",
+   "ko": "치화"
+  },
+  "证圣": {
+   "en": "Zhengsheng",
+   "ja": "証聖",
+   "ko": "증성"
+  },
+  "调露": {
+   "en": "Tiaolu",
+   "ja": "調露",
+   "ko": "조로"
+  },
+  "贞元": {
+   "en": "Zhenyuan",
+   "ja": "貞元",
+   "ko": "정원"
+  },
+  "贞明": {
+   "en": "Zhenming",
+   "ja": "貞明",
+   "ko": "정명"
+  },
+  "贞观": {
+   "en": "Zhenguan",
+   "ja": "貞観",
+   "ko": "정관"
+  },
+  "载初": {
+   "en": "Zaichu",
+   "ja": "載初",
+   "ko": "재초"
+  },
+  "道光": {
+   "en": "Daoguang",
+   "ja": "道光",
+   "ko": "도광"
+  },
+  "重和": {
+   "en": "Chonghe",
+   "ja": "重和",
+   "ko": "중화"
+  },
+  "长兴": {
+   "en": "Changxing",
+   "ja": "長興",
+   "ko": "장흥"
+  },
+  "长安": {
+   "en": "Chang'an",
+   "ja": "長安",
+   "ko": "장안"
+  },
+  "长寿": {
+   "en": "Changshou",
+   "ja": "長寿",
+   "ko": "장수"
+  },
+  "长庆": {
+   "en": "Changqing",
+   "ja": "長慶",
+   "ko": "장경"
+  },
+  "阳嘉": {
+   "en": "Yangjia",
+   "ja": "陽嘉",
+   "ko": "양가"
+  },
+  "阳朔": {
+   "en": "Yangshuo",
+   "ja": "陽朔",
+   "ko": "양삭"
+  },
+  "隆兴": {
+   "en": "Longxing",
+   "ja": "隆興",
+   "ko": "융흥"
+  },
+  "隆和": {
+   "en": "Longhe",
+   "ja": "隆和",
+   "ko": "융화"
+  },
+  "隆安": {
+   "en": "Long'an",
+   "ja": "隆安",
+   "ko": "융안"
+  },
+  "隆庆": {
+   "en": "Longqing",
+   "ja": "隆慶",
+   "ko": "융경"
+  },
+  "隆昌": {
+   "en": "Longchang",
+   "ja": "隆昌",
+   "ko": "융창"
+  },
+  "雍正": {
+   "en": "Yongzheng",
+   "ja": "雍正",
+   "ko": "옹정"
+  },
+  "雍熙": {
+   "en": "Yongxi",
+   "ja": "雍熙",
+   "ko": "옹희"
+  },
+  "青龙": {
+   "en": "Qinglong",
+   "ja": "青龍",
+   "ko": "청룡"
+  },
+  "靖康": {
+   "en": "Jingkang",
+   "ja": "靖康",
+   "ko": "정강"
+  },
+  "顺治": {
+   "en": "Shunzhi",
+   "ja": "順治",
+   "ko": "순치"
+  },
+  "鸿嘉": {
+   "en": "Hongjia",
+   "ja": "鴻嘉",
+   "ko": "홍가"
+  },
+  "麟德": {
+   "en": "Linde",
+   "ja": "麟徳",
+   "ko": "인덕"
+  },
+  "黄初": {
+   "en": "Huangchu",
+   "ja": "黄初",
+   "ko": "황초"
+  },
+  "黄龙": {
+   "en": "Huanglong",
+   "ja": "黄龍",
+   "ko": "황룡"
+  },
+  "龙德": {
+   "en": "Longde",
+   "ja": "龍徳",
+   "ko": "용덕"
+  },
+  "龙朔": {
+   "en": "Longshuo",
+   "ja": "龍朔",
+   "ko": "용삭"
+  },
+  "龙纪": {
+   "en": "Longji",
+   "ja": "龍紀",
+   "ko": "용기"
+  }
+ },
+ "政权": {
+  "东晋": {
+   "en": "Eastern Jin",
+   "ja": "東晋",
+   "ko": "동진"
+  },
+  "东汉": {
+   "en": "Eastern Han",
+   "ja": "後漢",
+   "ko": "후한"
+  },
+  "东突厥": {
+   "en": "Eastern Turks",
+   "ja": "東突厥",
+   "ko": "동돌궐"
+  },
+  "东魏": {
+   "en": "Eastern Wei",
+   "ja": "東魏",
+   "ko": "동위"
+  },
+  "中华人民共和国": {
+   "en": "People's Republic of China",
+   "ja": "中華人民共和国",
+   "ko": "중화인민공화국"
+  },
+  "中华民国": {
+   "en": "Republic of China",
+   "ja": "中華民国",
+   "ko": "중화민국"
+  },
+  "代": {
+   "en": "Dai",
+   "ja": "代",
+   "ko": "대"
+  },
+  "倭": {
+   "en": "Wa",
+   "ja": "倭",
+   "ko": "왜"
+  },
+  "元": {
+   "en": "Yuan",
+   "ja": "元",
+   "ko": "원"
+  },
+  "准噶尔": {
+   "en": "Dzungars",
+   "ja": "ジュンガル",
+   "ko": "준가르"
+  },
+  "刘宋": {
+   "en": "Liu Song",
+   "ja": "劉宋",
+   "ko": "유송"
+  },
+  "前凉": {
+   "en": "Former Liang",
+   "ja": "前涼",
+   "ko": "전량"
+  },
+  "前燕": {
+   "en": "Former Yan",
+   "ja": "前燕",
+   "ko": "전연"
+  },
+  "前秦": {
+   "en": "Former Qin",
+   "ja": "前秦",
+   "ko": "전진"
+  },
+  "前蜀": {
+   "en": "Former Shu",
+   "ja": "前蜀",
+   "ko": "전촉"
+  },
+  "前赵": {
+   "en": "Former Zhao",
+   "ja": "前趙",
+   "ko": "전조"
+  },
+  "匈奴": {
+   "en": "Xiongnu",
+   "ja": "匈奴",
+   "ko": "흉노"
+  },
+  "北元": {
+   "en": "Northern Yuan",
+   "ja": "北元",
+   "ko": "북원"
+  },
+  "北凉": {
+   "en": "Northern Liang",
+   "ja": "北涼",
+   "ko": "북량"
+  },
+  "北匈奴": {
+   "en": "Northern Xiongnu",
+   "ja": "北匈奴",
+   "ko": "북흉노"
+  },
+  "北周": {
+   "en": "Northern Zhou",
+   "ja": "北周",
+   "ko": "북주"
+  },
+  "北宋": {
+   "en": "Northern Song",
+   "ja": "北宋",
+   "ko": "북송"
+  },
+  "北汉": {
+   "en": "Northern Han",
+   "ja": "北漢",
+   "ko": "북한(北漢)"
+  },
+  "北燕": {
+   "en": "Northern Yan",
+   "ja": "北燕",
+   "ko": "북연"
+  },
+  "北魏": {
+   "en": "Northern Wei",
+   "ja": "北魏",
+   "ko": "북위"
+  },
+  "北齐": {
+   "en": "Northern Qi",
+   "ja": "北斉",
+   "ko": "북제"
+  },
+  "南凉": {
+   "en": "Southern Liang",
+   "ja": "南涼",
+   "ko": "남량"
+  },
+  "南匈奴": {
+   "en": "Southern Xiongnu",
+   "ja": "南匈奴",
+   "ko": "남흉노"
+  },
+  "南唐": {
+   "en": "Southern Tang",
+   "ja": "南唐",
+   "ko": "남당"
+  },
+  "南宋": {
+   "en": "Southern Song",
+   "ja": "南宋",
+   "ko": "남송"
+  },
+  "南平": {
+   "en": "Nanping",
+   "ja": "南平",
+   "ko": "남평"
+  },
+  "南明": {
+   "en": "Southern Ming",
+   "ja": "南明",
+   "ko": "남명"
+  },
+  "南梁": {
+   "en": "Liang (Southern Dynasties)",
+   "ja": "梁",
+   "ko": "양(남조)"
+  },
+  "南汉": {
+   "en": "Southern Han",
+   "ja": "南漢",
+   "ko": "남한(南漢)"
+  },
+  "南燕": {
+   "en": "Southern Yan",
+   "ja": "南燕",
+   "ko": "남연"
+  },
+  "南诏": {
+   "en": "Nanzhao",
+   "ja": "南詔",
+   "ko": "남조"
+  },
+  "南越": {
+   "en": "Nanyue",
+   "ja": "南越",
+   "ko": "남월"
+  },
+  "南陈": {
+   "en": "Chen (Southern Dynasties)",
+   "ja": "陳",
+   "ko": "진(남조)"
+  },
+  "南齐": {
+   "en": "Southern Qi",
+   "ja": "南斉",
+   "ko": "남제"
+  },
+  "占城": {
+   "en": "Champa",
+   "ja": "チャンパ",
+   "ko": "참파"
+  },
+  "叶尔羌": {
+   "en": "Yarkand Khanate",
+   "ja": "ヤルカンド",
+   "ko": "야르칸드"
+  },
+  "后凉": {
+   "en": "Later Liang",
+   "ja": "後涼",
+   "ko": "후량(後涼)"
+  },
+  "后周": {
+   "en": "Later Zhou",
+   "ja": "後周",
+   "ko": "후주"
+  },
+  "后唐": {
+   "en": "Later Tang",
+   "ja": "後唐",
+   "ko": "후당"
+  },
+  "后晋": {
+   "en": "Later Jin (Five Dynasties)",
+   "ja": "後晋",
+   "ko": "후진(後晉)"
+  },
+  "后梁": {
+   "en": "Later Liang (Five Dynasties)",
+   "ja": "後梁",
+   "ko": "후량(後梁)"
+  },
+  "后汉": {
+   "en": "Later Han (Five Dynasties)",
+   "ja": "五代後漢",
+   "ko": "후한(오대)"
+  },
+  "后燕": {
+   "en": "Later Yan",
+   "ja": "後燕",
+   "ko": "후연"
+  },
+  "后秦": {
+   "en": "Later Qin",
+   "ja": "後秦",
+   "ko": "후진(後秦)"
+  },
+  "后突厥": {
+   "en": "Second Turkic Khaganate",
+   "ja": "後突厥",
+   "ko": "후돌궐"
+  },
+  "后蜀": {
+   "en": "Later Shu",
+   "ja": "後蜀",
+   "ko": "후촉"
+  },
+  "后赵": {
+   "en": "Later Zhao",
+   "ja": "後趙",
+   "ko": "후조"
+  },
+  "后金": {
+   "en": "Later Jin (Manchu)",
+   "ja": "後金",
+   "ko": "후금"
+  },
+  "吐蕃": {
+   "en": "Tibetan Empire",
+   "ja": "吐蕃",
+   "ko": "토번"
+  },
+  "吐谷浑": {
+   "en": "Tuyuhun",
+   "ja": "吐谷渾",
+   "ko": "토욕혼"
+  },
+  "吴": {
+   "en": "Wu",
+   "ja": "呉",
+   "ko": "오"
+  },
+  "吴越": {
+   "en": "Wuyue",
+   "ja": "呉越",
+   "ko": "오월"
+  },
+  "周": {
+   "en": "Zhou",
+   "ja": "周",
+   "ko": "주"
+  },
+  "唃厮啰": {
+   "en": "Gusiluo",
+   "ja": "唃廝囉",
+   "ko": "곡시라"
+  },
+  "唐": {
+   "en": "Tang",
+   "ja": "唐",
+   "ko": "당"
+  },
+  "商": {
+   "en": "Shang",
+   "ja": "商",
+   "ko": "상"
+  },
+  "回纥": {
+   "en": "Uyghurs",
+   "ja": "回紇",
+   "ko": "회흘"
+  },
+  "夏": {
+   "en": "Xia",
+   "ja": "夏",
+   "ko": "하"
+  },
+  "大理": {
+   "en": "Dali",
+   "ja": "大理",
+   "ko": "대리"
+  },
+  "大西": {
+   "en": "Daxi",
+   "ja": "大西",
+   "ko": "대서"
+  },
+  "大越": {
+   "en": "Dai Viet",
+   "ja": "大越",
+   "ko": "다이비엣"
+  },
+  "大顺": {
+   "en": "Shun",
+   "ja": "大順",
+   "ko": "대순"
+  },
+  "太平天国": {
+   "en": "Taiping Heavenly Kingdom",
+   "ja": "太平天国",
+   "ko": "태평천국"
+  },
+  "契丹": {
+   "en": "Khitan",
+   "ja": "契丹",
+   "ko": "거란"
+  },
+  "宋": {
+   "en": "Song",
+   "ja": "宋",
+   "ko": "송"
+  },
+  "成汉": {
+   "en": "Cheng-Han",
+   "ja": "成漢",
+   "ko": "성한"
+  },
+  "新": {
+   "en": "Xin",
+   "ja": "新",
+   "ko": "신"
+  },
+  "新罗": {
+   "en": "Silla",
+   "ja": "新羅",
+   "ko": "신라"
+  },
+  "日本": {
+   "en": "Japan",
+   "ja": "日本",
+   "ko": "일본"
+  },
+  "明": {
+   "en": "Ming",
+   "ja": "明",
+   "ko": "명"
+  },
+  "明郑": {
+   "en": "Tungning (Zheng)",
+   "ja": "鄭氏政権",
+   "ko": "명정"
+  },
+  "晋": {
+   "en": "Jin (Sima)",
+   "ja": "晋",
+   "ko": "진"
+  },
+  "朝鲜": {
+   "en": "Joseon",
+   "ja": "朝鮮",
+   "ko": "조선"
+  },
+  "杨吴": {
+   "en": "Yang Wu",
+   "ja": "楊呉",
+   "ko": "양오"
+  },
+  "林邑": {
+   "en": "Linyi",
+   "ja": "林邑",
+   "ko": "임읍"
+  },
+  "柔然": {
+   "en": "Rouran",
+   "ja": "柔然",
+   "ko": "유연"
+  },
+  "楚": {
+   "en": "Chu",
+   "ja": "楚",
+   "ko": "초"
+  },
+  "清": {
+   "en": "Qing",
+   "ja": "清",
+   "ko": "청"
+  },
+  "渤海": {
+   "en": "Bohai",
+   "ja": "渤海",
+   "ko": "발해"
+  },
+  "燕": {
+   "en": "Yan",
+   "ja": "燕",
+   "ko": "연"
+  },
+  "琉球": {
+   "en": "Ryukyu",
+   "ja": "琉球",
+   "ko": "류큐"
+  },
+  "瓦剌": {
+   "en": "Oirats",
+   "ja": "オイラト",
+   "ko": "오이라트"
+  },
+  "甘州回鹘": {
+   "en": "Ganzhou Uyghurs",
+   "ja": "甘州回鶻",
+   "ko": "감주 회골"
+  },
+  "百济": {
+   "en": "Baekje",
+   "ja": "百済",
+   "ko": "백제"
+  },
+  "秦": {
+   "en": "Qin",
+   "ja": "秦",
+   "ko": "진"
+  },
+  "突厥": {
+   "en": "Turks",
+   "ja": "突厥",
+   "ko": "돌궐"
+  },
+  "胡夏": {
+   "en": "Hu Xia",
+   "ja": "胡夏",
+   "ko": "호하"
+  },
+  "蒙古": {
+   "en": "Mongols",
+   "ja": "モンゴル",
+   "ko": "몽골"
+  },
+  "蜀": {
+   "en": "Shu",
+   "ja": "蜀",
+   "ko": "촉"
+  },
+  "西凉": {
+   "en": "Western Liang",
+   "ja": "西涼",
+   "ko": "서량"
+  },
+  "西周": {
+   "en": "Western Zhou",
+   "ja": "西周",
+   "ko": "서주"
+  },
+  "西夏": {
+   "en": "Western Xia",
+   "ja": "西夏",
+   "ko": "서하"
+  },
+  "西晋": {
+   "en": "Western Jin",
+   "ja": "西晋",
+   "ko": "서진(西晉)"
+  },
+  "西楚": {
+   "en": "Western Chu",
+   "ja": "西楚",
+   "ko": "서초"
+  },
+  "西汉": {
+   "en": "Western Han",
+   "ja": "前漢",
+   "ko": "전한"
+  },
+  "西秦": {
+   "en": "Western Qin",
+   "ja": "西秦",
+   "ko": "서진(西秦)"
+  },
+  "西突厥": {
+   "en": "Western Turks",
+   "ja": "西突厥",
+   "ko": "서돌궐"
+  },
+  "西辽": {
+   "en": "Western Liao",
+   "ja": "西遼",
+   "ko": "서요"
+  },
+  "西魏": {
+   "en": "Western Wei",
+   "ja": "西魏",
+   "ko": "서위"
+  },
+  "赵": {
+   "en": "Zhao",
+   "ja": "趙",
+   "ko": "조"
+  },
+  "越": {
+   "en": "Yue",
+   "ja": "越",
+   "ko": "월"
+  },
+  "辽": {
+   "en": "Liao",
+   "ja": "遼",
+   "ko": "요"
+  },
+  "郑": {
+   "en": "Zheng",
+   "ja": "鄭",
+   "ko": "정"
+  },
+  "金": {
+   "en": "Jin (Jurchen)",
+   "ja": "金",
+   "ko": "금"
+  },
+  "闽": {
+   "en": "Min",
+   "ja": "閩",
+   "ko": "민"
+  },
+  "阮朝": {
+   "en": "Nguyen dynasty",
+   "ja": "阮朝",
+   "ko": "응우옌 왕조"
+  },
+  "隋": {
+   "en": "Sui",
+   "ja": "隋",
+   "ko": "수"
+  },
+  "鞑靼": {
+   "en": "Tatars",
+   "ja": "タタール",
+   "ko": "타타르"
+  },
+  "韩": {
+   "en": "Han (state)",
+   "ja": "韓",
+   "ko": "한"
+  },
+  "高丽": {
+   "en": "Goryeo",
+   "ja": "高麗",
+   "ko": "고려"
+  },
+  "高句丽": {
+   "en": "Goguryeo",
+   "ja": "高句麗",
+   "ko": "고구려"
+  },
+  "高昌": {
+   "en": "Gaochang",
+   "ja": "高昌",
+   "ko": "고창"
+  },
+  "高昌回鹘": {
+   "en": "Gaochang Uyghurs",
+   "ja": "高昌回鶻",
+   "ko": "고창 회골"
+  },
+  "魏": {
+   "en": "Wei",
+   "ja": "魏",
+   "ko": "위"
+  },
+  "鲁": {
+   "en": "Lu",
+   "ja": "魯",
+   "ko": "노"
+  },
+  "鲜卑": {
+   "en": "Xianbei",
+   "ja": "鮮卑",
+   "ko": "선비"
+  },
+  "黠戛斯": {
+   "en": "Kyrgyz",
+   "ja": "キルギス",
+   "ko": "키르기스"
+  },
+  "齐": {
+   "en": "Qi",
+   "ja": "斉",
+   "ko": "제"
+  }
+ },
+ "画像来源": {
+  "《圣君贤臣全身像册》": {
+   "en": "Album of Full-Length Portraits of Sage Rulers and Worthy Ministers (Shengjun Xianchen Quanshenxiang Ce)",
+   "ja": "『聖君賢臣全身像冊』",
+   "ko": "『성군현신전신상책』"
+  },
+  "南薰殿旧藏画像": {
+   "en": "Portraits formerly kept in Nanxun Hall",
+   "ja": "南薫殿旧蔵画像",
+   "ko": "남훈전 구장 화상"
+  },
+  "历代画像": {
+   "en": "Portraits of past dynasties",
+   "ja": "歴代画像",
+   "ko": "역대 화상"
+  },
+  "古籍版画": {
+   "en": "Woodblock prints from old books",
+   "ja": "古籍版画",
+   "ko": "고적 판화"
+  },
+  "唐·阎立本《历代帝王图》": {
+   "en": "Yan Liben (Tang), Scroll of the Emperors (Lidai Diwang Tu)",
+   "ja": "唐・閻立本『歴代帝王図』",
+   "ko": "당·염립본『역대제왕도』"
+  },
+  "宫廷画像": {
+   "en": "Court portrait",
+   "ja": "宮廷画像",
+   "ko": "궁정 화상"
+  },
+  "明《三才图会》木刻": {
+   "en": "Woodcut, Sancai Tuhui (Ming)",
+   "ja": "明『三才図会』木刻",
+   "ko": "명『삼재도회』 목각"
+  },
+  "明《历代古人像赞》": {
+   "en": "Lidai Guren Xiangzan, portraits with eulogies (Ming)",
+   "ja": "明『歴代古人像賛』",
+   "ko": "명『역대고인상찬』"
+  },
+  "明清小说绣像": {
+   "en": "Novel illustrations (xiuxiang), Ming-Qing",
+   "ja": "明清小説繍像",
+   "ko": "명청 소설 수상"
+  },
+  "清末老照片": {
+   "en": "Old photograph, late Qing",
+   "ja": "清末の古写真",
+   "ko": "청말 옛 사진"
   }
  }
 }
