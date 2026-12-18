@@ -1,0 +1,454 @@
+{
+ "name": "Battle of the Fei River",
+ "year": 383,
+ "events": [
+  "淝水之战"
+ ],
+ "dynasty": "东晋",
+ "when": "Eighth to eleventh month of 383",
+ "source": "《资治通鉴》卷一百五",
+ "lead": "After unifying the north, Fu Jian of Former Qin marched south in force, and Eastern Jin met him with about 80,000 men. The Jin army first broke Luojian, then, as the Qin army pulled back, crossed the Fei River and attacked fiercely; the Qin line collapsed, and the north soon split apart again.",
+ "note": "Reconstructed from Zizhi Tongjian, juan 105. Marching routes and camp positions are only schematic. Luojian is generally taken to be the Luo River east of today's Huainan, Anhui; the Fei River is the East Fei River running north of Shou County, and the exact positions where the two armies drew up on either side of the water can no longer be fixed, so this page marks them northeast of Shouyang. The history gives the Qin total as \"over 600,000 foot soldiers and 270,000 cavalry\"; the later \"a million men\" is a round figure.",
+ "view": {
+  "west": 114.4,
+  "south": 31.95,
+  "east": 117.9,
+  "north": 33.75
+ },
+ "places": {
+  "寿阳": {
+   "lon": 116.79,
+   "lat": 32.58,
+   "modern": "Shou County, Huainan, Anhui",
+   "label": "left"
+  },
+  "淝水": {
+   "lon": 116.85,
+   "lat": 32.61,
+   "modern": "By the East Fei River, northeast of Shou County, Anhui (approximate)"
+  },
+  "洛涧": {
+   "lon": 117.1,
+   "lat": 32.68,
+   "modern": "Around where the Luo River meets the Huai, east of Huainan, Anhui (approximate)"
+  },
+  "洛涧东": {
+   "lon": 117.33,
+   "lat": 32.62,
+   "modern": "Where Xie Shi and Xie Xuan camped, 25 li from Luojian (approximate)"
+  },
+  "淮北": {
+   "lon": 116.72,
+   "lat": 32.92,
+   "modern": "North bank of the Huai, north of Shouyang (schematic)"
+  }
+ },
+ "labels": [
+  {
+   "text": "Huai R.",
+   "lon": 115.9,
+   "lat": 32.48
+  },
+  {
+   "text": "Ying R.",
+   "lon": 115.55,
+   "lat": 33.05
+  },
+  {
+   "text": "Huai R.",
+   "lon": 117.55,
+   "lat": 32.85
+  }
+ ],
+ "sides": [
+  {
+   "id": "qin",
+   "name": "Former Qin army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "苻坚",
+    "苻融"
+   ],
+   "strength": "When Fu Jian left Chang'an he had \"over 600,000 foot soldiers and 270,000 cavalry\", with Fu Rong commanding 250,000 foot and horse as the vanguard; later ages often say \"a million men\". Only part of these actually reached the Huai to fight, and the main army mostly stayed north of Xiangcheng.",
+   "result": "Main force dissolved in a single battle, Fu Rong killed and Fu Jian hit by an arrow and fleeing north; Murong Chui, Yao Chang and others rose in revolt one after another, and the north split apart again"
+  },
+  {
+   "id": "jin",
+   "name": "Eastern Jin army",
+   "color": "#a8322a",
+   "leaders": [
+    "谢石",
+    "谢玄",
+    "刘牢之"
+   ],
+   "strength": "Xie Shi was Grand Commander of the expedition and Xie Xuan Vanguard Commander; with Xie Yan, Huan Yi and others the total was about 80,000, the core being the Beifu Army trained by Xie Xuan.",
+   "result": "Won against the odds and lifted the threat of destruction, then pressed north and recovered many prefectures and commanderies south of the Yellow River"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Fu Jian marches south, Qin takes Shouyang",
+   "time": "Eighth to tenth month of 383",
+   "text": "In the eighth month Fu Jian ignored the warnings of Fu Rong and others, sent Fu Rong with Zhang Hao, Murong Chui and others at the head of 250,000 foot and horse as the vanguard, and set out from Chang'an himself, his host stretching ten thousand li from east to west and advancing by land and water. Eastern Jin made Xie Shi Grand Commander and Xie Xuan Vanguard Commander and sent about 80,000 men north to meet them. In the tenth month Fu Rong took Shouyang and sent Liang Cheng with 50,000 men to camp at Luojian and block the Jin army.",
+   "moves": [
+    {
+     "side": "qin",
+     "path": [
+      {
+       "lon": 114.5,
+       "lat": 33.65,
+       "text": "East from Chang'an"
+      },
+      "项城"
+     ]
+    },
+    {
+     "side": "qin",
+     "path": [
+      "项城",
+      "寿阳"
+     ],
+     "text": "Fu Rong's vanguard"
+    },
+    {
+     "side": "qin",
+     "path": [
+      "寿阳",
+      "洛涧"
+     ],
+     "text": "Liang Cheng, 50,000, camps at Luojian"
+    },
+    {
+     "side": "jin",
+     "path": [
+      {
+       "lon": 117.85,
+       "lat": 32.05,
+       "text": "North from Jiankang"
+      },
+      "洛涧东"
+     ]
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "项城",
+     "text": "Fu Jian"
+    },
+    {
+     "side": "qin",
+     "place": "寿阳",
+     "text": "Fu Rong"
+    },
+    {
+     "side": "qin",
+     "place": "洛涧",
+     "text": "Liang Cheng"
+    },
+    {
+     "side": "jin",
+     "place": "洛涧东",
+     "text": "Xie Shi, Xie Xuan"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "寿阳",
+     "text": "Fu Rong takes Shouyang"
+    }
+   ]
+  },
+  {
+   "title": "Zhu Xu gives away Qin's weakness",
+   "time": "Tenth to eleventh month of 383",
+   "text": "Fu Jian left his main army at Xiangcheng and reached Shouyang with only 8,000 light cavalry, sending the Jin general Zhu Xu, captured earlier, to the Jin camp to urge surrender. Zhu Xu instead told Xie Shi in secret that if the Qin host of a million all arrived it would be very hard to withstand, so Jin should fight quickly while the columns were not yet assembled: beat the vanguard first, take away its spirit, and the enemy could be broken. Xie Shi had meant to hold on and wear the Qin down, but Xie Yan urged him to follow Zhu Xu's advice.",
+   "moves": [
+    {
+     "side": "qin",
+     "path": [
+      "项城",
+      "寿阳"
+     ],
+     "kind": "raid",
+     "text": "Fu Jian, 8,000 light horse"
+    },
+    {
+     "side": "qin",
+     "path": [
+      "寿阳",
+      "洛涧东"
+     ],
+     "kind": "envoy",
+     "text": "Zhu Xu urges surrender"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "寿阳",
+     "text": "Fu Jian, Fu Rong"
+    },
+    {
+     "side": "qin",
+     "place": "洛涧",
+     "text": "Liang Cheng"
+    },
+    {
+     "side": "jin",
+     "place": "洛涧东",
+     "text": "Xie Shi, Xie Xuan"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "洛涧东",
+     "text": "Zhu Xu secretly urges quick battle"
+    }
+   ],
+   "view": {
+    "west": 114.6,
+    "south": 32.2,
+    "east": 117.7,
+    "north": 33.65
+   }
+  },
+  {
+   "title": "Battle of Luojian",
+   "time": "Eleventh month of 383",
+   "text": "In the eleventh month Xie Xuan sent Liu Laozhi with 5,000 picked troops in a fast strike on Luojian. The Qin general Liang Cheng had drawn up across the stream, but Liu Laozhi crossed the water straight at him and crushed the Qin army, killing Liang Cheng; the Qin soldiers scrambled across the Huai to escape and 15,000 died. The Jin army pressed on by land and water. Fu Jian and Fu Rong climbed the walls of Shouyang to look out; seeing the Jin ranks in good order, and taking the grass and trees on Bagong Mountain for Jin soldiers, they began to show fear.",
+   "moves": [
+    {
+     "side": "jin",
+     "path": [
+      "洛涧东",
+      "洛涧"
+     ],
+     "kind": "raid",
+     "text": "Liu Laozhi, 5,000 picked troops"
+    },
+    {
+     "side": "qin",
+     "path": [
+      "洛涧",
+      {
+       "lon": 117.05,
+       "lat": 32.86,
+       "text": "Scrambling across the Huai"
+      }
+     ],
+     "kind": "retreat"
+    },
+    {
+     "side": "jin",
+     "path": [
+      "洛涧",
+      "淝水"
+     ],
+     "text": "Advance by land and water"
+    }
+   ],
+   "units": [
+    {
+     "side": "jin",
+     "place": "洛涧",
+     "text": "Liu Laozhi"
+    },
+    {
+     "side": "jin",
+     "place": "淝水",
+     "text": "Xie Shi, Xie Xuan"
+    },
+    {
+     "side": "qin",
+     "place": "寿阳",
+     "text": "Fu Jian, Fu Rong"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "洛涧",
+     "text": "Liang Cheng slain, 15,000 Qin dead"
+    }
+   ],
+   "view": {
+    "west": 116.4,
+    "south": 32.35,
+    "east": 117.6,
+    "north": 33
+   }
+  },
+  {
+   "title": "Standoff across the Fei",
+   "time": "Eleventh month of 383",
+   "text": "The Qin army drew up right at the Fei River, so the Jin could not cross. Xie Xuan sent word to Fu Rong that the Qin army had come deep into the country and yet was formed hard against the water, as if to hold on for a long time rather than fight quickly; if it moved back a little and let the Jin cross to settle things in one battle, would that not be better? The Qin generals all said they should hold the water line. Fu Jian, however, meant to strike with his iron cavalry when the Jin were half across, so he agreed to withdraw, and Fu Rong concurred.",
+   "moves": [
+    {
+     "side": "jin",
+     "path": [
+      "淝水",
+      "寿阳"
+     ],
+     "kind": "envoy",
+     "text": "Xie Xuan asks Qin to fall back"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "寿阳",
+     "text": "Fu Jian, Fu Rong"
+    },
+    {
+     "side": "jin",
+     "place": "淝水",
+     "text": "Xie Xuan, Xie Yan, Huan Yi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "寿阳",
+     "text": "Fu Jian plans to strike mid-crossing"
+    }
+   ],
+   "view": {
+    "west": 116.55,
+    "south": 32.45,
+    "east": 117.1,
+    "north": 32.78
+   }
+  },
+  {
+   "title": "Qin falls back, Zhu Xu shouts",
+   "time": "Eleventh month of 383",
+   "text": "Fu Rong ordered the Qin army to fall back, but once the formation moved it could not be stopped. Xie Xuan, Xie Yan, Huan Yi and others led their troops across the Fei River and attacked fiercely. Fu Rong galloped about trying to rally the retreating men, but his horse fell and he was killed by Jin soldiers. Zhu Xu also shouted behind the Qin lines that the Qin had been beaten; the men in the rear took it as true and ran, and the whole Qin army then broke up.",
+   "moves": [
+    {
+     "side": "qin",
+     "path": [
+      "淝水",
+      "寿阳"
+     ],
+     "kind": "retreat",
+     "text": "Retreat cannot be stopped"
+    },
+    {
+     "side": "jin",
+     "path": [
+      {
+       "lon": 116.95,
+       "lat": 32.63,
+       "text": "Crossing the Fei"
+      },
+      "淝水"
+     ],
+     "text": "Xie Xuan and others cross and attack"
+    }
+   ],
+   "units": [
+    {
+     "side": "jin",
+     "place": "淝水",
+     "text": "Xie Xuan, Xie Yan, Huan Yi"
+    },
+    {
+     "side": "qin",
+     "place": "寿阳",
+     "text": "Fu Jian"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "淝水",
+     "text": "Fu Rong falls from horse, killed"
+    }
+   ],
+   "view": {
+    "west": 116.55,
+    "south": 32.45,
+    "east": 117.1,
+    "north": 32.78
+   }
+  },
+  {
+   "title": "Wind and cranes",
+   "time": "Eleventh month of 383",
+   "text": "The fleeing Qin trampled one another, bodies covered the fields and choked the river. Hearing the wind and the cries of cranes, the runaways took them for the pursuing Jin and did not dare rest day or night, sleeping in the open; with hunger and cold, seven or eight in ten died. The Jin army retook Shouyang. Fu Jian, hit by a stray arrow, fled alone on horseback to the north of the Huai and gathered the remnants to return north; of all the Qin forces only Murong Chui's 30,000 were left intact.",
+   "moves": [
+    {
+     "side": "qin",
+     "path": [
+      "寿阳",
+      "淮北"
+     ],
+     "kind": "retreat",
+     "text": "Fu Jian flees north alone"
+    },
+    {
+     "side": "qin",
+     "path": [
+      "淮北",
+      {
+       "lon": 115.2,
+       "lat": 33.6,
+       "text": "Gathers remnants, returns north"
+      }
+     ],
+     "kind": "retreat"
+    },
+    {
+     "side": "jin",
+     "path": [
+      "淝水",
+      "寿阳"
+     ],
+     "text": "Pursues, retakes Shouyang"
+    }
+   ],
+   "units": [
+    {
+     "side": "qin",
+     "place": "淮北",
+     "text": "Fu Jian"
+    },
+    {
+     "side": "jin",
+     "place": "寿阳",
+     "text": "Xie Shi, Xie Xuan"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "寿阳",
+     "text": "Trampling, seven or eight in ten dead"
+    }
+   ],
+   "view": {
+    "west": 114.8,
+    "south": 32.2,
+    "east": 117.5,
+    "north": 33.7
+   }
+  }
+ ],
+ "keys": [
+  "Speed in battle: the Qin host was large but strung out over ten thousand li from east to west, with its vanguard arriving alone; the Jin seized the moment before the columns had gathered and hit the vanguard first.",
+  "A first blow to make a name: Liu Laozhi's 5,000 forced the crossing at Luojian, killed Liang Cheng and destroyed over 10,000 men, breaking Qin morale, until Fu Jian took the grass and trees of Bagong Mountain for Jin soldiers.",
+  "A blunder at the front: Fu Jian wanted to strike mid-crossing and ordered a pull-back, but the huge army could not be handled, and once it moved back it could not be stopped and its formation fell apart.",
+  "Loyalty not won: the Qin army was largely newly subdued peoples and hastily levied men, and one shout of Zhu Xu's that the Qin had been beaten set off a general collapse."
+ ],
+ "placeNames": {
+  "寿阳": "Shouyang",
+  "淝水": "Fei River",
+  "洛涧": "Luojian",
+  "洛涧东": "East of Luojian",
+  "淮北": "North of the Huai",
+  "项城": "Xiangcheng"
+ }
+}

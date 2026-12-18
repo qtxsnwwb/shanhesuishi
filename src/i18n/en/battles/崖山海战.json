@@ -1,0 +1,366 @@
+{
+ "name": "Naval Battle of Yashan",
+ "year": 1279,
+ "events": [
+  "崖山海战，南宋灭亡"
+ ],
+ "dynasty": "元",
+ "when": "Sixth month of 1278 to second month of 1279 (first to second year of Xiangxing under Song, fifteenth to sixteenth of Zhiyuan under Yuan)",
+ "source": "《续资治通鉴》卷一百八十四",
+ "lead": "The exiled Southern Song court fell back to Yashan, where Zhang Shijie lashed over a thousand large ships into a single line. The Yuan cut off their wood and water, then struck from both sides on the tide; the Song fleet collapsed, and Lu Xiufu carried the boy emperor into the sea.",
+ "note": "Reconstructed from Xu Zizhi Tongjian, juan 184. Sea routes and the positions of the ship formation are only schematic. Yashan lies around the Yamen channel today; the exact position of the Song formation, the \"north side\" where Li Heng was, and the estuary through which the Yuan entered are all marked by rough bearing only. Hailing Mountain is around Hailing Island in today's Yangjiang, also approximate. \"Over 100,000 bodies floating\" is the wording of the history and need not be an exact count.",
+ "view": {
+  "west": 111.6,
+  "south": 21.4,
+  "east": 117,
+  "north": 23.6
+ },
+ "places": {
+  "崖山": {
+   "lon": 113.07,
+   "lat": 22.25,
+   "modern": "Around the Yamen channel, south of Xinhui District, Jiangmen, Guangdong (approximate)"
+  },
+  "崖山北面": {
+   "lon": 113.08,
+   "lat": 22.36,
+   "modern": "The waters of Yinzhou Lake north of Yamen (approximate)"
+  },
+  "崖门海口": {
+   "lon": 113.05,
+   "lat": 22.13,
+   "modern": "Around the mouth of the Yamen channel where it meets the sea (approximate)",
+   "label": "left"
+  },
+  "潮阳": {
+   "lon": 116.6,
+   "lat": 23.26,
+   "modern": "Chaoyang District, Shantou, Guangdong"
+  },
+  "五坡岭": {
+   "lon": 115.35,
+   "lat": 22.97,
+   "modern": "North of Haifeng county seat, Shanwei, Guangdong"
+  },
+  "海陵山": {
+   "lon": 111.85,
+   "lat": 21.63,
+   "modern": "Around Hailing Island, Yangjiang, Guangdong (approximate)"
+  }
+ },
+ "labels": [
+  {
+   "text": "South China Sea",
+   "lon": 114.6,
+   "lat": 21.75
+  },
+  {
+   "text": "Pearl R. Estuary",
+   "lon": 113.72,
+   "lat": 22.42
+  }
+ ],
+ "sides": [
+  {
+   "id": "song",
+   "name": "Song army",
+   "color": "#a8322a",
+   "leaders": [
+    "张世杰",
+    "陆秀夫",
+    "苏刘义"
+   ],
+   "strength": "The exiled court had over 200,000 officials, soldiers and militia, most living aboard ship; over a thousand large ships.",
+   "result": "Formation broken; Lu Xiufu carried the emperor into the sea, Zhang Shijie drowned after breaking out, and the Southern Song ended"
+  },
+  {
+   "id": "yuan",
+   "name": "Yuan army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "张弘范",
+    "李恒"
+   ],
+   "strength": "Zhang Hongfan, as Commander-in-Chief, led the navy south by sea, and Li Heng came from Guangzhou to join him; Xu Zizhi Tongjian gives no troop numbers.",
+   "result": "Cut off the water and wood, then struck from both sides on the tide, destroying the last resistance of the Southern Song"
+  }
+ ],
+ "phases": [
+  {
+   "title": "The court moves to Yashan",
+   "time": "Sixth to twelfth month of the first year of Xiangxing (1278)",
+   "text": "After Emperor Duanzong of Song died, Lu Xiufu and others raised Zhao Bing to the throne. In the sixth month the exiled court moved to Yashan in Xinhui. Yashan stands in the sea facing the mountain opposite like the two leaves of a gate; Zhang Shijie held it a natural stronghold and sent men into the hills to cut timber for a temporary palace and barracks. The Yuan appointed Zhang Hongfan Commander-in-Chief to lead the navy south; in the twelfth month Wen Tianxiang was captured by the Yuan army at Wupoling.",
+   "moves": [
+    {
+     "side": "yuan",
+     "path": [
+      {
+       "lon": 116.95,
+       "lat": 23.55,
+       "text": "South from Fujian"
+      },
+      "潮阳"
+     ],
+     "text": "Zhang Hongfan"
+    },
+    {
+     "side": "yuan",
+     "path": [
+      "潮阳",
+      "五坡岭"
+     ],
+     "kind": "raid",
+     "text": "Pursues Wen Tianxiang"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "崖山",
+     "text": "Zhang Shijie, Lu Xiufu"
+    },
+    {
+     "side": "yuan",
+     "place": "潮阳",
+     "text": "Zhang Hongfan"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "五坡岭",
+     "text": "Wen Tianxiang captured"
+    }
+   ]
+  },
+  {
+   "title": "Yuan encircle by land and sea",
+   "time": "First month of the second year of Xiangxing (sixteenth of Zhiyuan, 1279)",
+   "text": "In the first month of the sixteenth year of Zhiyuan, Zhang Hongfan put to sea from Chaoyang and sailed west along the coast to Yashan; Li Heng likewise came from Guangzhou and camped north of the Song fleet, forming a pincer with Zhang Hongfan to the south. Some urged Zhang Shijie to seize the estuary first to keep a way of retreat, but fearing his men would lose heart, he resolved to make his stand there.",
+   "moves": [
+    {
+     "side": "yuan",
+     "path": [
+      "潮阳",
+      {
+       "lon": 115.5,
+       "lat": 22.6
+      },
+      {
+       "lon": 114.2,
+       "lat": 22.05
+      },
+      {
+       "lon": 113.3,
+       "lat": 21.95
+      },
+      "崖门海口"
+     ],
+     "kind": "naval",
+     "text": "Zhang Hongfan sails west by sea"
+    },
+    {
+     "side": "yuan",
+     "path": [
+      "广州",
+      "崖山北面"
+     ],
+     "kind": "naval",
+     "text": "Li Heng"
+    }
+   ],
+   "units": [
+    {
+     "side": "yuan",
+     "place": "崖门海口",
+     "text": "Zhang Hongfan"
+    },
+    {
+     "side": "yuan",
+     "place": "崖山北面",
+     "text": "Li Heng"
+    },
+    {
+     "side": "song",
+     "place": "崖山",
+     "text": "Zhang Shijie"
+    }
+   ],
+   "marks": []
+  },
+  {
+   "title": "Ships chained, water cut off",
+   "time": "First month of the second year of Xiangxing (1279)",
+   "text": "Zhang Shijie burned the court's grass-roofed market and chained his thousand-odd large ships together with great cables into a single line, building towers and palisades on all sides like city walls, with the young emperor in the middle. Zhang Hongfan cut the Song road to firewood and fresh water and attacked with fire ships, which the Song ships resisted with mud-daubed hulls and lashed timbers; he also called on them to surrender many times, but Zhang Shijie flatly refused. The Song could eat only dry rations and drink seawater, and sickened with vomiting and diarrhea, exhausted.",
+   "moves": [
+    {
+     "side": "yuan",
+     "path": [
+      "崖门海口",
+      "崖山"
+     ],
+     "kind": "fire",
+     "text": "Fire-ship attack"
+    },
+    {
+     "side": "yuan",
+     "path": [
+      "崖山北面",
+      {
+       "lon": 113.02,
+       "lat": 22.3,
+       "text": "Wood and water cut off"
+      }
+     ],
+     "kind": "raid"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "崖山",
+     "text": "Zhang Shijie, Lu Xiufu, emperor"
+    },
+    {
+     "side": "yuan",
+     "place": "崖门海口",
+     "text": "Zhang Hongfan"
+    },
+    {
+     "side": "yuan",
+     "place": "崖山北面",
+     "text": "Li Heng"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fire",
+     "place": "崖山",
+     "text": "Ships mud-coated against fire"
+    }
+   ],
+   "view": {
+    "west": 112.75,
+    "south": 22,
+    "east": 113.4,
+    "north": 22.5
+   }
+  },
+  {
+   "title": "Attack from both sides on the tide",
+   "time": "Guiwei day, second month of the second year of Xiangxing (1279)",
+   "text": "Zhang Hongfan split his force into four columns for the general assault. At the ebb tide in the morning Li Heng drove down on the Song from the north with the current; after the tide turned at noon the Yuan to the south pressed in on the flood, and the Song were caught front and rear. Zhang Hongfan had music played to lull the Song, then struck without warning and seized Song warships; the fight lasted from morning to evening, Song masts and banners fell one after another, and all the Song forces collapsed.",
+   "moves": [
+    {
+     "side": "yuan",
+     "path": [
+      "崖山北面",
+      "崖山"
+     ],
+     "kind": "naval",
+     "text": "Li Heng sweeps south on the ebb"
+    },
+    {
+     "side": "yuan",
+     "path": [
+      "崖门海口",
+      "崖山"
+     ],
+     "kind": "naval",
+     "text": "Presses north on the afternoon flood"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "崖山",
+     "text": "Zhang Shijie, Lu Xiufu"
+    },
+    {
+     "side": "yuan",
+     "place": "崖门海口",
+     "text": "Zhang Hongfan"
+    },
+    {
+     "side": "yuan",
+     "place": "崖山北面",
+     "text": "Li Heng"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "崖山",
+     "text": "Song army collapses"
+    }
+   ],
+   "view": {
+    "west": 112.75,
+    "south": 22,
+    "east": 113.4,
+    "north": 22.5
+   }
+  },
+  {
+   "title": "Carrying the emperor into the sea",
+   "time": "Second month of the second year of Xiangxing (1279)",
+   "text": "Zhang Shijie sent a small boat to fetch the Song emperor, but Lu Xiufu, fearing betrayal and disgrace, refused to go; he first drove his wife and children into the sea, then took the nine-year-old Zhao Bing on his back and leapt in. Many of the palace women and ministers died with them. Zhang Shijie and Su Liuyi broke out in the dusk fog, but soon met a typhoon off Hailing Mountain and were thrown into the sea and drowned. The records say that seven days later over 100,000 bodies floated on the sea, and the Southern Song was at an end.",
+   "moves": [
+    {
+     "side": "song",
+     "path": [
+      "崖山",
+      "崖门海口",
+      {
+       "lon": 112.6,
+       "lat": 21.75
+      },
+      "海陵山"
+     ],
+     "kind": "retreat",
+     "text": "Zhang Shijie, Su Liuyi break out"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "海陵山",
+     "text": "Zhang Shijie (drowned in typhoon)"
+    },
+    {
+     "side": "yuan",
+     "place": "崖山",
+     "text": "Zhang Hongfan"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "崖山",
+     "text": "Lu Xiufu carries emperor into the sea"
+    }
+   ],
+   "view": {
+    "west": 111.6,
+    "south": 21.4,
+    "east": 113.6,
+    "north": 22.6
+   }
+  }
+ ],
+ "keys": [
+  "Retreat thrown away: Zhang Shijie did not hold the estuary and lashed his ships into a single line; the formation was solid but immobile, and it also cut off his own retreat.",
+  "Starving them out: the Yuan cut off wood and water, so the Song had to drink seawater and were worn down before the fight began.",
+  "Using the tide: Li Heng came down from the north on the ebb and the Yuan to the south pressed north on the flood, catching the Song front and rear.",
+  "All on one throw: the exiled court had no base on land, so one lost battle meant the loss of everything."
+ ],
+ "placeNames": {
+  "崖山": "Yashan",
+  "崖山北面": "North of Yashan",
+  "崖门海口": "Yamen Estuary",
+  "潮阳": "Chaoyang",
+  "五坡岭": "Wupoling",
+  "海陵山": "Hailing Mountain",
+  "广州": "Guangzhou"
+ }
+}

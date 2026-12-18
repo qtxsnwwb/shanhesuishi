@@ -1,0 +1,431 @@
+{
+  "name": "Battle of Mobei",
+  "year": -119,
+  "dynasty": "西汉",
+  "when": "119 BC (4th year of Yuanshou)",
+  "source": "《资治通鉴》卷十九",
+  "events": [
+    "漠北之战"
+  ],
+  "lead": "The Xiongnu moved their royal court and baggage far north of the desert to wait in ease. Emperor Wu of Han sent Wei Qing and Huo Qubing, each with fifty thousand cavalry, across the Gobi in two columns. After this, the south of the desert never again held a chanyu's court.",
+  "note": "Reconstructed from Zizhi Tongjian, juan 19, with reference to the Biography of the Generals Wei and Huo in Shiji. Many place names north of the desert can no longer be pinned down, so marching routes and battle sites are schematic. The location of Mount Langjuxu has long been disputed: one view puts it at the Khentii Mountains in Mongolia, another within Inner Mongolia; this page roughly marks the Khentii view. The sites of Zhao Xin's City below Mount Tianyan, Mount Guyan and Hanhai are likewise disputed.",
+  "view": {
+    "west": 103.5,
+    "south": 33.8,
+    "east": 120.8,
+    "north": 49.4
+  },
+  "places": {
+    "右北平": {
+      "lon": 119.3,
+      "lat": 41.6,
+      "modern": "Seat of the commandery at Pinggang, around Ningcheng County, Inner Mongolia (approx.)"
+    },
+    "漠北战场": {
+      "lon": 110.3,
+      "lat": 44.8,
+      "modern": "Where Wei Qing met the chanyu, north of the desert; exact site unknown (approx.)"
+    },
+    "赵信城": {
+      "lon": 107.4,
+      "lat": 46,
+      "modern": "Below Mount Tianyan, in present-day Mongolia; locations differ (approx.)",
+      "label": "left"
+    },
+    "狼居胥山": {
+      "lon": 108.9,
+      "lat": 48.3,
+      "modern": "One view: Khentii Mountains, Mongolia; another: within Inner Mongolia (approx.)"
+    }
+  },
+  "labels": [
+    {
+      "text": "Gobi",
+      "lon": 111.6,
+      "lat": 43.2
+    },
+    {
+      "text": "Yellow R.",
+      "lon": 109.2,
+      "lat": 40.85
+    }
+  ],
+  "sides": [
+    {
+      "id": "han",
+      "name": "Han army",
+      "color": "#a8322a",
+      "leaders": [
+        "卫青",
+        "霍去病",
+        "李广"
+      ],
+      "strength": "Wei Qing and Huo Qubing each led fifty thousand cavalry, followed by forty thousand private horses and several hundred thousand transport infantry; official and private horses together numbered about 140,000 when they left the frontier.",
+      "result": "Some 80,000 to 90,000 Xiongnu killed or captured; Han also lost tens of thousands of men, and fewer than 30,000 horses returned to the frontier"
+    },
+    {
+      "id": "xiongnu",
+      "name": "Xiongnu",
+      "color": "#7a4f2f",
+      "leaders": [
+        "伊稚斜单于"
+      ],
+      "strength": "The total Xiongnu strength is not recorded. When Wei Qing's column met the chanyu, the Xiongnu sent out about ten thousand cavalry.",
+      "result": "The chanyu broke out and fled far away, and the left wing was crushed; afterward the south of the desert no longer held a chanyu's court"
+    }
+  ],
+  "phases": [
+    {
+      "title": "Zhao Xin's plan; Han resolves to strike",
+      "time": "Spring, 4th year of Yuanshou",
+      "text": "Zhao Xin, who had gone over to the Xiongnu, advised the chanyu that Han could not stay long beyond the desert, and urged him to move all his baggage far to the north and wait for Han with his best troops north of the Gobi, resting while the enemy tired. Emperor Wu consulted his generals and judged this the very moment for a great campaign. He fed a hundred thousand horses on grain and ordered the Grand General Wei Qing and the General of Agile Cavalry Huo Qubing to lead fifty thousand cavalry each, giving Huo Qubing the bravest and best fighters.",
+      "moves": [
+        {
+          "side": "xiongnu",
+          "path": [
+            {
+              "lon": 111,
+              "lat": 42.2,
+              "text": "South of desert"
+            },
+            "漠北战场"
+          ],
+          "kind": "retreat",
+          "text": "Baggage moved far north of the desert"
+        }
+      ],
+      "units": [
+        {
+          "side": "han",
+          "place": "长安",
+          "text": "Wei Qing, Huo Qubing"
+        },
+        {
+          "side": "xiongnu",
+          "place": "漠北战场",
+          "text": "Chanyu Yizhixie"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "council",
+          "place": "长安",
+          "text": "Emperor Wu decides on a great northern strike"
+        }
+      ]
+    },
+    {
+      "title": "Two columns leave the frontier",
+      "time": "4th year of Yuanshou",
+      "text": "At first Huo Qubing was to leave from Dingxiang and meet the chanyu head-on. Later, prisoners revealed that the chanyu was in the east, so Huo Qubing was ordered out through Dai Commandery and Wei Qing through Dingxiang. After leaving the frontier, Wei Qing learned the chanyu's exact position from captives and drove straight at him with his elite troops, ordering the General of the Van Li Guang and the General of the Right Zhao Shiji to join forces and swing round by the eastern route. Also with the army were forty thousand private horses and several hundred thousand transport infantry.",
+      "moves": [
+        {
+          "side": "han",
+          "path": [
+            "长安",
+            "定襄"
+          ],
+          "text": "Wei Qing leaves via Dingxiang"
+        },
+        {
+          "side": "han",
+          "path": [
+            "长安",
+            "代郡"
+          ],
+          "text": "Huo Qubing now leaves via Dai Commandery"
+        },
+        {
+          "side": "han",
+          "path": [
+            "定襄",
+            {
+              "lon": 113,
+              "lat": 41.8
+            },
+            {
+              "lon": 113.4,
+              "lat": 43,
+              "text": "Eastern route"
+            }
+          ],
+          "text": "Li Guang and Zhao Shiji take the eastern route"
+        }
+      ],
+      "units": [
+        {
+          "side": "han",
+          "place": "定襄",
+          "text": "Wei Qing"
+        },
+        {
+          "side": "han",
+          "place": "代郡",
+          "text": "Huo Qubing"
+        },
+        {
+          "side": "xiongnu",
+          "place": "漠北战场",
+          "text": "Chanyu Yizhixie"
+        }
+      ],
+      "marks": [],
+      "view": {
+        "west": 104.5,
+        "south": 33.8,
+        "east": 120.8,
+        "north": 46
+      }
+    },
+    {
+      "title": "Battle beyond the desert",
+      "time": "4th year of Yuanshou",
+      "text": "Wei Qing marched more than a thousand li out of the frontier, crossed the Gobi, and met the chanyu's main force. He ringed his position with Wugang chariots to form a camp, sent out five thousand cavalry, and the Xiongnu answered with about ten thousand. At dusk a gale rose, hurling sand and gravel into faces so that neither army could see the other, and Han took advantage to send forces round both flanks of the chanyu. Seeing that Han was numerous and its horses strong, the chanyu judged he could not win and broke out northwest with several hundred picked horsemen.",
+      "moves": [
+        {
+          "side": "han",
+          "path": [
+            "定襄",
+            {
+              "lon": 111,
+              "lat": 42.6
+            },
+            "漠北战场"
+          ],
+          "text": "More than a thousand li out; cross the desert"
+        },
+        {
+          "side": "xiongnu",
+          "path": [
+            "漠北战场",
+            {
+              "lon": 108.6,
+              "lat": 45.6,
+              "text": "Break out northwest"
+            }
+          ],
+          "kind": "retreat",
+          "text": "Chanyu breaks out with several hundred horse"
+        }
+      ],
+      "units": [
+        {
+          "side": "han",
+          "place": "漠北战场",
+          "text": "Wei Qing"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "漠北战场",
+          "text": "Wugang chariot camp; battle in the sandstorm"
+        }
+      ],
+      "view": {
+        "west": 105.5,
+        "south": 39.6,
+        "east": 115,
+        "north": 47.2
+      }
+    },
+    {
+      "title": "Pursuit to Zhao Xin's City; Li Guang loses his way",
+      "time": "4th year of Yuanshou",
+      "text": "The Han army pursued through the night for over two hundred li without catching the chanyu, having killed or captured 19,000 in all. It pressed on to Zhao Xin's City below Mount Tianyan, supplied itself from the Xiongnu grain stores there, stayed a day, then burned what was left and turned back. Li Guang and Zhao Shiji, with no guides, lost their way and missed the battle; Wei Qing met them only after returning south of the desert. When Wei Qing sent men to inquire into the fault, Li Guang, unwilling to face questioning, cut his own throat, and the whole army wept.",
+      "moves": [
+        {
+          "side": "han",
+          "path": [
+            "漠北战场",
+            "赵信城"
+          ],
+          "kind": "raid",
+          "text": "Night pursuit of over two hundred li"
+        },
+        {
+          "side": "han",
+          "path": [
+            "赵信城",
+            "漠北战场",
+            {
+              "lon": 111.6,
+              "lat": 42.4,
+              "text": "South of the desert"
+            }
+          ],
+          "text": "Burn leftover grain and return south"
+        },
+        {
+          "side": "han",
+          "path": [
+            {
+              "lon": 113.4,
+              "lat": 43
+            },
+            {
+              "lon": 112.6,
+              "lat": 43.8,
+              "text": "Lose their way"
+            },
+            {
+              "lon": 111.6,
+              "lat": 42.4
+            }
+          ],
+          "text": "Li Guang and Zhao Shiji lose their way"
+        }
+      ],
+      "units": [
+        {
+          "side": "han",
+          "place": "赵信城",
+          "text": "Wei Qing"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "fire",
+          "place": "赵信城",
+          "text": "Take Xiongnu grain, burn the rest, return"
+        }
+      ],
+      "view": {
+        "west": 104.5,
+        "south": 39.6,
+        "east": 115,
+        "north": 47.6
+      }
+    },
+    {
+      "title": "Huo Qubing sacrifices at Langjuxu",
+      "time": "4th year of Yuanshou",
+      "text": "Huo Qubing left through Dai Commandery and Youbeiping, rode more than two thousand li across the Gobi, and fought the Xiongnu left wing, defeating it and capturing King Tuntou, King Han and others. He sacrificed to Heaven at Mount Langjuxu and to Earth at Mount Guyan, and reached as far as Hanhai, killing or capturing more than 70,000 in all, far exceeding the results of Wei Qing's column. \"Sacrificing at Langjuxu\" thereafter became a byword for glory won on the frontier.",
+      "moves": [
+        {
+          "side": "han",
+          "path": [
+            "代郡",
+            {
+              "lon": 114.4,
+              "lat": 43.2
+            },
+            {
+              "lon": 111.8,
+              "lat": 46.4
+            },
+            "狼居胥山"
+          ],
+          "kind": "raid",
+          "text": "More than two thousand li out of the frontier"
+        },
+        {
+          "side": "han",
+          "path": [
+            "右北平",
+            {
+              "lon": 114.4,
+              "lat": 43.2
+            }
+          ]
+        },
+        {
+          "side": "xiongnu",
+          "path": [
+            "狼居胥山",
+            {
+              "lon": 110.4,
+              "lat": 49.2,
+              "text": "Left wing flees"
+            }
+          ],
+          "kind": "retreat"
+        }
+      ],
+      "units": [
+        {
+          "side": "han",
+          "place": "狼居胥山",
+          "text": "Huo Qubing"
+        }
+      ],
+      "marks": [
+        {
+          "kind": "battle",
+          "place": "狼居胥山",
+          "text": "Defeat the left wing; sacrifice at Langjuxu"
+        }
+      ]
+    },
+    {
+      "title": "The Xiongnu flee far away",
+      "time": "After 4th year of Yuanshou",
+      "text": "In this campaign Han killed or captured some 80,000 to 90,000 Xiongnu, but also lost tens of thousands of its own men; of about 140,000 official and private horses that left the frontier, fewer than 30,000 came back. The Xiongnu then fled far off, and the south of the desert no longer held a chanyu's court. Han dug canals and set up military farms from Shuofang west to Lingju, pushing steadily north. Lacking horses, Han launched no large-scale offensive against the Xiongnu for a long time afterward.",
+      "moves": [
+        {
+          "side": "han",
+          "path": [
+            "狼居胥山",
+            {
+              "lon": 113,
+              "lat": 44
+            },
+            "代郡"
+          ],
+          "text": "Huo Qubing returns"
+        },
+        {
+          "side": "han",
+          "path": [
+            {
+              "lon": 111.6,
+              "lat": 42.4
+            },
+            "定襄"
+          ],
+          "text": "Wei Qing returns"
+        },
+        {
+          "side": "xiongnu",
+          "path": [
+            "赵信城",
+            {
+              "lon": 104.3,
+              "lat": 48.4,
+              "text": "Flee far away"
+            }
+          ],
+          "kind": "retreat"
+        }
+      ],
+      "units": [
+        {
+          "side": "han",
+          "place": "定襄",
+          "text": "Wei Qing"
+        },
+        {
+          "side": "han",
+          "place": "代郡",
+          "text": "Huo Qubing"
+        }
+      ],
+      "marks": []
+    }
+  ],
+  "keys": [
+    "Daring to go deep: The Xiongnu were sure Han could not stay long beyond the desert. Han nonetheless sent out a hundred thousand cavalry and several hundred thousand transport infantry, upsetting their plan to wait in ease.",
+    "Picking the best: The finest troops were gathered under Huo Qubing, who rode more than two thousand li in a long-range strike and mauled the Xiongnu left wing.",
+    "Adapting in battle: Wei Qing steadied his ranks by forming a camp of Wugang chariots, then used the sandstorm to envelop both flanks, forcing the chanyu to abandon his people and break out.",
+    "A heavy price: Han also lost tens of thousands of men and most of its horses, and for many years could not mount another great expedition, showing how hard desert campaigns were."
+  ],
+  "placeNames": {
+    "右北平": "Youbeiping",
+    "漠北战场": "Mobei battlefield",
+    "赵信城": "Zhao Xin's City",
+    "狼居胥山": "Mount Langjuxu",
+    "长安": "Chang'an",
+    "定襄": "Dingxiang",
+    "代郡": "Dai Commandery"
+  }
+}

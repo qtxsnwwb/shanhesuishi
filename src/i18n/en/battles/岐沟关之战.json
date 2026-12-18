@@ -1,0 +1,445 @@
+{
+ "name": "Battle of Qigou Pass",
+ "year": 986,
+ "events": [
+  "雍熙北伐兵败岐沟关"
+ ],
+ "dynasty": "北宋",
+ "when": "January to July 986 (third year of Yongxi)",
+ "source": "《续资治通鉴》卷十三",
+ "lead": "Emperor Taizong of Song launched a northern campaign in three columns, hoping to retake Youzhou and Jizhou while the Liao ruler was young. Cao Bin's eastern column advanced too rashly, withdrew when its grain ran out and then advanced again, and was caught and badly beaten by the Liao at Qigou Pass; in the western column's retreat Yang Ye was left to fight alone and was captured.",
+ "note": "Reconstructed from Xu Zizhi Tongjian, juan 13; marching routes and camp positions are schematic only. The modern sites of Huanzhou and Chenjia Valley cannot be fixed with certainty and are marked roughly: the mouth of Chenjia Valley is generally placed south of Shuozhou, with another view putting it around Yangfangkou in today's Ningwu County, Shanxi. The Liao Empress Dowager Chengtian and Emperor Shengzong leading a great army south is attested in Liao-side records. The sources differ somewhat on the time and place of Yang Ye's death; this page follows the account that he starved himself for three days after capture and died. Song casualties follow only the histories' phrase \"tens of thousands dead\" and are not an exact figure.",
+ "view": {
+  "west": 112.1,
+  "south": 38.4,
+  "east": 116.8,
+  "north": 40.3
+ },
+ "places": {
+  "雄州": {
+   "lon": 116.1,
+   "lat": 38.99,
+   "modern": "Xiong County, Xiong'an New Area, Hebei, site of the Song-era Waqiao Pass"
+  },
+  "固安": {
+   "lon": 116.3,
+   "lat": 39.44,
+   "modern": "Gu'an County, Langfang, Hebei"
+  },
+  "新城": {
+   "lon": 115.97,
+   "lat": 39.33,
+   "modern": "Xincheng Town, southeast of Gaobeidian, Hebei (approx.)",
+   "label": "left"
+  },
+  "飞狐": {
+   "lon": 114.68,
+   "lat": 39.37,
+   "modern": "Laiyuan County, Baoding, Hebei"
+  },
+  "灵丘": {
+   "lon": 114.23,
+   "lat": 39.44,
+   "modern": "Lingqiu County, Datong, Shanxi"
+  },
+  "寰州": {
+   "lon": 112.72,
+   "lat": 39.43,
+   "modern": "Northeast of Shuozhou, around Mayi, Shanxi (approx.)"
+  },
+  "朔州": {
+   "lon": 112.43,
+   "lat": 39.33,
+   "modern": "Shuozhou, Shanxi",
+   "label": "left"
+  },
+  "云州": {
+   "lon": 113.3,
+   "lat": 40.08,
+   "modern": "Datong, Shanxi"
+  },
+  "陈家谷": {
+   "lon": 112.42,
+   "lat": 39.05,
+   "modern": "South of Shuozhou, Shanxi (approx.; one view puts it around Yangfangkou, Ningwu County)",
+   "label": "left"
+  }
+ },
+ "labels": [
+  {
+   "text": "Juma River",
+   "lon": 115.55,
+   "lat": 39.5
+  },
+  {
+   "text": "Sanggan River",
+   "lon": 113.75,
+   "lat": 39.98
+  }
+ ],
+ "sides": [
+  {
+   "id": "song",
+   "name": "Song army",
+   "color": "#a8322a",
+   "leaders": [
+    "曹彬",
+    "田重进",
+    "潘美",
+    "杨业"
+   ],
+   "strength": "Eastern column: Cao Bin, Cui Yanjin and Mi Xin led over 100,000 men out of Xiongzhou. Central column: Tian Chongjin out of Feihu. Western column: Pan Mei and Yang Ye out of Yanmen. The sources do not give the size of the central and western columns.",
+   "result": "The eastern main force was routed at Qigou Pass, all three columns withdrew, Yang Ye died in battle, and the plan to recover the Yan-Yun region failed"
+  },
+  {
+   "id": "liao",
+   "name": "Liao army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "承天太后",
+    "耶律休哥",
+    "耶律斜轸"
+   ],
+   "strength": "The total Liao strength is not recorded; Yelü Xiuge harassed the eastern column with light troops, while Yelü Xiezhen led 100,000 men to turn on the western column.",
+   "result": "Wore the Song down by delay, beat the eastern column first, then retook the prefectures behind the mountains and kept the Yan-Yun region"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Three columns set out",
+   "time": "January to March 986 (third year of Yongxi)",
+   "text": "He Lingtu, Prefect of Xiongzhou, and others memorialized that the Liao ruler was young and state affairs were decided by his mother, and asked to seize Youzhou and Jizhou while the chance lasted. Emperor Taizong of Song set the plan: in the east, Cao Bin would lead over 100,000 men out of Xiongzhou, declaring that he was going to take Youzhou, advancing slowly and cautiously to tie down the main Liao force; in the center, Tian Chongjin would go out by Feihu, and in the west Pan Mei and Yang Ye by Yanmen, first taking the prefectures behind the mountains and then joining forces at Youzhou.",
+   "moves": [
+    {
+     "side": "song",
+     "path": [
+      "雄州",
+      "固安"
+     ],
+     "text": "Cao Bin, eastern column"
+    },
+    {
+     "side": "song",
+     "path": [
+      "定州",
+      "飞狐"
+     ],
+     "text": "Tian Chongjin, central column"
+    },
+    {
+     "side": "song",
+     "path": [
+      "代州",
+      "寰州"
+     ],
+     "text": "Pan Mei, Yang Ye, western column"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "固安",
+     "text": "Cao Bin"
+    },
+    {
+     "side": "song",
+     "place": "飞狐",
+     "text": "Tian Chongjin"
+    },
+    {
+     "side": "song",
+     "place": "寰州",
+     "text": "Pan Mei, Yang Ye"
+    },
+    {
+     "side": "liao",
+     "place": "幽州",
+     "text": "Yelü Xiuge"
+    }
+   ],
+   "marks": []
+  },
+  {
+   "title": "Victories behind the mountains; east takes Zhuozhou",
+   "time": "March to April 986 (third year of Yongxi)",
+   "text": "In the west Pan Mei took Huan, Shuo, Yun, Ying and other prefectures in succession; in the center Tian Chongjin captured Feihu, Lingqiu and Yuzhou; in the east Cao Bin took Gu'an, Xincheng and Zhuozhou. The Song army's momentum soared. But the eastern column advanced too fast, drew ever farther from its rear, and its grain supply gradually failed.",
+   "moves": [
+    {
+     "side": "song",
+     "path": [
+      "寰州",
+      "朔州"
+     ]
+    },
+    {
+     "side": "song",
+     "path": [
+      "寰州",
+      "应州",
+      "云州"
+     ],
+     "text": "Prefectures fall in turn"
+    },
+    {
+     "side": "song",
+     "path": [
+      "飞狐",
+      "灵丘",
+      "蔚州"
+     ]
+    },
+    {
+     "side": "song",
+     "path": [
+      "固安",
+      "新城",
+      "涿州"
+     ],
+     "text": "Cao Bin takes Zhuozhou"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "涿州",
+     "text": "Cao Bin"
+    },
+    {
+     "side": "song",
+     "place": "蔚州",
+     "text": "Tian Chongjin"
+    },
+    {
+     "side": "song",
+     "place": "应州",
+     "text": "Pan Mei, Yang Ye"
+    },
+    {
+     "side": "liao",
+     "place": "幽州",
+     "text": "Yelü Xiuge"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "涿州",
+     "text": "Zhuozhou taken"
+    }
+   ]
+  },
+  {
+   "title": "Grain runs out: retreat, then advance again",
+   "time": "April to May 986 (third year of Yongxi)",
+   "text": "With his grain running short, Cao Bin had to fall back from Zhuozhou to Xiongzhou. His generals, seeing the western column win again and again while they held large forces and did nothing, clamored to advance once more; Cao Bin could not restrain them, and he again took fifty days' grain and attacked Zhuozhou. Yelü Xiuge harassed them along the way with light troops, and the Song army fought as it marched and took four days to reach Zhuozhou. It was the height of summer, the soldiers were exhausted, and the grain was again insufficient.",
+   "moves": [
+    {
+     "side": "song",
+     "path": [
+      "涿州",
+      "雄州"
+     ],
+     "kind": "retreat",
+     "text": "Grain gone: withdraw"
+    },
+    {
+     "side": "song",
+     "path": [
+      "雄州",
+      "涿州"
+     ],
+     "text": "Advance again with fifty days' grain"
+    },
+    {
+     "side": "liao",
+     "path": [
+      "幽州",
+      "固安"
+     ],
+     "kind": "raid",
+     "text": "Light troops harass"
+    }
+   ],
+   "units": [
+    {
+     "side": "song",
+     "place": "涿州",
+     "text": "Cao Bin"
+    },
+    {
+     "side": "liao",
+     "place": "固安",
+     "text": "Yelü Xiuge"
+    }
+   ],
+   "marks": [],
+   "view": {
+    "west": 115.2,
+    "south": 38.6,
+    "east": 116.8,
+    "north": 40.05
+   }
+  },
+  {
+   "title": "Rout at Qigou Pass",
+   "time": "May 986 (third year of Yongxi)",
+   "text": "The Song army again abandoned Zhuozhou and fell back south in disorder. The Liao Empress Dowager Chengtian and Emperor Shengzong also led a great army south. In the fifth month Yelü Xiuge caught the Song army at Qigou Pass and routed it; countless men and horses were trampled to death crossing the Juma River by night, and the remnants fleeing toward Gaoyang were again cut down by the Liao, with tens of thousands killed, so that the Sha River was choked and ceased to flow.",
+   "moves": [
+    {
+     "side": "song",
+     "path": [
+      "涿州",
+      "岐沟关",
+      {
+       "lon": 115.8,
+       "lat": 39.15,
+       "text": "Night crossing of the Juma River"
+      },
+      "高阳"
+     ],
+     "kind": "retreat"
+    },
+    {
+     "side": "liao",
+     "path": [
+      "固安",
+      "涿州",
+      "岐沟关"
+     ],
+     "kind": "raid",
+     "text": "Yelü Xiuge pursues"
+    }
+   ],
+   "units": [
+    {
+     "side": "liao",
+     "place": "岐沟关",
+     "text": "Yelü Xiuge"
+    },
+    {
+     "side": "song",
+     "place": "高阳",
+     "text": "Cao Bin's remnants"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "岐沟关",
+     "text": "Song army routed"
+    },
+    {
+     "kind": "battle",
+     "place": "高阳",
+     "text": "Remnants cut down; tens of thousands dead"
+    }
+   ],
+   "view": {
+    "west": 115.2,
+    "south": 38.55,
+    "east": 116.6,
+    "north": 39.75
+   }
+  },
+  {
+   "title": "Yang Ye captured at Chenjia Valley",
+   "time": "May to July 986 (third year of Yongxi)",
+   "text": "Emperor Taizong ordered all columns to withdraw. Yelü Xiezhen led 100,000 men to turn on the western column; Pan Mei was beaten at Feihu and ordered to escort the people of Yun, Shuo and two other prefectures south. Yang Ye urged avoiding the enemy's edge, but the army supervisor Wang Shen mocked him as afraid of the enemy; Yang Ye was forced to give battle, and arranged with Pan Mei and others to set an ambush and cover him at the mouth of Chenjia Valley. Yang Ye fought his way to the valley mouth, but Wang Shen and the others had already withdrawn on their own; Yang Ye fought on alone, was wounded and captured, and starved himself for three days until he died.",
+   "moves": [
+    {
+     "side": "liao",
+     "path": [
+      "蔚州",
+      "应州",
+      "寰州"
+     ],
+     "text": "Yelü Xiezhen turns on the western column"
+    },
+    {
+     "side": "song",
+     "path": [
+      "蔚州",
+      "飞狐",
+      "定州"
+     ],
+     "kind": "retreat",
+     "text": "Central column withdraws"
+    },
+    {
+     "side": "song",
+     "path": [
+      "寰州",
+      "朔州",
+      "陈家谷"
+     ],
+     "kind": "retreat",
+     "text": "Yang Ye fights as he retreats"
+    },
+    {
+     "side": "song",
+     "path": [
+      "陈家谷",
+      "代州"
+     ],
+     "kind": "retreat",
+     "text": "Wang Shen and others abandon the valley mouth"
+    }
+   ],
+   "units": [
+    {
+     "side": "liao",
+     "place": "寰州",
+     "text": "Yelü Xiezhen"
+    },
+    {
+     "side": "song",
+     "place": "陈家谷",
+     "text": "Yang Ye"
+    },
+    {
+     "side": "song",
+     "place": "代州",
+     "text": "Pan Mei, Wang Shen"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "陈家谷",
+     "text": "Yang Ye captured, starves himself to death"
+    }
+   ],
+   "view": {
+    "west": 112.1,
+    "south": 38.4,
+    "east": 115.3,
+    "north": 40.3
+   }
+  }
+ ],
+ "keys": [
+  "Caution turned to rashness: the eastern column was meant to advance slowly and pin the enemy, but Cao Bin marched too fast, and once his supply line stretched he had to fall back.",
+  "Retreat, then advance again: the generals would not be restrained, and the Song army marched to and from Zhuozhou in the summer heat, exhausted before it fought.",
+  "Wearing them down by delay: Yelü Xiuge avoided a head-on fight, harassed the Song with light troops, and pursued only once they retreated in disorder.",
+  "Discord among commanders: the western army supervisor pushed Yang Ye into battle and then left the valley mouth where he was to give cover, leaving a famous general to be destroyed alone."
+ ],
+ "placeNames": {
+  "雄州": "Xiongzhou",
+  "固安": "Gu'an",
+  "新城": "Xincheng",
+  "飞狐": "Feihu",
+  "灵丘": "Lingqiu",
+  "寰州": "Huanzhou",
+  "朔州": "Shuozhou",
+  "云州": "Yunzhou",
+  "陈家谷": "Chenjia Valley",
+  "定州": "Dingzhou",
+  "代州": "Daizhou",
+  "幽州": "Youzhou",
+  "应州": "Yingzhou",
+  "蔚州": "Yuzhou",
+  "涿州": "Zhuozhou",
+  "岐沟关": "Qigou Pass",
+  "高阳": "Gaoyang"
+ }
+}
