@@ -33,7 +33,10 @@ const imageUrl = Astro.site ? new URL(image, Astro.site).href : image;
         try { choice = localStorage.getItem('shanhesuishi:view'); } catch (error) { choice = null; }
         var wide = window.matchMedia('(min-width: 600px)').matches;
         var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (choice === '3d' || (choice === null && wide && !calm)) document.documentElement.classList.add('view-3d-pending');
+        // 嵌入别的网页时（地址带 ?embed=1）：收起站点按钮，固定用平面时空柱，免得在小框里跑立体。
+        var embed = /[?&]embed=1\b/.test(location.search);
+        if (embed) document.documentElement.classList.add('embed');
+        if (!embed && (choice === '3d' || (choice === null && wide && !calm))) document.documentElement.classList.add('view-3d-pending');
         // 宽屏默认打开右侧舆图（用户关过就记住）。同样在首帧之前定下，时空柱一开始就按左半屏排，不会排完再挪。
         var map = null;
         try { map = localStorage.getItem('shanhesuishi:map'); } catch (error) { map = null; }

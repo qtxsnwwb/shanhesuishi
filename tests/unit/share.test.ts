@@ -12,3 +12,13 @@ describe('复制引用', () => {
     expect(text).toBe('某事（远古，约公元前10000年）。引自「山河岁时」：https://example.org/');
   });
 });
+
+describe('嵌入代码', () => {
+  it('生成指向这件事的嵌入框，地址带 embed=1，标题里的引号转义', async () => {
+    const { embedCodeOf } = await import('../../src/lib/timeline/share');
+    const code = embedCodeOf({ year: 755, title: '安史之乱爆发' }, 'https://example.org');
+    expect(code).toContain('src="https://example.org/?embed=1#755-%E5%AE%89%E5%8F%B2%E4%B9%8B%E4%B9%B1%E7%88%86%E5%8F%91"');
+    expect(code).toMatch(/^<iframe [^>]*loading="lazy"[^>]*><\/iframe>$/);
+    expect(embedCodeOf({ year: 1, title: '说"某"事' }, 'https://x').includes('说&quot;某&quot;事')).toBe(true);
+  });
+});

@@ -32,6 +32,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
       <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
     </header>
+    <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
     <aside class="explore-hint" aria-label="探索提示">
       <strong data-hint-title>从唐·755 年开始</strong>
       <span class="hint-reign" data-hint-reign>{reignAt(defaultEvent.dynasty, defaultEvent.year)?.label ?? ''}</span>
@@ -168,7 +169,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <section class="reading-links" data-reading-links hidden><h3>前因后果</h3><div data-reading-links-body></div></section>
       <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
-      <div class="reading-share"><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><button type="button" data-reading-cite>复制引用</button><span data-reading-share-status aria-live="polite"></span></div>
+      <div class="reading-share"><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><button type="button" data-reading-cite>复制引用</button><button type="button" data-reading-embed>复制嵌入代码</button><span data-reading-share-status aria-live="polite"></span></div>
       <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
         <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
         <span data-reading-position aria-live="polite"></span>
@@ -182,7 +183,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../lib/timeline/catalog';
     import { reignAt } from '../lib/timeline/reign';
     import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
-    import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
+    import { citationOf, copyText, embedCodeOf, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { PERSON_PAGE_MIN_EVENTS, personPagePath } from '../lib/timeline/person-page';
     import { matchPages } from '../lib/timeline/search-pages';
@@ -1957,6 +1958,29 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (!readingData) return;
       showShareStatus(await copyText(citationOf(readingData, readingUrl()), '引用已复制'));
     });
+
+    document.querySelector<HTMLButtonElement>('[data-reading-embed]')?.addEventListener('click', async () => {
+      if (!readingData) return;
+      showShareStatus(await copyText(embedCodeOf(readingData, location.origin), '嵌入代码已复制'));
+    });
+    // 嵌入模式：角上的「在山河岁时中打开」指向同一个画面（去掉 embed 参数），跟着当前打开的事件走。
+    const embedOpen = document.querySelector<HTMLAnchorElement>('[data-embed-open]');
+    const syncEmbedOpen = () => {
+      if (!embedOpen) return;
+      const url = new URL(location.href);
+      url.searchParams.delete('embed');
+      embedOpen.href = url.href;
+    };
+    if (document.documentElement.classList.contains('embed')) {
+      // 打开事件时地址是用 replaceState 改的，不触发 hashchange：在指向、点击这个链接时再取一次地址。
+      syncEmbedOpen();
+      ['pointerenter', 'focus', 'click'].forEach((type) => embedOpen?.addEventListener(type, syncEmbedOpen));
+      // 嵌在别人页面里时，去别的页面（事件页、人物页……）的链接在新标签页打开，不在小框里跳走；页内的 # 链接照旧。
+      document.addEventListener('click', (event) => {
+        const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+        if (link && !link.getAttribute('href')!.startsWith('#')) link.target = '_blank';
+      }, true);
+    }
 
     /* ---------- 前因后果的跳转 ---------- */
     readingLinksBody?.addEventListener('click', async (event) => {

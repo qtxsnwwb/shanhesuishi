@@ -8,6 +8,12 @@ export function citationOf(event: Citable, url: string): string {
   return `${event.title}（${event.dynasty}，${event.dateLabel}）。${source}引自「山河岁时」：${url}`;
 }
 
+/** 嵌入代码：把这件事连同时空柱和舆图放进别的网页（博客、课程页）。用平面时空柱，不开立体。 */
+export function embedCodeOf(event: { year: number; title: string }, origin: string): string {
+  const src = `${origin}/?embed=1#${encodeURIComponent(`${event.year}-${event.title}`)}`;
+  return `<iframe src="${src}" width="100%" height="560" loading="lazy" style="border:0" title="${event.title.replace(/"/g, '&quot;')} · 山河岁时"></iframe>`;
+}
+
 /** 手机、平板这类触屏设备上用系统自带的分享菜单（可直接发到聊天软件）；电脑上复制链接更顺手。 */
 export const prefersSystemShare = () =>
   typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;

@@ -1333,3 +1333,18 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .explore-hint .hint-reign:empty { display: none; }
 .reading-layer .reading-date { margin: .6rem 0 0; color: var(--ink-faint); font-size: .8rem; letter-spacing: .1em; text-indent: 0; }
 .reading-layer .reading-date:empty { display: none; }
+
+/* ---------- 嵌入模式（?embed=1） ---------- */
+.embed-open { display: none; }
+html.embed .embed-open {
+  position: fixed; z-index: 30; right: .8rem; bottom: .8rem; display: inline-block;
+  padding: .35rem .75rem; border: 1px solid var(--cinnabar); border-radius: 2px;
+  background: rgba(251, 246, 233, .95); color: var(--cinnabar); font-family: var(--font-kai); font-size: .85rem; letter-spacing: .08em; text-decoration: none;
+  box-shadow: 0 .2rem .6rem rgba(60, 40, 20, .15);
+}
+html.embed .embed-open:hover { background: var(--cinnabar); color: var(--paper-light); }
+html.embed .explore-hint,
+html.embed .site-header button,
+html.embed .site-header .site-catalog,
+html.embed [data-view-toggle],
+html.embed [data-reading-embed] { display: none; }

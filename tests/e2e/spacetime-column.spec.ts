@@ -512,6 +512,20 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page.locator('.ep-kicker')).toContainText('唐玄宗天宝十四载');
   });
 
+  test('embed mode hides the site controls, opens the linked event and links back to the full site', async ({ page }) => {
+    await page.goto('/?embed=1#755-安史之乱爆发');
+    await expect(page.locator('html')).toHaveClass(/embed/);
+    await expect(page.getByRole('button', { name: '搜索历史' })).toBeHidden();
+    await expect(page.locator('.explore-hint')).toBeHidden();
+    await expect(page.getByRole('dialog', { name: '事件详情' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    const open = page.getByRole('link', { name: '在山河岁时中打开 ↗' });
+    await open.hover();
+    // 关掉阅读层后地址里的事件标记随之去掉，链接回到首页；任何时候都不带 embed 参数。
+    await expect(open).not.toHaveAttribute('href', /embed/);
+    await expect(open).toHaveAttribute('target', '_blank');
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
