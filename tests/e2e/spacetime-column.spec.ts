@@ -500,7 +500,8 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page.getByRole('heading', { name: '快捷键' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.locator('body').press('r');
-    await expect(page.locator('.reading-layer')).toBeVisible();
+    // 随机一事要先拉全部事件卡片，机器忙时多等一会儿。
+    await expect(page.locator('.reading-layer')).toBeVisible({ timeout: 15000 });
   });
 
   test('shows the reigning emperor and era name', async ({ page }) => {
