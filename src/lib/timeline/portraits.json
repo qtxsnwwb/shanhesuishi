@@ -19,6 +19,11 @@
   "file": "Yu Qian.jpg",
   "ratio": 2.11
  },
+ "伊尹": {
+  "source": "明《三才图会》木刻",
+  "file": "Portrait of Yi Yin 1607.jpg",
+  "ratio": 1.56
+ },
  "伍子胥": {
   "source": "《圣君贤臣全身像册》",
   "file": "Wu Yun (Wu Zixu).png",
@@ -464,6 +469,11 @@
   "file": "Liang Shitai Prince Chun.jpg",
   "ratio": 1.37
  },
+ "姚崇": {
+  "source": "明《三才图会》木刻",
+  "file": "《三才图会》姚元之像.png",
+  "ratio": 1.48
+ },
  "姜维": {
   "source": "明清小说绣像",
   "file": "JiangWei.jpg",
@@ -764,6 +774,11 @@
   "file": "Zhang Cong.jpg",
   "ratio": 1.86
  },
+ "张禹": {
+  "source": "历代画像",
+  "file": "折檻圖 (張禹cropped).jpg",
+  "ratio": 2.86
+ },
  "张良": {
   "source": "历代画像",
   "file": "Zhang Liang.jpg",
@@ -838,6 +853,11 @@
   "source": "历代画像",
   "file": "Tolui Khan.jpg",
   "ratio": 1.48
+ },
+ "文天祥": {
+  "source": "宫廷画像",
+  "file": "Wen Tianxiang.jpg",
+  "ratio": 2.08
  },
  "文彦博": {
   "source": "历代画像",
@@ -1008,6 +1028,11 @@
   "source": "历代画像",
   "file": "Zhu Wen (Liang Taizu).jpg",
   "ratio": 1.12
+ },
+ "朱常洛": {
+  "source": "宫廷画像",
+  "file": "明光宗.jpg",
+  "ratio": 1.67
  },
  "朱熹": {
   "source": "南薰殿旧藏画像",
@@ -1209,6 +1234,11 @@
   "file": "毛紀.jpg",
   "ratio": 1.68
  },
+ "汉哀帝": {
+  "source": "历代画像",
+  "file": "Dong Xian (汉哀帝).jpg",
+  "ratio": 2.07
+ },
  "汉宣帝": {
   "source": "《圣君贤臣全身像册》",
   "file": "Liu Xun (Emperor Xuan of Han).png",
@@ -1243,6 +1273,11 @@
   "source": "宫廷画像",
   "file": "Sheng Yiguan.jpg",
   "ratio": 1.41
+ },
+ "沈葆桢": {
+  "source": "清末老照片",
+  "file": "Sing Bo-ting2.jpg",
+  "ratio": 1.33
  },
  "沐英": {
   "source": "历代画像",
@@ -1329,6 +1364,11 @@
   "file": "胡大海.jpg",
   "ratio": 1.57
  },
+ "王竑": {
+  "source": "明《三才图会》木刻",
+  "file": "王竑.png",
+  "ratio": 1.38
+ },
  "王经": {
   "source": "明清小说绣像",
   "file": "Wang Jing portrait Qing.jpg",
@@ -1373,6 +1413,11 @@
   "source": "清末老照片",
   "file": "Sheng Xuanhuai.jpg",
   "ratio": 1.24
+ },
+ "真德秀": {
+  "source": "明《三才图会》木刻",
+  "file": "Chen Te Hsui.jpg",
+  "ratio": 1.5
  },
  "石敬瑭": {
   "source": "历代画像",
@@ -1424,6 +1469,11 @@
   "file": "QiYing.jpg",
   "ratio": 1.79
  },
+ "耶律楚材": {
+  "source": "明《三才图会》木刻",
+  "file": "耶律楚材 三才圖會.jpg",
+  "ratio": 1.56
+ },
  "耿精忠": {
   "source": "历代画像",
   "file": "Geng Jingzhong.jpg",
@@ -1443,6 +1493,11 @@
   "source": "历代画像",
   "file": "Portrait of Yinsi, Prince Lian.jpg",
   "ratio": 1.82
+ },
+ "苏轼": {
+  "source": "历代画像",
+  "file": "Su Shi.jpg",
+  "ratio": 1.28
  },
  "苏辙": {
   "source": "历代画像",
@@ -1619,6 +1674,11 @@
   "file": "Guyuk khan from Persian miniature.jpg",
   "ratio": 1.34
  },
+ "贾似道": {
+  "source": "历代画像",
+  "file": "Jia Sidao.1.jpg",
+  "ratio": 1.1
+ },
  "贾诩": {
   "source": "明清小说绣像",
   "file": "Jia Xu2.jpg",
@@ -1688,6 +1748,11 @@
   "source": "历代画像",
   "file": "Subudei.jpg",
   "ratio": 1.5
+ },
+ "遏必隆": {
+  "source": "宫廷画像",
+  "file": "Ebilun.jpg",
+  "ratio": 1.23
  },
  "道光帝": {
   "source": "宫廷画像",
@@ -1793,6 +1858,11 @@
   "source": "唐·阎立本《历代帝王图》",
   "file": "Chen Wendi Tang.jpg",
   "ratio": 1.24
+ },
+ "陈霸先": {
+  "source": "历代画像",
+  "file": "Emperor Wu of Chen.jpg",
+  "ratio": 1.3
  },
  "陈顼": {
   "source": "唐·阎立本《历代帝王图》",
@@ -1903,6 +1973,11 @@
   "source": "历代画像",
   "file": "WeiWenHou魏文侯.jpg",
   "ratio": 1.82
+ },
+ "鲁肃": {
+  "source": "明清小说绣像",
+  "file": "LuSu.jpg",
+  "ratio": 1.94
  },
  "鳌拜": {
   "source": "历代画像",
