@@ -11,6 +11,8 @@ export const BATTLE_HEIGHT = 680;
 const FIRE = '#d9531e';
 const MARK_GLYPH: Record<MarkKind, string> = { battle: '战', fire: '火', surrender: '降', council: '盟', plague: '疫' };
 
+/** 文字宽度（以一个汉字为 1）：拉丁字母、数字、空格约半个字宽，英日韩版的标注才不会被估得太宽。 */
+const textUnits = (text: string) => [...text].reduce((sum, char) => sum + (/[\u2E80-\uFFFF]/.test(char) ? 1 : 0.56), 0);
 const element = <K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number> = {}) => {
   const node = document.createElementNS(SVG, name);
   Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
@@ -46,7 +48,9 @@ function smoothPath(points: Array<[number, number]>): string {
 
 export type BattleMap = { show: (index: number, animate?: boolean) => void };
 
-export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>): BattleMap {
+export function renderBattleMap(svg: SVGSVGElement, battle: Battle & { placeNames?: Record<string, string> }, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>): BattleMap {
+  // 地名的显示名：英日韩版传入译名，没有时用原名（地名键本身不变）。
+  const shown = (name: string) => battle.placeNames?.[name] ?? name;
   type View = Battle['view'];
   let projection = geoConicEqualArea();
   let at = (point: Coord) => projection([point.lon, point.lat]) as [number, number];
@@ -136,7 +140,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
       if (!point) return;
       const [x, y] = at(point);
       const left = battle.places[name]?.label === 'left';
-      placeLayer.append(element('circle', { cx: x, cy: y, r: 3.2, class: 'bt-place-dot' }), text(name, { x: left ? x - 6 : x + 6, y: y - 6, class: 'bt-place-label', 'data-place': name, 'text-anchor': left ? 'end' : 'start' }));
+      placeLayer.append(element('circle', { cx: x, cy: y, r: 3.2, class: 'bt-place-dot' }), text(shown(name), { x: left ? x - 6 : x + 6, y: y - 6, class: 'bt-place-label', 'data-place': name, 'text-anchor': left ? 'end' : 'start' }));
     });
     return true;
   }
@@ -252,12 +256,12 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
             const y = here.y + ny * gap * k + (ny * k > 0 ? 12 : 0);
             const anchor: 'start' | 'middle' | 'end' = Math.abs(nx) > 0.6 ? (nx * k > 0 ? 'start' : 'end') : 'middle';
             fallback ??= { x, y, anchor };
-            if (!overlaps(boxOf(x, y, [...label].length, anchor))) { placed = { x, y, anchor }; break; }
+            if (!overlaps(boxOf(x, y, textUnits(label), anchor))) { placed = { x, y, anchor }; break; }
           }
           if (placed) break;
         }
         const spot = placed ?? fallback!;
-        occupied.push(boxOf(spot.x, spot.y, [...label].length, spot.anchor));
+        occupied.push(boxOf(spot.x, spot.y, textUnits(label), spot.anchor));
         moves.append(text(label, { x: spot.x, y: spot.y, class: 'bt-move-label', fill: fire ? FIRE : side.color, 'text-anchor': spot.anchor }));
       }
     });
@@ -278,9 +282,9 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
       const group = element('g', { class: `bt-mark bt-mark-${mark.kind}`, transform: `translate(${x} ${y})` });
       if (mark.kind === 'fire') group.append(element('circle', { r: 46, fill: 'url(#battle-fire-glow)', class: 'bt-fire-glow' }));
       group.append(element('rect', { x: -13, y: -13, width: 26, height: 26, rx: 3, class: 'bt-mark-seal' }), text(MARK_GLYPH[mark.kind], { y: 1, class: 'bt-mark-glyph' }));
-      const markLabel = mark.text.includes(mark.place) ? mark.text : `${mark.place} · ${mark.text}`;
+      const markLabel = mark.text.includes(shown(mark.place)) ? mark.text : `${shown(mark.place)} · ${mark.text}`;
       group.append(text(markLabel, { x: 0, y: 32, class: 'bt-mark-label' }));
-      occupied.push({ x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 }, boxOf(x, y + 32, [...markLabel].length, 'middle'));
+      occupied.push({ x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 }, boxOf(x, y + 32, textUnits(markLabel), 'middle'));
       marks.append(group);
     });
   }
@@ -297,7 +301,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
       // 同一地点的几支人马上下错开；旗子竖在地点上方。
       const marked = phase.marks.some((mark) => mark.place === unit.place);
       const flagY = y - (marked ? 52 : 30) - n * 30;
-      const width = [...unit.text].length * 15 + 16;
+      const width = textUnits(unit.text) * 15 + 16;
       const group = element('g', { class: 'bt-unit', 'data-side': unit.side });
       group.append(
         element('line', { x1: x, y1: y, x2: x, y2: flagY + 10, stroke: side.color, 'stroke-width': 2 }),
@@ -346,7 +350,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
         if (label.classList.contains('is-marked')) return;
         const x = Number(label.getAttribute('x'));
         const y = Number(label.getAttribute('y'));
-        occupied.push(boxOf(x, y, [...(label.textContent ?? '')].length, label.getAttribute('text-anchor') === 'end' ? 'end' : 'start', 15));
+        occupied.push(boxOf(x, y, textUnits(label.textContent ?? ''), label.getAttribute('text-anchor') === 'end' ? 'end' : 'start', 15));
       });
       drawMarks(phase);
       drawUnits(phase);

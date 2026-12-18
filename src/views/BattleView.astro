@@ -10,11 +10,18 @@ import { reignAt } from '../lib/timeline/reign';
 import { siteEvents } from '../lib/timeline/site-data';
 import { sourceUrl } from '../lib/timeline/source-link';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
+import { battleName, localizeBattle } from '../i18n/battles';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L, N } = k;
 
 
 const { battle } = Astro.props as { battle: Battle };
+// 给读者看的文字用译本（没有译本时是原文）；地名键、坐标仍以原文为准。
+const b = localizeBattle(lang, battle);
+const nameText = battleName(lang, battle);
 const records = siteEvents().payloads;
 const people = personIndex(records);
 // 关联的史事：按标题认，年份落在战役起止之间。
@@ -22,76 +29,76 @@ const linked = battleEvents(battle)
   .map((title) => records.find((record) => record.title === title && record.year >= battle.year && record.year <= (battle.endYear ?? battle.year)))
   .filter((record): record is NonNullable<typeof record> => Boolean(record));
 const event = linked[0];
-const eventPath = event ? eventPagePath(event) : null;
+const eventPath = event ? L(eventPagePath(event) ?? '/') : null;
 const reign = reignAt(battle.dynasty, battle.year);
 const source = sourceUrl(battle.source);
-const yearOf = (year: number) => (year < 0 ? `公元前${-year}年` : `公元${year}年`);
-const yearText = battle.endYear ? `${yearOf(battle.year)}至${battle.endYear < 0 ? `前${-battle.endYear}` : battle.endYear}年` : yearOf(battle.year);
+const yearOf = (year: number) => k.date({ dateLabel: year < 0 ? `公元前${-year}年` : `公元${year}年` });
+const yearText = battle.endYear ? T('{from}至{to}年', { from: yearOf(battle.year), to: k.year(battle.endYear) }) : yearOf(battle.year);
 const leader = (name: string) => {
   const events = people.get(name) ?? [];
   const picture = portraitOf(name);
   return {
-    name,
-    href: events.length >= PERSON_PAGE_MIN_EVENTS ? personPagePath(name) : null,
+    name: N(name),
+    href: events.length >= PERSON_PAGE_MIN_EVENTS ? L(personPagePath(name)) : null,
     picture: picture?.src,
     seal: picture ? null : sealSvg(name, sealKind(name, events[0]?.year ?? battle.year), 64),
   };
 };
 const MOVE_LEGEND = [['advance', '进军'], ['naval', '水军'], ['raid', '奔袭'], ['retreat', '撤退'], ['envoy', '使者往来'], ['fire', '火攻']] as const;
-const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
+const pageTitle = `${T('{name}沙盘推演', { name: nameText })} · ${T('山河岁时')}`;
 ---
 
-<BaseLayout lang={lang} title={pageTitle} description={`${battle.name}（${yearText}）沙盘推演：${battle.lead}`}>
+<BaseLayout lang={lang} title={pageTitle} description={T('{name}（{years}）沙盘推演：{lead}', { name: nameText, years: yearText, lead: b.lead })}>
   <article class="bt" data-battle={battle.name}>
     <nav class="ep-top">
-      <a href="/">山河岁时 · 战役沙盘</a>
-      {eventPath && <a class="ep-column-link" href={eventPath}>读这件事 →</a>}
+      <a href={L('/')}>{T('山河岁时 · 战役沙盘')}</a>
+      {eventPath && <a class="ep-column-link" href={eventPath}>{T('读这件事 →')}</a>}
     </nav>
 
     <header class="bt-head">
-      <p class="ep-kicker"><a href={`/d/${battle.dynasty}/`}>{battle.dynasty}</a> · {battle.when}（{yearText}）{reign && ` · ${reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}`}</p>
-      <h1>{battle.name}<span>沙盘推演</span></h1>
-      <p class="ep-lead">{battle.lead}</p>
+      <p class="ep-kicker"><a href={L(`/d/${battle.dynasty}/`)}>{k.dynasty(battle.dynasty)}</a> · {b.when}{k.paren(yearText)}{reign && lang === 'zh' && ` · ${reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}`}</p>
+      <h1>{nameText}<span>{T('沙盘推演')}</span></h1>
+      <p class="ep-lead">{b.lead}</p>
       <ul class="bt-sides-mini">
-        {battle.sides.map((side) => <li style={`--side:${side.color}`}><i></i>{side.name}</li>)}
+        {b.sides.map((side) => <li style={`--side:${side.color}`}><i></i>{side.name}</li>)}
       </ul>
     </header>
 
     <div class="bt-stage">
       <figure class="bt-map">
         <div class="bt-map-stage">
-          <svg data-battle-map role="img" aria-label={`${battle.name}沙盘舆图`}></svg>
+          <svg data-battle-map role="img" aria-label={T('{name}沙盘舆图', { name: nameText })}></svg>
           <div class="bt-3d" data-battle-3d hidden></div>
-          <button type="button" class="bt-3d-toggle" data-battle-3d-toggle aria-pressed="false">立体沙盘</button>
+          <button type="button" class="bt-3d-toggle" data-battle-3d-toggle aria-pressed="false">{T('立体沙盘')}</button>
         </div>
-        <figcaption><span data-battle-3d-hint hidden>拖动旋转、滚轮缩放 · </span>据史料复原的示意，不表示疆界</figcaption>
+        <figcaption><span data-battle-3d-hint hidden>{T('拖动旋转、滚轮缩放 · ')}</span>{T('据史料复原的示意，不表示疆界')}</figcaption>
       </figure>
       <aside class="bt-panel">
-        <ol class="bt-steps" aria-label="推演步骤">
-          {battle.phases.map((phase, i) => <li><button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}><b>{i + 1}</b>{phase.title}</button></li>)}
+        <ol class="bt-steps" aria-label={T('推演步骤')}>
+          {b.phases.map((phase, i) => <li><button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}><b>{i + 1}</b>{phase.title}</button></li>)}
         </ol>
-        {battle.phases.map((phase, i) => (
+        {b.phases.map((phase, i) => (
           <section class="bt-phase" data-phase={i} hidden={i !== 0}>
-            <p class="bt-phase-kicker">第 {i + 1} 步 · {phase.time}</p>
+            <p class="bt-phase-kicker">{T('第 {n} 步', { n: i + 1 })} · {phase.time}</p>
             <h2>{phase.title}</h2>
             <p>{phase.text}</p>
           </section>
         ))}
         <div class="bt-controls">
-          <button type="button" data-step-prev aria-label="上一步">‹ 上一步</button>
-          <button type="button" data-step-play aria-pressed="false">▶ 自动推演</button>
-          <button type="button" data-step-next aria-label="下一步">下一步 ›</button>
+          <button type="button" data-step-prev aria-label={T('上一步')}>‹ {T('上一步')}</button>
+          <button type="button" data-step-play aria-pressed="false">▶ {T('自动推演')}</button>
+          <button type="button" data-step-next aria-label={T('下一步')}>{T('下一步')} ›</button>
         </div>
-        <ul class="bt-legend" aria-label="图例">
-          {MOVE_LEGEND.map(([kind, label]) => <li><svg viewBox="0 0 40 10" aria-hidden="true"><path d="M2,5 L36,5" class={`bt-move bt-${kind}`} /></svg>{label}</li>)}
+        <ul class="bt-legend" aria-label={T('图例')}>
+          {MOVE_LEGEND.map(([kind, label]) => <li><svg viewBox="0 0 40 10" aria-hidden="true"><path d="M2,5 L36,5" class={`bt-move bt-${kind}`} /></svg>{T(label)}</li>)}
         </ul>
       </aside>
     </div>
 
     <section class="ep-section bt-sides">
-      <h2>双方<span>统帅、兵力与结果</span></h2>
+      <h2>{T('双方')}<span>{T('统帅、兵力与结果')}</span></h2>
       <div class="bt-side-grid">
-        {battle.sides.map((side) => (
+        {b.sides.map((side) => (
           <div class="bt-side" style={`--side:${side.color}`}>
             <h3>{side.name}</h3>
             <ul class="bt-leaders">
@@ -100,35 +107,40 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
                 return <li>{person.href ? <a href={person.href}>{face}<span>{person.name}</span></a> : <>{face}<span>{person.name}</span></>}</li>;
               })}
             </ul>
-            <p><b>兵力</b>{side.strength}</p>
-            <p><b>结果</b>{side.result}</p>
+            <p><b>{T('兵力')}</b>{side.strength}</p>
+            <p><b>{T('结果')}</b>{side.result}</p>
           </div>
         ))}
       </div>
     </section>
 
     <section class="ep-section">
-      <h2>胜负关键</h2>
-      <ul class="bt-keys">{battle.keys.map((key) => <li>{key}</li>)}</ul>
+      <h2>{T('胜负关键')}</h2>
+      <ul class="bt-keys">{b.keys.map((key) => <li>{key}</li>)}</ul>
     </section>
 
     <section class="ep-section">
-      <h2>说明</h2>
-      <p class="bt-note">{battle.note}</p>
-      <p class="bt-note">出处：{source ? <a href={source} target="_blank" rel="noopener">{battle.source}</a> : battle.source}</p>
+      <h2>{T('说明')}</h2>
+      <p class="bt-note">{b.note}</p>
+      <p class="bt-note">{T('出处')}{k.colon}{source ? <a href={source} target="_blank" rel="noopener">{k.source(battle.source)}</a> : k.source(battle.source)}</p>
       {linked.length > 0 && (
-        <p class="bt-note">相关史事：{linked.map((record, i) => <>{i > 0 && '、'}<a href={eventPagePath(record) ?? '/'}>{record.title}</a></>)}</p>
+        <p class="bt-note">{T('相关史事')}{k.colon}{linked.map((record, i) => <>{i > 0 && k.sep}<a href={L(eventPagePath(record) ?? '/')}>{k.title(record)}</a></>)}</p>
       )}
     </section>
   </article>
 
+  <script type="application/json" data-battle-json set:html={JSON.stringify(b).replace(/</g, '\\u003c')} />
   <script>
     import type { FeatureCollection } from 'geojson';
+    import { pageLocale, t } from '../i18n/core';
     import { renderBattleMap } from '../lib/timeline/battle-map';
     import { battleOf, type Coord } from '../lib/timeline/battles';
 
     const root = document.querySelector<HTMLElement>('[data-battle]')!;
-    const battle = battleOf(root.dataset.battle!)!;
+    // 页面里带着本语言的战役数据（文字已译，地名附译名）；读不到时退回原文。
+    const lang = pageLocale();
+    const embedded = document.querySelector('[data-battle-json]')?.textContent;
+    const battle = (embedded ? JSON.parse(embedded) : battleOf(root.dataset.battle!)) as NonNullable<ReturnType<typeof battleOf>> & { placeNames?: Record<string, string> };
     const svg = root.querySelector<SVGSVGElement>('[data-battle-map]')!;
     const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
     const phases = [...root.querySelectorAll<HTMLElement>('[data-phase]')];
@@ -152,10 +164,10 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
         hint3d.hidden = true;
         svg.classList.remove('is-behind-3d');
         toggle3d.setAttribute('aria-pressed', 'false');
-        toggle3d.textContent = '立体沙盘';
+        toggle3d.textContent = t(lang, '立体沙盘');
         return;
       }
-      toggle3d.textContent = '载入中…';
+      toggle3d.textContent = t(lang, '载入中…');
       try {
         const { createBattle3D } = await import('../lib/timeline/battle3d');
         stage3d.hidden = false;
@@ -164,11 +176,11 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
         await view3d.update();
         hint3d.hidden = false;
         toggle3d.setAttribute('aria-pressed', 'true');
-        toggle3d.textContent = '回到平面';
+        toggle3d.textContent = t(lang, '回到平面');
       } catch {
         stage3d.hidden = true;
         svg.classList.remove('is-behind-3d');
-        toggle3d.textContent = '这台设备打不开立体';
+        toggle3d.textContent = t(lang, '这台设备打不开立体');
       }
     });
 
@@ -186,7 +198,7 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
     const stopPlay = () => {
       window.clearInterval(timer);
       timer = 0;
-      play.textContent = '▶ 自动推演';
+      play.textContent = `▶ ${t(lang, '自动推演')}`;
       play.setAttribute('aria-pressed', 'false');
     };
     steps.forEach((step, i) => step.addEventListener('click', () => { stopPlay(); go(i); }));
@@ -195,7 +207,7 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
     play.addEventListener('click', () => {
       if (timer) return stopPlay();
       if (current === battle.phases.length - 1) go(0);
-      play.textContent = '❚❚ 暂停';
+      play.textContent = `❚❚ ${t(lang, '暂停')}`;
       play.setAttribute('aria-pressed', 'true');
       timer = window.setInterval(() => {
         if (current >= battle.phases.length - 1) return stopPlay();

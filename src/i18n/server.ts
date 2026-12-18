@@ -32,7 +32,7 @@ export function sourceOf(lang: Locale, source: string): string {
 
 /** 某种语言里所有词表条目（中文 → 译名），给浏览器端的数据包用。 */
 export function glossaryFor(lang: TranslatedLocale, kinds: Array<keyof Glossary> = ['人物', '地点']): Record<string, string> {
-  return Object.fromEntries(kinds.flatMap((kind) => Object.entries(glossary[kind]).map(([zh, value]) => [zh, value[lang]])));
+  return Object.fromEntries(kinds.flatMap((kind) => Object.entries(glossary[kind] ?? {}).map(([zh, value]) => [zh, value[lang]])));
 }
 
 /** 正文译稿：src/i18n/<语言>/eras/<朝代>.md（格式见 scripts/i18n/check-translation.mjs）。 */
