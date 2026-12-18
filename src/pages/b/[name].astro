@@ -70,13 +70,15 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
         <ol class="bt-steps" aria-label="推演步骤">
           {battle.phases.map((phase, i) => <li><button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}><b>{i + 1}</b>{phase.title}</button></li>)}
         </ol>
-        {battle.phases.map((phase, i) => (
-          <section class="bt-phase" data-phase={i} hidden={i !== 0}>
-            <p class="bt-phase-kicker">第 {i + 1} 步 · {phase.time}</p>
-            <h2>{phase.title}</h2>
-            <p>{phase.text}</p>
-          </section>
-        ))}
+        <div class="bt-phase-stack">
+          {battle.phases.map((phase, i) => (
+            <section class:list={['bt-phase', { 'is-idle': i !== 0 }]} data-phase={i} aria-hidden={i !== 0 ? 'true' : undefined}>
+              <p class="bt-phase-kicker">第 {i + 1} 步 · {phase.time}</p>
+              <h2>{phase.title}</h2>
+              <p>{phase.text}</p>
+            </section>
+          ))}
+        </div>
         <div class="bt-controls">
           <button type="button" data-step-prev aria-label="上一步">‹ 上一步</button>
           <button type="button" data-step-play aria-pressed="false">▶ 自动推演</button>
@@ -175,7 +177,11 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
     const go = (index: number, animate = true) => {
       current = Math.max(0, Math.min(battle.phases.length - 1, index));
       steps.forEach((step, i) => (i === current ? step.setAttribute('aria-current', 'step') : step.removeAttribute('aria-current')));
-      phases.forEach((phase, i) => { phase.hidden = i !== current; });
+      // 不是当前这一步的说明只是看不见（仍占位，见样式 .bt-phase-stack），读屏也跳过。
+      phases.forEach((phase, i) => {
+        phase.classList.toggle('is-idle', i !== current);
+        phase.toggleAttribute('aria-hidden', i !== current);
+      });
       prev.disabled = current === 0;
       next.disabled = current === battle.phases.length - 1;
       map?.show(current, animate);

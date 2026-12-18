@@ -360,6 +360,10 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .bt-steps b { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border: 1px solid var(--line); border-radius: 50%; font-size: .8rem; font-weight: 400; }
 .bt-steps button[aria-current] { border-color: var(--cinnabar); background: #fffaf0; color: var(--ink); }
 .bt-steps button[aria-current] b { border-color: var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; }
+/* 各步说明叠在同一格里，高度按最长的一步：换步时下面的按钮不跟着上下跳。不是当前的步骤只是看不见，仍然占位。 */
+.bt-phase-stack { display: grid; }
+.bt-phase-stack > .bt-phase { grid-area: 1 / 1; }
+.bt-phase-stack > .bt-phase.is-idle { visibility: hidden; }
 .bt-phase { padding: .9rem 1rem; border-left: 4px solid var(--cinnabar); background: rgba(255, 252, 243, .9); }
 .bt-phase-kicker { margin: 0; color: var(--cinnabar); font-size: .78rem; letter-spacing: .15em; }
 .bt-phase h2 { margin: .25rem 0 .5rem; font-size: 1.35rem; letter-spacing: .12em; }
