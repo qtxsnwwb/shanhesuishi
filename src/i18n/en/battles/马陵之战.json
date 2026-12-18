@@ -1,0 +1,273 @@
+{
+ "name": "Battle of Maling",
+ "year": -341,
+ "events": [
+  "马陵之战"
+ ],
+ "dynasty": "战国",
+ "when": "Year 28 of King Xian of Zhou (341 BCE)",
+ "source": "《资治通鉴》卷二",
+ "lead": "Wei attacked Han, and the Qi army drove straight for the Wei capital to force it to turn back. Sun Bin reduced the cooking stoves to feign weakness and lured Pang Juan into a hasty pursuit with light troops; ambushed by ten thousand crossbows at Maling, the Wei army was destroyed and Crown Prince Shen was captured.",
+ "note": "Reconstructed from Zizhi Tongjian, juan 2; marching routes and camp positions are schematic only. The histories do not record where the Qi army camped after entering Wei, so the map shows only a rough position. The site of Maling has long been disputed, with views placing it southwest of Fan County in Henan, southeast of Daming in Hebei, or at Tancheng in Shandong; this page follows the more common view, around Fan County.",
+ "view": {
+  "west": 113.3,
+  "south": 34,
+  "east": 118.8,
+  "north": 37.2
+ },
+ "places": {
+  "齐营": {
+   "lon": 114.85,
+   "lat": 35.1,
+   "modern": "Qi camp after entering Wei territory; position not recorded in the sources, schematic only"
+  },
+  "马陵": {
+   "lon": 115.5,
+   "lat": 35.85,
+   "modern": "Southwest of Fan County, Henan (common view, approx.)"
+  }
+ },
+ "labels": [
+  {
+   "text": "Yellow River",
+   "lon": 113.95,
+   "lat": 35.02
+  },
+  {
+   "text": "Ji River",
+   "lon": 116.55,
+   "lat": 36.2
+  }
+ ],
+ "sides": [
+  {
+   "id": "qi",
+   "name": "Qi army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "田忌",
+    "孙膑",
+    "田婴",
+    "齐威王"
+   ],
+   "strength": "Tian Ji, Tian Ying and Tian Pan served as commanders, with Sun Bin as strategist. The total strength is not recorded; the ambush at Maling was set by the army's best archers with over ten thousand crossbows.",
+   "result": "Crushed the Wei army and captured Crown Prince Shen, greatly raising Qi's prestige"
+  },
+  {
+   "id": "wei",
+   "name": "Wei army",
+   "color": "#a8322a",
+   "leaders": [
+    "庞涓",
+    "太子申"
+   ],
+   "strength": "Wei \"raised a great army\" under Crown Prince Shen as commander, with Pang Juan serving in it. The total strength is not recorded; only the light elite troops under Pang Juan pursued as far as Maling, the infantry having been left behind.",
+   "result": "The main army was destroyed, Pang Juan cut his own throat and Crown Prince Shen was captured; Wei thereafter lost its place as hegemon of the Central Plains"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Wei attacks Han; Qi debates rescue",
+   "time": "Year 28 of King Xian of Zhou (341 BCE)",
+   "text": "The Wei general Pang Juan led an army against Han, and Han appealed to Qi. King Wei of Qi summoned his ministers to discuss it: Zou Ji argued against rescue, Tian Ji for early rescue. Sun Bin held that going to the rescue while Han and Wei were still fresh would only mean taking Han's beating for it, and that it was better to promise Han in secret and send troops once the Wei army was worn out. The king adopted this plan. Counting on Qi's promise, Han fought five battles without winning one and had to entrust its state to Qi.",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      "大梁",
+      "新郑"
+     ],
+     "text": "Pang Juan attacks Han"
+    }
+   ],
+   "units": [
+    {
+     "side": "wei",
+     "place": "新郑",
+     "text": "Pang Juan"
+    },
+    {
+     "side": "qi",
+     "place": "临淄",
+     "text": "King Wei, Tian Ji, Sun Bin"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "新郑",
+     "text": "Han loses five battles"
+    },
+    {
+     "kind": "council",
+     "place": "临淄",
+     "text": "Sun Bin: rescue once Wei is worn out"
+    }
+   ]
+  },
+  {
+   "title": "Qi army heads straight for Daliang",
+   "time": "Year 28 of King Xian of Zhou (341 BCE)",
+   "text": "Qi sent out its army with Tian Ji, Tian Ying and Tian Pan as commanders and Sun Bin as strategist. Rather than face the enemy head-on in Han, the Qi army again made straight for the Wei capital Daliang, attacking what Wei must defend. On hearing this Pang Juan had no choice but to leave Han and turn back. Wei raised a great army under Crown Prince Shen to meet the Qi army.",
+   "moves": [
+    {
+     "side": "qi",
+     "path": [
+      "临淄",
+      {
+       "lon": 116.4,
+       "lat": 35.75
+      },
+      "齐营"
+     ],
+     "text": "Straight for the Wei capital"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "新郑",
+      "大梁"
+     ],
+     "kind": "retreat",
+     "text": "Pang Juan leaves Han and turns back"
+    }
+   ],
+   "units": [
+    {
+     "side": "qi",
+     "place": "齐营",
+     "text": "Tian Ji, Sun Bin"
+    },
+    {
+     "side": "wei",
+     "place": "大梁",
+     "text": "Crown Prince Shen, Pang Juan"
+    }
+   ],
+   "marks": []
+  },
+  {
+   "title": "Fewer stoves lure the enemy",
+   "time": "Year 28 of King Xian of Zhou (341 BCE), over about three days",
+   "text": "Sun Bin told Tian Ji that the soldiers of the Three Jin had always been fierce and looked down on the Qi army, and that a skilled commander should use this tendency to lead them on; the art of war says that a forced march of a hundred li for advantage costs the leading general. After the Qi army entered Wei, it made 100,000 cooking stoves on the first day, reduced them to 50,000 on the second and to 20,000 on the third. After three days of pursuit Pang Juan was delighted, believing more than half the Qi troops had deserted, and leaving his infantry behind he pressed on by forced march with only his light elite troops.",
+   "moves": [
+    {
+     "side": "qi",
+     "path": [
+      "齐营",
+      "马陵"
+     ],
+     "kind": "retreat",
+     "text": "100,000, 50,000, 20,000 stoves"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "大梁",
+      "齐营"
+     ],
+     "text": "Pang Juan pursues for three days"
+    },
+    {
+     "side": "wei",
+     "path": [
+      "齐营",
+      {
+       "lon": 115.25,
+       "lat": 35.55
+      }
+     ],
+     "kind": "raid",
+     "text": "Infantry left behind; light elite march double speed"
+    }
+   ],
+   "units": [
+    {
+     "side": "qi",
+     "place": "马陵",
+     "text": "Tian Ji, Sun Bin"
+    },
+    {
+     "side": "wei",
+     "place": "齐营",
+     "text": "Pang Juan (light elite troops)"
+    }
+   ],
+   "marks": []
+  },
+  {
+   "title": "Crossbow ambush at Maling",
+   "time": "Year 28 of King Xian of Zhou (341 BCE), dusk into night",
+   "text": "Sun Bin reckoned that Pang Juan would reach Maling at dusk. The road at Maling was narrow with rough, obstructed ground on both sides, good for an ambush. He had the bark stripped from a large tree and the words \"Pang Juan dies beneath this tree\" written on the bare wood, and had the best archers in the Qi army take over ten thousand crossbows and lie in ambush along both sides of the road, agreeing that when they saw a fire after dark they should all shoot at once. Pang Juan did arrive at the tree that night, lit a fire to read the words on the white wood, and before he had finished reading, ten thousand crossbows loosed together and the Wei army fell into chaos. Knowing his wits were spent and his army beaten, Pang Juan drew his sword and cut his own throat.",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      "齐营",
+      "马陵"
+     ],
+     "kind": "raid",
+     "text": "Reaches the stripped tree by night"
+    }
+   ],
+   "units": [
+    {
+     "side": "qi",
+     "place": "马陵",
+     "text": "Ten thousand crossbows hidden along the road"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "马陵",
+     "text": "Crossbows loose together; Pang Juan kills himself"
+    }
+   ],
+   "view": {
+    "west": 114.5,
+    "south": 34.8,
+    "east": 116.2,
+    "north": 36.3
+   }
+  },
+  {
+   "title": "Victory over Wei; Crown Prince Shen captured",
+   "time": "Year 28 of King Xian of Zhou (341 BCE)",
+   "text": "Following up the victory, the Qi army thoroughly crushed the Wei army and captured Crown Prince Shen. The main Wei army was destroyed, Wei lost its position as hegemon of the Central Plains for good, and Qi's prestige soared. The next year Qin, taking advantage of Wei's fresh defeat, attacked, and Wei was forced to cede the land west of the Yellow River; threatened from east and west, its power declined day by day.",
+   "moves": [],
+   "units": [
+    {
+     "side": "qi",
+     "place": "马陵",
+     "text": "Tian Ji, Sun Bin"
+    },
+    {
+     "side": "wei",
+     "place": "大梁",
+     "text": "King Hui of Wei"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "surrender",
+     "place": "马陵",
+     "text": "Crown Prince Shen captured"
+    }
+   ]
+  }
+ ],
+ "keys": [
+  "Gaining the upper hand by striking later: Sun Bin held that Qi should send troops only once Han and Wei had exhausted each other, saving Han while leaving Qi the initiative.",
+  "Attack what must be defended: rather than face the enemy head-on in Han, Qi headed straight for the Wei capital Daliang, forcing Pang Juan to lift the siege and make a long forced march back.",
+  "Feigning weakness to breed arrogance: the stove-reduction ruse played on the Wei army's contempt for Qi and lured Pang Juan into leaving his infantry behind and rushing ahead with light troops.",
+  "Choosing the ambush ground: Qi picked Maling, with its narrow road and many obstacles, calculated the arrival time, and used fire as the signal for ten thousand crossbows to shoot together, shattering the Wei vanguard in one blow."
+ ],
+ "placeNames": {
+  "齐营": "Qi Camp",
+  "马陵": "Maling",
+  "大梁": "Daliang",
+  "新郑": "Xinzheng",
+  "临淄": "Linzi"
+ }
+}

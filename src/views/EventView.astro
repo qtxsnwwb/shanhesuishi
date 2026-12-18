@@ -108,7 +108,7 @@ const themes = themesByEvent(records).get(event.id) ?? [];
       <p class="ep-lead">{summary}</p>
       <p class="ep-meta">
         <span>{T('类型')}{k.colon}{k.list(event.categories.map(k.category))}</span>
-        {event.people.length > 0 && <span>{T('人物')}{k.colon}{k.list(event.people.map(N))}</span>}
+        {event.people.length > 0 && <span>{T('人物')}{k.colon}{k.list(event.people.map((name) => N(name, event.dynasty)))}</span>}
         {event.places.length > 0 && <span>{T('地点')}{k.colon}{event.places.map((name, i) => <>{i > 0 && k.sep}{placeLink(name) ? <a href={placeLink(name)!}>{N(name)}</a> : N(name)}</>)}</span>}
         {themes.length > 0 && <span>{T('专题')}{k.colon}{themes.map((name, index) => <>{index > 0 && k.sep}<a href={L(themePagePath(name))}>{k.theme(name)}</a></>)}</span>}
       </p>

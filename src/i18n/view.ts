@@ -12,7 +12,7 @@ export function viewKit(lang: Locale) {
     /** 站内地址加语言前缀。 */
     L: (path: string) => localePath(lang, path),
     /** 人名、地名、书名、朝代、类型、专题。 */
-    N: (name: string) => nameOf(lang, name),
+    N: (name: string, dynasty?: string) => nameOf(lang, name, dynasty),
     dynasty: (name: string) => dynastyName(lang, name),
     category: (name: string) => categoryName(lang, name),
     theme: (name: string) => themeName(lang, name),

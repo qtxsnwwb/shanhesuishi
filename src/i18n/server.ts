@@ -13,10 +13,11 @@ const glossary = names as Glossary;
 /** 现代地名（「今某地」里的某地）。 */
 export const modernPlace = (lang: Locale, text: string) => (lang === 'zh' ? text : glossary.今地?.[text]?.[lang] ?? text);
 
-/** 人名、地名、书名、朝代、类型、专题：中文 → 当前语言；词表里没有的原样返回。 */
-export function nameOf(lang: Locale, name: string): string {
+/** 人名、地名、书名、朝代、类型、专题：中文 → 当前语言；词表里没有的原样返回。
+    同名异人时词表另有「人名@朝代」的条目（如「马林@明」是明将，「马林」是共产国际代表），给出 dynasty 时先查它。 */
+export function nameOf(lang: Locale, name: string, dynasty?: string): string {
   if (lang === 'zh' || !name) return name;
-  const hit = glossary.人物[name] ?? glossary.地点[name] ?? glossary.书名[name];
+  const hit = (dynasty ? glossary.人物[`${name}@${dynasty}`] : undefined) ?? glossary.人物[name] ?? glossary.地点[name] ?? glossary.书名[name];
   if (hit) return hit[lang];
   const fixed = dynastyName(lang, name);
   if (fixed !== name) return fixed;
@@ -32,7 +33,7 @@ export function sourceOf(lang: Locale, source: string): string {
 
 /** 某种语言里所有词表条目（中文 → 译名），给浏览器端的数据包用。 */
 export function glossaryFor(lang: TranslatedLocale, kinds: Array<keyof Glossary> = ['人物', '地点']): Record<string, string> {
-  return Object.fromEntries(kinds.flatMap((kind) => Object.entries(glossary[kind] ?? {}).map(([zh, value]) => [zh, value[lang]])));
+  return Object.fromEntries(kinds.flatMap((kind) => Object.entries(glossary[kind] ?? {}).filter(([zh]) => !zh.includes('@')).map(([zh, value]) => [zh, value[lang]])));
 }
 
 /** 正文译稿：src/i18n/<语言>/eras/<朝代>.md（格式见 scripts/i18n/check-translation.mjs）。 */

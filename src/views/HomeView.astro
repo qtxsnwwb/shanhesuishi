@@ -10,8 +10,13 @@ import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 import type { Locale } from '../i18n/core';
 import LangLinks from '../components/LangLinks.astro';
+import { viewKit } from '../i18n/view';
+import { localCard } from '../i18n/data';
+import { battleName } from '../i18n/battles';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const k = viewKit(lang);
+const { T, L } = k;
 
 // 首屏只内嵌全景级就会出现的事件，其余事件按朝代分包（/data/era-N.json），缩放、滚动到时再拉取。
 const { events, payloads } = siteEvents();
@@ -22,173 +27,174 @@ const segments = buildDynastySegments(timelineEndYear);
 const timelineStartYear = segments[0].start;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
-const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCard));
+// 英日韩版的卡片多一个译名 label（标题、人名地名仍是中文，用来连链接）。
+const initialEventsJson = serializeForScript(initialPayloads(payloads).map((record) => (lang === 'zh' ? toCard(record) : localCard(lang, record))));
 // 有地点页的地名：舆图上点开地点时给出「此地历代往事」的链接。
 // 战役沙盘：事件 id → 沙盘地址（阅读层按钮、卡片记号用），以及沙盘列表（检索用）。只传这点数据，不把整份战役数据送进首页。
 const battleLinksJson = serializeForScript({
-  byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record); return battle ? [[record.id, battlePagePath(battle.name)]] : []; })),
-  list: BATTLES.map((battle) => ({ name: battle.name, href: battlePagePath(battle.name), note: `${battle.sides.map((side) => side.name).join(' 对 ')} · 沙盘推演` })),
+  byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record); return battle ? [[record.id, L(battlePagePath(battle.name))]] : []; })),
+  list: BATTLES.map((battle) => ({ name: battleName(lang, battle), href: L(battlePagePath(battle.name)), note: `${battle.sides.map((side) => side.name).join(` ${T('对')} `)} · ${T('沙盘推演')}` })),
 });
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
 
-<BaseLayout lang={lang} title="山河岁时" langBar={false}>
+<BaseLayout lang={lang} title={T('山河岁时')} langBar={false}>
   <main class="spacetime-app" data-level="overview">
     <header class="site-header">
-      <p>中国历史时空探索</p>
+      <p>{T('中国历史时空探索')}</p>
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
-      <h1>山河岁时</h1>
-      <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
-      <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
-      <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
+      <h1>{T('山河岁时')}</h1>
+      <button type="button" aria-label={T('搜索历史')} data-search-toggle>检</button>
+      <button type="button" aria-label={T('随机一事')} title={T('随机翻开一件事')} data-random-event>随</button>
+      <a class="site-catalog" href={L('/catalog/')} aria-label={T('目录：专题线与朝代总览')}>录</a>
       <details class="site-lang">
         <summary aria-label="Language · 语言">文</summary>
         <nav class="site-lang-menu" aria-label="Language"><LangLinks lang={lang} base="/" /></nav>
       </details>
     </header>
-    <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
-    <aside class="explore-hint" aria-label="探索提示">
-      <strong data-hint-title>从唐·755 年开始</strong>
-      <span class="hint-reign" data-hint-reign>{reignAt(defaultEvent.dynasty, defaultEvent.year)?.label ?? ''}</span>
-      <span data-hint-detail>同年 {eventCountByYear.get(defaultEvent.year)} 件事件 · {defaultEvent.categories.join('、')}</span>
-      <button type="button" data-focus-example>前往并展开</button>
+    <a class="embed-open" data-embed-open href={L('/')} target="_blank" rel="noopener">{T('在山河岁时中打开 ↗')}</a>
+    <aside class="explore-hint" aria-label={T('探索提示')}>
+      <strong data-hint-title>{T('从{dynasty}·{year} 年开始', { dynasty: k.dynasty(defaultEvent.dynasty), year: defaultEvent.year })}</strong>
+      <span class="hint-reign" data-hint-reign>{lang === 'zh' ? reignAt(defaultEvent.dynasty, defaultEvent.year)?.label ?? '' : ''}</span>
+      <span data-hint-detail>{T('同年 {n} 件事件', { n: eventCountByYear.get(defaultEvent.year) ?? 0 })} · {k.list(defaultEvent.categories.map(k.category))}</span>
+      <button type="button" data-focus-example>{T('前往并展开')}</button>
     </aside>
 
     <section
       class="column-scene"
-      aria-label="中国历史时空柱"
+      aria-label={T('中国历史时空柱')}
       data-timeline-start={timelineStartYear}
       data-timeline-end={timelineEndYear}
       data-segments={JSON.stringify(segments)}
     >
-      <div class="chronology-spine" data-chronology-spine aria-label="年份刻度"></div>
+      <div class="chronology-spine" data-chronology-spine aria-label={T('年份刻度')}></div>
 
-      <div class="spacetime-column" data-column aria-label="历史时空柱">
+      <div class="spacetime-column" data-column aria-label={T('历史时空柱')}>
         {dynastyCatalog.map((dynasty) => (
           <span class="dynasty-band" data-dynasty-band={dynasty} data-current={dynasty === defaultEvent.dynasty ? 'true' : undefined}></span>
         ))}
       </div>
-      <div class="dynasty-label-layer" aria-label="朝代分段">
+      <div class="dynasty-label-layer" aria-label={T('朝代分段')}>
         {dynastyCatalog.map((dynasty) => (
           <span class="dynasty-label-anchor" data-dynasty-label={dynasty} data-current={dynasty === defaultEvent.dynasty ? 'true' : undefined}>
-            <span class="dynasty-label">{dynasty}</span>
+            <span class="dynasty-label">{k.dynasty(dynasty)}</span>
           </span>
         ))}
       </div>
-      <div class="axis-break" data-axis-break aria-hidden="true"><span class="axis-break-note">史前段按 1:20 绘制</span></div>
+      <div class="axis-break" data-axis-break aria-hidden="true"><span class="axis-break-note">{T('史前段按 1:20 绘制')}</span></div>
       <svg class="mindmap-layer" data-mindmap-layer aria-hidden="true">
         <g data-mindmap-branches></g>
       </svg>
-      <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={`展开${formatHistoricDate(defaultEvent.date)}事件`}>{defaultEvent.year}</button>
+      <button class="year-ring" data-year-ring={defaultEvent.year} aria-expanded="false" aria-label={T('展开{date}事件', { date: k.date({ dateLabel: formatHistoricDate(defaultEvent.date) }) })}>{defaultEvent.year}</button>
       <script is:inline type="application/json" data-initial-events set:html={initialEventsJson}></script>
       <script is:inline type="application/json" data-place-pages set:html={placePagesJson}></script>
       <script is:inline type="application/json" data-battle-links set:html={battleLinksJson}></script>
     </section>
 
-    <nav class="bottom-tools" aria-label="时空柱工具">
+    <nav class="bottom-tools" aria-label={T('时空柱工具')}>
       <div class="tool-group">
-        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-view-toggle aria-pressed="false" aria-label="切换到立体时空柱" hidden>立体</button><button type="button" data-map-toggle aria-pressed="false" aria-label="显示历史舆图">舆图</button><button type="button" data-ground-toggle aria-pressed="false" aria-label="柱立山河：把舆图铺在立体时空柱脚下" hidden>山河</button>
+        <button type="button" data-dynasty-toggle>{T('朝代')}</button><button type="button" data-filter-toggle>{T('类型筛选')}</button><button type="button" data-view-toggle aria-pressed="false" aria-label={T('切换到立体时空柱')} hidden>{T('立体')}</button><button type="button" data-map-toggle aria-pressed="false" aria-label={T('显示历史舆图')}>{T('舆图')}</button><button type="button" data-ground-toggle aria-pressed="false" aria-label={T('柱立山河：把舆图铺在立体时空柱脚下')} hidden>{T('山河')}</button>
       </div>
-      <div class="zoom-levels" role="group" aria-label="缩放层级">
+      <div class="zoom-levels" role="group" aria-label={T('缩放层级')}>
         {zoomLevels.map(([level, label]) => (
-          <button type="button" data-zoom-level={level} aria-label={`切换到${label}级`} aria-pressed={level === 'overview' ? 'true' : 'false'}>{label}</button>
+          <button type="button" data-zoom-level={level} aria-label={T('切换到{level}级', { level: T(label) })} aria-pressed={level === 'overview' ? 'true' : 'false'}>{T(label)}</button>
         ))}
       </div>
-      <div class="timeline-zoom" aria-label="时间轴缩放">
-        <button type="button" data-zoom-out aria-label="缩小时间轴" disabled>−</button><output data-zoom-status role="status" aria-label="时间轴缩放档位">第 1 档</output><button type="button" data-zoom-in aria-label="放大时间轴">+</button>
+      <div class="timeline-zoom" aria-label={T('时间轴缩放')}>
+        <button type="button" data-zoom-out aria-label={T('缩小时间轴')} disabled>−</button><output data-zoom-status role="status" aria-label={T('时间轴缩放档位')}>{T('第 {n} 档', { n: 1 })}</output><button type="button" data-zoom-in aria-label={T('放大时间轴')}>+</button>
       </div>
     </nav>
     <div class="scene-3d" data-scene-3d hidden></div>
-    <aside class="history-map" data-history-map aria-label="历史舆图" hidden></aside>
+    <aside class="history-map" data-history-map aria-label={T('历史舆图')} hidden></aside>
     <svg class="map-link" data-map-link aria-hidden="true"><path d="" /></svg>
-    <nav class="dynasty-index" aria-label="朝代索引" hidden>
+    <nav class="dynasty-index" aria-label={T('朝代索引')} hidden>
       {dynastyCatalog.map((dynasty) => (
         <div class="dynasty-row">
-          <button type="button" data-dynasty={dynasty}>{dynasty}</button>
-          <a href={`/d/${dynasty}/`} aria-label={`${dynasty}朝代总览`} title="朝代总览：大事、版图、人物">览</a>
+          <button type="button" data-dynasty={dynasty}>{k.dynasty(dynasty)}</button>
+          <a href={L(`/d/${dynasty}/`)} aria-label={T('{dynasty}朝代总览', { dynasty: k.dynasty(dynasty) })} title={T('朝代总览：大事、版图、人物')}>览</a>
         </div>
       ))}
-      <a class="dynasty-index-catalog" href="/catalog/">目录：专题与朝代 →</a>
+      <a class="dynasty-index-catalog" href={L('/catalog/')}>{T('目录：专题与朝代 →')}</a>
     </nav>
-    <fieldset class="category-filter" hidden aria-label="事件类型筛选">
-      <legend>可多选 · 命中任一类型</legend>
+    <fieldset class="category-filter" hidden aria-label={T('事件类型筛选')}>
+      <legend>{T('可多选 · 命中任一类型')}</legend>
       {['政治', '军事', '经济', '文化', '科技', '社会', '外交'].map((category) => (
-        <label><input type="checkbox" value={category} />{category}</label>
+        <label><input type="checkbox" value={category} />{k.category(category)}</label>
       ))}
     </fieldset>
-    <dialog class="search-layer" aria-label="搜索历史">
+    <dialog class="search-layer" aria-label={T('搜索历史')}>
       <form data-search-form>
         <div class="search-heading">
           <div>
-            <p class="search-kicker">山河岁时 · 史料检索</p>
-            <h2>检索史事</h2>
-            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索；繁体、拼音（如 zgl）也行。</p>
+            <p class="search-kicker">{T('山河岁时 · 史料检索')}</p>
+            <h2>{T('检索史事')}</h2>
+            <p id="search-assist" class="search-summary">{T(lang === 'zh' ? '事件、人物与朝代，均可检索；繁体、拼音（如 zgl）也行。' : '事件、人物与朝代，均可检索。')}</p>
           </div>
-          <button type="button" data-close-search aria-label="关闭搜索">×</button>
+          <button type="button" data-close-search aria-label={T('关闭搜索')}>×</button>
         </div>
         <div class="search-controls">
-          <label class="search-field"><span>关键词</span><input name="query" placeholder="如：安禄山、唐、玄宗" autocomplete="off" aria-describedby="search-assist" autofocus /></label>
-          <button type="submit">检索</button>
+          <label class="search-field"><span>{T('关键词')}</span><input name="query" placeholder={T('如：{examples}', { examples: k.list([k.N('安禄山'), k.dynasty('唐'), k.N('唐玄宗')]) })} autocomplete="off" aria-describedby="search-assist" autofocus /></label>
+          <button type="submit">{T('检索')}</button>
         </div>
       </form>
       <div data-search-results aria-live="polite"></div>
     </dialog>
     <!-- 借用检索弹层的样式；必须放在检索弹层之后，脚本里按 .search-layer 取的是第一个。 -->
-    <dialog class="search-layer keys-layer" aria-label="快捷键">
+    <dialog class="search-layer keys-layer" aria-label={T('快捷键')}>
       <div class="search-heading">
         <div>
-          <p class="search-kicker">山河岁时 · 键盘</p>
-          <h2>快捷键</h2>
+          <p class="search-kicker">{T('山河岁时 · 键盘')}</p>
+          <h2>{T('快捷键')}</h2>
         </div>
-        <button type="button" data-close-keys aria-label="关闭快捷键说明">×</button>
+        <button type="button" data-close-keys aria-label={T('关闭快捷键说明')}>×</button>
       </div>
       <dl class="keys-list">
-        <dt><kbd>/</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>打开检索</dd>
-        <dt><kbd>R</kbd></dt><dd>随机一事</dd>
-        <dt><kbd>空格</kbd></dt><dd>舆图按年播放 / 暂停（舆图打开时）</dd>
-        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>时空柱放大、缩小一级</dd>
-        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>读一件事时，翻到同年的上一件、下一件</dd>
-        <dt><kbd>Esc</kbd></dt><dd>关闭弹出的窗口</dd>
-        <dt><kbd>?</kbd></dt><dd>显示这张说明</dd>
+        <dt><kbd>/</kbd> {T('或')} <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>{T('打开检索')}</dd>
+        <dt><kbd>R</kbd></dt><dd>{T('随机一事')}</dd>
+        <dt><kbd>{T('空格')}</kbd></dt><dd>{T('舆图按年播放 / 暂停（舆图打开时）')}</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>{T('时空柱放大、缩小一级')}</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{T('读一件事时，翻到同年的上一件、下一件')}</dd>
+        <dt><kbd>Esc</kbd></dt><dd>{T('关闭弹出的窗口')}</dd>
+        <dt><kbd>?</kbd></dt><dd>{T('显示这张说明')}</dd>
       </dl>
     </dialog>
-    <dialog class="search-layer person-layer" aria-label="人物线">
+    <dialog class="search-layer person-layer" aria-label={T('人物线')}>
       <div class="search-heading">
         <div class="person-avatar" data-person-avatar aria-hidden="true"></div>
         <div>
-          <p class="search-kicker">山河岁时 · 人物线</p>
+          <p class="search-kicker">{T('山河岁时 · 人物线')}</p>
           <h2 data-person-name></h2>
           <p class="search-summary" data-person-summary></p>
         </div>
-        <button type="button" data-close-person aria-label="关闭人物线">×</button>
+        <button type="button" data-close-person aria-label={T('关闭人物线')}>×</button>
       </div>
       <div class="person-actions">
-        <button type="button" class="person-only" data-person-only>在时空柱上只看此人</button>
-        <a class="person-page-link" data-person-page hidden>人物页 →</a>
+        <button type="button" class="person-only" data-person-only>{T('在时空柱上只看此人')}</button>
+        <a class="person-page-link" data-person-page hidden>{T('人物页 →')}</a>
       </div>
       <ol class="person-events" data-person-events></ol>
     </dialog>
     <div class="person-filter" data-person-filter hidden>
       <span data-person-filter-label></span>
-      <button type="button" data-person-filter-clear aria-label="取消只看此人">×</button>
+      <button type="button" data-person-filter-clear aria-label={T('取消只看此人')}>×</button>
     </div>
-    <dialog class="reading-layer" aria-label="事件详情">
-      <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
-      <p class="reading-kicker">时空柱中的史事</p>
+    <dialog class="reading-layer" aria-label={T('事件详情')}>
+      <button type="button" data-close-reading aria-label={T('关闭事件详情')}>×</button>
+      <p class="reading-kicker">{T('时空柱中的史事')}</p>
       <h2 data-reading-title></h2>
       <p class="reading-date" data-reading-date></p>
       <p class="reading-people" data-reading-people hidden></p>
-      <section><h3>背景</h3><div class="reading-body" data-reading-background></div></section>
-      <section><h3>事件经过</h3><div class="reading-body" data-reading-narrative></div></section>
-      <section><h3>历史影响</h3><div class="reading-body" data-reading-impact></div></section>
-      <section class="reading-links" data-reading-links hidden><h3>前因后果</h3><div data-reading-links-body></div></section>
-      <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label="事件发生地"></svg></figure>
+      <section><h3>{T('背景')}</h3><div class="reading-body" data-reading-background></div></section>
+      <section><h3>{T('事件经过')}</h3><div class="reading-body" data-reading-narrative></div></section>
+      <section><h3>{T('历史影响')}</h3><div class="reading-body" data-reading-impact></div></section>
+      <section class="reading-links" data-reading-links hidden><h3>{T('前因后果')}</h3><div data-reading-links-body></div></section>
+      <figure class="reading-map" data-reading-map hidden><svg role="img" aria-label={T('事件发生地')}></svg></figure>
       <p class="reading-source" data-reading-source hidden></p>
-      <div class="reading-share"><a class="reading-battle" data-reading-battle hidden>⚔ 沙盘推演 →</a><a class="reading-full" data-reading-full hidden>查看全貌 →</a><button type="button" data-reading-share>复制本事链接</button><button type="button" data-reading-cite>复制引用</button><button type="button" data-reading-embed>复制嵌入代码</button><span data-reading-share-status aria-live="polite"></span></div>
-      <nav class="reading-pager" data-reading-pager aria-label="同年同类事件" hidden>
-        <button type="button" data-reading-prev aria-label="上一件同年同类事件">‹</button>
+      <div class="reading-share"><a class="reading-battle" data-reading-battle hidden>{T('⚔ 沙盘推演 →')}</a><a class="reading-full" data-reading-full hidden>{T('查看全貌 →')}</a><button type="button" data-reading-share>{T('复制本事链接')}</button><button type="button" data-reading-cite>{T('复制引用')}</button><button type="button" data-reading-embed>{T('复制嵌入代码')}</button><span data-reading-share-status aria-live="polite"></span></div>
+      <nav class="reading-pager" data-reading-pager aria-label={T('同年同类事件')} hidden>
+        <button type="button" data-reading-prev aria-label={T('上一件同年同类事件')}>‹</button>
         <span data-reading-position aria-live="polite"></span>
-        <button type="button" data-reading-next aria-label="下一件同年同类事件">›</button>
+        <button type="button" data-reading-next aria-label={T('下一件同年同类事件')}>›</button>
       </nav>
     </dialog>
   </main>
