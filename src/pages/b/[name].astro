@@ -173,10 +173,12 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
 
     Promise.all([
       json<FeatureCollection>('/geo/land.json'),
-      json<FeatureCollection>('/geo/rivers.json'),
+      json<FeatureCollection>('/geo/rivers-detail.json'),
+      json<FeatureCollection>('/geo/lakes.json'),
       json<Record<string, Coord>>('/data/places.json'),
-    ]).then(([land, rivers, places]) => {
-      map = renderBattleMap(svg, battle, { land, rivers }, places);
+    ]).then(([land, rivers, lakes, places]) => {
+      // 沙盘放得大，用细河流（含淮河、渭水等）和湖泊。
+      map = renderBattleMap(svg, battle, { land, rivers, lakes }, places);
       const fromHash = Number(location.hash.slice(1));
       go(Number.isInteger(fromHash) && fromHash >= 1 ? fromHash - 1 : 0);
     });

@@ -378,6 +378,7 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .bt-relief { opacity: .32; mix-blend-mode: multiply; }
 .bt-river { fill: none; stroke: #6f97a8; stroke-linecap: round; }
 .bt-coast { fill: none; stroke: #9b8662; stroke-width: 1; }
+.bt-lake { fill: #c9dbe0; stroke: #6f97a8; stroke-width: 1; }
 .bt-water-label { fill: #4f7a8c; font-family: var(--font-kai); font-size: 18px; font-style: italic; letter-spacing: 6px; paint-order: stroke; stroke: rgba(236, 225, 196, .8); stroke-width: 4px; }
 .bt-place-dot { fill: #fbf6e9; stroke: var(--ink-soft); stroke-width: 1.2; }
 .bt-place-label.is-marked { display: none; }
