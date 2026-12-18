@@ -51,7 +51,7 @@ const description = `${name}${others.length ? `（又作${others.join('、')}）
 const pageTitle = `${name} · 人物 · 山河岁时`;
 ---
 
-<BaseLayout title={pageTitle} description={description}>
+<BaseLayout title={pageTitle} description={description} image={`/og/p/${name}.jpg`}>
   <Fragment slot="head">
     <meta property="og:type" content="profile" />
     <meta property="og:title" content={pageTitle} />

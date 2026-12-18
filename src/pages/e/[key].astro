@@ -76,13 +76,12 @@ const pageTitle = `${event.title} · 山河岁时`;
 const themes = themesByEvent(records).get(event.id) ?? [];
 ---
 
-<BaseLayout title={pageTitle} description={summary}>
+<BaseLayout title={pageTitle} description={summary} image={`/og/e/${eventLinkKey(event)}.jpg`}>
   <Fragment slot="head">
     <meta property="og:type" content="article" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={summary} />
     <meta property="og:site_name" content="山河岁时" />
-    <meta name="twitter:card" content="summary" />
   </Fragment>
   <article class="ep">
     <nav class="ep-top">

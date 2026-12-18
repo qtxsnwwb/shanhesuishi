@@ -186,6 +186,21 @@ test.describe('人物画廊', () => {
   });
 });
 
+test.describe('分享卡片图', () => {
+  test('event and person pages point to their own share image, which is served as JPEG', async ({ page, request }) => {
+    await page.goto(path('p', '唐太宗'));
+    const personImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(decodeURI(personImage ?? '')).toMatch(/\/og\/p\/唐太宗\.jpg$/);
+    await page.goto('/e/755-安史之乱爆发/');
+    const eventImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(decodeURI(eventImage ?? '')).toMatch(/\/og\/e\/755-安史之乱爆发\.jpg$/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    const response = await request.get(encodeURI('/og/e/755-安史之乱爆发.jpg'));
+    expect(response.status()).toBe(200);
+    expect((await response.body()).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');
