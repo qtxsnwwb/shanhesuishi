@@ -1,0 +1,364 @@
+{
+ "name": "Battle of Caizhou",
+ "year": 817,
+ "dynasty": "唐",
+ "when": "Spring to eleventh month of 817 (twelfth year of Yuanhe)",
+ "source": "《资治通鉴》卷二百四十",
+ "events": [
+  "李愬雪夜入蔡州"
+ ],
+ "lead": "Huaixi had defied the court for over thirty years. Li Su feigned weakness before the enemy and treated surrendered officers generously; while Huaixi's best troops were posted on the outer lines, he marched 130 li through a snowstorm at night straight to Caizhou and took Wu Yuanji alive, pacifying Huaixi.",
+ "note": "Reconstructed from Zizhi Tongjian, juan 240, with reference to the Biography of Li Su in the Old Book of Tang. Marching routes are only schematic. Wencheng Stockade, Zhangchai Village and Huiqu are all approximate: Wencheng Stockade lies around southwest of today's Suiping, Henan, Zhangchai Village between Suiping and Runan, and Huiqu around southeast of today's Luohe. Tang-dynasty Caizhou is today's Runan County, Henan.",
+ "view": {
+  "west": 112.9,
+  "south": 32.4,
+  "east": 115,
+  "north": 33.9
+ },
+ "places": {
+  "唐州": {
+   "lon": 113.32,
+   "lat": 32.72,
+   "modern": "Biyang County, Henan"
+  },
+  "文城栅": {
+   "lon": 113.86,
+   "lat": 33.08,
+   "modern": "Around southwest of Suiping, Henan (approximate)",
+   "label": "left"
+  },
+  "张柴村": {
+   "lon": 114.12,
+   "lat": 33.07,
+   "modern": "East of Suiping and west of Runan, Henan (approximate)"
+  },
+  "洄曲": {
+   "lon": 114.18,
+   "lat": 33.45,
+   "modern": "Around southeast of Luohe, Henan (approximate)"
+  },
+  "朗山": {
+   "lon": 114.03,
+   "lat": 32.8,
+   "modern": "Queshan County, Henan"
+  }
+ },
+ "labels": [
+  {
+   "text": "Ru R.",
+   "lon": 114.5,
+   "lat": 33.15
+  },
+  {
+   "text": "Huai R.",
+   "lon": 114.6,
+   "lat": 32.5
+  }
+ ],
+ "sides": [
+  {
+   "id": "tang",
+   "name": "Tang army",
+   "color": "#a8322a",
+   "leaders": [
+    "李愬",
+    "李祐",
+    "李进诚",
+    "裴度"
+   ],
+   "strength": "For the strike on Caizhou, Li You and Li Zhongyi led 3,000 shock troops as the vanguard, Li Su himself took the center, and Li Jincheng brought up the rear; the Zizhi Tongjian says the center and rear also numbered 3,000 each.",
+   "result": "Stormed Caizhou, took Wu Yuanji alive and pacified Huaixi"
+  },
+  {
+   "id": "huaixi",
+   "name": "Huaixi army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "吴元济",
+    "董重质"
+   ],
+   "strength": "The best troops were all posted at Huiqu and on the four frontiers under Dong Zhongzhi; the garrison of Caizhou city was only old and weak soldiers.",
+   "result": "Caizhou fell, Dong Zhongzhi surrendered and Wu Yuanji was taken; he was beheaded at Chang'an the next month"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Huaixi long unsubdued",
+   "time": "Ninth year of Yuanhe (814) to seventh month of 817",
+   "text": "After the Huaixi military commissioner Wu Shaoyang died, his son Wu Yuanji hid the news and took over command himself, and the court sent troops against him. Four years of war left the armies unable to win, supply was exhausted, and the people even used donkeys to plough. In the seventh month of the twelfth year of Yuanhe the chancellor Pei Du asked to go to the front in person; made Pacification Commissioner for Huaixi, he reached Yancheng and asked that the eunuch inspectors in the armies be withdrawn, after which the generals could finally command troops as they saw fit.",
+   "moves": [
+    {
+     "side": "tang",
+     "path": [
+      {
+       "lon": 113,
+       "lat": 34,
+       "text": "Pei Du from Chang'an (schematic)"
+      },
+      "郾城"
+     ],
+     "kind": "envoy",
+     "text": "Pei Du goes to oversee the front"
+    }
+   ],
+   "units": [
+    {
+     "side": "tang",
+     "place": "郾城",
+     "text": "Pei Du"
+    },
+    {
+     "side": "tang",
+     "place": "唐州",
+     "text": "Li Su"
+    },
+    {
+     "side": "huaixi",
+     "place": "蔡州",
+     "text": "Wu Yuanji"
+    },
+    {
+     "side": "huaixi",
+     "place": "洄曲",
+     "text": "Dong Zhongzhi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "郾城",
+     "text": "Eunuch inspectors withdrawn"
+    }
+   ]
+  },
+  {
+   "title": "Feigning weakness, treating defectors well",
+   "time": "817",
+   "text": "After taking up his post as Tang-Deng military commissioner, Li Su declared himself timid and weak, there only to calm the troops, and so Huaixi looked down on him. He treated surrendered soldiers well and learned from them everything about Huaixi's condition; he also set an ambush and took the dashing Huaixi general Li You alive, and against the objections of many gave him generous treatment and put him in command of picked troops. Li You pointed out that Huaixi's best troops were all at Huiqu and on the four frontiers, only the old and weak held Caizhou, and it could be struck directly while undefended; Li Su and Pei Du both agreed.",
+   "moves": [
+    {
+     "side": "tang",
+     "path": [
+      "唐州",
+      "文城栅"
+     ],
+     "text": "Li Su advances to Wencheng Stockade"
+    }
+   ],
+   "units": [
+    {
+     "side": "tang",
+     "place": "文城栅",
+     "text": "Li Su, Li You"
+    },
+    {
+     "side": "tang",
+     "place": "郾城",
+     "text": "Pei Du"
+    },
+    {
+     "side": "huaixi",
+     "place": "蔡州",
+     "text": "Wu Yuanji"
+    },
+    {
+     "side": "huaixi",
+     "place": "洄曲",
+     "text": "Dong Zhongzhi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "文城栅",
+     "text": "Li You proposes direct strike"
+    }
+   ]
+  },
+  {
+   "title": "Night capture of Zhangchai Village",
+   "time": "Xinwei day, tenth month of 817",
+   "text": "On the xinwei day of the tenth month Li Su ordered Li You and Li Zhongyi to lead 3,000 shock troops as vanguard, took the center himself, and had Li Jincheng guard the rear. He told no one the destination when they set out, saying only that they were going east. After sixty li they reached Zhangchai Village in the night and killed the whole garrison. He then sent detachments to cut off relief from Langshan and broke the bridges toward Huiqu, to stop Huaixi's best troops coming back to help.",
+   "moves": [
+    {
+     "side": "tang",
+     "path": [
+      "文城栅",
+      "张柴村"
+     ],
+     "text": "Told only \"east\", 60 li"
+    },
+    {
+     "side": "tang",
+     "path": [
+      "张柴村",
+      {
+       "lon": 114.07,
+       "lat": 32.92,
+       "text": "Cuts off Langshan relief"
+      }
+     ],
+     "kind": "raid"
+    },
+    {
+     "side": "tang",
+     "path": [
+      "张柴村",
+      {
+       "lon": 114.15,
+       "lat": 33.25,
+       "text": "Breaks Huiqu bridges"
+      }
+     ],
+     "kind": "raid"
+    }
+   ],
+   "units": [
+    {
+     "side": "tang",
+     "place": "张柴村",
+     "text": "Li Su, Li You"
+    },
+    {
+     "side": "huaixi",
+     "place": "蔡州",
+     "text": "Wu Yuanji"
+    },
+    {
+     "side": "huaixi",
+     "place": "洄曲",
+     "text": "Dong Zhongzhi"
+    },
+    {
+     "side": "huaixi",
+     "place": "朗山",
+     "text": "Huaixi garrison"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "张柴村",
+     "text": "Garrison wiped out"
+    }
+   ],
+   "view": {
+    "west": 113.6,
+    "south": 32.6,
+    "east": 114.7,
+    "north": 33.6
+   }
+  },
+  {
+   "title": "Entering Caizhou in the snow",
+   "time": "Night of the xinwei day, tenth month of 817",
+   "text": "Li Su set out from Zhangchai Village that same night and only then announced that they were to enter Caizhou and seize Wu Yuanji, to the horror of his generals. A great wind and snow was blowing, banners were frozen and split, and dead men and horses lay frozen all along the way. After another seventy li they reached the walls of Caizhou, which had not seen an imperial army in over thirty years and was wholly unprepared. At the fourth watch Li Su's men cut footholds in the wall and climbed up, killed the sleeping gate guards and opened the gate to let the army in, and no one in the city noticed.",
+   "moves": [
+    {
+     "side": "tang",
+     "path": [
+      "张柴村",
+      "蔡州"
+     ],
+     "kind": "raid",
+     "text": "Night march of 70 li through snow"
+    }
+   ],
+   "units": [
+    {
+     "side": "tang",
+     "place": "蔡州",
+     "text": "Li Su"
+    },
+    {
+     "side": "huaixi",
+     "place": "洄曲",
+     "text": "Dong Zhongzhi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "蔡州",
+     "text": "Cut footholds in wall at fourth watch"
+    }
+   ],
+   "view": {
+    "west": 113.7,
+    "south": 32.75,
+    "east": 114.6,
+    "north": 33.55
+   }
+  },
+  {
+   "title": "Wu Yuanji taken, Huaixi pacified",
+   "time": "Tenth to eleventh month of 817",
+   "text": "Only at daybreak did Wu Yuanji learn the imperial army had come, and he led his attendants up onto the inner citadel to resist. Li Su treated Dong Zhongzhi's family well and had his son carry a letter urging surrender, and Dong Zhongzhi came over alone on horseback. Li Jincheng attacked the citadel while the townspeople vied to carry firewood to help, the gate was burned through, and Wu Yuanji begged pardon from the wall and was seized; he was sent to the capital in a cage-cart and beheaded at Chang'an in the eleventh month. Li Su killed no one on entering the city, Pei Du followed to pacify Caizhou, and Huaixi, held apart for over thirty years, was settled.",
+   "moves": [
+    {
+     "side": "huaixi",
+     "path": [
+      "洄曲",
+      "蔡州"
+     ],
+     "kind": "envoy",
+     "text": "Dong Zhongzhi surrenders alone on horseback"
+    },
+    {
+     "side": "tang",
+     "path": [
+      "郾城",
+      "蔡州"
+     ],
+     "text": "Pei Du enters Caizhou"
+    },
+    {
+     "side": "tang",
+     "path": [
+      "蔡州",
+      {
+       "lon": 113,
+       "lat": 34,
+       "text": "Sent to Chang'an"
+      }
+     ],
+     "text": "Wu Yuanji sent off in cage-cart"
+    }
+   ],
+   "units": [
+    {
+     "side": "tang",
+     "place": "蔡州",
+     "text": "Li Su, Pei Du"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "surrender",
+     "place": "洄曲",
+     "text": "Dong Zhongzhi surrenders"
+    },
+    {
+     "kind": "surrender",
+     "place": "蔡州",
+     "text": "Wu Yuanji begs pardon, seized"
+    }
+   ]
+  }
+ ],
+ "keys": [
+  "Know the enemy: Li Su treated surrendered men well and learned all of Huaixi's condition; by trusting the defector Li You he gained the plan of striking an undefended point.",
+  "Avoid strength, strike weakness: Huaixi's best troops were at Huiqu and on the frontiers, with only the old and weak in Caizhou, so Li Su bypassed the main force and went for the root.",
+  "Surprise: attacking on a snowy night, with even his own men not knowing where they were going, against a Caizhou that had not seen an imperial army in over thirty years and was wholly unprepared.",
+  "Cutting relief and winning minds: he first cut the relief roads at Langshan and Huiqu, then won over Dong Zhongzhi by treating his family well, and the Huaixi main force dissolved without a fight."
+ ],
+ "placeNames": {
+  "唐州": "Tangzhou",
+  "文城栅": "Wencheng Stockade",
+  "张柴村": "Zhangchai Village",
+  "洄曲": "Huiqu",
+  "朗山": "Langshan",
+  "郾城": "Yancheng",
+  "蔡州": "Caizhou"
+ }
+}

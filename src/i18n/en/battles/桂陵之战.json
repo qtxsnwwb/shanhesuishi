@@ -1,0 +1,284 @@
+{
+ "name": "Battle of Guiling",
+ "year": -353,
+ "dynasty": "战国",
+ "when": "354 to October 353 BCE (years 15–16 of King Xian of Zhou)",
+ "source": "《资治通鉴》卷二",
+ "events": [
+  "桂陵之战"
+ ],
+ "lead": "The Wei army besieged Handan, the Zhao capital. Tian Ji of Qi, following Sun Bin's plan, did not relieve Zhao directly but struck Wei where it was empty, forcing the Wei army to turn back, and beat it at Guiling.",
+ "note": "Reconstructed from Zizhi Tongjian, juan 2, with reference to Shiji, \"Biographies of Sunzi and Wu Qi\". Marching routes and camp positions are schematic only, and the histories do not record the Qi army's route. The site of Guiling is placed variously northwest of Changyuan in Henan or northeast of Heze in Shandong; this page follows the more common view, around Changyuan. The target Sun Bin named is \"the Wei capital\" in Zizhi Tongjian but \"Daliang\" in Shiji; the date Wei moved its capital to Daliang is given as either 361 BCE or 340 BCE. Zizhi Tongjian does not name the Wei commander at Guiling, and the Yinqueshan Han bamboo text Sun Bin's Art of War, \"Capturing Pang Juan\", says Pang Juan was captured at Guiling, which differs from Shiji's account that he died at Maling.",
+ "view": {
+  "west": 113.4,
+  "south": 34.2,
+  "east": 118.9,
+  "north": 37.1
+ },
+ "places": {
+  "齐营": {
+   "lon": 115.35,
+   "lat": 35.05,
+   "modern": "Position of the Qi army after entering Wei territory; not recorded in the sources, schematic only"
+  }
+ },
+ "labels": [
+  {
+   "text": "Yellow River",
+   "lon": 113.95,
+   "lat": 35.02
+  },
+  {
+   "text": "Ji River",
+   "lon": 116.55,
+   "lat": 36.2
+  },
+  {
+   "text": "Zhang River",
+   "lon": 115.1,
+   "lat": 36.48
+  }
+ ],
+ "sides": [
+  {
+   "id": "qi",
+   "name": "Qi army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "田忌",
+    "孙膑",
+    "齐威王"
+   ],
+   "strength": "Tian Ji served as commander and Sun Bin as strategist, planning from a covered baggage carriage. The size of the force is not recorded.",
+   "result": "Crushed the Wei army at Guiling; Qi thereafter became an eastern power able to stand against Wei"
+  },
+  {
+   "id": "wei",
+   "name": "Wei army",
+   "color": "#a8322a",
+   "leaders": [
+    "魏惠王",
+    "庞涓"
+   ],
+   "strength": "Wei's best troops were abroad besieging Handan, leaving only the old and weak at home. The size of the force is not recorded.",
+   "result": "Though it had taken Handan, it was badly beaten at Guiling on the way home; its drive for hegemony over the Central Plains suffered its first setback"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Wei besieges Handan",
+   "time": "Year 15 of King Xian of Zhou (354 BCE)",
+   "text": "Under King Hui, Wei was strong and aimed at hegemony over the Central Plains. King Hui of Wei sent troops against Zhao and besieged its capital, Handan. Zhao appealed to Qi and Chu for help, and the King of Chu sent Jing She to relieve Zhao. Wei's elite troops were all committed under the walls of Handan, leaving only the old and weak at home, which left an opening for the Qi army's later strike.",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      "大梁",
+      {
+       "lon": 114.55,
+       "lat": 35.75
+      },
+      "邯郸"
+     ],
+     "text": "Wei army marches north against Zhao"
+    }
+   ],
+   "units": [
+    {
+     "side": "wei",
+     "place": "邯郸",
+     "text": "Wei army"
+    },
+    {
+     "side": "qi",
+     "place": "临淄",
+     "text": "King Wei of Qi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "邯郸",
+     "text": "Wei army besieges Handan"
+    }
+   ]
+  },
+  {
+   "title": "Tian Ji commands, Sun Bin advises",
+   "time": "Year 16 of King Xian of Zhou (353 BCE)",
+   "text": "The next year King Wei of Qi decided to send troops to relieve Zhao. In his youth Sun Bin had studied the art of war alongside Pang Juan, who framed him, had both his feet cut off and his face tattooed; a Qi envoy later secretly carried him back to Qi. The king wanted to give Sun Bin the command, but Sun Bin declined, saying a man who had suffered mutilation should not be a general, so Tian Ji was made commander and Sun Bin strategist, planning from a covered baggage carriage.",
+   "moves": [],
+   "units": [
+    {
+     "side": "qi",
+     "place": "临淄",
+     "text": "Tian Ji, Sun Bin"
+    },
+    {
+     "side": "wei",
+     "place": "邯郸",
+     "text": "Wei army"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "临淄",
+     "text": "Sun Bin declines command, becomes strategist"
+    }
+   ]
+  },
+  {
+   "title": "Besiege Wei to save Zhao",
+   "time": "Year 16 of King Xian of Zhou (353 BCE)",
+   "text": "Tian Ji meant to lead the army straight to Zhao. Sun Bin said that a tangled knot cannot be undone by pulling it, and a brawl cannot be stopped by joining in; if one avoids the strong and strikes the weak, so that the enemy's position is constrained, the siege will lift of itself. Now that Wei's best troops were abroad, it would be better to rush the army to the Wei capital, seize the key roads and attack its emptiness; the Wei army would be bound to give up Zhao and turn back to save itself, relieving the siege of Zhao in one stroke and wearing the Wei army out as well. Tian Ji agreed.",
+   "moves": [
+    {
+     "side": "qi",
+     "path": [
+      "临淄",
+      {
+       "lon": 116.6,
+       "lat": 35.95
+      },
+      "齐营"
+     ],
+     "kind": "raid",
+     "text": "Lead the army fast toward the Wei capital"
+    }
+   ],
+   "units": [
+    {
+     "side": "qi",
+     "place": "齐营",
+     "text": "Tian Ji, Sun Bin"
+    },
+    {
+     "side": "wei",
+     "place": "邯郸",
+     "text": "Wei army"
+    },
+    {
+     "side": "wei",
+     "place": "大梁",
+     "text": "Wei capital left empty"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "临淄",
+     "text": "Avoid the strong, strike the weak, attack what it must defend"
+    }
+   ]
+  },
+  {
+   "title": "Ambush at Guiling",
+   "time": "Tenth month, year 16 of King Xian of Zhou (353 BCE)",
+   "text": "In the tenth month Handan had already surrendered to Wei. With its capital threatened, the Wei army turned back from Zhao territory. The Qi army met the Wei army, worn out from its long forced march, at Guiling and defeated it badly. Although Wei held Handan, it was heavily mauled on the way home; in a single battle Sun Bin achieved his aim of both relieving Zhao and exhausting the Wei army, and later generations summed up this tactic as \"besiege Wei to save Zhao\".",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      "邯郸",
+      {
+       "lon": 114.6,
+       "lat": 35.85
+      },
+      "桂陵"
+     ],
+     "text": "Wei army turns back to the rescue"
+    },
+    {
+     "side": "qi",
+     "path": [
+      "齐营",
+      "桂陵"
+     ],
+     "text": "Qi army meets it"
+    }
+   ],
+   "units": [
+    {
+     "side": "qi",
+     "place": "桂陵",
+     "text": "Tian Ji, Sun Bin"
+    },
+    {
+     "side": "wei",
+     "place": "邯郸",
+     "text": "Wei holds Handan"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "surrender",
+     "place": "邯郸",
+     "text": "Handan surrenders to Wei"
+    },
+    {
+     "kind": "battle",
+     "place": "桂陵",
+     "text": "Wei army crushed"
+    }
+   ],
+   "view": {
+    "west": 113.6,
+    "south": 34.5,
+    "east": 115.9,
+    "north": 36.9
+   }
+  },
+  {
+   "title": "Wei returns Handan",
+   "time": "Years 17–18 of King Xian of Zhou (352–351 BCE)",
+   "text": "The defeat at Guiling dealt Wei a heavy blow, but its strength was not fundamentally shaken. The next year Wei, with Han's help, defeated the allied lords at Xiangling. A year later Wei returned Handan to Zhao and made an alliance with Zhao beside the Zhang River. Qi rose from this, and twelve years later the two states fought again at Maling, where the main Wei army was destroyed.",
+   "moves": [
+    {
+     "side": "wei",
+     "path": [
+      "邯郸",
+      {
+       "lon": 114.55,
+       "lat": 35.75
+      },
+      "大梁"
+     ],
+     "kind": "retreat",
+     "text": "Handan returned"
+    }
+   ],
+   "units": [
+    {
+     "side": "wei",
+     "place": "大梁",
+     "text": "King Hui of Wei"
+    },
+    {
+     "side": "qi",
+     "place": "临淄",
+     "text": "King Wei of Qi"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "邯郸",
+     "text": "Wei and Zhao ally on the Zhang River"
+    }
+   ]
+  }
+ ],
+ "keys": [
+  "Avoid the strong, strike the weak: rather than fight the main Wei force head-on under Handan's walls, strike straight at Wei's empty heartland.",
+  "Attack what must be defended: with the capital threatened, the Wei army had to give up Handan, already in hand, and turn back.",
+  "Rest to meet the weary: the Qi army chose its battlefield and intercepted the exhausted Wei army, returning from a long march, at Guiling."
+ ],
+ "placeNames": {
+  "齐营": "Qi Camp",
+  "大梁": "Daliang",
+  "邯郸": "Handan",
+  "临淄": "Linzi",
+  "桂陵": "Guiling"
+ }
+}

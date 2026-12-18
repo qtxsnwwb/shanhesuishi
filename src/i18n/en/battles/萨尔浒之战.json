@@ -1,0 +1,453 @@
+{
+ "name": "Battle of Sarhu",
+ "year": 1619,
+ "dynasty": "明",
+ "when": "February to March 1619 (47th year of Wanli)",
+ "source": "《明通鉴》卷七十六",
+ "lead": "Yang Hao, the Ming military commissioner, sent four columns against the Later Jin; they advanced at different speeds and the date of the campaign leaked. Nurhaci concentrated his forces and met them one by one, destroying three columns within a few days and turning the tide of the war in Liaodong.",
+ "note": "Reconstructed from Ming Tongjian, juan 76; marching routes and camp positions are schematic only. Most of the places named, such as Sarhu, Jilin Cliff, Shangjian Cliff and Abudarigang, are hard to pin down today and are marked roughly; the Sarhu area now lies near Dahuofang Reservoir. The sources differ somewhat on the exact dates of the clashes on each route, and this page follows the usual account. For Ming strength there are two figures, a \"claimed 470,000\" and an actual force of about 100,000; the size of the Later Jin army is likewise not firmly recorded.",
+ "view": {
+  "west": 122.95,
+  "south": 40.55,
+  "east": 125.35,
+  "north": 42.75
+ },
+ "places": {
+  "萨尔浒": {
+   "lon": 124.18,
+   "lat": 41.9,
+   "modern": "East of Fushun, Liaoning, around today's Dahuofang Reservoir (approx.)",
+   "label": "left"
+  },
+  "吉林崖": {
+   "lon": 124.33,
+   "lat": 41.96,
+   "modern": "East of Fushun, Liaoning, near where the Hun and Suzi rivers meet (approx.)"
+  },
+  "尚间崖": {
+   "lon": 124.3,
+   "lat": 42.12,
+   "modern": "Northeast of Fushun, Liaoning (approx.)"
+  },
+  "开原": {
+   "lon": 124.05,
+   "lat": 42.55,
+   "modern": "Old city of Kaiyuan, Liaoning"
+  },
+  "清河": {
+   "lon": 124.17,
+   "lat": 41.45,
+   "modern": "Qinghecheng Town, Benxi, Liaoning (approx.)",
+   "label": "left"
+  },
+  "鸦鹘关": {
+   "lon": 124.48,
+   "lat": 41.55,
+   "modern": "Mountain pass between Benxi and Xinbin Manchu Autonomous County, Liaoning (approx.)"
+  },
+  "阿布达里冈": {
+   "lon": 124.95,
+   "lat": 41.52,
+   "modern": "South of Xinbin Manchu Autonomous County, Liaoning (approx.)"
+  },
+  "赫图阿拉": {
+   "lon": 124.86,
+   "lat": 41.7,
+   "modern": "Laocheng Village, Yongling Town, Xinbin Manchu Autonomous County, Liaoning"
+  }
+ },
+ "labels": [
+  {
+   "text": "Hun River",
+   "lon": 123.75,
+   "lat": 41.78
+  },
+  {
+   "text": "Suzi River",
+   "lon": 124.6,
+   "lat": 41.82
+  }
+ ],
+ "sides": [
+  {
+   "id": "ming",
+   "name": "Ming army",
+   "color": "#a8322a",
+   "leaders": [
+    "杨镐",
+    "杜松",
+    "马林",
+    "刘綎",
+    "李如柏"
+   ],
+   "strength": "According to Ming Tongjian: Ma Lin 40,000, Du Song 60,000, Li Rubai 60,000, Liu Ting 40,000, with Yehe and Korean troops in support, publicly claimed as 470,000; modern scholars, going by pay and provisions records, mostly estimate the real figure at about 100,000.",
+   "result": "Three of the four columns were destroyed, Du Song and Liu Ting died in battle, and the main Liaodong force was nearly lost"
+  },
+  {
+   "id": "jin",
+   "name": "Later Jin army",
+   "color": "#2f5a7a",
+   "leaders": [
+    "努尔哈赤",
+    "代善",
+    "皇太极"
+   ],
+   "strength": "No firm figure in the sources; modern scholars mostly estimate about 60,000, with the Eight Banners as the main force.",
+   "result": "Concentrated its forces and destroyed the columns one by one, shifting from defense to offense, then took Kaiyuan and Tieling"
+  }
+ ],
+ "phases": [
+  {
+   "title": "Yang Hao splits his army into four columns",
+   "time": "Second month, 47th year of Wanli (1619)",
+   "text": "Pressed by the court to advance, Yang Hao, military commissioner of Liaodong, swore the troops to the campaign at Liaoyang and divided them into four columns: Ma Lin took the northern route to join the Yehe troops; Du Song took the western route from Fushun; Li Rubai took the southern route from Yahu Pass by way of Qinghe; and Liu Ting, joined by Korean troops, took the eastern route out of the Kuandian pass. They were to meet at Erdao Pass and strike straight at Hetu Ala. Heavy snow kept the armies from setting out on time, and the date of the campaign had already leaked.",
+   "moves": [
+    {
+     "side": "ming",
+     "path": [
+      "辽阳",
+      "沈阳",
+      "开原"
+     ],
+     "text": "Ma Lin, northern route"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "辽阳",
+      "沈阳",
+      "抚顺"
+     ],
+     "text": "Du Song, western route"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "辽阳",
+      "清河"
+     ],
+     "text": "Li Rubai, southern route"
+    },
+    {
+     "side": "ming",
+     "path": [
+      {
+       "lon": 124.3,
+       "lat": 40.6,
+       "text": "Liu Ting, eastern route"
+      },
+      "宽甸"
+     ]
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "辽阳",
+     "text": "Yang Hao"
+    },
+    {
+     "side": "ming",
+     "place": "开原",
+     "text": "Ma Lin"
+    },
+    {
+     "side": "ming",
+     "place": "抚顺",
+     "text": "Du Song"
+    },
+    {
+     "side": "ming",
+     "place": "清河",
+     "text": "Li Rubai"
+    },
+    {
+     "side": "ming",
+     "place": "宽甸",
+     "text": "Liu Ting"
+    },
+    {
+     "side": "jin",
+     "place": "赫图阿拉",
+     "text": "Nurhaci"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "council",
+     "place": "辽阳",
+     "text": "Troops sworn in for the campaign"
+    }
+   ]
+  },
+  {
+   "title": "Du Song defeated at Sarhu",
+   "time": "Third month, 47th year of Wanli (1619)",
+   "text": "Du Song in the western column, eager to win the first merit, crossed the Hun River ahead of the rest and took two small stockades in a row, then went straight for the mouth of the Sarhu valley, sending part of his force to attack the Later Jin wall-building troops around Jilin Cliff. The Later Jin massed six banners, first broke Du Song's main camp on Sarhu Mountain, then struck the Ming force below Jilin Cliff from two sides; Du Song, Zhao Menglin and Wang Xuan were all killed, and the western column was wiped out.",
+   "moves": [
+    {
+     "side": "ming",
+     "path": [
+      "抚顺",
+      "萨尔浒",
+      "吉林崖"
+     ],
+     "text": "Rush across the Hun River"
+    },
+    {
+     "side": "jin",
+     "path": [
+      "赫图阿拉",
+      "萨尔浒"
+     ],
+     "kind": "raid",
+     "text": "Six banners break the main camp first"
+    },
+    {
+     "side": "jin",
+     "path": [
+      "萨尔浒",
+      "吉林崖"
+     ],
+     "kind": "raid",
+     "text": "Attack from two sides"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "吉林崖",
+     "text": "Du Song"
+    },
+    {
+     "side": "jin",
+     "place": "萨尔浒",
+     "text": "Nurhaci"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "萨尔浒",
+     "text": "Main camp broken"
+    },
+    {
+     "kind": "battle",
+     "place": "吉林崖",
+     "text": "Du Song killed in battle"
+    }
+   ],
+   "view": {
+    "west": 123.75,
+    "south": 41.6,
+    "east": 125.05,
+    "north": 42.25
+   }
+  },
+  {
+   "title": "Ma Lin routed at Shangjian Cliff",
+   "time": "Third month, 47th year of Wanli (1619)",
+   "text": "The day after the western column was destroyed, Ma Lin's northern column was routed by the Later Jin at Shangjian Cliff and he fled back alone; the force of the army supervisor Pan Zongyan was wiped out around Peifen Mountain. The Yehe troops who had come to join them withdrew at once on hearing of the Ming defeat. With the northern column's defeat, the Ming western and northern columns no longer existed.",
+   "moves": [
+    {
+     "side": "ming",
+     "path": [
+      "开原",
+      "尚间崖"
+     ]
+    },
+    {
+     "side": "jin",
+     "path": [
+      "萨尔浒",
+      "尚间崖"
+     ],
+     "kind": "raid",
+     "text": "Shift north"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "尚间崖",
+      "开原"
+     ],
+     "kind": "retreat",
+     "text": "Ma Lin flees back alone"
+    },
+    {
+     "side": "ming",
+     "path": [
+      {
+       "lon": 124.6,
+       "lat": 42.7,
+       "text": "Yehe troops withdraw on hearing of defeat"
+      },
+      {
+       "lon": 124.85,
+       "lat": 42.74
+      }
+     ],
+     "kind": "retreat"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "开原",
+     "text": "Ma Lin"
+    },
+    {
+     "side": "jin",
+     "place": "尚间崖",
+     "text": "Nurhaci"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "尚间崖",
+     "text": "Northern column routed"
+    }
+   ],
+   "view": {
+    "west": 123.6,
+    "south": 41.7,
+    "east": 125,
+    "north": 42.75
+   }
+  },
+  {
+   "title": "Southern column recalled; eastern column goes deep",
+   "time": "Third month, 47th year of Wanli (1619)",
+   "text": "Learning that the western and northern columns had failed in turn, Yang Hao urgently ordered Liu Ting and Li Rubai to halt. Li Rubai obeyed and withdrew from the Qinghe area, so the southern column was preserved. Liu Ting was by then deep in the mountains with no news and did not know the western and northern columns had been beaten; he kept advancing toward Hetu Ala, and the Later Jin turned back to meet the eastern column.",
+   "moves": [
+    {
+     "side": "ming",
+     "path": [
+      "辽阳",
+      "清河"
+     ],
+     "kind": "envoy",
+     "text": "Urgent order to halt"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "清河",
+      "辽阳"
+     ],
+     "kind": "retreat",
+     "text": "Li Rubai withdraws"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "宽甸",
+      "阿布达里冈"
+     ],
+     "text": "Liu Ting pushes deep"
+    },
+    {
+     "side": "jin",
+     "path": [
+      "尚间崖",
+      "赫图阿拉"
+     ],
+     "text": "Turn back against the eastern column"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "辽阳",
+     "text": "Yang Hao, Li Rubai"
+    },
+    {
+     "side": "ming",
+     "place": "阿布达里冈",
+     "text": "Liu Ting"
+    },
+    {
+     "side": "jin",
+     "place": "赫图阿拉",
+     "text": "Nurhaci"
+    }
+   ],
+   "marks": []
+  },
+  {
+   "title": "Liu Ting defeated at Abudarigang",
+   "time": "Third month, 47th year of Wanli (1619)",
+   "text": "The Later Jin used Du Song's command arrows to claim falsely that the western column had succeeded, luring Liu Ting into a rapid advance. Liu Ting was ambushed at Abudarigang, was defeated and killed, and the Korean troops with him surrendered. With three of the four columns destroyed, the Ming main force in Liaodong suffered heavy losses, and court and country were shaken.",
+   "moves": [
+    {
+     "side": "jin",
+     "path": [
+      "赫图阿拉",
+      "阿布达里冈"
+     ],
+     "kind": "raid",
+     "text": "Set an ambush"
+    },
+    {
+     "side": "ming",
+     "path": [
+      "宽甸",
+      "阿布达里冈"
+     ],
+     "text": "Liu Ting presses forward"
+    }
+   ],
+   "units": [
+    {
+     "side": "ming",
+     "place": "阿布达里冈",
+     "text": "Liu Ting"
+    },
+    {
+     "side": "jin",
+     "place": "阿布达里冈",
+     "text": "Later Jin ambush"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "battle",
+     "place": "阿布达里冈",
+     "text": "Liu Ting killed in battle"
+    },
+    {
+     "kind": "surrender",
+     "place": "阿布达里冈",
+     "text": "Korean troops surrender"
+    }
+   ],
+   "view": {
+    "west": 124.2,
+    "south": 40.6,
+    "east": 125.35,
+    "north": 41.95
+   }
+  }
+ ],
+ "keys": [
+  "Converging attack fails: the four columns were hundreds of li apart and fought separately, and with delay from heavy snow and a leaked schedule they could not support one another.",
+  "Concentration of force: the Later Jin did not spread its defenders but massed its main army against each column in turn, fighting every battle with superior numbers.",
+  "Reckless haste: Du Song, eager to win the first merit, crossed the Hun River alone in the snow ahead of the others, then divided his force to attack the cliff and was beaten piece by piece.",
+  "Luring with deceit: the Later Jin used Du Song's command arrows to draw Liu Ting forward, so that the eastern column walked into an ambush without knowing its comrades had been beaten."
+ ],
+ "placeNames": {
+  "萨尔浒": "Sarhū (Saerhu)",
+  "吉林崖": "Jilin Cliff",
+  "尚间崖": "Shangjian Cliff",
+  "开原": "Kaiyuan",
+  "清河": "Qinghe",
+  "鸦鹘关": "Yahu Pass",
+  "阿布达里冈": "Abudarigang",
+  "赫图阿拉": "Hetu Ala",
+  "辽阳": "Liaoyang",
+  "沈阳": "Shenyang",
+  "抚顺": "Fushun",
+  "宽甸": "Kuandian"
+ }
+}

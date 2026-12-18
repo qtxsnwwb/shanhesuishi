@@ -3,29 +3,31 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/event-page.css';
 import type { Locale } from '../i18n/core';
+import { viewKit } from '../i18n/view';
 
 const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+const { T, L } = viewKit(lang);
 ---
 
-<BaseLayout lang={lang} title="舆图小试 · 山河岁时" description="山河岁时舆图小试：在不标地名的舆图上点出史事的发生地，或者判断一件事属于哪个朝代。每局五题，看看你能得几分。">
+<BaseLayout lang={lang} title={`${T('舆图小试')} · ${T('山河岁时')}`} description={T('山河岁时舆图小试：在不标地名的舆图上点出史事的发生地，或者判断一件事属于哪个朝代。每局五题，看看你能得几分。')}>
   <article class="ep quiz">
     <nav class="ep-top">
-      <a href="/catalog/">山河岁时 · 舆图小试</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
+      <a href={L('/catalog/')}>{T('山河岁时 · 舆图小试')}</a>
+      <a class="ep-column-link" href={L('/')}>{T('回到时空柱 →')}</a>
     </nav>
     <header class="ep-head">
-      <h1>舆图小试</h1>
-      <p class="ep-lead">每局五题，题目都是史书上的大事。答完给总分和称号，每题都能点进去读原文。</p>
+      <h1>{T('舆图小试')}</h1>
+      <p class="ep-lead">{T('每局五题，题目都是史书上的大事。答完给总分和称号，每题都能点进去读原文。')}</p>
     </header>
 
     <section class="quiz-start" data-quiz-start>
       <button type="button" class="quiz-mode" data-quiz-mode="locate">
-        <strong>寻址</strong>
-        <span>给一件事和它的年代，在不标地名的舆图上点出它发生在哪里。离得越近，分越高。</span>
+        <strong>{T('寻址')}</strong>
+        <span>{T('给一件事和它的年代，在不标地名的舆图上点出它发生在哪里。离得越近，分越高。')}</span>
       </button>
       <button type="button" class="quiz-mode" data-quiz-mode="era">
-        <strong>断代</strong>
-        <span>给一件事，从四个朝代里选出它属于哪一朝。</span>
+        <strong>{T('断代')}</strong>
+        <span>{T('给一件事，从四个朝代里选出它属于哪一朝。')}</span>
       </button>
     </section>
 
@@ -34,13 +36,13 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
       <h2 class="quiz-prompt" data-quiz-prompt></h2>
       <p class="quiz-hint" data-quiz-hint></p>
       <div class="quiz-map" data-quiz-map hidden>
-        <svg viewBox="0 0 800 600" role="img" aria-label="不标地名的舆图：点一下放下标记" data-quiz-svg></svg>
+        <svg viewBox="0 0 800 600" role="img" aria-label={T('不标地名的舆图：点一下放下标记')} data-quiz-svg></svg>
       </div>
       <div class="quiz-options" data-quiz-options hidden></div>
       <p class="quiz-feedback" data-quiz-feedback role="status"></p>
       <div class="quiz-actions">
-        <button type="button" data-quiz-confirm disabled>确认</button>
-        <button type="button" data-quiz-next hidden>下一题 →</button>
+        <button type="button" data-quiz-confirm disabled>{T('确认')}</button>
+        <button type="button" data-quiz-next hidden>{T('下一题 →')}</button>
       </div>
     </section>
 
@@ -50,9 +52,9 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
       <p class="quiz-total" data-quiz-total></p>
       <ol class="quiz-review" data-quiz-review></ol>
       <div class="quiz-actions">
-        <button type="button" data-quiz-again>再来一局</button>
+        <button type="button" data-quiz-again>{T('再来一局')}</button>
         <button type="button" data-quiz-switch></button>
-        <button type="button" data-quiz-share>复制成绩</button>
+        <button type="button" data-quiz-share>{T('复制成绩')}</button>
         <span data-quiz-share-status aria-live="polite"></span>
       </div>
     </section>
@@ -64,6 +66,7 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
     import { eventLinkKey, eventPagePath } from '../lib/timeline/event-link';
     import { SEARCH_CARDS_PATH } from '../lib/timeline/payload';
     import { copyText } from '../lib/timeline/share';
+    import { dateOf, L, loadNames, N, paren, T, titleOf, translated } from '../i18n/client';
     import { distanceKm, FULL_MARK, locateScore, pickQuestions, QUESTION_COUNT, titleFor, type Coord, type Question, type QuizCard, type QuizMode } from '../lib/timeline/quiz';
 
     const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -81,16 +84,23 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
     const confirm = $<HTMLButtonElement>('[data-quiz-confirm]');
     const next = $<HTMLButtonElement>('[data-quiz-next]');
     const SVG = 'http://www.w3.org/2000/svg';
-    const MODE_NAME: Record<QuizMode, string> = { locate: '寻址', era: '断代' };
+    const MODE_NAME: Record<QuizMode, string> = { locate: T('寻址'), era: T('断代') };
+    type LocalCard = QuizCard & { label?: string };
+    const titleText = (card: QuizCard) => titleOf(card as LocalCard);
 
     const loadJson = <T,>(path: string) => fetch(path).then((response) => (response.ok ? (response.json() as Promise<T>) : Promise.reject(new Error(String(response.status)))));
     let data: Promise<{ cards: QuizCard[]; places: Record<string, Coord>; land: FeatureCollection; rivers: FeatureCollection }> | null = null;
     const loadData = () => (data ??= Promise.all([
-      loadJson<QuizCard[]>(SEARCH_CARDS_PATH),
+      loadJson<QuizCard[]>(L(SEARCH_CARDS_PATH)),
+      loadNames(),
       loadJson<Record<string, Coord>>('/data/places.json'),
       loadJson<FeatureCollection>('/geo/land.json'),
       loadJson<FeatureCollection>('/geo/rivers.json'),
-    ]).then(([cards, places, land, rivers]) => ({ cards, places, land, rivers })));
+    ]).then(([cards, , places, land, rivers]) => ({
+      // 英日韩版：译出的标题里带了朝代名的，断代题不出（一看就知道）。
+      cards: translated ? cards.filter((card) => !(card as LocalCard).label?.includes(N(card.dynasty))) : cards,
+      places, land, rivers,
+    })));
 
     // 舆图：只画陆地、海岸线和大河，不标地名、不画疆界。
     const VIEW_BOX = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[73, 17], [73, 54], [136, 54], [136, 17], [73, 17]]] } };
@@ -139,22 +149,23 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
       confirm.hidden = false;
       next.hidden = true;
       feedback.textContent = '';
-      progress.textContent = `${MODE_NAME[mode]} · 第 ${index + 1} / ${questions.length} 题`;
-      scoreLine.textContent = `已得 ${scores.reduce((sum, value) => sum + value, 0)} 分`;
-      prompt.textContent = question.card.title;
+      progress.textContent = `${MODE_NAME[mode]} · ${T('第 {n} / {total} 题', { n: index + 1, total: questions.length })}`;
+      scoreLine.textContent = T('已得 {n} 分', { n: scores.reduce((sum, value) => sum + value, 0) });
+      prompt.textContent = titleText(question.card);
       marks.replaceChildren();
       if (mode === 'locate') {
-        hint.textContent = `${question.card.dynasty} · ${question.card.dateLabel}。这件事发生在哪里？在舆图上点一下，再按「确认」。`;
+        hint.textContent = T('{dynasty} · {date}。这件事发生在哪里？在舆图上点一下，再按「确认」。', { dynasty: N(question.card.dynasty), date: dateOf(question.card) });
         mapBox.hidden = false;
         optionsBox.hidden = true;
       } else {
-        hint.textContent = '这件事发生在哪个朝代？';
+        hint.textContent = T('这件事发生在哪个朝代？');
         mapBox.hidden = true;
         optionsBox.hidden = false;
         optionsBox.replaceChildren(...question.options!.map((name) => {
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = name;
+          button.textContent = N(name);
+          button.dataset.dynasty = name;
           button.addEventListener('click', () => {
             if (answered) return;
             chosen = name;
@@ -190,17 +201,19 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
           element('circle', { cx: tx, cy: ty, r: 9, class: 'quiz-truth' }),
         );
         const label = element('text', { x: tx + 14, y: ty + 6, class: 'quiz-truth-label' });
-        label.textContent = question.place.name;
+        label.textContent = N(question.place.name);
         marks.append(label);
-        feedback.textContent = `${question.place.name}，你点的地方差了约 ${Math.round(km)} 公里，得 ${points} 分。`;
+        feedback.textContent = T('{place}，你点的地方差了约 {km} 公里，得 {n} 分。', { place: N(question.place.name), km: Math.round(km), n: points });
       } else if (mode === 'era' && chosen) {
         const right = chosen === question.card.dynasty;
         points = right ? FULL_MARK : 0;
         optionsBox.querySelectorAll('button').forEach((button) => {
-          button.classList.toggle('is-right', button.textContent === question.card.dynasty);
-          button.classList.toggle('is-wrong', button.textContent === chosen && !right);
+          button.classList.toggle('is-right', button.dataset.dynasty === question.card.dynasty);
+          button.classList.toggle('is-wrong', button.dataset.dynasty === chosen && !right);
         });
-        feedback.textContent = right ? `答对了：${question.card.dynasty}，${question.card.dateLabel}。得 ${points} 分。` : `是${question.card.dynasty}（${question.card.dateLabel}）。这题不得分。`;
+        feedback.textContent = right
+          ? T('答对了：{dynasty}，{date}。得 {n} 分。', { dynasty: N(question.card.dynasty), date: dateOf(question.card), n: points })
+          : T('是{dynasty}{date}。这题不得分。', { dynasty: N(question.card.dynasty), date: paren(dateOf(question.card)) });
       } else {
         return;
       }
@@ -208,8 +221,8 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
       answered = true;
       confirm.hidden = true;
       next.hidden = false;
-      next.textContent = index + 1 < questions.length ? '下一题 →' : '看成绩 →';
-      scoreLine.textContent = `已得 ${scores.reduce((sum, value) => sum + value, 0)} 分`;
+      next.textContent = T(index + 1 < questions.length ? '下一题 →' : '看成绩 →');
+      scoreLine.textContent = T('已得 {n} 分', { n: scores.reduce((sum, value) => sum + value, 0) });
       next.focus();
     });
 
@@ -223,20 +236,20 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
       play.hidden = true;
       result.hidden = false;
       const total = scores.reduce((sum, value) => sum + value, 0);
-      $('[data-quiz-result-mode]').textContent = `舆图小试 · ${MODE_NAME[mode]}`;
-      $('[data-quiz-title]').textContent = titleFor(mode, total, questions.length);
-      $('[data-quiz-total]').textContent = `${questions.length} 题共得 ${total} 分（满分 ${FULL_MARK * questions.length}）`;
+      $('[data-quiz-result-mode]').textContent = `${T('舆图小试')} · ${MODE_NAME[mode]}`;
+      $('[data-quiz-title]').textContent = T(titleFor(mode, total, questions.length));
+      $('[data-quiz-total]').textContent = T('{count} 题共得 {n} 分（满分 {full}）', { count: questions.length, n: total, full: FULL_MARK * questions.length });
       $('[data-quiz-review]').replaceChildren(...questions.map((question, i) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = eventPagePath(question.card) ?? `/#${eventLinkKey(question.card)}`;
-        link.textContent = question.card.title;
+        link.href = L(eventPagePath(question.card) ?? `/#${eventLinkKey(question.card)}`);
+        link.textContent = titleText(question.card);
         const note = document.createElement('small');
-        note.textContent = `${question.card.dynasty} · ${question.card.dateLabel}${question.place ? ` · ${question.place.name}` : ''} · ${scores[i]} 分`;
+        note.textContent = `${N(question.card.dynasty)} · ${dateOf(question.card)}${question.place ? ` · ${N(question.place.name)}` : ''} · ${T('{n} 分', { n: scores[i] })}`;
         item.append(link, note);
         return item;
       }));
-      $('[data-quiz-switch]').textContent = `换${mode === 'locate' ? '断代' : '寻址'}`;
+      $('[data-quiz-switch]').textContent = T(mode === 'locate' ? '换断代' : '换寻址');
       result.dataset.total = String(total);
     }
 
@@ -245,11 +258,11 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
       start.hidden = true;
       result.hidden = true;
       play.hidden = false;
-      prompt.textContent = '出题中…';
+      prompt.textContent = T('出题中…');
       hint.textContent = '';
       const loaded = await loadData().catch(() => null);
       if (!loaded) {
-        prompt.textContent = '题目载入失败，请稍后再试。';
+        prompt.textContent = T('题目载入失败，请稍后再试。');
         return;
       }
       drawMap(loaded.land, loaded.rivers);
@@ -267,8 +280,8 @@ const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
     $('[data-quiz-switch]').addEventListener('click', () => void begin(mode === 'locate' ? 'era' : 'locate'));
     $('[data-quiz-share]').addEventListener('click', async () => {
       const total = result.dataset.total ?? '0';
-      const text = `我在「山河岁时」舆图小试（${MODE_NAME[mode]}）里得了 ${total} 分，称号「${$('[data-quiz-title]').textContent}」。你也来试试：${location.origin}/quiz/?mode=${mode}`;
-      $('[data-quiz-share-status]').textContent = await copyText(text, '成绩已复制');
+      const text = T('我在「山河岁时」舆图小试（{mode}）里得了 {n} 分，称号「{title}」。你也来试试：{url}', { mode: MODE_NAME[mode], n: total, title: $('[data-quiz-title]').textContent ?? '', url: `${location.origin}${L('/quiz/')}?mode=${mode}` });
+      $('[data-quiz-share-status]').textContent = await copyText(text, T('成绩已复制'));
     });
     const fromAddress = new URLSearchParams(location.search).get('mode');
     if (fromAddress === 'locate' || fromAddress === 'era') void begin(fromAddress);
