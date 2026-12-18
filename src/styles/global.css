@@ -1311,3 +1311,10 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 }
 .map-terrain-label.kind-range text { fill: #7a5c3a; font-size: 11.5px; letter-spacing: .12em; }
 .map-terrain-label.kind-region text { fill: rgba(110, 92, 70, .62); font-size: 13px; letter-spacing: .6em; }
+/* 人物线弹窗：名字左边的小画像或名章。 */
+.person-layer .search-heading { align-items: center; }
+.person-avatar:empty { display: none; }
+.person-avatar { flex: none; width: 56px; height: 68px; display: flex; align-items: center; justify-content: center; }
+.person-layer .search-heading > .person-avatar + div { flex: 1; min-width: 0; }
+.person-avatar img { width: 56px; height: 68px; object-fit: cover; object-position: top; border: 3px solid #cbb88f; box-shadow: 0 0 0 2px #e6d8b9; }
+.person-avatar svg { width: 54px; height: 54px; }

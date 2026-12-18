@@ -116,6 +116,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     </dialog>
     <dialog class="search-layer person-layer" aria-label="人物线">
       <div class="search-heading">
+        <div class="person-avatar" data-person-avatar aria-hidden="true"></div>
         <div>
           <p class="search-kicker">山河岁时 · 人物线</p>
           <h2 data-person-name></h2>
@@ -161,6 +162,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { PERSON_PAGE_MIN_EVENTS, personPagePath } from '../lib/timeline/person-page';
     import { matchPages } from '../lib/timeline/search-pages';
+    import { portraitOf, sealKind, sealSvg } from '../lib/timeline/portrait';
     import { THEMES } from '../lib/timeline/themes';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
@@ -1665,6 +1667,8 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       personLayer.dataset.person = person;
       personName.textContent = person;
       personSummary.textContent = '载入中…';
+      const avatar = personLayer.querySelector<HTMLElement>('[data-person-avatar]');
+      avatar?.replaceChildren();
       personEvents.replaceChildren();
       if (personPageLink) personPageLink.hidden = true;
       if (!personLayer.open) personLayer.showModal();
@@ -1687,6 +1691,18 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (personPageLink && events.length >= PERSON_PAGE_MIN_EVENTS) {
         personPageLink.href = personPagePath(person);
         personPageLink.hidden = false;
+      }
+      // 形象：有古画用古画，没有的用名章。
+      if (avatar) {
+        const picture = portraitOf(person);
+        if (picture) {
+          const image = document.createElement('img');
+          image.src = picture.src;
+          image.alt = '';
+          avatar.replaceChildren(image);
+        } else {
+          avatar.innerHTML = sealSvg(person, sealKind(person, first.year), 64);
+        }
       }
       const others = otherNamesOf(person);
       personSummary.textContent = (events.length > 1 ? `共 ${events.length} 件 · ${first.dateLabel} 至 ${last.dateLabel}` : `共 1 件 · ${first.dateLabel}`)

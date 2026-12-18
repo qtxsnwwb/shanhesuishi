@@ -179,18 +179,34 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .pp-graph-spoke { stroke: rgba(156, 47, 38, .45); stroke-linecap: round; }
 .pp-graph-tie { stroke: rgba(74, 64, 52, .28); stroke-dasharray: 3 4; }
 .pp-graph-node circle { fill: #f6ecd6; stroke: var(--cinnabar); stroke-width: 1.5; }
-.pp-graph-node text { fill: var(--ink); font-family: var(--font-kai); font-size: 15px; text-anchor: middle; paint-order: stroke; stroke: #fbf6e9; stroke-width: 3px; }
+.pp-graph-node > text { fill: var(--ink); font-family: var(--font-kai); font-size: 15px; text-anchor: middle; paint-order: stroke; stroke: #fbf6e9; stroke-width: 3px; }
 .pp-graph-node .pp-graph-count { fill: var(--ink-soft); font-size: 11px; }
 .pp-graph-node.is-center circle { fill: var(--cinnabar); }
-.pp-graph-node.is-center text { fill: #fdf1dc; stroke: none; font-size: 17px; font-weight: 700; }
+.pp-graph-node.is-center > text { fill: var(--cinnabar); font-size: 18px; font-weight: 700; }
 .pp-graph a:hover circle, .pp-graph a:focus-visible circle { fill: var(--cinnabar); }
-.pp-graph a:hover text:not(.pp-graph-count), .pp-graph a:focus-visible text:not(.pp-graph-count) { fill: var(--cinnabar); }
+.pp-graph a:hover .pp-graph-node > text:not(.pp-graph-count), .pp-graph a:focus-visible .pp-graph-node > text:not(.pp-graph-count) { fill: var(--cinnabar); }
 .pp-graph a:focus-visible { outline: none; }
 .pp-graph a:focus-visible circle { stroke-width: 3; }
 /* 手机上整张图按比例缩小，字号放大一些，缩小后仍看得清。 */
 @media (max-width: 600px) {
-  .pp-graph-node text { font-size: 24px; stroke-width: 4px; }
+  .pp-graph-node > text { font-size: 24px; stroke-width: 4px; }
   .pp-graph-node .pp-graph-count { font-size: 17px; }
-  .pp-graph-node.is-center text { font-size: 22px; }
+  .pp-graph-node.is-center > text { font-size: 24px; }
 }
 .lp-alias { margin-right: .5rem; padding: 0 .3rem; border: 1px solid var(--line); border-radius: 2px; color: var(--ink-soft); }
+
+/* 人物页页首：左边古画（或名章），右边名字与概要。 */
+.pp-head { display: flex; gap: 1.6rem; align-items: center; }
+.pp-head-text { flex: 1; min-width: 0; }
+.pp-portrait { flex: none; width: 128px; margin: 0; text-align: center; }
+.pp-portrait a { display: block; }
+.pp-portrait img { display: block; width: 128px; height: 160px; object-fit: cover; object-position: top; border: 5px solid #cbb88f; box-shadow: 0 0 0 4px #e6d8b9; background: #f4ead2; }
+.pp-seal svg { display: block; width: 112px; height: 112px; margin: 0 auto; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .15)); }
+.pp-portrait figcaption { margin-top: .55rem; color: var(--ink-soft); font-family: var(--font-kai); font-size: .78rem; line-height: 1.45; }
+.pp-portrait figcaption small { display: block; font-size: .7rem; }
+@media (max-width: 600px) {
+  .pp-head { gap: 1rem; align-items: flex-start; }
+  .pp-portrait { width: 88px; }
+  .pp-portrait img { width: 88px; height: 110px; border-width: 4px; box-shadow: 0 0 0 3px #e6d8b9; }
+  .pp-seal svg { width: 80px; height: 80px; }
+}

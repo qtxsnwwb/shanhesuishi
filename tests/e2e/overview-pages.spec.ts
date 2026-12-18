@@ -155,8 +155,22 @@ test.describe('人物关系网', () => {
     await expect(graph.locator('.pp-graph-node.is-center')).toContainText('唐玄宗');
     const link = graph.getByRole('link', { name: /^高力士，同场/ });
     expect(await decodedHref(link)).toBe('/p/高力士/');
-    await link.locator("circle").click();
+    await link.locator(".pp-graph-node > circle").click();
     await expect(page.getByRole('heading', { level: 1, name: '高力士' })).toBeVisible();
+  });
+});
+
+test.describe('人物形象', () => {
+  test('person pages show an old portrait with its source, or a name seal', async ({ page }) => {
+    await page.goto(path('p', '唐太宗'));
+    const portrait = page.locator('.pp-portrait');
+    await expect(portrait.locator('img')).toHaveAttribute('src', /\/portraits\/.+\.jpg$/);
+    await expect(portrait.locator('a')).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    await expect(portrait.locator('figcaption')).toContainText('后世所绘');
+    await page.goto(path('p', '张俭'));
+    await expect(page.locator('.pp-portrait img')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: '张俭的名章' })).toBeVisible();
+    await expect(page.locator('.pp-portrait figcaption')).toHaveText('暂无可用的古画');
   });
 });
 
