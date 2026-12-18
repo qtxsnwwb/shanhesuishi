@@ -46,7 +46,7 @@ function smoothPath(points: Array<[number, number]>): string {
 
 export type BattleMap = { show: (index: number, animate?: boolean) => void };
 
-export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection }, places: Record<string, Coord>): BattleMap {
+export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>): BattleMap {
   type View = Battle['view'];
   let projection = geoConicEqualArea();
   let at = (point: Coord) => projection([point.lon, point.lat]) as [number, number];
@@ -122,6 +122,8 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
         const rank = Number(feature.properties?.rank ?? 6);
         return element('path', { d: path(feature) ?? '', class: 'bt-river', 'stroke-width': (Math.max(1, 5 - rank * 0.6) * zoom).toFixed(1) });
       }),
+      // 湖泊（今湖岸线，示意）：画在河流之上、海岸线之下。
+      element('path', { d: geo.lakes ? path(geo.lakes) ?? '' : '', class: 'bt-lake' }),
       element('path', { d: land, class: 'bt-coast' }),
       ...battle.labels.map((label) => {
         const [x, y] = at(label);

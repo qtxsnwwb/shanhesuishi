@@ -62,7 +62,7 @@ for (const table of text.split(/\n\{\|/).slice(1)) {
       const first = body.match(/^\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/);
       const plain = toSimple(linkText(body));
       ruler = first ? toSimple(first[1]) : (plain.match(/^(.+?(?:帝|宗|祖|王|侯|公|主|后|君))/)?.[1] ?? plain);
-      ruler = RULER_NAMES[ruler] ?? ruler;
+      ruler = (RULER_NAMES[ruler] ?? ruler).replace(/^\[+/, ''); // 维基表格偶有残留的「[[」
       continue;
     }
     const row = line.match(/^\|(?!-|\+|\})(.+?)\|\|(.+?)\|\|/);

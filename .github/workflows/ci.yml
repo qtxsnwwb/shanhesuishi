@@ -34,16 +34,25 @@ jobs:
       - name: 单元测试
         run: npx vitest run
 
+      - name: 分享卡片缓存（内容没变的卡片不重画）
+        uses: actions/cache@v4
+        with:
+          path: .cache/og
+          key: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-${{ github.run_id }}
+          restore-keys: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-
+
       - name: 构建
         run: npx astro build
 
       # 页面全是中文，装上中文字体，避免排版宽度和本地差太多
       - name: 安装中文字体和浏览器
+        # 软件源偶尔卡住不动：限时 15 分钟，卡住就失败重跑，不要一直挂着。
+        timeout-minutes: 15
         run: |
           # 运行器镜像自带的微软软件源偶尔返回 403，会让 apt-get update 失败；我们用不到它，先去掉。
           sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
-          sudo apt-get update
-          sudo apt-get install -y fonts-noto-cjk
+          sudo apt-get update -o Acquire::http::Timeout=30 -o Acquire::Retries=3
+          sudo apt-get install -y -o Acquire::http::Timeout=30 -o Acquire::Retries=3 fonts-noto-cjk
           npx playwright install --with-deps chromium
 
       - name: 端到端测试

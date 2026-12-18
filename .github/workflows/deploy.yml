@@ -48,6 +48,14 @@ jobs:
       - if: env.HAS_TOKEN == 'true'
         run: npm ci
 
+      - name: 分享卡片缓存（内容没变的卡片不重画）
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .cache/og
+          key: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-${{ github.run_id }}
+          restore-keys: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-
+
       - name: 构建
         if: env.HAS_TOKEN == 'true'
         run: npx astro build
@@ -66,3 +74,8 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ env.PROJECT }} --branch=main --commit-dirty=true
+
+      - name: 通知搜索引擎（IndexNow：必应等）
+        if: env.HAS_TOKEN == 'true'
+        continue-on-error: true
+        run: node scripts/seo/indexnow.mjs
