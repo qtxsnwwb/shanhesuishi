@@ -1,5 +1,7 @@
 <h1 align="center">⛰️ 山河岁时</h1>
 
+<p align="center"><b>简体中文</b> · <a href="README_ZH_HANT.md">繁體中文</a> · <a href="README_EN.md">English</a></p>
+
 <p align="center">
   <b>把中国历史排成一根柱子，配上当年的舆图，一年一年读下去。</b>
 </p>
