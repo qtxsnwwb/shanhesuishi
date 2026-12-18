@@ -13,7 +13,7 @@ let text = source.replace(/```[\s\S]*?```/g, keep).replace(/`[^`\n]+`/g, keep);
 text = text.replace(/https:\/\/img\.shields\.io\/badge\/([^"]+)/g, (_, path) => `https://img.shields.io/badge/${path.split('-').map((part) => encodeURIComponent(convert(decodeURIComponent(part)))).join('-')}`);
 text = convert(text);
 // 语言切换行：繁体版里「繁體中文」加粗、指向简体版。
-text = text.replace(/<p align="center"><b>簡體中文<\/b> · <a href="README_ZH_HANT.md">繁體中文<\/a> · <a href="README_EN.md">English<\/a><\/p>/, '<p align="center"><a href="README.md">简体中文</a> · <b>繁體中文</b> · <a href="README_EN.md">English</a></p>');
+text = text.replace(/<p align="center"><b>簡體中文<\/b> · <a href="README_ZH_HANT.md">繁體中文<\/a> · <a href="README_EN.md">English<\/a> · <a href="README_JA.md">日本語<\/a> · <a href="README_KO.md">한국어<\/a><\/p>/, '<p align="center"><a href="README.md">简体中文</a> · <b>繁體中文</b> · <a href="README_EN.md">English</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a></p>');
 text = text.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
 writeFileSync('README_ZH_HANT.md', text);
 console.log('已生成 README_ZH_HANT.md');

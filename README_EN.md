@@ -1,6 +1,6 @@
 <h1 align="center">⛰️ Shanhe Suishi</h1>
 
-<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_HANT.md">繁體中文</a> · <b>English</b></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_HANT.md">繁體中文</a> · <b>English</b> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a></p>
 
 <p align="center">
   <b>Chinese history laid out as a single column, year by year, beside a map of the world as it was that year.</b>

@@ -1,6 +1,6 @@
 <h1 align="center">⛰️ 山河歲時</h1>
 
-<p align="center"><a href="README.md">简体中文</a> · <b>繁體中文</b> · <a href="README_EN.md">English</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <b>繁體中文</b> · <a href="README_EN.md">English</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a></p>
 
 <p align="center">
   <b>把中國歷史排成一根柱子，配上當年的輿圖，一年一年讀下去。</b>
