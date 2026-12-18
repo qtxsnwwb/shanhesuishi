@@ -28,7 +28,7 @@ const battleLinksJson = serializeForScript({
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
 
-<BaseLayout title="山河岁时">
+<BaseLayout title="山河岁时" langBar={false}>
   <main class="spacetime-app" data-level="overview">
     <header class="site-header">
       <p>中国历史时空探索</p>
@@ -37,6 +37,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
       <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
       <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
+      <a class="site-catalog site-lang" data-lang-switch="short" href="#" hidden>繁</a>
     </header>
     <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
     <aside class="explore-hint" aria-label="探索提示">
@@ -1624,6 +1625,9 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       return note;
     };
     let searchRun = 0;
+    // 繁体版（构建后由简体版转出）：读者打简体也要能找到，比较前两边都折成简体，折过的正文记下来免得每次重算。
+    const hantSite = document.documentElement.lang.startsWith('zh-Hant');
+    const foldCache = new Map<string, string>();
     searchForm?.addEventListener('submit', async (formEvent) => {
       formEvent.preventDefault();
       if (!results) return;
@@ -1671,9 +1675,22 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         results.append(guesses);
         return;
       }
-      // 繁体字转成简体再检索（站内文字都是简体）。
+      // 简体版：繁体字转成简体再检索（站内文字都是简体）。
+      // 繁体版（构建后生成）：站内文字是繁体，读者打繁体、简体都要能找到，索引和检索词都折成简体再比。
       let query = typed;
-      if (hasHan(typed)) {
+      let contains = (text: string | undefined) => Boolean(text?.includes(query));
+      if (hantSite && hasHan(typed)) {
+        let map: T2SMap = {};
+        try { map = await loadT2S(); } catch { map = {}; }
+        if (run !== searchRun) return;
+        const folded = toSimplified(typed, map);
+        const fold = (text: string) => {
+          let hit = foldCache.get(text);
+          if (hit === undefined) { hit = toSimplified(text, map); foldCache.set(text, hit); }
+          return hit;
+        };
+        contains = (text) => Boolean(text && fold(text).includes(folded));
+      } else if (hasHan(typed)) {
         try {
           query = toSimplified(typed, await loadT2S());
         } catch {
@@ -1724,7 +1741,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         results.append(result);
       };
       // 先列出标题、人物、朝代、类型的命中，不等正文。
-      cards.filter((event) => searchableCardText(event).includes(query)).forEach(addResult);
+      cards.filter((event) => contains(searchableCardText(event))).forEach(addResult);
       const pending = searchNote('正在检索正文…', 'search-note');
       results.append(pending);
       let body: SearchBody;
@@ -1737,7 +1754,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (run !== searchRun) return;
       pending.remove();
       // 再补上只在正文里提到的事件。
-      const textHits = cards.filter((event) => !shown.has(event.id) && body[event.id]?.includes(query));
+      const textHits = cards.filter((event) => !shown.has(event.id) && contains(body[event.id]));
       if (textHits.length) {
         results.append(searchNote('正文提及', 'search-group'));
         textHits.forEach(addResult);

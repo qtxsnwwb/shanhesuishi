@@ -2,8 +2,8 @@
 import '../styles/global.css';
 import { SITE_VERIFICATION } from '../lib/timeline/seo';
 
-type Props = { title: string; description?: string; image?: string };
-const { title, description = '可自由探索的中国历史时空柱', image = '/og/site.jpg' } = Astro.props;
+type Props = { title: string; description?: string; image?: string; langBar?: boolean };
+const { title, description = '可自由探索的中国历史时空柱', image = '/og/site.jpg', langBar = true } = Astro.props;
 // 分享卡片图（见 src/pages/og/）：社交平台要求绝对地址，构建时有 SITE_URL 才用得上全称。
 const imageUrl = Astro.site ? new URL(image, Astro.site).href : image;
 // 规范地址：同一页带不同参数（如 ?embed=1、?person=）时，告诉搜索引擎正式网址是哪个。
@@ -48,10 +48,59 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : nu
         try { map = localStorage.getItem('shanhesuishi:map'); } catch (error) { map = null; }
         if (map === 'on' || (map === null && window.matchMedia('(min-width: 1100px)').matches)) document.documentElement.classList.add('has-map');
       })();
+      // 简体、繁体两版（繁体版构建后生成，见 scripts/i18n/）：对应页写在 <link rel="alternate" hreflang>。
+      // 读者切换过语言就记住，下次打开另一版的网址时转到他选的那版；没选过时不自动跳，繁体系统的读者给一条提示。
+      (function () {
+        var html = document.documentElement;
+        var hant = html.lang.indexOf('zh-Hant') === 0;
+        var other = function (lang) {
+          var link = document.querySelector('link[rel="alternate"][hreflang="' + lang + '"]');
+          return link ? new URL(link.href).pathname : null;
+        };
+        var key = 'shanhesuishi:lang';
+        var choice = null;
+        try { choice = localStorage.getItem(key); } catch (error) { choice = null; }
+        if (!html.classList.contains('embed') && choice && (choice === 'zh-Hant') !== hant) {
+          var target = other(choice);
+          if (target) { location.replace(target + location.search + location.hash); return; }
+        }
+        document.addEventListener('click', function (event) {
+          var link = event.target instanceof Element ? event.target.closest('[data-lang-target]') : null;
+          if (link) { try { localStorage.setItem(key, link.getAttribute('data-lang-target')); } catch (error) { /* 无痕模式存不了，不影响切换 */ } }
+        });
+        var langs = navigator.languages || [navigator.language || ''];
+        var wantsHant = langs.some(function (lang) { return /^zh-(TW|HK|MO|Hant)/i.test(lang); });
+        if (!hant && !choice && wantsHant && !html.classList.contains('embed') && other('zh-Hant')) {
+          document.addEventListener('DOMContentLoaded', function () {
+            var hint = document.createElement('p');
+            hint.className = 'lang-hint';
+            hint.setAttribute('lang', 'zh-Hant');
+            var go = document.createElement('a');
+            go.href = other('zh-Hant') + location.search + location.hash;
+            go.setAttribute('data-lang-target', 'zh-Hant');
+            go.textContent = '本站有繁體中文版 →';
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.setAttribute('aria-label', '關閉');
+            close.textContent = '×';
+            close.addEventListener('click', function () {
+              hint.remove();
+              try { localStorage.setItem(key, 'zh-Hans'); } catch (error) { /* 同上 */ }
+            });
+            hint.append(go, close);
+            document.body.append(hint);
+          });
+        }
+      })();
     </script>
   </head>
   <body>
     <slot />
+    {langBar && (
+      <p class="lang-bar">
+        <a data-lang-switch="long" href="#" hidden>繁體中文</a>
+      </p>
+    )}
     <script>
       // 离线阅读：只在构建出的网站里注册，开发时不缓存，免得改了代码看不到。
       if (import.meta.env.PROD && 'serviceWorker' in navigator) {

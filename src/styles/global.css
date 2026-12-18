@@ -112,6 +112,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   transition: background 160ms ease, color 160ms ease;
 }
 .site-header .site-catalog { text-decoration: none; }
+/* 语言切换：只有构建出繁体版后才有地址，开发时藏着。 */
+.site-header .site-catalog[hidden] { display: none; }
 .site-header button:hover,
 .site-header .site-catalog:hover { background: var(--cinnabar); color: var(--paper-light); box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .6); }
 
@@ -1353,3 +1355,27 @@ html.embed [data-reading-embed] { display: none; }
 .event-plaque .plaque-battle { margin-right: .3rem; color: var(--cinnabar); font-size: .9em; }
 .reading-layer .reading-share .reading-battle { margin-right: auto; padding: .3rem .8rem; border: 1px solid var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; font-family: var(--font-kai); letter-spacing: .15em; text-decoration: none; }
 .reading-layer .reading-share .reading-battle:hover { background: #8e2820; }
+
+/* 简繁切换：各页底部一行；繁体系统的读者第一次来时右下角一条提示。 */
+.lang-bar { margin: 0; padding: 1.25rem 1rem 2rem; text-align: center; font-size: .85rem; letter-spacing: .08em; }
+.lang-bar:has(a[hidden]) { display: none; }
+.lang-bar a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line-soft); }
+.lang-bar a:hover { color: var(--cinnabar); border-color: var(--cinnabar); }
+html.embed .lang-bar { display: none; }
+.lang-hint {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+  padding: .55rem .6rem .55rem .9rem;
+  border: 1px solid var(--line-soft);
+  background: var(--paper-light);
+  box-shadow: 0 6px 18px rgba(60, 40, 20, .16);
+  font-size: .9rem;
+}
+.lang-hint a { color: var(--cinnabar); text-decoration: none; }
+.lang-hint button { border: 0; background: none; color: var(--ink-soft); font-size: 1.1rem; line-height: 1; cursor: pointer; }

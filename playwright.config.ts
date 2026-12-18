@@ -10,19 +10,32 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
-  webServer: {
-    command: `${process.platform === 'win32' ? 'npm.cmd' : 'npm'} run dev -- --host 127.0.0.1 --port 4321`,
-    timeout: 120_000,
-    url: 'http://127.0.0.1:4321',
-    reuseExistingServer: true,
-    env: {
-      ASTRO_TELEMETRY_DISABLED: '1',
+  webServer: [
+    {
+      command: `${process.platform === 'win32' ? 'npm.cmd' : 'npm'} run dev -- --host 127.0.0.1 --port 4321`,
+      timeout: 120_000,
+      url: 'http://127.0.0.1:4321',
+      reuseExistingServer: true,
+      env: {
+        ASTRO_TELEMETRY_DISABLED: '1',
+      },
     },
-  },
+    // 繁体版是构建后转出来的，开发服务器上没有：用构建产物（dist/，先跑 npm run build）另开一个服务器测。
+    {
+      command: `${process.platform === 'win32' ? 'npx.cmd' : 'npx'} astro preview --host 127.0.0.1 --port 4324`,
+      timeout: 120_000,
+      url: 'http://127.0.0.1:4324',
+      reuseExistingServer: true,
+      env: {
+        ASTRO_TELEMETRY_DISABLED: '1',
+      },
+    },
+  ],
   // CI 上首次编译较慢，偶发的时序问题允许重试一次。
   retries: process.env.CI ? 1 : 0,
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    { name: 'desktop', testIgnore: /hant\.spec/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', testIgnore: /hant\.spec/, use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    { name: 'hant', testMatch: /hant\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4324' } },
   ],
 });

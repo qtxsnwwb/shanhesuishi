@@ -42,7 +42,7 @@ jobs:
           restore-keys: og-${{ hashFiles('src/lib/timeline/og-card.ts', 'assets/fonts/**', 'public/geo/**') }}-
 
       - name: 构建
-        run: npx astro build
+        run: npx astro build && node scripts/i18n/build-hant.mjs
 
       # 页面全是中文，装上中文字体，避免排版宽度和本地差太多
       - name: 安装中文字体和浏览器
