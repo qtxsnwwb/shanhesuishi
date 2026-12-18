@@ -1,7 +1,171 @@
 ---
-import View from '../../views/DynastyView.astro';
-import { dynastyPaths } from '../../views/paths';
+/* 朝代总览页：/d/朝代/。国祚、事件的节奏（每十年多少件）、大事、版图变迁、主要人物、常见地点，前后朝代。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/event-page.css';
+import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../../lib/timeline/catalog';
+import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
+import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
+import type { EventRecord } from '../../lib/timeline/payload';
+import { siteEvents } from '../../lib/timeline/site-data';
+import { resolveTheme, THEMES, themePagePath } from '../../lib/timeline/themes';
 
-export const getStaticPaths = () => dynastyPaths('zh');
+export function getStaticPaths() {
+  const present = new Set(siteEvents().payloads.map((record) => record.dynasty));
+  return dynastyCatalog.filter((dynasty) => present.has(dynasty)).map((dynasty) => ({ params: { dynasty } }));
+}
+
+const { dynasty } = Astro.params as { dynasty: DynastyName };
+const records = siteEvents().payloads;
+const events = records.filter((record) => record.dynasty === dynasty);
+const index = dynastyCatalog.indexOf(dynasty);
+const present = new Set(records.map((record) => record.dynasty));
+const prev = dynastyCatalog.slice(0, index).reverse().find((name) => present.has(name));
+const next = dynastyCatalog.slice(index + 1).find((name) => present.has(name));
+const start = dynastyStartYears[dynasty];
+const end = next ? dynastyStartYears[next] : null;
+const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
+const major = events.filter((record) => record.importance <= 2);
+
+// 节奏：每十年多少件（史前与上古跨度太长，按百年算）。
+const lastYear = end ?? events[events.length - 1].year + 1;
+const step = lastYear - start > 1200 ? 100 : 10;
+const bins = Array.from({ length: Math.ceil((lastYear - start) / step) }, (_, i) => {
+  const from = start + i * step;
+  return { from, count: events.filter((record) => record.year >= from && record.year < from + step).length };
+});
+const maxBin = Math.max(1, ...bins.map((bin) => bin.count));
+
+// 版图：从早到晚取四个年份。
+const mapYears = end && end - start >= 8
+  ? [0.08, 0.36, 0.64, 0.92].map((ratio) => Math.round(start + (end - start) * ratio))
+  : [];
+
+const people = personIndex(records);
+const topPeople = [...people]
+  .map(([name, list]) => ({ name, count: list.filter((record) => record.dynasty === dynasty).length, total: list.length }))
+  .filter((person) => person.count > 0)
+  .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh'))
+  .slice(0, 16);
+const placeCounts = new Map<string, number>();
+events.forEach((record) => record.places.forEach((place) => placeCounts.set(place, (placeCounts.get(place) ?? 0) + 1)));
+const topPlaces = [...placeCounts].sort((a, b) => b[1] - a[1]).slice(0, 12);
+const themeCounts = THEMES.map((theme) => ({ name: theme.name, count: resolveTheme(theme, records).filter((record) => record.dynasty === dynasty).length }))
+  .filter((theme) => theme.count > 0)
+  .sort((a, b) => b.count - a.count);
+const span = end ? `${shortYear(start)}—${shortYear(end)} 年` : `${shortYear(start)} 年起`;
+const description = `${dynasty}（${span}）。山河岁时收录${dynasty}史事 ${events.length} 件，其中大事 ${major.length} 件，含版图变迁、主要人物与常见地点。`;
+const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
 ---
-<View {...Astro.props} lang="zh" />
+
+<BaseLayout title={pageTitle} description={description}>
+  <Fragment slot="head">
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="山河岁时" />
+  </Fragment>
+  <article class="ep">
+    <nav class="ep-top">
+      <a href="/">山河岁时 · 朝代</a>
+      <a class="ep-column-link" href={`/#${eventLinkKey(major[0] ?? events[0])}`}>在时空柱上查看 →</a>
+    </nav>
+
+    <header class="ep-head">
+      <p class="ep-kicker">{span}{end ? ` · 约 ${end - start} 年` : ''}</p>
+      <h1>{dynasty}</h1>
+      <p class="ep-lead">收录史事 {events.length} 件，其中大事 {major.length} 件，涉及人物 {topPeople.length > 0 ? `${[...people].filter(([, list]) => list.some((record) => record.dynasty === dynasty)).length} 位` : '若干'}。</p>
+    </header>
+
+    <section class="ep-section">
+      <h2>节奏<span>每{step === 10 ? '十' : '百'}年收录的史事件数</span></h2>
+      <div class="dp-bins" role="img" aria-label={`${dynasty}各时期史事数量`}>
+        {bins.map((bin) => (
+          <span class="dp-bin" style={`height:${((bin.count / maxBin) * 100).toFixed(0)}%`} title={`${shortYear(bin.from)}—${shortYear(bin.from + step - 1)} 年：${bin.count} 件`}></span>
+        ))}
+      </div>
+      <div class="dp-bin-axis"><span>{shortYear(start)}</span><span>{shortYear(lastYear)}</span></div>
+    </section>
+
+    {mapYears.length > 0 && (
+      <section class="ep-section">
+        <h2>版图<span>四个年份的格局（示意，政权只标名字与淡晕，不画边界）</span></h2>
+        <div class="dp-maps">
+          {mapYears.map((year) => (
+            <figure class="ep-map">
+              <svg data-dynasty-map data-dynasty={dynasty} data-year={year} role="img" aria-label={`${shortYear(year)}年的格局示意图`}></svg>
+              <figcaption>{shortYear(year)} 年</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="ep-section">
+      <h2>大事<span>重要度一、二级 · 共 {major.length} 件</span></h2>
+      <ol class="pp-life">
+        {major.map((item) => (
+          <li class={item.importance === 1 ? 'is-major' : ''}>
+            <span class="pp-year">{shortYear(item.year)}</span>
+            <a href={hrefOf(item)}>{item.title}</a>
+            <small class="pp-cats">{item.categories.join('、')}</small>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <div class="ep-pair">
+      {topPeople.length > 0 && (
+        <section class="ep-section">
+          <h2>人物<span>按在本朝史事中出现的次数</span></h2>
+          <ul class="pp-people">
+            {topPeople.map((person) => (
+              <li>
+                {person.total >= PERSON_PAGE_MIN_EVENTS ? <a href={personPagePath(person.name)}>{person.name}</a> : <span>{person.name}</span>}
+                <small>{person.count} 件</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {topPlaces.length > 0 && (
+        <section class="ep-section">
+          <h2>地点<span>史事发生最多的地方</span></h2>
+          <ul class="pp-people">
+            {topPlaces.map(([place, count]) => <li><span>{place}</span><small>{count} 件</small></li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+
+    {themeCounts.length > 0 && (
+      <section class="ep-section">
+        <h2>专题<span>本朝史事出现在哪些专题线里</span></h2>
+        <ul class="pp-people">
+          {themeCounts.map((theme) => <li><a href={themePagePath(theme.name)}>{theme.name}</a><small>{theme.count} 件</small></li>)}
+        </ul>
+      </section>
+    )}
+
+    <footer class="ep-foot">
+      {prev ? <a href={`/d/${prev}/`}>‹ 上一朝：{prev}</a> : <span></span>}
+      {next ? <a href={`/d/${next}/`}>下一朝：{next} ›</a> : <span></span>}
+    </footer>
+  </article>
+
+  <script>
+    // 版图：以当年中原王朝（或最大的并立政权）的都城为中心，用时空柱同一套画法画出各政权的软边色块。
+    import { loadGeo, politiesAt, renderMiniMap } from '../../lib/timeline/history-map';
+    const maps = [...document.querySelectorAll<SVGSVGElement>('[data-dynasty-map]')];
+    if (maps.length) {
+      loadGeo().then((geo) => {
+        maps.forEach((svg) => {
+          const year = Number(svg.dataset.year);
+          const capital = politiesAt(geo.polities, year).find((entry) => entry.capital)?.capital;
+          const drawn = capital && geo.places.has(capital.place) && renderMiniMap(svg, geo, [capital.place], { year });
+          if (!drawn) svg.closest('figure')?.setAttribute('hidden', '');
+        });
+      }).catch(() => maps.forEach((svg) => svg.closest('figure')?.setAttribute('hidden', '')));
+    }
+  </script>
+</BaseLayout>

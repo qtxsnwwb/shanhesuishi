@@ -17,7 +17,7 @@ describe('分享卡片图', () => {
     ];
     const chars = new Set(files.flatMap((file) => [...readFileSync(file, 'utf8')]));
     // 思源宋体本身就没有的生僻字（扩展 B 区），卡片上会缺；只要不出现在标题、人名里就行。
-    // 㸅（辽王朱宪㸅）只在一件事的正文里出现，不上卡片标题与摘要；字体子集是从思源宋体切的，没收这个扩展 A 区字。
+    // 㸅（辽王朱宪㸅）只在一件事的正文背景里出现，不上卡片标题与摘要；字体子集是从思源宋体切的，没收这个扩展 A 区字。
     const absentFromNoto = new Set(['𡎴', '㸅']);
     const missing = [...chars].filter((char) => /\p{Script=Han}/u.test(char) && !absentFromNoto.has(char) && font.charToGlyphIndex(char) === 0);
     expect(missing).toEqual([]);

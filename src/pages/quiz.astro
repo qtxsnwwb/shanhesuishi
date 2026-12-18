@@ -1,4 +1,273 @@
 ---
-import View from '../views/QuizView.astro';
+/* 舆图小试：/quiz/（?mode=locate 寻址、?mode=era 断代）。出题、计分在 lib/timeline/quiz.ts，页面在浏览器里出题。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/event-page.css';
 ---
-<View {...Astro.props} lang="zh" />
+
+<BaseLayout title="舆图小试 · 山河岁时" description="山河岁时舆图小试：在不标地名的舆图上点出史事的发生地，或者判断一件事属于哪个朝代。每局五题，看看你能得几分。">
+  <article class="ep quiz">
+    <nav class="ep-top">
+      <a href="/catalog/">山河岁时 · 舆图小试</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <h1>舆图小试</h1>
+      <p class="ep-lead">每局五题，题目都是史书上的大事。答完给总分和称号，每题都能点进去读原文。</p>
+    </header>
+
+    <section class="quiz-start" data-quiz-start>
+      <button type="button" class="quiz-mode" data-quiz-mode="locate">
+        <strong>寻址</strong>
+        <span>给一件事和它的年代，在不标地名的舆图上点出它发生在哪里。离得越近，分越高。</span>
+      </button>
+      <button type="button" class="quiz-mode" data-quiz-mode="era">
+        <strong>断代</strong>
+        <span>给一件事，从四个朝代里选出它属于哪一朝。</span>
+      </button>
+    </section>
+
+    <section class="quiz-play" data-quiz-play hidden>
+      <p class="quiz-progress"><span data-quiz-progress></span><span data-quiz-score></span></p>
+      <h2 class="quiz-prompt" data-quiz-prompt></h2>
+      <p class="quiz-hint" data-quiz-hint></p>
+      <div class="quiz-map" data-quiz-map hidden>
+        <svg viewBox="0 0 800 600" role="img" aria-label="不标地名的舆图：点一下放下标记" data-quiz-svg></svg>
+      </div>
+      <div class="quiz-options" data-quiz-options hidden></div>
+      <p class="quiz-feedback" data-quiz-feedback role="status"></p>
+      <div class="quiz-actions">
+        <button type="button" data-quiz-confirm disabled>确认</button>
+        <button type="button" data-quiz-next hidden>下一题 →</button>
+      </div>
+    </section>
+
+    <section class="quiz-result" data-quiz-result hidden>
+      <p class="quiz-kicker" data-quiz-result-mode></p>
+      <h2 data-quiz-title></h2>
+      <p class="quiz-total" data-quiz-total></p>
+      <ol class="quiz-review" data-quiz-review></ol>
+      <div class="quiz-actions">
+        <button type="button" data-quiz-again>再来一局</button>
+        <button type="button" data-quiz-switch></button>
+        <button type="button" data-quiz-share>复制成绩</button>
+        <span data-quiz-share-status aria-live="polite"></span>
+      </div>
+    </section>
+  </article>
+
+  <script>
+    import { geoConicEqualArea, geoPath } from 'd3-geo';
+    import type { FeatureCollection } from 'geojson';
+    import { eventLinkKey, eventPagePath } from '../lib/timeline/event-link';
+    import { SEARCH_CARDS_PATH } from '../lib/timeline/payload';
+    import { copyText } from '../lib/timeline/share';
+    import { distanceKm, FULL_MARK, locateScore, pickQuestions, QUESTION_COUNT, titleFor, type Coord, type Question, type QuizCard, type QuizMode } from '../lib/timeline/quiz';
+
+    const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+    const start = $('[data-quiz-start]');
+    const play = $('[data-quiz-play]');
+    const result = $('[data-quiz-result]');
+    const progress = $('[data-quiz-progress]');
+    const scoreLine = $('[data-quiz-score]');
+    const prompt = $('[data-quiz-prompt]');
+    const hint = $('[data-quiz-hint]');
+    const mapBox = $('[data-quiz-map]');
+    const svg = $<SVGSVGElement>('[data-quiz-svg]');
+    const optionsBox = $('[data-quiz-options]');
+    const feedback = $('[data-quiz-feedback]');
+    const confirm = $<HTMLButtonElement>('[data-quiz-confirm]');
+    const next = $<HTMLButtonElement>('[data-quiz-next]');
+    const SVG = 'http://www.w3.org/2000/svg';
+    const MODE_NAME: Record<QuizMode, string> = { locate: '寻址', era: '断代' };
+
+    const loadJson = <T,>(path: string) => fetch(path).then((response) => (response.ok ? (response.json() as Promise<T>) : Promise.reject(new Error(String(response.status)))));
+    let data: Promise<{ cards: QuizCard[]; places: Record<string, Coord>; land: FeatureCollection; rivers: FeatureCollection }> | null = null;
+    const loadData = () => (data ??= Promise.all([
+      loadJson<QuizCard[]>(SEARCH_CARDS_PATH),
+      loadJson<Record<string, Coord>>('/data/places.json'),
+      loadJson<FeatureCollection>('/geo/land.json'),
+      loadJson<FeatureCollection>('/geo/rivers.json'),
+    ]).then(([cards, places, land, rivers]) => ({ cards, places, land, rivers })));
+
+    // 舆图：只画陆地、海岸线和大河，不标地名、不画疆界。
+    const VIEW_BOX = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[73, 17], [73, 54], [136, 54], [136, 17], [73, 17]]] } };
+    const projection = geoConicEqualArea().parallels([25, 47]).rotate([-105, 0]).fitExtent([[10, 10], [790, 590]], VIEW_BOX as never).clipExtent([[0, 0], [800, 600]]);
+    let mapDrawn = false;
+    const element = (name: string, attrs: Record<string, string | number>) => {
+      const node = document.createElementNS(SVG, name);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+      return node;
+    };
+    const marks = element('g', { class: 'quiz-marks' });
+    function drawMap(land: FeatureCollection, rivers: FeatureCollection) {
+      if (mapDrawn) return;
+      const path = geoPath(projection).digits(1);
+      const big = { ...rivers, features: rivers.features.filter((feature) => Number(feature.properties?.rank) <= 5) };
+      svg.append(
+        element('rect', { width: 800, height: 600, class: 'quiz-sea' }),
+        element('path', { d: path(land) ?? '', class: 'quiz-land' }),
+        element('path', { d: path(big) ?? '', class: 'quiz-river' }),
+        marks,
+      );
+      mapDrawn = true;
+    }
+    /** 点击位置换算成 SVG 坐标，再反算经纬度。 */
+    const svgPoint = (event: MouseEvent) => {
+      const point = svg.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+      return point.matrixTransform(svg.getScreenCTM()!.inverse());
+    };
+
+    let mode: QuizMode = 'locate';
+    let questions: Question[] = [];
+    let index = 0;
+    let scores: number[] = [];
+    let guess: Coord | null = null;
+    let chosen: string | null = null;
+    let answered = false;
+
+    function showQuestion() {
+      const question = questions[index];
+      answered = false;
+      guess = null;
+      chosen = null;
+      confirm.disabled = true;
+      confirm.hidden = false;
+      next.hidden = true;
+      feedback.textContent = '';
+      progress.textContent = `${MODE_NAME[mode]} · 第 ${index + 1} / ${questions.length} 题`;
+      scoreLine.textContent = `已得 ${scores.reduce((sum, value) => sum + value, 0)} 分`;
+      prompt.textContent = question.card.title;
+      marks.replaceChildren();
+      if (mode === 'locate') {
+        hint.textContent = `${question.card.dynasty} · ${question.card.dateLabel}。这件事发生在哪里？在舆图上点一下，再按「确认」。`;
+        mapBox.hidden = false;
+        optionsBox.hidden = true;
+      } else {
+        hint.textContent = '这件事发生在哪个朝代？';
+        mapBox.hidden = true;
+        optionsBox.hidden = false;
+        optionsBox.replaceChildren(...question.options!.map((name) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = name;
+          button.addEventListener('click', () => {
+            if (answered) return;
+            chosen = name;
+            optionsBox.querySelectorAll('button').forEach((other) => other.classList.toggle('is-chosen', other === button));
+            confirm.disabled = false;
+          });
+          return button;
+        }));
+      }
+    }
+
+    svg.addEventListener('click', (event) => {
+      if (answered || mode !== 'locate') return;
+      const point = svgPoint(event);
+      const lonLat = projection.invert?.([point.x, point.y]);
+      if (!lonLat) return;
+      guess = { lon: lonLat[0], lat: lonLat[1] };
+      marks.replaceChildren(element('circle', { cx: point.x, cy: point.y, r: 7, class: 'quiz-guess' }));
+      confirm.disabled = false;
+    });
+
+    confirm.addEventListener('click', () => {
+      if (answered) return;
+      const question = questions[index];
+      let points = 0;
+      if (mode === 'locate' && guess && question.place) {
+        const km = distanceKm(guess, question.place);
+        points = locateScore(km);
+        const [gx, gy] = projection([guess.lon, guess.lat])!;
+        const [tx, ty] = projection([question.place.lon, question.place.lat])!;
+        marks.append(
+          element('line', { x1: gx, y1: gy, x2: tx, y2: ty, class: 'quiz-gap' }),
+          element('circle', { cx: tx, cy: ty, r: 9, class: 'quiz-truth' }),
+        );
+        const label = element('text', { x: tx + 14, y: ty + 6, class: 'quiz-truth-label' });
+        label.textContent = question.place.name;
+        marks.append(label);
+        feedback.textContent = `${question.place.name}，你点的地方差了约 ${Math.round(km)} 公里，得 ${points} 分。`;
+      } else if (mode === 'era' && chosen) {
+        const right = chosen === question.card.dynasty;
+        points = right ? FULL_MARK : 0;
+        optionsBox.querySelectorAll('button').forEach((button) => {
+          button.classList.toggle('is-right', button.textContent === question.card.dynasty);
+          button.classList.toggle('is-wrong', button.textContent === chosen && !right);
+        });
+        feedback.textContent = right ? `答对了：${question.card.dynasty}，${question.card.dateLabel}。得 ${points} 分。` : `是${question.card.dynasty}（${question.card.dateLabel}）。这题不得分。`;
+      } else {
+        return;
+      }
+      scores.push(points);
+      answered = true;
+      confirm.hidden = true;
+      next.hidden = false;
+      next.textContent = index + 1 < questions.length ? '下一题 →' : '看成绩 →';
+      scoreLine.textContent = `已得 ${scores.reduce((sum, value) => sum + value, 0)} 分`;
+      next.focus();
+    });
+
+    next.addEventListener('click', () => {
+      index += 1;
+      if (index < questions.length) showQuestion();
+      else showResult();
+    });
+
+    function showResult() {
+      play.hidden = true;
+      result.hidden = false;
+      const total = scores.reduce((sum, value) => sum + value, 0);
+      $('[data-quiz-result-mode]').textContent = `舆图小试 · ${MODE_NAME[mode]}`;
+      $('[data-quiz-title]').textContent = titleFor(mode, total, questions.length);
+      $('[data-quiz-total]').textContent = `${questions.length} 题共得 ${total} 分（满分 ${FULL_MARK * questions.length}）`;
+      $('[data-quiz-review]').replaceChildren(...questions.map((question, i) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = eventPagePath(question.card) ?? `/#${eventLinkKey(question.card)}`;
+        link.textContent = question.card.title;
+        const note = document.createElement('small');
+        note.textContent = `${question.card.dynasty} · ${question.card.dateLabel}${question.place ? ` · ${question.place.name}` : ''} · ${scores[i]} 分`;
+        item.append(link, note);
+        return item;
+      }));
+      $('[data-quiz-switch]').textContent = `换${mode === 'locate' ? '断代' : '寻址'}`;
+      result.dataset.total = String(total);
+    }
+
+    async function begin(chosenMode: QuizMode) {
+      mode = chosenMode;
+      start.hidden = true;
+      result.hidden = true;
+      play.hidden = false;
+      prompt.textContent = '出题中…';
+      hint.textContent = '';
+      const loaded = await loadData().catch(() => null);
+      if (!loaded) {
+        prompt.textContent = '题目载入失败，请稍后再试。';
+        return;
+      }
+      drawMap(loaded.land, loaded.rivers);
+      questions = pickQuestions(loaded.cards, loaded.places, mode, Math.random, QUESTION_COUNT);
+      index = 0;
+      scores = [];
+      const url = new URL(location.href);
+      url.searchParams.set('mode', mode);
+      history.replaceState(null, '', url);
+      showQuestion();
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-quiz-mode]').forEach((button) => button.addEventListener('click', () => void begin(button.dataset.quizMode as QuizMode)));
+    $('[data-quiz-again]').addEventListener('click', () => void begin(mode));
+    $('[data-quiz-switch]').addEventListener('click', () => void begin(mode === 'locate' ? 'era' : 'locate'));
+    $('[data-quiz-share]').addEventListener('click', async () => {
+      const total = result.dataset.total ?? '0';
+      const text = `我在「山河岁时」舆图小试（${MODE_NAME[mode]}）里得了 ${total} 分，称号「${$('[data-quiz-title]').textContent}」。你也来试试：${location.origin}/quiz/?mode=${mode}`;
+      $('[data-quiz-share-status]').textContent = await copyText(text, '成绩已复制');
+    });
+    const fromAddress = new URLSearchParams(location.search).get('mode');
+    if (fromAddress === 'locate' || fromAddress === 'era') void begin(fromAddress);
+  </script>
+</BaseLayout>

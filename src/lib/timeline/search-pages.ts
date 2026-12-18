@@ -15,49 +15,42 @@ export function matchPages(
   themes: ReadonlyArray<{ name: string }>,
   dynasties: readonly string[],
   battles: ReadonlyArray<{ name: string; href: string; note: string }> = [],
-  /** 英日韩版：label 给出名字的译名（拿译名比对、显示），t 翻译说明文字；比对不分大小写。 */
-  { label = (name: string) => name, t = (text: string, vars?: Record<string, string | number>) => (vars ? text.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key])) : text) }: {
-    label?: (name: string) => string;
-    t?: (text: string, vars?: Record<string, string | number>) => string;
-  } = {},
 ): PageHit[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   if (!q) return [];
-  const has = (name: string) => name.includes(q) || label(name).toLowerCase().includes(q);
-  const is = (name: string) => name === q || label(name).toLowerCase() === q;
   // 朝代：「唐」「唐朝」「明代」都算。
   const bare = q.replace(/[朝代]$/, '');
-  const dynastyHits = dynasties.filter((name) => is(name) || name === bare)
-    .map((name): PageHit => ({ kind: '朝代', name: label(name), href: `/d/${name}/`, note: t('朝代总览') }));
+  const dynastyHits = dynasties.filter((name) => name === q || name === bare)
+    .map((name): PageHit => ({ kind: '朝代', name, href: `/d/${name}/`, note: '朝代总览' }));
 
   // 人物：规范名或别名里含检索词，且有人物页（出现在两件以上事件里）。
   const counts = new Map<string, number>();
   cards.forEach((card) => new Set(card.people.map(canonicalPerson)).forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1)));
   const personHits = [...counts]
-    .filter(([name, count]) => count >= PERSON_PAGE_MIN_EVENTS && [name, ...otherNamesOf(name)].some(has))
-    .sort(([a, x], [b, y]) => Number([b, ...otherNamesOf(b)].some(is)) - Number([a, ...otherNamesOf(a)].some(is)) || y - x)
+    .filter(([name, count]) => count >= PERSON_PAGE_MIN_EVENTS && [name, ...otherNamesOf(name)].some((alias) => alias.includes(q)))
+    .sort(([a, x], [b, y]) => Number([b, ...otherNamesOf(b)].includes(q)) - Number([a, ...otherNamesOf(a)].includes(q)) || y - x)
     .slice(0, PERSON_LIMIT)
     .map(([name, count]): PageHit => {
       const others = otherNamesOf(name);
-      return { kind: '人物', name: label(name), href: personPagePath(name), note: `${others.length ? `${t('又作')}${others.map(label).join('、')} · ` : ''}${t('共 {n} 件', { n: count })}` };
+      return { kind: '人物', name, href: personPagePath(name), note: `${others.length ? `又作${others.join('、')} · ` : ''}共 ${count} 件` };
     });
 
   // 地点：地名里含检索词，且有地点页（两件以上事件）；和检索词完全相同的排在前面。
   const placeCounts = new Map<string, number>();
   cards.forEach((card) => new Set(card.places ?? []).forEach((name) => placeCounts.set(name, (placeCounts.get(name) ?? 0) + 1)));
   const placeHits = [...placeCounts]
-    .filter(([name, count]) => count >= PLACE_PAGE_MIN_EVENTS && has(name))
-    .sort(([a, x], [b, y]) => Number(is(b)) - Number(is(a)) || y - x)
+    .filter(([name, count]) => count >= PLACE_PAGE_MIN_EVENTS && name.includes(q))
+    .sort(([a, x], [b, y]) => Number(b === q) - Number(a === q) || y - x)
     .slice(0, PLACE_LIMIT)
-    .map(([name, count]): PageHit => ({ kind: '地点', name: label(name), href: placePagePath(name), note: `${t('地点')} · ${t('共 {n} 件', { n: count })}` }));
+    .map(([name, count]): PageHit => ({ kind: '地点', name, href: placePagePath(name), note: `地点 · 共 ${count} 件` }));
 
   // 专题：专题名里含检索词。
-  const themeHits = themes.filter((theme) => has(theme.name))
-    .map((theme): PageHit => ({ kind: '专题', name: label(theme.name), href: themePagePath(theme.name), note: t('专题线') }));
+  const themeHits = themes.filter((theme) => theme.name.includes(q))
+    .map((theme): PageHit => ({ kind: '专题', name: theme.name, href: themePagePath(theme.name), note: '专题线' }));
 
   // 战役沙盘：战役名含检索词（「赤壁」「赤壁之战」都算），或检索词就是战役名去掉「之战」。
-  const battleHits = battles.filter((battle) => has(battle.name) || q.includes(battle.name.replace(/之战$/, '')))
-    .map((battle): PageHit => ({ kind: '战役', name: label(battle.name), href: battle.href, note: battle.note }));
+  const battleHits = battles.filter((battle) => battle.name.includes(q) || q.includes(battle.name.replace(/之战$/, '')))
+    .map((battle): PageHit => ({ kind: '战役', name: battle.name, href: battle.href, note: battle.note }));
 
   return [...dynastyHits, ...battleHits, ...personHits, ...placeHits, ...themeHits];
 }

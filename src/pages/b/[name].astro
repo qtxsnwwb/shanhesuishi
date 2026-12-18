@@ -1,7 +1,223 @@
 ---
-import View from '../../views/BattleView.astro';
-import { battlePaths } from '../../views/paths';
+/* 战役沙盘：/b/战役名/。按史料把战役分成几步，在舆图上逐步推演；每一步的叙述构建时就写进页面。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/event-page.css';
+import { BATTLES, battleEvents, type Battle } from '../../lib/timeline/battles';
+import { eventPagePath } from '../../lib/timeline/event-link';
+import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
+import { portraitOf, sealKind, sealSvg } from '../../lib/timeline/portrait';
+import { reignAt } from '../../lib/timeline/reign';
+import { siteEvents } from '../../lib/timeline/site-data';
+import { sourceUrl } from '../../lib/timeline/source-link';
 
-export const getStaticPaths = () => battlePaths('zh');
+export function getStaticPaths() {
+  return BATTLES.map((battle) => ({ params: { name: battle.name }, props: { battle } }));
+}
+
+const { battle } = Astro.props as { battle: Battle };
+const records = siteEvents().payloads;
+const people = personIndex(records);
+// 关联的史事：按标题认，年份落在战役起止之间。
+const linked = battleEvents(battle)
+  .map((title) => records.find((record) => record.title === title && record.year >= battle.year && record.year <= (battle.endYear ?? battle.year)))
+  .filter((record): record is NonNullable<typeof record> => Boolean(record));
+const event = linked[0];
+const eventPath = event ? eventPagePath(event) : null;
+const reign = reignAt(battle.dynasty, battle.year);
+const source = sourceUrl(battle.source);
+const yearOf = (year: number) => (year < 0 ? `公元前${-year}年` : `公元${year}年`);
+const yearText = battle.endYear ? `${yearOf(battle.year)}至${battle.endYear < 0 ? `前${-battle.endYear}` : battle.endYear}年` : yearOf(battle.year);
+const leader = (name: string) => {
+  const events = people.get(name) ?? [];
+  const picture = portraitOf(name);
+  return {
+    name,
+    href: events.length >= PERSON_PAGE_MIN_EVENTS ? personPagePath(name) : null,
+    picture: picture?.src,
+    seal: picture ? null : sealSvg(name, sealKind(name, events[0]?.year ?? battle.year), 64),
+  };
+};
+const MOVE_LEGEND = [['advance', '进军'], ['naval', '水军'], ['raid', '奔袭'], ['retreat', '撤退'], ['envoy', '使者往来'], ['fire', '火攻']] as const;
+const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
 ---
-<View {...Astro.props} lang="zh" />
+
+<BaseLayout title={pageTitle} description={`${battle.name}（${yearText}）沙盘推演：${battle.lead}`}>
+  <article class="bt" data-battle={battle.name}>
+    <nav class="ep-top">
+      <a href="/">山河岁时 · 战役沙盘</a>
+      {eventPath && <a class="ep-column-link" href={eventPath}>读这件事 →</a>}
+    </nav>
+
+    <header class="bt-head">
+      <p class="ep-kicker"><a href={`/d/${battle.dynasty}/`}>{battle.dynasty}</a> · {battle.when}（{yearText}）{reign && ` · ${reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}`}</p>
+      <h1>{battle.name}<span>沙盘推演</span></h1>
+      <p class="ep-lead">{battle.lead}</p>
+      <ul class="bt-sides-mini">
+        {battle.sides.map((side) => <li style={`--side:${side.color}`}><i></i>{side.name}</li>)}
+      </ul>
+    </header>
+
+    <div class="bt-stage">
+      <figure class="bt-map">
+        <div class="bt-map-stage">
+          <svg data-battle-map role="img" aria-label={`${battle.name}沙盘舆图`}></svg>
+          <div class="bt-3d" data-battle-3d hidden></div>
+          <button type="button" class="bt-3d-toggle" data-battle-3d-toggle aria-pressed="false">立体沙盘</button>
+        </div>
+        <figcaption><span data-battle-3d-hint hidden>拖动旋转、滚轮缩放 · </span>据史料复原的示意，不表示疆界</figcaption>
+      </figure>
+      <aside class="bt-panel">
+        <ol class="bt-steps" aria-label="推演步骤">
+          {battle.phases.map((phase, i) => <li><button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}><b>{i + 1}</b>{phase.title}</button></li>)}
+        </ol>
+        {battle.phases.map((phase, i) => (
+          <section class="bt-phase" data-phase={i} hidden={i !== 0}>
+            <p class="bt-phase-kicker">第 {i + 1} 步 · {phase.time}</p>
+            <h2>{phase.title}</h2>
+            <p>{phase.text}</p>
+          </section>
+        ))}
+        <div class="bt-controls">
+          <button type="button" data-step-prev aria-label="上一步">‹ 上一步</button>
+          <button type="button" data-step-play aria-pressed="false">▶ 自动推演</button>
+          <button type="button" data-step-next aria-label="下一步">下一步 ›</button>
+        </div>
+        <ul class="bt-legend" aria-label="图例">
+          {MOVE_LEGEND.map(([kind, label]) => <li><svg viewBox="0 0 40 10" aria-hidden="true"><path d="M2,5 L36,5" class={`bt-move bt-${kind}`} /></svg>{label}</li>)}
+        </ul>
+      </aside>
+    </div>
+
+    <section class="ep-section bt-sides">
+      <h2>双方<span>统帅、兵力与结果</span></h2>
+      <div class="bt-side-grid">
+        {battle.sides.map((side) => (
+          <div class="bt-side" style={`--side:${side.color}`}>
+            <h3>{side.name}</h3>
+            <ul class="bt-leaders">
+              {side.leaders.map(leader).map((person) => {
+                const face = person.picture ? <img src={person.picture} alt="" loading="lazy" /> : <span class="bt-seal" set:html={person.seal} />;
+                return <li>{person.href ? <a href={person.href}>{face}<span>{person.name}</span></a> : <>{face}<span>{person.name}</span></>}</li>;
+              })}
+            </ul>
+            <p><b>兵力</b>{side.strength}</p>
+            <p><b>结果</b>{side.result}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="ep-section">
+      <h2>胜负关键</h2>
+      <ul class="bt-keys">{battle.keys.map((key) => <li>{key}</li>)}</ul>
+    </section>
+
+    <section class="ep-section">
+      <h2>说明</h2>
+      <p class="bt-note">{battle.note}</p>
+      <p class="bt-note">出处：{source ? <a href={source} target="_blank" rel="noopener">{battle.source}</a> : battle.source}</p>
+      {linked.length > 0 && (
+        <p class="bt-note">相关史事：{linked.map((record, i) => <>{i > 0 && '、'}<a href={eventPagePath(record) ?? '/'}>{record.title}</a></>)}</p>
+      )}
+    </section>
+  </article>
+
+  <script>
+    import type { FeatureCollection } from 'geojson';
+    import { renderBattleMap } from '../../lib/timeline/battle-map';
+    import { battleOf, type Coord } from '../../lib/timeline/battles';
+
+    const root = document.querySelector<HTMLElement>('[data-battle]')!;
+    const battle = battleOf(root.dataset.battle!)!;
+    const svg = root.querySelector<SVGSVGElement>('[data-battle-map]')!;
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const phases = [...root.querySelectorAll<HTMLElement>('[data-phase]')];
+    const prev = root.querySelector<HTMLButtonElement>('[data-step-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-step-next]')!;
+    const play = root.querySelector<HTMLButtonElement>('[data-step-play]')!;
+    const json = <T,>(path: string) => fetch(path).then((response) => response.json() as Promise<T>);
+    let current = 0;
+    let timer = 0;
+    let map: ReturnType<typeof renderBattleMap> | null = null;
+    // 立体沙盘：按需载入三维库；打开后每换一步都重拍桌面、重摆旗子和兵棋。
+    const stage3d = root.querySelector<HTMLElement>('[data-battle-3d]')!;
+    const toggle3d = root.querySelector<HTMLButtonElement>('[data-battle-3d-toggle]')!;
+    const hint3d = root.querySelector<HTMLElement>('[data-battle-3d-hint]')!;
+    let view3d: { update: () => Promise<void>; dispose: () => void } | null = null;
+    toggle3d.addEventListener('click', async () => {
+      if (view3d) {
+        view3d.dispose();
+        view3d = null;
+        stage3d.hidden = true;
+        hint3d.hidden = true;
+        svg.classList.remove('is-behind-3d');
+        toggle3d.setAttribute('aria-pressed', 'false');
+        toggle3d.textContent = '立体沙盘';
+        return;
+      }
+      toggle3d.textContent = '载入中…';
+      try {
+        const { createBattle3D } = await import('../../lib/timeline/battle3d');
+        stage3d.hidden = false;
+        svg.classList.add('is-behind-3d');
+        view3d = createBattle3D(stage3d, svg);
+        await view3d.update();
+        hint3d.hidden = false;
+        toggle3d.setAttribute('aria-pressed', 'true');
+        toggle3d.textContent = '回到平面';
+      } catch {
+        stage3d.hidden = true;
+        svg.classList.remove('is-behind-3d');
+        toggle3d.textContent = '这台设备打不开立体';
+      }
+    });
+
+    const go = (index: number, animate = true) => {
+      current = Math.max(0, Math.min(battle.phases.length - 1, index));
+      steps.forEach((step, i) => (i === current ? step.setAttribute('aria-current', 'step') : step.removeAttribute('aria-current')));
+      phases.forEach((phase, i) => { phase.hidden = i !== current; });
+      prev.disabled = current === 0;
+      next.disabled = current === battle.phases.length - 1;
+      map?.show(current, animate);
+      if (view3d) void view3d.update();
+      // 地址记下第几步，可以直接分享到这一步。
+      history.replaceState(null, '', `#${current + 1}`);
+    };
+    const stopPlay = () => {
+      window.clearInterval(timer);
+      timer = 0;
+      play.textContent = '▶ 自动推演';
+      play.setAttribute('aria-pressed', 'false');
+    };
+    steps.forEach((step, i) => step.addEventListener('click', () => { stopPlay(); go(i); }));
+    prev.addEventListener('click', () => { stopPlay(); go(current - 1); });
+    next.addEventListener('click', () => { stopPlay(); go(current + 1); });
+    play.addEventListener('click', () => {
+      if (timer) return stopPlay();
+      if (current === battle.phases.length - 1) go(0);
+      play.textContent = '❚❚ 暂停';
+      play.setAttribute('aria-pressed', 'true');
+      timer = window.setInterval(() => {
+        if (current >= battle.phases.length - 1) return stopPlay();
+        go(current + 1);
+      }, 6000);
+    });
+    document.addEventListener('keydown', (event) => {
+      if ((event.target as HTMLElement).closest('input, textarea')) return;
+      if (event.key === 'ArrowRight') { stopPlay(); go(current + 1); }
+      if (event.key === 'ArrowLeft') { stopPlay(); go(current - 1); }
+    });
+
+    Promise.all([
+      json<FeatureCollection>('/geo/land.json'),
+      json<FeatureCollection>('/geo/rivers-detail.json'),
+      json<FeatureCollection>('/geo/lakes.json'),
+      json<Record<string, Coord>>('/data/places.json'),
+    ]).then(([land, rivers, lakes, places]) => {
+      // 沙盘放得大，用细河流（含淮河、渭水等）和湖泊。
+      map = renderBattleMap(svg, battle, { land, rivers, lakes }, places);
+      const fromHash = Number(location.hash.slice(1));
+      go(Number.isInteger(fromHash) && fromHash >= 1 ? fromHash - 1 : 0);
+    });
+  </script>
+</BaseLayout>

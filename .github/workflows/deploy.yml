@@ -58,7 +58,7 @@ jobs:
 
       - name: 构建
         if: env.HAS_TOKEN == 'true'
-        run: npx astro build && node scripts/i18n/build-hant.mjs
+        run: npx astro build
 
       - name: 第一次部署时建好 Pages 项目
         if: env.HAS_TOKEN == 'true'
