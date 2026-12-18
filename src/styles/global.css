@@ -673,8 +673,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 }
 .search-layer [data-search-results] button:hover { border-color: var(--cinnabar); background: rgba(168, 50, 42, .06); }
 .search-layer .search-pages { display: flex; flex-wrap: wrap; gap: .45rem; padding-bottom: .7rem; border-bottom: 1px dashed var(--line-soft); }
-.search-layer .search-pages a { display: inline-flex; align-items: baseline; gap: .45rem; padding: .4rem .75rem; border: 1px solid var(--line-soft); border-radius: 2px; background: rgba(255, 252, 243, .85); color: var(--ink); font-family: var(--font-kai); font-size: 1rem; letter-spacing: .05em; text-decoration: none; }
-.search-layer .search-pages a:hover, .search-layer .search-pages a:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
+.search-layer .search-pages a, .search-layer [data-search-results] .search-pinyin button { display: inline-flex; width: auto; cursor: pointer; align-items: baseline; gap: .45rem; padding: .4rem .75rem; border: 1px solid var(--line-soft); border-radius: 2px; background: rgba(255, 252, 243, .85); color: var(--ink); font-family: var(--font-kai); font-size: 1rem; letter-spacing: .05em; text-decoration: none; }
+.search-layer .search-pages a:hover, .search-layer .search-pages a:focus-visible, .search-layer [data-search-results] .search-pinyin button:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .search-layer .search-page-kind { padding: .05rem .35rem; border-radius: 2px; background: var(--cinnabar); color: #fdf1dc; font-size: .72rem; letter-spacing: .12em; }
 .search-layer .search-pages small { color: var(--ink-faint); font-size: .75rem; }
 .search-layer [data-search-results] .search-note,

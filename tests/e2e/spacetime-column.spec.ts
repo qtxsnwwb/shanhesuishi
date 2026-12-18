@@ -459,6 +459,24 @@ test.describe('导航、筛选与搜索', () => {
     expect(eraRequests).toHaveLength(0);
   });
 
+  test('accepts traditional characters and pinyin', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '搜索历史' }).click();
+    const results = page.locator('[data-search-results]');
+    const box = page.getByRole('textbox', { name: '关键词' });
+    // 繁体转成简体再检索。
+    await box.fill('安祿山');
+    await box.press('Enter');
+    await expect(results).toContainText('已按简体「安禄山」检索');
+    await expect(results.getByRole('button', { name: '安史之乱爆发' })).toBeVisible();
+    // 拼音首字母先提示中文，点了按中文检索。
+    await box.fill('zgl');
+    await box.press('Enter');
+    await results.getByRole('button', { name: /诸葛亮/ }).click();
+    await expect(box).toHaveValue('诸葛亮');
+    await expect(results.getByRole('button', { name: '诸葛亮卒于五丈原' })).toBeVisible();
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });

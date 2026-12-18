@@ -103,7 +103,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
           <div>
             <p class="search-kicker">山河岁时 · 史料检索</p>
             <h2>检索史事</h2>
-            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索。</p>
+            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索；繁体、拼音（如 zgl）也行。</p>
           </div>
           <button type="button" data-close-search aria-label="关闭搜索">×</button>
         </div>
@@ -164,6 +164,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { matchPages } from '../lib/timeline/search-pages';
     import { portraitOf, sealKind, sealSvg } from '../lib/timeline/portrait';
     import { THEMES } from '../lib/timeline/themes';
+    import { hasHan, isPinyinQuery, matchPinyin, SEARCH_PINYIN_PATH, SEARCH_T2S_PATH, toSimplified, type PinyinTerm, type T2SMap } from '../lib/timeline/search-normalize';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import { sourceUrl } from '../lib/timeline/source-link';
@@ -1549,8 +1550,14 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     let cardIndex: Promise<Map<string, EventPayload>> | null = null;
     const cardsById = () => (cardIndex ??= loadSearchCards().then((cards) => new Map(cards.map((card) => [card.id, card]))).catch((error) => { cardIndex = null; throw error; }));
     const loadSearchBody = () => (searchBody ??= loadJson<SearchBody>(SEARCH_BODY_PATH).catch((error) => { searchBody = null; throw error; }));
+    // 繁简对照表和拼音表：用到时才拉（输入了汉字、输入了字母）。
+    let t2s: Promise<T2SMap> | null = null;
+    const loadT2S = () => (t2s ??= loadJson<T2SMap>(SEARCH_T2S_PATH).catch((error) => { t2s = null; throw error; }));
+    let pinyinTerms: Promise<PinyinTerm[]> | null = null;
+    const loadPinyin = () => (pinyinTerms ??= loadJson<PinyinTerm[]>(SEARCH_PINYIN_PATH).catch((error) => { pinyinTerms = null; throw error; }));
     document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.addEventListener('click', () => {
       search?.showModal();
+      loadT2S().catch(() => undefined);
       loadSearchCards().catch(() => undefined);
       loadSearchBody().catch(() => undefined);
     });
@@ -1565,14 +1572,60 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     searchForm?.addEventListener('submit', async (formEvent) => {
       formEvent.preventDefault();
       if (!results) return;
-      const query = new FormData(searchForm).get('query')?.toString().trim() ?? '';
+      const typed = new FormData(searchForm).get('query')?.toString().trim() ?? '';
       const run = ++searchRun;
       results.replaceChildren();
-      if (!query) {
+      if (!typed) {
         results.textContent = '未找到相关事件';
         return;
       }
       results.textContent = '检索中…';
+      // 拼音：列出读音相符的人名、地名、朝代、专题，点一下按中文检索。
+      if (isPinyinQuery(typed)) {
+        let terms: PinyinTerm[];
+        try {
+          terms = await loadPinyin();
+        } catch {
+          if (run === searchRun) results.textContent = '检索数据载入失败，请稍后再试。';
+          return;
+        }
+        if (run !== searchRun) return;
+        const hits = matchPinyin(typed, terms);
+        results.replaceChildren();
+        if (!hits.length) {
+          results.append(searchNote('没有读音相符的人名、地名或朝代。拼音可以打全拼或首字母，如 zhugeliang、zgl。', 'search-note'));
+          return;
+        }
+        results.append(searchNote(`按拼音「${typed}」，你可能要找：`, 'search-group'));
+        const guesses = document.createElement('div');
+        guesses.className = 'search-pages search-pinyin';
+        hits.forEach(([term, , , kind]) => {
+          const guess = document.createElement('button');
+          guess.type = 'button';
+          const label = document.createElement('span');
+          label.className = 'search-page-kind';
+          label.textContent = kind;
+          guess.append(label, term);
+          guess.addEventListener('click', () => {
+            const input = searchForm.querySelector<HTMLInputElement>('input[name="query"]');
+            if (input) input.value = term;
+            searchForm.requestSubmit();
+          });
+          guesses.append(guess);
+        });
+        results.append(guesses);
+        return;
+      }
+      // 繁体字转成简体再检索（站内文字都是简体）。
+      let query = typed;
+      if (hasHan(typed)) {
+        try {
+          query = toSimplified(typed, await loadT2S());
+        } catch {
+          query = typed;
+        }
+        if (run !== searchRun) return;
+      }
       let cards: EventPayload[];
       try {
         cards = await loadSearchCards();
@@ -1582,6 +1635,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       }
       if (run !== searchRun) return; // 连续检索时只保留最后一次的结果
       results.replaceChildren();
+      if (query !== typed) results.append(searchNote(`已按简体「${query}」检索`, 'search-note'));
       // 先列出相关的页面：朝代总览、人物页、专题线。
       const pageHits = matchPages(query, cards, THEMES, dynastyCatalog);
       if (pageHits.length) {
