@@ -12,7 +12,7 @@ describe('网站地图', () => {
   it('列出首页、目录与每个事件、人物、朝代、专题页，不重复', () => {
     const paths = sitePaths(records);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toEqual(expect.arrayContaining(['/', '/catalog/', '/d/唐/', '/t/科举与选官/', '/p/唐玄宗/', '/e/755-安史之乱爆发/']));
+    expect(paths).toEqual(expect.arrayContaining(['/', '/catalog/', '/gallery/', '/d/唐/', '/t/科举与选官/', '/p/唐玄宗/', '/e/755-安史之乱爆发/']));
     expect(paths.filter((path) => path.startsWith('/e/')).length).toBe(records.length);
     expect(paths.length).toBeLessThan(50_000); // 单个 sitemap 的上限
   });

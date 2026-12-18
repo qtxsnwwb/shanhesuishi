@@ -174,6 +174,18 @@ test.describe('人物形象', () => {
   });
 });
 
+test.describe('人物画廊', () => {
+  test('gallery lists portraits by dynasty and links to person pages', async ({ page }) => {
+    await page.goto('/gallery/');
+    await expect(page.getByRole('heading', { level: 1, name: '人物画廊' })).toBeVisible();
+    const tang = page.locator('section#唐');
+    await expect(tang.getByRole('heading', { level: 2 })).toContainText('唐');
+    const card = tang.getByRole('link', { name: /唐太宗/ });
+    await expect(card.locator('img')).toHaveAttribute('src', '/portraits/唐太宗.jpg');
+    expect(await decodedHref(card)).toBe('/p/唐太宗/');
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');

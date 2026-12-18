@@ -210,3 +210,21 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
   .pp-portrait img { width: 88px; height: 110px; border-width: 4px; box-shadow: 0 0 0 3px #e6d8b9; }
   .pp-seal svg { width: 80px; height: 80px; }
 }
+
+/* 人物画廊 */
+.gallery-jump { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: 1rem; }
+.gallery-jump a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.gallery-jump a:hover { color: var(--cinnabar); border-color: var(--cinnabar); }
+.gallery-jump small { margin-left: .2rem; color: var(--ink-faint); font-size: .7rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 1.1rem .9rem; margin: 0; padding: 0; list-style: none; }
+.gallery-grid a, .gallery-grid li > div { display: flex; flex-direction: column; align-items: center; gap: .2rem; color: var(--ink); text-decoration: none; }
+.ep.gallery { max-width: 1120px; }
+.gallery-frame { position: relative; box-sizing: border-box; overflow: hidden; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 5px; border: 1px solid #cbb88f; background: #e6d8b9; box-shadow: 0 1px 3px rgba(60, 40, 20, .18); }
+.gallery-frame img { position: absolute; inset: 5px; display: block; width: calc(100% - 10px); height: calc(100% - 10px); object-fit: cover; object-position: center top; background: #f6efdf; }
+.gallery-grid strong { margin-top: .3rem; font-family: var(--font-kai); font-size: 1rem; font-weight: 600; }
+.gallery-grid small { color: var(--ink-faint); font-size: .72rem; }
+.gallery-grid a:hover strong { color: var(--cinnabar); }
+.gallery-grid a:hover .gallery-frame { border-color: var(--cinnabar); }
+.gallery-note { margin-top: 2rem; color: var(--ink-faint); font-size: .8rem; }
+.gallery-note a { color: inherit; }
+@media (max-width: 640px) { .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .9rem .6rem; } }
