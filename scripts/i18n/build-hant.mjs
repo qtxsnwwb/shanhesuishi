@@ -2,10 +2,10 @@
 // - 网页、脚本、样式、数据、底图：转成繁体（台湾用词），站内地址加 /zh-hant 前缀，目录名、文件名也转成繁体；
 // - 人物画像、地形图：照原样复制（画像文件名按人名转成繁体）；
 // - 分享卡片图、图标、离线脚本：两版共用，不复制；
-// - 两版网页互标对应页（hreflang），语言切换链接指向另一版；网站地图补上繁体页。
+// - 各语言对应页（hreflang）和语言切换链接在页面里已经写好（BaseLayout），转换时原样保留；网站地图补上繁体页。
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
-import { HANT_PREFIX, hantPath, markLanguages, pageUrlOf, prefixPaths, toHant } from './hant-lib.mjs';
+import { HANT_PREFIX, hantPath, markHant, toHant } from './hant-lib.mjs';
 
 const DIST = 'dist';
 const OUT = join(DIST, HANT_PREFIX.slice(1));
@@ -46,16 +46,9 @@ for (const file of files) {
     continue;
   }
   const text = readFileSync(file, 'utf8');
-  let converted = prefixPaths(toHant(text), site);
+  let converted = toHant(text, { prefix: true, site });
   if (rel.endsWith('.html')) {
-    const hans = pageUrlOf(rel);
-    const hant = `${HANT_PREFIX}${toHant(hans)}`;
-    if (!rel.endsWith('404.html')) {
-      converted = markLanguages(converted, { hans, hant, site, isHant: true });
-      writeFileSync(file, markLanguages(text, { hans, hant, site, isHant: false }));
-    } else {
-      converted = converted.replace(/<html lang="[^"]*"/, '<html lang="zh-Hant-TW"');
-    }
+    converted = markHant(converted);
     pages += 1;
   }
   writeFileSync(out, converted);

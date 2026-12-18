@@ -1,0 +1,248 @@
+---
+/* 人物对比：/compare/?a=曹操&b=刘备。两人的生平并排：各自的年代、同世交集、一同经历的事、按年份左右对照的时间线。
+   页面本身是静态的，选人、画对照都在浏览器里做（数据用检索的事件卡片）。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/event-page.css';
+import { PERSON_PAGE_MIN_EVENTS, personIndex } from '../lib/timeline/person-page';
+import { otherNamesOf } from '../lib/timeline/people';
+import { siteEvents } from '../lib/timeline/site-data';
+import type { Locale } from '../i18n/core';
+
+const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+
+const index = personIndex(siteEvents().payloads);
+const named = [...index].filter(([, events]) => events.length >= PERSON_PAGE_MIN_EVENTS).map(([name]) => name);
+// 下拉提示：规范名在前，别名也能选（选了会归到规范名）。
+const options = [...named, ...named.flatMap((name) => otherNamesOf(name))];
+const PRESETS: Array<[string, string]> = [
+  ['曹操', '刘备'], ['诸葛亮', '司马懿'], ['孙权', '刘备'], ['项羽', '刘邦'],
+  ['王安石', '司马光'], ['岳飞', '秦桧'], ['唐太宗', '魏徵'], ['康熙帝', '吴三桂'],
+];
+const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b));
+---
+
+<BaseLayout lang={lang} title="人物对比 · 山河岁时" description="山河岁时人物对比：任选两位历史人物，看他们各自的年代、同世交集、一同经历的事，以及按年份左右对照的生平。">
+  <article class="ep compare">
+    <nav class="ep-top">
+      <a href="/catalog/">山河岁时 · 人物对比</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <h1>人物对比</h1>
+      <p class="ep-lead">任选两位人物，把一生并排放：谁早谁晚、同世多少年、哪些事两人都在场。</p>
+      <form class="cmp-form" data-compare-form>
+        <label><span>甲</span><input name="a" list="cmp-people" placeholder="如：曹操" autocomplete="off" required /></label>
+        <span class="cmp-vs" aria-hidden="true">对</span>
+        <label><span>乙</span><input name="b" list="cmp-people" placeholder="如：刘备" autocomplete="off" required /></label>
+        <button type="submit">对比</button>
+        <datalist id="cmp-people">{options.map((name) => <option value={name} />)}</datalist>
+      </form>
+      <p class="cmp-presets">试试：{presets.map(([a, b]) => <a href={`/compare/?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`}>{a}与{b}</a>)}</p>
+    </header>
+    <p class="cmp-message" data-compare-message role="status"></p>
+    <div data-compare-result hidden>
+      <section class="cmp-heads" data-compare-heads></section>
+      <section class="ep-section">
+        <h2>年代<span data-compare-overlap-note></span></h2>
+        <div class="cmp-spans" data-compare-spans></div>
+      </section>
+      <section class="ep-section" data-compare-shared-section>
+        <h2>一同经历<span data-compare-shared-note></span></h2>
+        <ul class="cmp-shared" data-compare-shared></ul>
+      </section>
+      <section class="ep-section">
+        <h2>生平对照<span>按年份左右排开；底色标出两人同世的年份</span></h2>
+        <div class="cmp-timeline" data-compare-timeline></div>
+      </section>
+    </div>
+  </article>
+
+  <script>
+    import { eventLinkKey, eventPagePath } from '../lib/timeline/event-link';
+    import { SEARCH_CARDS_PATH, type EventPayload } from '../lib/timeline/payload';
+    import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
+    import { personPagePath } from '../lib/timeline/person-page';
+    import { portraitOf, sealKind, sealSvg } from '../lib/timeline/portrait';
+
+    const form = document.querySelector<HTMLFormElement>('[data-compare-form]')!;
+    const message = document.querySelector<HTMLElement>('[data-compare-message]')!;
+    const result = document.querySelector<HTMLElement>('[data-compare-result]')!;
+    const heads = document.querySelector<HTMLElement>('[data-compare-heads]')!;
+    const spans = document.querySelector<HTMLElement>('[data-compare-spans]')!;
+    const overlapNote = document.querySelector<HTMLElement>('[data-compare-overlap-note]')!;
+    const sharedSection = document.querySelector<HTMLElement>('[data-compare-shared-section]')!;
+    const sharedNote = document.querySelector<HTMLElement>('[data-compare-shared-note]')!;
+    const sharedList = document.querySelector<HTMLElement>('[data-compare-shared]')!;
+    const timeline = document.querySelector<HTMLElement>('[data-compare-timeline]')!;
+    let cards: Promise<EventPayload[]> | null = null;
+    const loadCards = () => (cards ??= fetch(SEARCH_CARDS_PATH).then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status))))));
+
+    const yearText = (year: number) => (year < 0 ? `公元前${-year}年` : `公元${year}年`);
+    const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const eventLink = (event: EventPayload) => {
+      const link = make('a', undefined, event.title);
+      link.href = eventPagePath(event) ?? `/#${eventLinkKey(event)}`;
+      return link;
+    };
+
+    function head(name: string, events: EventPayload[], side: 'a' | 'b') {
+      const card = make('div', `cmp-head cmp-${side}`);
+      const avatar = make('a', 'cmp-avatar');
+      avatar.href = personPagePath(name);
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.tabIndex = -1;
+      const picture = portraitOf(name);
+      if (picture) {
+        const img = make('img');
+        img.src = picture.src;
+        img.alt = '';
+        avatar.append(img);
+      } else {
+        avatar.innerHTML = sealSvg(name, sealKind(name, events[0].year), 96);
+      }
+      const text = make('div');
+      const title = make('a', 'cmp-name', name);
+      title.href = personPagePath(name);
+      const dynasties = [...new Set(events.map((event) => event.dynasty))];
+      const first = events[0].year;
+      const last = events[events.length - 1].year;
+      const others = otherNamesOf(name);
+      text.append(
+        make('p', 'cmp-kicker', `${dynasties.join(' · ')} · ${first === last ? shortYear(first) : `${shortYear(first)}—${shortYear(last)}`} 年`),
+        title,
+        make('p', 'cmp-meta', `${others.length ? `又作${others.slice(0, 3).join('、')} · ` : ''}共 ${events.length} 件事`),
+      );
+      card.append(avatar, text);
+      return card;
+    }
+
+    /** 两人各自的活动年代画成两根横条，重叠的部分加深。 */
+    function drawSpans(a: [string, EventPayload[]], b: [string, EventPayload[]]) {
+      const range = (events: EventPayload[]) => [events[0].year, events[events.length - 1].year] as const;
+      const [a0, a1] = range(a[1]);
+      const [b0, b1] = range(b[1]);
+      const min = Math.min(a0, b0);
+      const max = Math.max(a1, b1);
+      const width = Math.max(max - min, 1);
+      const pct = (year: number) => `${(((year - min) / width) * 100).toFixed(2)}%`;
+      spans.replaceChildren();
+      const from = Math.max(a0, b0);
+      const to = Math.min(a1, b1);
+      [[a, a0, a1, 'a'], [b, b0, b1, 'b']].forEach(([person, start, end, side]) => {
+        const row = make('div', 'cmp-span-row');
+        const label = make('span', 'cmp-span-label', (person as [string, EventPayload[]])[0]);
+        const track = make('span', 'cmp-span-track');
+        const bar = make('span', `cmp-span-bar cmp-${side}`);
+        bar.style.left = pct(start as number);
+        bar.style.width = `max(6px, calc(${pct(end as number)} - ${pct(start as number)}))`;
+        bar.title = `${yearText(start as number)}—${yearText(end as number)}`;
+        track.append(bar);
+        if (to >= from) {
+          const band = make('span', 'cmp-span-overlap');
+          band.style.left = pct(from);
+          band.style.width = `max(2px, calc(${pct(to)} - ${pct(from)}))`;
+          track.append(band);
+        }
+        row.append(label, track, make('span', 'cmp-span-years', `${shortYear(start as number)}—${shortYear(end as number)}`));
+        spans.append(row);
+      });
+      overlapNote.textContent = to >= from
+        ? `同世交集：${yearText(from)}至${yearText(to)}，${to - from + 1} 年（按本站收录的事件算）`
+        : `不曾同世：相隔约 ${from - to} 年（${a0 < b0 ? a[0] : b[0]}的最后一件事到${a0 < b0 ? b[0] : a[0]}的第一件事）`;
+      return [from, to] as const;
+    }
+
+    async function compare(rawA: string, rawB: string) {
+      const nameA = canonicalPerson(rawA.trim());
+      const nameB = canonicalPerson(rawB.trim());
+      result.hidden = true;
+      if (!nameA || !nameB) return;
+      if (nameA === nameB) {
+        message.textContent = `「${rawA}」和「${rawB}」是同一个人，换一位试试。`;
+        return;
+      }
+      message.textContent = '载入中…';
+      let all: EventPayload[];
+      try {
+        all = await loadCards();
+      } catch {
+        message.textContent = '数据载入失败，请稍后再试。';
+        return;
+      }
+      const eventsA = all.filter((event) => involvesPerson(event.people, nameA));
+      const eventsB = all.filter((event) => involvesPerson(event.people, nameB));
+      const missing = [[rawA, eventsA], [rawB, eventsB]].filter(([, events]) => (events as EventPayload[]).length === 0).map(([raw]) => `「${raw}」`);
+      if (missing.length) {
+        message.textContent = `没有找到${missing.join('、')}，请从输入框的下拉提示里选一位人物。`;
+        return;
+      }
+      message.textContent = '';
+      document.title = `${nameA}与${nameB} · 人物对比 · 山河岁时`;
+      heads.replaceChildren(head(nameA, eventsA, 'a'), make('span', 'cmp-heads-vs', '对'), head(nameB, eventsB, 'b'));
+      const [from, to] = drawSpans([nameA, eventsA], [nameB, eventsB]);
+
+      const idsA = new Set(eventsA.map((event) => event.id));
+      const shared = eventsB.filter((event) => idsA.has(event.id));
+      sharedList.replaceChildren(...shared.map((event) => {
+        const item = make('li');
+        item.append(make('span', 'cmp-year', shortYear(event.year)), eventLink(event));
+        return item;
+      }));
+      sharedSection.hidden = shared.length === 0;
+      sharedNote.textContent = `${shared.length} 件事两人都在场`;
+
+      // 时间线：两人的事合在一起按时间排；同一件事占满一行。
+      const sharedIds = new Set(shared.map((event) => event.id));
+      const merged = [...new Map([...eventsA, ...eventsB].map((event) => [event.id, event])).values()]
+        .sort((x, y) => x.year - y.year || x.order - y.order);
+      timeline.replaceChildren(make('div', 'cmp-row cmp-row-head'));
+      timeline.firstElementChild!.append(make('span'), make('span', 'cmp-a', nameA), make('span', 'cmp-b', nameB));
+      merged.forEach((event) => {
+        const row = make('div', `cmp-row${event.year >= from && event.year <= to ? ' is-together' : ''}${sharedIds.has(event.id) ? ' is-shared' : ''}`);
+        row.append(make('span', 'cmp-year', shortYear(event.year)));
+        if (sharedIds.has(event.id)) {
+          const both = make('span', 'cmp-both');
+          both.append(make('em', undefined, '同场'), eventLink(event));
+          row.append(both);
+        } else {
+          const left = make('span', 'cmp-a');
+          const right = make('span', 'cmp-b');
+          (idsA.has(event.id) ? left : right).append(eventLink(event));
+          row.append(left, right);
+        }
+        timeline.append(row);
+      });
+      result.hidden = false;
+    }
+
+    form.addEventListener('submit', (submitEvent) => {
+      submitEvent.preventDefault();
+      const data = new FormData(form);
+      const a = String(data.get('a') ?? '').trim();
+      const b = String(data.get('b') ?? '').trim();
+      // 地址记下这次对比，可以直接分享。
+      const url = new URL(location.href);
+      url.searchParams.set('a', a);
+      url.searchParams.set('b', b);
+      history.pushState(null, '', url);
+      void compare(a, b);
+    });
+    const fromAddress = () => {
+      const params = new URLSearchParams(location.search);
+      const a = params.get('a') ?? '';
+      const b = params.get('b') ?? '';
+      form.querySelector<HTMLInputElement>('input[name="a"]')!.value = a;
+      form.querySelector<HTMLInputElement>('input[name="b"]')!.value = b;
+      if (a && b) void compare(a, b);
+      else result.hidden = true;
+    };
+    window.addEventListener('popstate', fromAddress);
+    fromAddress();
+  </script>
+</BaseLayout>

@@ -1,0 +1,7 @@
+---
+import View from '../../../views/BattleView.astro';
+import { forLocales, battlePaths } from '../../../views/paths';
+
+export const getStaticPaths = () => forLocales(battlePaths);
+---
+<View {...Astro.props} />

@@ -1,0 +1,64 @@
+---
+/* 人物画廊：/gallery/。有古画或清末老照片的人物，按朝代排开，点画像进人物页。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/event-page.css';
+import { dynastyCatalog } from '../lib/timeline/catalog';
+import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../lib/timeline/person-page';
+import { portraitOf } from '../lib/timeline/portrait';
+import { siteEvents } from '../lib/timeline/site-data';
+import type { Locale } from '../i18n/core';
+
+const lang: Locale = (Astro.props as { lang?: Locale }).lang ?? 'zh';
+
+const index = personIndex(siteEvents().payloads);
+const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
+type Card = { name: string; src: string; source: string; first: number; last: number; href?: string };
+const groups = new Map<string, Card[]>();
+for (const [name, events] of index) {
+  const picture = portraitOf(name);
+  if (!picture) continue;
+  // 归到此人事件最多的朝代（唐太宗的第一件事在隋末，但他是唐人）；一样多取较晚的
+  const tally = new Map<string, number>();
+  events.forEach((event) => tally.set(event.dynasty, (tally.get(event.dynasty) ?? 0) + 1));
+  const dynasty = [...tally].reduce((best, entry) => (entry[1] >= best[1] ? entry : best))[0];
+  const card: Card = { name, src: picture.src, source: picture.source, first: events[0].year, last: events[events.length - 1].year, href: events.length >= PERSON_PAGE_MIN_EVENTS ? personPagePath(name) : undefined };
+  groups.set(dynasty, [...(groups.get(dynasty) ?? []), card]);
+}
+const ordered = dynastyCatalog.filter((dynasty) => groups.has(dynasty)).map((dynasty) => [dynasty, groups.get(dynasty)!.sort((a, b) => a.first - b.first || a.name.localeCompare(b.name, 'zh'))] as const);
+const total = ordered.reduce((sum, [, cards]) => sum + cards.length, 0);
+const description = `山河岁时人物画廊：${total} 位历史人物的古代画像与清末老照片，按朝代排列，均取自维基共享资源的公有领域图片。`;
+---
+
+<BaseLayout lang={lang} title="人物画廊 · 山河岁时" description={description}>
+  <article class="ep gallery">
+    <nav class="ep-top">
+      <a href="/catalog/">山河岁时 · 人物画廊</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <h1>人物画廊</h1>
+      <p class="ep-lead">{total} 位人物的古画与老照片，按朝代排开。古人画像多为后世所绘，只是后人心目中的样子；点画像进人物页。</p>
+      <nav class="gallery-jump" aria-label="按朝代跳转">
+        {ordered.map(([dynasty, cards]) => <a href={`#${dynasty}`}>{dynasty}<small>{cards.length}</small></a>)}
+      </nav>
+    </header>
+    {ordered.map(([dynasty, cards]) => (
+      <section class="ep-section" id={dynasty}>
+        <h2>{dynasty}<span>{cards.length} 人</span></h2>
+        <ul class="gallery-grid">
+          {cards.map((card) => {
+            const body = (
+              <>
+                <span class="gallery-frame"><img src={card.src} alt={`${card.name}像`} loading="lazy" decoding="async" /></span>
+                <strong>{card.name}</strong>
+                <small>{card.first === card.last ? shortYear(card.first) : `${shortYear(card.first)}—${shortYear(card.last)}`}</small>
+              </>
+            );
+            return <li title={card.source}>{card.href ? <a href={card.href}>{body}</a> : <div>{body}</div>}</li>;
+          })}
+        </ul>
+      </section>
+    ))}
+    <p class="gallery-note">画像取自<a href="https://commons.wikimedia.org/">维基共享资源</a>，只用公有领域或 CC0 的图片；每张的出处在人物页上。</p>
+  </article>
+</BaseLayout>

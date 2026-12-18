@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hantPath, markLanguages, pageUrlOf, prefixPaths, toHant } from '../../scripts/i18n/hant-lib.mjs';
+import { hantPath, markHant, pageUrlOf, prefixPaths, toHant } from '../../scripts/i18n/hant-lib.mjs';
 
 describe('繁体版转换', () => {
   it('converts text with Taiwan wording and keeps share-card paths as they are', () => {
@@ -23,15 +23,15 @@ describe('繁体版转换', () => {
       .toBe('<link rel="canonical" href="https://s.dev/zh-hant/e/1/"><meta content="https://s.dev/og/a.jpg">');
   });
 
-  it('marks both versions with each other and fills the language switch', () => {
-    const page = '<html lang="zh-CN"><head><meta charset="UTF-8" /></head><body><a data-lang-switch="long" href="#" hidden>繁體中文</a></body></html>';
-    const hans = markLanguages(page, { hans: '/e/甲/', hant: '/zh-hant/e/甲/', site: 'https://s.dev', isHant: false });
-    expect(hans).toContain('hreflang="zh-Hant" href="https://s.dev/zh-hant/e/%E7%94%B2/"');
-    expect(hans).toContain('<a data-lang-switch="long" href="/zh-hant/e/%E7%94%B2/" hreflang="zh-Hant" lang="zh-Hant" data-lang-target="zh-Hant">繁體中文</a>');
-    const hant = markLanguages(page, { hans: '/e/甲/', hant: '/zh-hant/e/甲/', site: '', isHant: true });
+  it('keeps the language links as they are and marks the Traditional one as current', () => {
+    const page = '<html lang="zh-CN"><head><link data-i18n-keep rel="alternate" hreflang="zh-Hans" href="/e/安史之乱/" /></head><body>'
+      + '<a data-i18n-keep data-lang-target="zh-Hans" href="/e/安史之乱/" aria-current="true">简体中文</a><a data-i18n-keep data-lang-target="zh-Hant" href="/zh-hant/e/安史之亂/">繁體中文</a><a href="/e/安史之乱/">安史之乱</a></body></html>';
+    const hant = markHant(toHant(page, { prefix: true }));
     expect(hant).toContain('<html lang="zh-Hant-TW">');
-    expect(hant).toContain('data-lang-target="zh-Hans">简体中文</a>');
+    expect(hant).toContain('hreflang="zh-Hans" href="/e/安史之乱/"');
+    expect(hant).toContain('<a data-i18n-keep data-lang-target="zh-Hans" href="/e/安史之乱/">简体中文</a>');
+    expect(hant).toContain('data-lang-target="zh-Hant" href="/zh-hant/e/安史之亂/" aria-current="true">繁體中文</a>');
+    expect(hant).toContain('<a href="/zh-hant/e/安史之亂/">安史之亂</a>');
     expect(pageUrlOf('e/甲/index.html')).toBe('/e/甲/');
-    expect(pageUrlOf('index.html')).toBe('/');
   });
 });

@@ -1,0 +1,7 @@
+---
+import View from '../../../views/PersonView.astro';
+import { forLocales, personPaths } from '../../../views/paths';
+
+export const getStaticPaths = () => forLocales(personPaths);
+---
+<View {...Astro.props} />

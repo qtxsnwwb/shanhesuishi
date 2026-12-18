@@ -1,0 +1,17 @@
+---
+/* 五种语言的切换链接：简体、繁体、英文、日文、韩文，当前语言加粗。
+   繁体版由构建后的脚本转出，转换时这些链接原样保留（带 data-i18n-keep），再把「当前」挪到繁体那项。 */
+import { LANGUAGE_NAMES, LOCALES, localePath, type Locale } from '../i18n/core';
+import { hantPath } from '../../scripts/i18n/hant-lib.mjs';
+
+type Props = { lang: Locale; base: string };
+const { lang, base } = Astro.props;
+const items = [
+  { code: 'zh-Hans', name: LANGUAGE_NAMES.zh, href: base, current: lang === 'zh' },
+  { code: 'zh-Hant', name: LANGUAGE_NAMES['zh-hant'], href: hantPath(base), current: false },
+  ...LOCALES.map((code) => ({ code, name: LANGUAGE_NAMES[code], href: localePath(code, base), current: lang === code })),
+];
+---
+{items.map((item) => (
+  <a data-i18n-keep data-lang-target={item.code} href={encodeURI(item.href)} hreflang={item.code} lang={item.code} aria-current={item.current ? 'true' : undefined}>{item.name}</a>
+))}

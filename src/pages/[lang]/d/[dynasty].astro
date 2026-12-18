@@ -1,0 +1,7 @@
+---
+import View from '../../../views/DynastyView.astro';
+import { forLocales, dynastyPaths } from '../../../views/paths';
+
+export const getStaticPaths = () => forLocales(dynastyPaths);
+---
+<View {...Astro.props} />

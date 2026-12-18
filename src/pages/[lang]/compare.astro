@@ -1,0 +1,7 @@
+---
+import View from '../../views/CompareView.astro';
+import { forLocales, staticPaths } from '../../views/paths';
+
+export const getStaticPaths = () => forLocales(staticPaths);
+---
+<View {...Astro.props} />

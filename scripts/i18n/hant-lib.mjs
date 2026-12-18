@@ -18,12 +18,16 @@ const convertEncoded = (run) => {
   return encodeURIComponent(opencc(text));
 };
 
-/** 把一段文字转成繁体（台湾用词）；分享卡片图的地址原样保留。 */
-export function toHant(text) {
+/** 语言切换链接、对应页标注（带 data-i18n-keep）：五种语言各自的地址，转换时原样保留。 */
+const KEEP = /<link [^>]*data-i18n-keep[^>]*>|<a [^>]*data-i18n-keep[^>]*>[^<]*<\/a>/g;
+
+/** 把一段文字转成繁体（台湾用词）；分享卡片图的地址原样保留。prefix 给出时，站内地址同时加上繁体版前缀。 */
+export function toHant(text, { prefix = false, site = '' } = {}) {
   const kept = [];
   const keep = (part) => `\u0000${kept.push(part) - 1}\u0000`;
-  const protectedText = text.replace(SHARED, keep).replace(ENCODED_RUN, convertEncoded);
-  return opencc(protectedText).replace(/\u0000(\d+)\u0000/g, (_, index) => kept[Number(index)]);
+  const protectedText = text.replace(KEEP, keep).replace(SHARED, keep).replace(ENCODED_RUN, convertEncoded);
+  const converted = opencc(protectedText);
+  return (prefix ? prefixPaths(converted, site) : converted).replace(/\u0000(\d+)\u0000/g, (_, index) => kept[Number(index)]);
 }
 
 /** 站内路径（未编码的中文路径）→ 繁体版路径。 */
@@ -52,19 +56,11 @@ export function prefixPaths(text, site) {
 /** 网页文件的相对路径（dist 下，如 e/755-安史之乱爆发/index.html）→ 页面地址（/e/755-安史之乱爆发/）。 */
 export const pageUrlOf = (relative) => `/${relative.replace(/\\/g, '/').replace(/(^|\/)index\.html$/, '$1')}`;
 
-const absolute = (path, site) => (site ? new URL(encodeURI(path), site).href : encodeURI(path));
 
-/** 两版网页的语言标注：互标对应页（hreflang）、语言切换链接指向另一版。 */
-export function markLanguages(html, { hans, hant, site, isHant }) {
-  const links = `<link rel="alternate" hreflang="zh-Hans" href="${absolute(hans, site)}" /><link rel="alternate" hreflang="zh-Hant" href="${absolute(hant, site)}" /><link rel="alternate" hreflang="x-default" href="${absolute(hans, site)}" />`;
-  let out = html.replace(/<meta charset="UTF-8"\s*\/?>/i, (meta) => `${meta}${links}`);
-  if (isHant) out = out.replace(/<html lang="[^"]*"/, '<html lang="zh-Hant-TW"');
-  // 语言切换：开发时没有另一版，链接是藏着的；这里填上地址、显示出来。
-  const target = isHant ? hans : hant;
-  out = out.replace(/<a([^>]*?) data-lang-switch="(short|long)"([^>]*?) href="#" hidden>[^<]*<\/a>/g, (_, before, size, after) => {
-    const label = isHant ? (size === 'short' ? '简' : '简体中文') : (size === 'short' ? '繁' : '繁體中文');
-    const lang = isHant ? 'zh-Hans' : 'zh-Hant';
-    return `<a${before} data-lang-switch="${size}"${after} href="${encodeURI(target)}" hreflang="${lang}" lang="${lang}" data-lang-target="${lang}">${label}</a>`;
-  });
-  return out;
+/** 繁体版网页：<html lang> 改成繁体，语言切换里「当前」挪到繁体那项。 */
+export function markHant(html) {
+  return html
+    .replace(/<html lang="[^"]*"/, '<html lang="zh-Hant-TW"')
+    .replace(/ aria-current="true"/g, '')
+    .replace(/(<a [^>]*data-lang-target="zh-Hant"[^>]*?)>/g, '$1 aria-current="true">');
 }

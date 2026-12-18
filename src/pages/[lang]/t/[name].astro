@@ -1,0 +1,7 @@
+---
+import View from '../../../views/ThemeView.astro';
+import { forLocales, themePaths } from '../../../views/paths';
+
+export const getStaticPaths = () => forLocales(themePaths);
+---
+<View {...Astro.props} />
