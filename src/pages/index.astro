@@ -4,6 +4,7 @@ import { buildDynastySegments, dynastyCatalog } from '../lib/timeline/catalog';
 import { formatHistoricDate } from '../lib/timeline/date';
 import { initialPayloads, serializeForScript, toCard } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
+import { reignAt } from '../lib/timeline/reign';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
@@ -33,6 +34,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     </header>
     <aside class="explore-hint" aria-label="探索提示">
       <strong data-hint-title>从唐·755 年开始</strong>
+      <span class="hint-reign" data-hint-reign>{reignAt(defaultEvent.dynasty, defaultEvent.year)?.label ?? ''}</span>
       <span data-hint-detail>同年 {eventCountByYear.get(defaultEvent.year)} 件事件 · {defaultEvent.categories.join('、')}</span>
       <button type="button" data-focus-example>前往并展开</button>
     </aside>
@@ -115,6 +117,25 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       </form>
       <div data-search-results aria-live="polite"></div>
     </dialog>
+    <!-- 借用检索弹层的样式；必须放在检索弹层之后，脚本里按 .search-layer 取的是第一个。 -->
+    <dialog class="search-layer keys-layer" aria-label="快捷键">
+      <div class="search-heading">
+        <div>
+          <p class="search-kicker">山河岁时 · 键盘</p>
+          <h2>快捷键</h2>
+        </div>
+        <button type="button" data-close-keys aria-label="关闭快捷键说明">×</button>
+      </div>
+      <dl class="keys-list">
+        <dt><kbd>/</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>打开检索</dd>
+        <dt><kbd>R</kbd></dt><dd>随机一事</dd>
+        <dt><kbd>空格</kbd></dt><dd>舆图按年播放 / 暂停（舆图打开时）</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>时空柱放大、缩小一级</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>读一件事时，翻到同年的上一件、下一件</dd>
+        <dt><kbd>Esc</kbd></dt><dd>关闭弹出的窗口</dd>
+        <dt><kbd>?</kbd></dt><dd>显示这张说明</dd>
+      </dl>
+    </dialog>
     <dialog class="search-layer person-layer" aria-label="人物线">
       <div class="search-heading">
         <div class="person-avatar" data-person-avatar aria-hidden="true"></div>
@@ -139,6 +160,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <button type="button" data-close-reading aria-label="关闭事件详情">×</button>
       <p class="reading-kicker">时空柱中的史事</p>
       <h2 data-reading-title></h2>
+      <p class="reading-date" data-reading-date></p>
       <p class="reading-people" data-reading-people hidden></p>
       <section><h3>背景</h3><div class="reading-body" data-reading-background></div></section>
       <section><h3>事件经过</h3><div class="reading-body" data-reading-narrative></div></section>
@@ -158,6 +180,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { buildAxis, type Axis, type AxisSegmentInput } from '../lib/timeline/axis';
     import { resolveCollisions } from '../lib/timeline/collision';
     import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../lib/timeline/catalog';
+    import { reignAt } from '../lib/timeline/reign';
     import { eventLinkKey, eventPagePath, findLinkedEvent } from '../lib/timeline/event-link';
     import { citationOf, copyText, prefersSystemShare, shareOrCopy } from '../lib/timeline/share';
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
@@ -180,6 +203,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     const columnScene = document.querySelector<HTMLElement>('.column-scene');
     const reading = document.querySelector<HTMLDialogElement>('.reading-layer');
     const title = document.querySelector<HTMLElement>('[data-reading-title]');
+    const readingDate = document.querySelector<HTMLElement>('[data-reading-date]');
     const background = document.querySelector<HTMLElement>('[data-reading-background]');
     const narrative = document.querySelector<HTMLElement>('[data-reading-narrative]');
     const impact = document.querySelector<HTMLElement>('[data-reading-impact]');
@@ -797,11 +821,13 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     /** 右上角提示跟随当前年份：首屏是推荐的 755 年，之后换成当前选中的年份，「前往并展开」也作用于这一年。 */
     const hintTitle = document.querySelector<HTMLElement>('[data-hint-title]');
     const hintDetail = document.querySelector<HTMLElement>('[data-hint-detail]');
+    const hintReign = document.querySelector<HTMLElement>('[data-hint-reign]');
     const syncExploreHint = () => {
       const group = groupOf(String(focusedYear));
       if (!group || !hintTitle || !hintDetail) return;
       const yearText = focusedYear < 0 ? `前 ${Math.abs(focusedYear)}` : String(focusedYear);
       hintTitle.textContent = `当前：${group.node.dataset.dynasty}·${yearText} 年`;
+      if (hintReign) hintReign.textContent = reignAt(group.node.dataset.dynasty ?? '', focusedYear)?.label ?? '';
       const categories = (group.node.dataset.categories ?? '').split(',').filter(Boolean).join('、');
       hintDetail.textContent = `${group.count > 1 ? `同年 ${group.count} 件事件` : '本年 1 件事件'} · ${categories}`;
     };
@@ -909,6 +935,9 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     const renderReading = (data: EventPayload) => {
       if (!title || !background || !narrative || !impact) return;
       title.textContent = data.title;
+      // 日期行：朝代 · 公元纪年 · 当朝帝王与年号（有年号时）。
+      const reign = reignAt(data.dynasty, data.year);
+      if (readingDate) readingDate.textContent = [data.dynasty, data.dateLabel, reign?.label.replace(' · ', '')].filter(Boolean).join(' · ');
       readingShown = `${data.dynasty}:${data.id}`;
       readingData = data;
       syncAddress(data);
@@ -1866,6 +1895,36 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       await jumpToEvent(pick);
     };
     document.querySelector<HTMLButtonElement>('[data-random-event]')?.addEventListener('click', () => void openRandomEvent());
+    /* ---------- 快捷键 ---------- */
+    const keysLayer = document.querySelector<HTMLDialogElement>('.keys-layer');
+    document.querySelector<HTMLButtonElement>('[data-close-keys]')?.addEventListener('click', () => keysLayer?.close());
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const openSearch = () => {
+        event.preventDefault();
+        document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((layer) => { if (layer !== search) layer.close(); });
+        if (!search?.open) document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.click();
+        search?.querySelector<HTMLInputElement>('input[name="query"]')?.focus();
+      };
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') return openSearch();
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === '/') return openSearch();
+      if (event.key === '?') {
+        event.preventDefault();
+        if (!keysLayer?.open) keysLayer?.showModal();
+        return;
+      }
+      // 下面几个键只在没有弹窗时管用，免得和弹窗里的操作冲突。
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        void openRandomEvent();
+      } else if (event.key === ' ' && playButton && playButton.offsetParent !== null && !target?.closest('button, a')) {
+        event.preventDefault();
+        playButton.click();
+      }
+    });
     // 别的页面「随机一事」链到 /?random：打开后去掉参数，刷新不会再换一件。
     if (new URLSearchParams(location.search).has('random') && location.hash.length <= 1) {
       const url = new URL(location.href);

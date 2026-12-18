@@ -1318,3 +1318,18 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .person-layer .search-heading > .person-avatar + div { flex: 1; min-width: 0; }
 .person-avatar img { width: 56px; height: 68px; object-fit: cover; object-position: top; border: 3px solid #cbb88f; box-shadow: 0 0 0 2px #e6d8b9; }
 .person-avatar svg { width: 54px; height: 54px; }
+
+/* ---------- 快捷键说明 ---------- */
+.keys-layer { width: min(30rem, 92vw); }
+.keys-list { display: grid; grid-template-columns: auto 1fr; gap: .7rem 1.2rem; margin: 1.4rem 0 0; }
+.keys-list dt { white-space: nowrap; color: var(--ink-faint); font-size: .85rem; }
+.keys-list dd { margin: 0; }
+.keys-list kbd { display: inline-block; min-width: 1.6em; padding: .05rem .4rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; background: var(--paper-light); color: var(--ink); font-family: inherit; font-size: .85rem; text-align: center; }
+.search-heading [data-close-keys] { flex: none; width: 2.1rem; height: 2.1rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink-soft); font-size: 1.15rem; line-height: 1; }
+.search-heading [data-close-keys]:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
+
+/* ---------- 当朝帝王与年号 ---------- */
+.explore-hint .hint-reign { color: var(--ink); font-family: var(--font-kai); font-size: .85rem; letter-spacing: .08em; }
+.explore-hint .hint-reign:empty { display: none; }
+.reading-layer .reading-date { margin: .6rem 0 0; color: var(--ink-faint); font-size: .8rem; letter-spacing: .1em; text-indent: 0; }
+.reading-layer .reading-date:empty { display: none; }

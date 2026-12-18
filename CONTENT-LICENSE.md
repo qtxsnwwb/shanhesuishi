@@ -29,5 +29,6 @@
 - **底图与地形**：`public/geo/` 下的陆地、河流数据，以及 `public/data/relief.jpg` 地形阴影图，取自 [Natural Earth](https://www.naturalearthdata.com/)，属公有领域，按其原有条款使用。
 - **人物画像**：`public/portraits/` 下的古画与清末老照片取自[维基共享资源](https://commons.wikimedia.org/)，只选公有领域或 CC0 的图片，每张在人物页上注明来源并链接到原图页面，按其原有条款使用。没有古画的人物用网站自绘的名章，名章随本站内容按 CC BY 4.0 授权。
 - **字体**：分享卡片图用的 `assets/fonts/NotoSerifSC-Bold-subset.ttf` 是思源宋体（Noto Serif SC）的子集，按 SIL 开放字体许可 1.1 使用，许可全文见同目录 `OFL.txt`。
+- **帝王年号表**：`src/lib/timeline/reigns.json` 据中文维基百科「中国年号列表」（该列表据李崇智《中国历代年号考》整理）提取年号、起讫年与帝号，只取正统一系；年号与纪年是史实，整理方式由本站负责。
 - **史书原文**：史事据《资治通鉴》《史记》等古籍与学界通说改写；古籍原文本身属公有领域，网站上的出处链接指向[维基文库](https://zh.wikisource.org/)，那里的文字按维基文库的条款使用。
 - **舆图示意**：势力范围按控制城池推算，只作示意，不表示疆界，不能作为任何疆域主张的依据。

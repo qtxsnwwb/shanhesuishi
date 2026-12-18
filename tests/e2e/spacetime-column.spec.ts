@@ -487,6 +487,31 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page).not.toHaveURL(/random/);
   });
 
+  test('keyboard shortcuts open search, the shortcut sheet and a random event', async ({ page }) => {
+    await page.goto('/');
+    // 页面脚本挂好之前按键没有反应：按了没开就再按。
+    await expect(async () => {
+      await page.locator('body').press('/');
+      await expect(page.getByRole('heading', { name: '检索史事' })).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await expect(page.getByRole('textbox', { name: '关键词' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.locator('body').press('?');
+    await expect(page.getByRole('heading', { name: '快捷键' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('body').press('r');
+    await expect(page.locator('.reading-layer')).toBeVisible();
+  });
+
+  test('shows the reigning emperor and era name', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-hint-reign]')).toHaveText('唐玄宗 · 天宝十四载');
+    await page.goto('/#755-安史之乱爆发');
+    await expect(page.locator('[data-reading-date]')).toContainText('唐玄宗天宝十四载');
+    await page.goto('/e/755-安史之乱爆发/');
+    await expect(page.locator('.ep-kicker')).toContainText('唐玄宗天宝十四载');
+  });
+
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '类型筛选' }).click({ force: true });

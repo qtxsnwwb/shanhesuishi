@@ -1,0 +1,2571 @@
+[
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "建元",
+  "start": -140,
+  "end": -135
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "元光",
+  "start": -134,
+  "end": -129
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "元朔",
+  "start": -128,
+  "end": -123
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "元狩",
+  "start": -122,
+  "end": -117
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "元鼎",
+  "start": -116,
+  "end": -111
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "元封",
+  "start": -110,
+  "end": -104
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "太初",
+  "start": -104,
+  "end": -101
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "天汉",
+  "start": -100,
+  "end": -97
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "太始",
+  "start": -96,
+  "end": -93
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "征和",
+  "start": -92,
+  "end": -89
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉武帝",
+  "era": "后元",
+  "start": -88,
+  "end": -87
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉昭帝",
+  "era": "始元",
+  "start": -86,
+  "end": -80
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉昭帝",
+  "era": "元凤",
+  "start": -80,
+  "end": -75
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉昭帝",
+  "era": "元平",
+  "start": -74,
+  "end": -74
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "本始",
+  "start": -73,
+  "end": -70
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "地节",
+  "start": -69,
+  "end": -66
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "元康",
+  "start": -65,
+  "end": -61
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "神爵",
+  "start": -61,
+  "end": -58
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "五凤",
+  "start": -57,
+  "end": -54
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "甘露",
+  "start": -53,
+  "end": -50
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉宣帝",
+  "era": "黄龙",
+  "start": -49,
+  "end": -49
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉元帝",
+  "era": "初元",
+  "start": -48,
+  "end": -44
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉元帝",
+  "era": "永光",
+  "start": -43,
+  "end": -39
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉元帝",
+  "era": "建昭",
+  "start": -38,
+  "end": -34
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉元帝",
+  "era": "竟宁",
+  "start": -33,
+  "end": -33
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "建始",
+  "start": -32,
+  "end": -28
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "河平",
+  "start": -28,
+  "end": -25
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "阳朔",
+  "start": -24,
+  "end": -21
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "鸿嘉",
+  "start": -20,
+  "end": -17
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "永始",
+  "start": -16,
+  "end": -13
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "元延",
+  "start": -12,
+  "end": -9
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉成帝",
+  "era": "绥和",
+  "start": -8,
+  "end": -7
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉哀帝",
+  "era": "建平",
+  "start": -6,
+  "end": -3
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉哀帝",
+  "era": "太初元将",
+  "start": -5,
+  "end": -5
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉哀帝",
+  "era": "元寿",
+  "start": -2,
+  "end": -1
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉平帝",
+  "era": "元始",
+  "start": 1,
+  "end": 5
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉孺子",
+  "era": "居摄",
+  "start": 6,
+  "end": 8
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "汉孺子",
+  "era": "初始",
+  "start": 8,
+  "end": 8
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "王莽",
+  "era": "始建国",
+  "start": 9,
+  "end": 13
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "王莽",
+  "era": "天凤",
+  "start": 14,
+  "end": 19
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "王莽",
+  "era": "地皇",
+  "start": 20,
+  "end": 23
+ },
+ {
+  "dynasty": "西汉",
+  "ruler": "刘玄",
+  "era": "更始",
+  "start": 23,
+  "end": 25
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉光武帝",
+  "era": "建武",
+  "start": 25,
+  "end": 56
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉光武帝",
+  "era": "建武中元",
+  "start": 56,
+  "end": 57
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉明帝",
+  "era": "永平",
+  "start": 58,
+  "end": 75
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉章帝",
+  "era": "建初",
+  "start": 76,
+  "end": 84
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉章帝",
+  "era": "元和",
+  "start": 84,
+  "end": 87
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉章帝",
+  "era": "章和",
+  "start": 87,
+  "end": 88
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉和帝",
+  "era": "永元",
+  "start": 89,
+  "end": 105
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉和帝",
+  "era": "元兴",
+  "start": 105,
+  "end": 105
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉殇帝",
+  "era": "延平",
+  "start": 106,
+  "end": 106
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉安帝",
+  "era": "永初",
+  "start": 107,
+  "end": 113
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉安帝",
+  "era": "元初",
+  "start": 114,
+  "end": 120
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉安帝",
+  "era": "永宁",
+  "start": 120,
+  "end": 121
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉安帝",
+  "era": "建光",
+  "start": 121,
+  "end": 122
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉安帝",
+  "era": "延光",
+  "start": 122,
+  "end": 125
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉顺帝",
+  "era": "永建",
+  "start": 126,
+  "end": 132
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉顺帝",
+  "era": "阳嘉",
+  "start": 132,
+  "end": 135
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉顺帝",
+  "era": "永和",
+  "start": 136,
+  "end": 141
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉顺帝",
+  "era": "汉安",
+  "start": 142,
+  "end": 144
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉顺帝",
+  "era": "建康",
+  "start": 144,
+  "end": 144
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉冲帝",
+  "era": "永嘉",
+  "start": 145,
+  "end": 145
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉质帝",
+  "era": "本初",
+  "start": 146,
+  "end": 146
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "建和",
+  "start": 147,
+  "end": 149
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "和平",
+  "start": 150,
+  "end": 150
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "元嘉",
+  "start": 151,
+  "end": 153
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "永兴",
+  "start": 153,
+  "end": 154
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "永寿",
+  "start": 155,
+  "end": 158
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "延熹",
+  "start": 158,
+  "end": 167
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉桓帝",
+  "era": "永康",
+  "start": 167,
+  "end": 167
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉灵帝",
+  "era": "建宁",
+  "start": 168,
+  "end": 172
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉灵帝",
+  "era": "熹平",
+  "start": 172,
+  "end": 178
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉灵帝",
+  "era": "光和",
+  "start": 178,
+  "end": 184
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉灵帝",
+  "era": "中平",
+  "start": 184,
+  "end": 189
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉少帝",
+  "era": "光熹",
+  "start": 189,
+  "end": 189
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉少帝",
+  "era": "昭宁",
+  "start": 189,
+  "end": 189
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉献帝",
+  "era": "永汉",
+  "start": 189,
+  "end": 189
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉献帝",
+  "era": "中平",
+  "start": 189,
+  "end": 189
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉献帝",
+  "era": "初平",
+  "start": 190,
+  "end": 193
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉献帝",
+  "era": "兴平",
+  "start": 194,
+  "end": 195
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉献帝",
+  "era": "建安",
+  "start": 196,
+  "end": 220
+ },
+ {
+  "dynasty": "东汉",
+  "ruler": "汉献帝",
+  "era": "延康",
+  "start": 220,
+  "end": 220
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏文帝",
+  "era": "黄初",
+  "start": 220,
+  "end": 226
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏明帝",
+  "era": "太和",
+  "start": 227,
+  "end": 233
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏明帝",
+  "era": "青龙",
+  "start": 233,
+  "end": 237
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏明帝",
+  "era": "景初",
+  "start": 237,
+  "end": 239
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏齐王",
+  "era": "正始",
+  "start": 240,
+  "end": 249
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏齐王",
+  "era": "嘉平",
+  "start": 249,
+  "end": 254
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏高贵乡公",
+  "era": "正元",
+  "start": 254,
+  "end": 256
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏高贵乡公",
+  "era": "甘露",
+  "start": 256,
+  "end": 260
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏元帝",
+  "era": "景元",
+  "start": 260,
+  "end": 264
+ },
+ {
+  "dynasty": "三国",
+  "ruler": "魏元帝",
+  "era": "咸熙",
+  "start": 264,
+  "end": 265
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋武帝",
+  "era": "泰始",
+  "start": 265,
+  "end": 274
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋武帝",
+  "era": "咸宁",
+  "start": 275,
+  "end": 280
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋武帝",
+  "era": "太康",
+  "start": 280,
+  "end": 289
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋武帝",
+  "era": "太熙",
+  "start": 290,
+  "end": 290
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "永熙",
+  "start": 290,
+  "end": 290
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "永平",
+  "start": 291,
+  "end": 291
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "元康",
+  "start": 291,
+  "end": 299
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "永康",
+  "start": 300,
+  "end": 301
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "永宁",
+  "start": 301,
+  "end": 302
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "太安",
+  "start": 302,
+  "end": 304
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "永安",
+  "start": 304,
+  "end": 304
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "建武",
+  "start": 304,
+  "end": 304
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "永兴",
+  "start": 304,
+  "end": 306
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋惠帝",
+  "era": "光熙",
+  "start": 306,
+  "end": 306
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋怀帝",
+  "era": "永嘉",
+  "start": 307,
+  "end": 313
+ },
+ {
+  "dynasty": "西晋",
+  "ruler": "晋愍帝",
+  "era": "建兴",
+  "start": 313,
+  "end": 317
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋元帝",
+  "era": "建武",
+  "start": 317,
+  "end": 318
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋元帝",
+  "era": "大兴",
+  "start": 318,
+  "end": 321
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋元帝",
+  "era": "永昌",
+  "start": 322,
+  "end": 323
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋明帝",
+  "era": "太宁",
+  "start": 323,
+  "end": 326
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋成帝",
+  "era": "咸和",
+  "start": 326,
+  "end": 334
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋成帝",
+  "era": "咸康",
+  "start": 335,
+  "end": 342
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋康帝",
+  "era": "建元",
+  "start": 343,
+  "end": 344
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋穆帝",
+  "era": "永和",
+  "start": 345,
+  "end": 356
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋穆帝",
+  "era": "升平",
+  "start": 357,
+  "end": 361
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋哀帝",
+  "era": "隆和",
+  "start": 362,
+  "end": 363
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋哀帝",
+  "era": "兴宁",
+  "start": 363,
+  "end": 365
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋海西公",
+  "era": "太和",
+  "start": 366,
+  "end": 371
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋简文帝",
+  "era": "咸安",
+  "start": 371,
+  "end": 372
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋孝武帝",
+  "era": "宁康",
+  "start": 373,
+  "end": 375
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋孝武帝",
+  "era": "太元",
+  "start": 376,
+  "end": 396
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋安帝",
+  "era": "隆安",
+  "start": 397,
+  "end": 401
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋安帝",
+  "era": "元兴",
+  "start": 402,
+  "end": 404
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋安帝",
+  "era": "隆安",
+  "start": 402,
+  "end": 402
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋安帝",
+  "era": "大亨",
+  "start": 402,
+  "end": 403
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋安帝",
+  "era": "义熙",
+  "start": 405,
+  "end": 418
+ },
+ {
+  "dynasty": "东晋",
+  "ruler": "晋恭帝",
+  "era": "元熙",
+  "start": 419,
+  "end": 420
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋武帝",
+  "era": "永初",
+  "start": 420,
+  "end": 422
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋少帝",
+  "era": "景平",
+  "start": 423,
+  "end": 424
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋文帝",
+  "era": "元嘉",
+  "start": 424,
+  "end": 453
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋孝武帝",
+  "era": "孝建",
+  "start": 454,
+  "end": 456
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋孝武帝",
+  "era": "大明",
+  "start": 457,
+  "end": 464
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋废帝",
+  "era": "永光",
+  "start": 465,
+  "end": 465
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋废帝",
+  "era": "景和",
+  "start": 465,
+  "end": 465
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋明帝",
+  "era": "泰始",
+  "start": 465,
+  "end": 471
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋明帝",
+  "era": "泰豫",
+  "start": 472,
+  "end": 472
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋苍梧王",
+  "era": "元徽",
+  "start": 473,
+  "end": 477
+ },
+ {
+  "dynasty": "刘宋",
+  "ruler": "宋顺帝",
+  "era": "升明",
+  "start": 477,
+  "end": 479
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐高帝",
+  "era": "建元",
+  "start": 479,
+  "end": 482
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐武帝",
+  "era": "永明",
+  "start": 483,
+  "end": 493
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐郁林王",
+  "era": "隆昌",
+  "start": 494,
+  "end": 494
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐海陵王",
+  "era": "延兴",
+  "start": 494,
+  "end": 494
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐明帝",
+  "era": "建武",
+  "start": 494,
+  "end": 498
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐明帝",
+  "era": "永泰",
+  "start": 498,
+  "end": 498
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐东昏侯",
+  "era": "永元",
+  "start": 499,
+  "end": 501
+ },
+ {
+  "dynasty": "南齐",
+  "ruler": "齐和帝",
+  "era": "中兴",
+  "start": 501,
+  "end": 502
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "天监",
+  "start": 502,
+  "end": 519
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "普通",
+  "start": 520,
+  "end": 527
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "大通",
+  "start": 527,
+  "end": 529
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "中大通",
+  "start": 529,
+  "end": 534
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "大同",
+  "start": 535,
+  "end": 546
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "中大同",
+  "start": 546,
+  "end": 547
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁武帝",
+  "era": "太清",
+  "start": 547,
+  "end": 549
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁简文帝",
+  "era": "大宝",
+  "start": 550,
+  "end": 551
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁豫章王",
+  "era": "天正",
+  "start": 551,
+  "end": 551
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁元帝",
+  "era": "承圣",
+  "start": 552,
+  "end": 555
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁贞阳侯",
+  "era": "天成",
+  "start": 555,
+  "end": 555
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁敬帝",
+  "era": "绍泰",
+  "start": 555,
+  "end": 556
+ },
+ {
+  "dynasty": "南梁",
+  "ruler": "梁敬帝",
+  "era": "太平",
+  "start": 556,
+  "end": 557
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈武帝",
+  "era": "永定",
+  "start": 557,
+  "end": 559
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈文帝",
+  "era": "天嘉",
+  "start": 560,
+  "end": 566
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈文帝",
+  "era": "天康",
+  "start": 566,
+  "end": 566
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈临海王",
+  "era": "光大",
+  "start": 567,
+  "end": 568
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈宣帝",
+  "era": "太建",
+  "start": 569,
+  "end": 582
+ },
+ {
+  "dynasty": "隋",
+  "ruler": "隋文帝",
+  "era": "开皇",
+  "start": 581,
+  "end": 600
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈后主",
+  "era": "至德",
+  "start": 583,
+  "end": 586
+ },
+ {
+  "dynasty": "南陈",
+  "ruler": "陈后主",
+  "era": "祯明",
+  "start": 587,
+  "end": 589
+ },
+ {
+  "dynasty": "隋",
+  "ruler": "隋文帝",
+  "era": "仁寿",
+  "start": 601,
+  "end": 604
+ },
+ {
+  "dynasty": "隋",
+  "ruler": "隋炀帝",
+  "era": "大业",
+  "start": 605,
+  "end": 618
+ },
+ {
+  "dynasty": "隋",
+  "ruler": "隋恭帝",
+  "era": "义宁",
+  "start": 617,
+  "end": 618
+ },
+ {
+  "dynasty": "隋",
+  "ruler": "隋越王",
+  "era": "皇泰",
+  "start": 618,
+  "end": 619
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高祖",
+  "era": "武德",
+  "start": 618,
+  "end": 626
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐太宗",
+  "era": "贞观",
+  "start": 627,
+  "end": 649
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "永徽",
+  "start": 650,
+  "end": 655
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "显庆",
+  "start": 656,
+  "end": 661
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "龙朔",
+  "start": 661,
+  "end": 663
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "麟德",
+  "start": 664,
+  "end": 665
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "乾封",
+  "start": 666,
+  "end": 668
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "总章",
+  "start": 668,
+  "end": 670
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "咸亨",
+  "start": 670,
+  "end": 674
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "上元",
+  "start": 674,
+  "end": 676
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "仪凤",
+  "start": 676,
+  "end": 679
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "调露",
+  "start": 679,
+  "end": 680
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "永隆",
+  "start": 680,
+  "end": 681
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "开耀",
+  "start": 681,
+  "end": 682
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "永淳",
+  "start": 682,
+  "end": 683
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐高宗",
+  "era": "弘道",
+  "start": 683,
+  "end": 683
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐中宗",
+  "era": "嗣圣",
+  "start": 684,
+  "end": 684
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "文明",
+  "start": 684,
+  "end": 684
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "光宅",
+  "start": 684,
+  "end": 684
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "垂拱",
+  "start": 685,
+  "end": 688
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "永昌",
+  "start": 689,
+  "end": 689
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "载初",
+  "start": 690,
+  "end": 690
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "天授",
+  "start": 690,
+  "end": 692
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "如意",
+  "start": 692,
+  "end": 692
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "长寿",
+  "start": 692,
+  "end": 694
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "延载",
+  "start": 694,
+  "end": 694
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "证圣",
+  "start": 695,
+  "end": 695
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "天册万岁",
+  "start": 695,
+  "end": 696
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "万岁登封",
+  "start": 696,
+  "end": 696
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "万岁通天",
+  "start": 696,
+  "end": 697
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "神功",
+  "start": 697,
+  "end": 697
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "圣历",
+  "start": 698,
+  "end": 700
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "久视",
+  "start": 700,
+  "end": 701
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "大足",
+  "start": 701,
+  "end": 701
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "长安",
+  "start": 701,
+  "end": 704
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "武则天",
+  "era": "神龙",
+  "start": 705,
+  "end": 707
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐中宗",
+  "era": "景龙",
+  "start": 707,
+  "end": 710
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐殇帝",
+  "era": "唐隆",
+  "start": 710,
+  "end": 710
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "景云",
+  "start": 710,
+  "end": 712
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "太极",
+  "start": 712,
+  "end": 712
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐睿宗",
+  "era": "延和",
+  "start": 712,
+  "end": 712
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐玄宗",
+  "era": "先天",
+  "start": 712,
+  "end": 713
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐玄宗",
+  "era": "开元",
+  "start": 713,
+  "end": 741
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐玄宗",
+  "era": "天宝",
+  "start": 742,
+  "end": 756
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐肃宗",
+  "era": "至德",
+  "start": 756,
+  "end": 758
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐肃宗",
+  "era": "乾元",
+  "start": 758,
+  "end": 760
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐肃宗",
+  "era": "上元",
+  "start": 760,
+  "end": 761
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐肃宗",
+  "era": "宝应",
+  "start": 762,
+  "end": 763
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐代宗",
+  "era": "广德",
+  "start": 763,
+  "end": 764
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐代宗",
+  "era": "永泰",
+  "start": 765,
+  "end": 766
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐代宗",
+  "era": "大历",
+  "start": 766,
+  "end": 779
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐德宗",
+  "era": "建中",
+  "start": 780,
+  "end": 783
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐德宗",
+  "era": "兴元",
+  "start": 784,
+  "end": 784
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐德宗",
+  "era": "贞元",
+  "start": 785,
+  "end": 805
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐顺宗",
+  "era": "永贞",
+  "start": 805,
+  "end": 805
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐宪宗",
+  "era": "元和",
+  "start": 806,
+  "end": 820
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐穆宗",
+  "era": "永新",
+  "start": 820,
+  "end": 820
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐穆宗",
+  "era": "长庆",
+  "start": 821,
+  "end": 824
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐敬宗",
+  "era": "宝历",
+  "start": 825,
+  "end": 827
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐文宗",
+  "era": "大和",
+  "start": 827,
+  "end": 835
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐文宗",
+  "era": "开成",
+  "start": 836,
+  "end": 840
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐武宗",
+  "era": "会昌",
+  "start": 841,
+  "end": 846
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐宣宗",
+  "era": "大中",
+  "start": 847,
+  "end": 860
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐懿宗",
+  "era": "咸通",
+  "start": 860,
+  "end": 874
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐僖宗",
+  "era": "乾符",
+  "start": 874,
+  "end": 879
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐僖宗",
+  "era": "广明",
+  "start": 880,
+  "end": 881
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐僖宗",
+  "era": "中和",
+  "start": 881,
+  "end": 885
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐僖宗",
+  "era": "光启",
+  "start": 885,
+  "end": 888
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐僖宗",
+  "era": "文德",
+  "start": 888,
+  "end": 888
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "龙纪",
+  "start": 889,
+  "end": 889
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "大顺",
+  "start": 890,
+  "end": 891
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "景福",
+  "start": 892,
+  "end": 893
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "乾宁",
+  "start": 894,
+  "end": 898
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "光化",
+  "start": 898,
+  "end": 901
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "天复",
+  "start": 901,
+  "end": 904
+ },
+ {
+  "dynasty": "唐",
+  "ruler": "唐昭宗",
+  "era": "天祐",
+  "start": 904,
+  "end": 907
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "梁太祖",
+  "era": "开平",
+  "start": 907,
+  "end": 911
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "梁太祖",
+  "era": "乾化",
+  "start": 911,
+  "end": 913
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "梁郢王",
+  "era": "凤历",
+  "start": 913,
+  "end": 913
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "梁末帝",
+  "era": "乾化",
+  "start": 913,
+  "end": 915
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "梁末帝",
+  "era": "贞明",
+  "start": 915,
+  "end": 921
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "梁末帝",
+  "era": "龙德",
+  "start": 921,
+  "end": 923
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "唐庄宗",
+  "era": "同光",
+  "start": 923,
+  "end": 926
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "唐明宗",
+  "era": "天成",
+  "start": 926,
+  "end": 930
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "唐明宗",
+  "era": "长兴",
+  "start": 930,
+  "end": 934
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "唐闵帝",
+  "era": "应顺",
+  "start": 934,
+  "end": 934
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "唐末帝",
+  "era": "清泰",
+  "start": 934,
+  "end": 936
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "晋高祖",
+  "era": "天福",
+  "start": 936,
+  "end": 944
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "晋出帝",
+  "era": "开运",
+  "start": 944,
+  "end": 946
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "汉高祖",
+  "era": "天福",
+  "start": 947,
+  "end": 947
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "汉高祖",
+  "era": "乾祐",
+  "start": 948,
+  "end": 950
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "周太祖",
+  "era": "广顺",
+  "start": 951,
+  "end": 953
+ },
+ {
+  "dynasty": "五代",
+  "ruler": "周太祖",
+  "era": "显德",
+  "start": 954,
+  "end": 960
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太祖",
+  "era": "建隆",
+  "start": 960,
+  "end": 963
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太祖",
+  "era": "乾德",
+  "start": 963,
+  "end": 968
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太祖",
+  "era": "开宝",
+  "start": 968,
+  "end": 976
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太宗",
+  "era": "太平兴国",
+  "start": 976,
+  "end": 984
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太宗",
+  "era": "雍熙",
+  "start": 984,
+  "end": 987
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太宗",
+  "era": "端拱",
+  "start": 988,
+  "end": 989
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太宗",
+  "era": "淳化",
+  "start": 990,
+  "end": 994
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋太宗",
+  "era": "至道",
+  "start": 995,
+  "end": 997
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋真宗",
+  "era": "咸平",
+  "start": 998,
+  "end": 1003
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋真宗",
+  "era": "景德",
+  "start": 1004,
+  "end": 1007
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋真宗",
+  "era": "大中祥符",
+  "start": 1008,
+  "end": 1016
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋真宗",
+  "era": "天禧",
+  "start": 1017,
+  "end": 1021
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋真宗",
+  "era": "乾兴",
+  "start": 1022,
+  "end": 1022
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "天圣",
+  "start": 1023,
+  "end": 1032
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "明道",
+  "start": 1032,
+  "end": 1033
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "景祐",
+  "start": 1034,
+  "end": 1038
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "宝元",
+  "start": 1038,
+  "end": 1040
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "康定",
+  "start": 1040,
+  "end": 1041
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "庆历",
+  "start": 1041,
+  "end": 1048
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "皇祐",
+  "start": 1049,
+  "end": 1054
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "至和",
+  "start": 1054,
+  "end": 1056
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋仁宗",
+  "era": "嘉祐",
+  "start": 1056,
+  "end": 1063
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋英宗",
+  "era": "治平",
+  "start": 1064,
+  "end": 1067
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋神宗",
+  "era": "熙宁",
+  "start": 1068,
+  "end": 1077
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋神宗",
+  "era": "元丰",
+  "start": 1078,
+  "end": 1085
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋哲宗",
+  "era": "元祐",
+  "start": 1086,
+  "end": 1094
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋哲宗",
+  "era": "绍圣",
+  "start": 1094,
+  "end": 1098
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋哲宗",
+  "era": "元符",
+  "start": 1098,
+  "end": 1100
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋徽宗",
+  "era": "建中靖国",
+  "start": 1101,
+  "end": 1101
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋徽宗",
+  "era": "崇宁",
+  "start": 1102,
+  "end": 1106
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋徽宗",
+  "era": "大观",
+  "start": 1107,
+  "end": 1110
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋徽宗",
+  "era": "政和",
+  "start": 1111,
+  "end": 1118
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋徽宗",
+  "era": "重和",
+  "start": 1118,
+  "end": 1119
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋徽宗",
+  "era": "宣和",
+  "start": 1119,
+  "end": 1125
+ },
+ {
+  "dynasty": "北宋",
+  "ruler": "宋钦宗",
+  "era": "靖康",
+  "start": 1126,
+  "end": 1127
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋高宗",
+  "era": "建炎",
+  "start": 1127,
+  "end": 1130
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋高宗",
+  "era": "绍兴",
+  "start": 1131,
+  "end": 1162
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋孝宗",
+  "era": "隆兴",
+  "start": 1163,
+  "end": 1164
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋孝宗",
+  "era": "乾道",
+  "start": 1165,
+  "end": 1173
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋孝宗",
+  "era": "淳熙",
+  "start": 1174,
+  "end": 1189
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋光宗",
+  "era": "绍熙",
+  "start": 1190,
+  "end": 1194
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋宁宗",
+  "era": "庆元",
+  "start": 1195,
+  "end": 1200
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋宁宗",
+  "era": "嘉泰",
+  "start": 1201,
+  "end": 1204
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋宁宗",
+  "era": "开禧",
+  "start": 1205,
+  "end": 1207
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋宁宗",
+  "era": "嘉定",
+  "start": 1208,
+  "end": 1224
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "宝庆",
+  "start": 1225,
+  "end": 1227
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "绍定",
+  "start": 1228,
+  "end": 1233
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "端平",
+  "start": 1234,
+  "end": 1236
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "嘉熙",
+  "start": 1237,
+  "end": 1240
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "淳祐",
+  "start": 1241,
+  "end": 1252
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "宝祐",
+  "start": 1253,
+  "end": 1258
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "开庆",
+  "start": 1259,
+  "end": 1259
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋理宗",
+  "era": "景定",
+  "start": 1260,
+  "end": 1264
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元世祖",
+  "era": "中统",
+  "start": 1260,
+  "end": 1264
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元世祖",
+  "era": "至元",
+  "start": 1264,
+  "end": 1294
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋度宗",
+  "era": "咸淳",
+  "start": 1265,
+  "end": 1274
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋恭帝",
+  "era": "德祐",
+  "start": 1275,
+  "end": 1276
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋端宗",
+  "era": "景炎",
+  "start": 1276,
+  "end": 1278
+ },
+ {
+  "dynasty": "南宋",
+  "ruler": "宋少帝",
+  "era": "祥兴",
+  "start": 1278,
+  "end": 1279
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元成宗",
+  "era": "元贞",
+  "start": 1295,
+  "end": 1297
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元成宗",
+  "era": "大德",
+  "start": 1297,
+  "end": 1307
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元武宗",
+  "era": "至大",
+  "start": 1308,
+  "end": 1311
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元仁宗",
+  "era": "皇庆",
+  "start": 1312,
+  "end": 1313
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元仁宗",
+  "era": "延祐",
+  "start": 1314,
+  "end": 1320
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元英宗",
+  "era": "至治",
+  "start": 1321,
+  "end": 1323
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元晋王",
+  "era": "泰定",
+  "start": 1324,
+  "end": 1328
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元晋王",
+  "era": "致和",
+  "start": 1328,
+  "end": 1328
+ },
+ {
+  "dynasty": "元",
+  "ruler": "[[天顺帝",
+  "era": "天顺",
+  "start": 1328,
+  "end": 1328
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元文宗",
+  "era": "天历",
+  "start": 1328,
+  "end": 1330
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元文宗",
+  "era": "至顺",
+  "start": 1330,
+  "end": 1333
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元惠宗",
+  "era": "元统",
+  "start": 1333,
+  "end": 1335
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元惠宗",
+  "era": "至元",
+  "start": 1335,
+  "end": 1340
+ },
+ {
+  "dynasty": "元",
+  "ruler": "元惠宗",
+  "era": "至正",
+  "start": 1341,
+  "end": 1370
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明太祖",
+  "era": "洪武",
+  "start": 1368,
+  "end": 1398
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明惠宗",
+  "era": "建文",
+  "start": 1399,
+  "end": 1402
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明成祖",
+  "era": "永乐",
+  "start": 1403,
+  "end": 1424
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明仁宗",
+  "era": "洪熙",
+  "start": 1425,
+  "end": 1425
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明宣宗",
+  "era": "宣德",
+  "start": 1426,
+  "end": 1435
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明英宗",
+  "era": "正统",
+  "start": 1436,
+  "end": 1449
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明代宗",
+  "era": "景泰",
+  "start": 1450,
+  "end": 1457
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明英宗",
+  "era": "天顺",
+  "start": 1457,
+  "end": 1464
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明宪宗",
+  "era": "成化",
+  "start": 1465,
+  "end": 1487
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明孝宗",
+  "era": "弘治",
+  "start": 1488,
+  "end": 1505
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明武宗",
+  "era": "正德",
+  "start": 1506,
+  "end": 1521
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明世宗",
+  "era": "嘉靖",
+  "start": 1522,
+  "end": 1566
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明穆宗",
+  "era": "隆庆",
+  "start": 1567,
+  "end": 1572
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明神宗",
+  "era": "万历",
+  "start": 1573,
+  "end": 1620
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明光宗",
+  "era": "泰昌",
+  "start": 1620,
+  "end": 1620
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明熹宗",
+  "era": "天启",
+  "start": 1621,
+  "end": 1627
+ },
+ {
+  "dynasty": "明",
+  "ruler": "明思宗",
+  "era": "崇祯",
+  "start": 1628,
+  "end": 1644
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清太宗",
+  "era": "崇德",
+  "start": 1636,
+  "end": 1643
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清世祖",
+  "era": "顺治",
+  "start": 1644,
+  "end": 1661
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清圣祖",
+  "era": "康熙",
+  "start": 1662,
+  "end": 1722
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清世宗",
+  "era": "雍正",
+  "start": 1723,
+  "end": 1735
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清高宗",
+  "era": "乾隆",
+  "start": 1736,
+  "end": 1795
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清仁宗",
+  "era": "嘉庆",
+  "start": 1796,
+  "end": 1820
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清宣宗",
+  "era": "道光",
+  "start": 1821,
+  "end": 1850
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清文宗",
+  "era": "咸丰",
+  "start": 1851,
+  "end": 1861
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清穆宗",
+  "era": "同治",
+  "start": 1862,
+  "end": 1874
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清德宗",
+  "era": "光绪",
+  "start": 1875,
+  "end": 1908
+ },
+ {
+  "dynasty": "清",
+  "ruler": "清逊帝",
+  "era": "宣统",
+  "start": 1909,
+  "end": 1911
+ }
+]
