@@ -223,6 +223,16 @@ test.describe('人物对比', () => {
   });
 });
 
+test.describe('地点的历代名称', () => {
+  test('place page lists the names the place was recorded under, ending with the modern name', async ({ page }) => {
+    await page.goto(path('l', '开封'));
+    const names = page.locator('.lp-names');
+    await expect(names).toContainText('汴京');
+    await expect(names).toContainText('开封');
+    await expect(names.locator('.lp-names-now')).toContainText('今');
+  });
+});
+
 test.describe('找不到页面', () => {
   test('unknown addresses show a 404 page with ways back', async ({ page }) => {
     const response = await page.goto('/e/0-不存在的事件/');
