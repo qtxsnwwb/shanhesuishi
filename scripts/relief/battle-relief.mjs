@@ -155,5 +155,8 @@ for (const battle of battles) {
     console.log(`${battle.name} 视野 ${index}（${(view.east - view.west).toFixed(1)}° 宽，瓦片 ${z} 级）`);
   }
 }
-const sorted = Object.fromEntries(Object.keys(map).sort().map((key) => [key, map[key]]));
+// 写回前重读一次再合并：几个进程同时为不同战役生成时，互相不会覆盖掉对方的条目。
+const latest = existsSync(MAP_FILE) ? JSON.parse(readFileSync(MAP_FILE, 'utf8')) : {};
+battles.forEach((battle) => { latest[battle.name] = map[battle.name]; });
+const sorted = Object.fromEntries(Object.keys(latest).sort().map((key) => [key, latest[key]]));
 writeFileSync(MAP_FILE, `${JSON.stringify(sorted, null, 1)}\n`);
