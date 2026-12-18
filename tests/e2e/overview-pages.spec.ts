@@ -83,8 +83,16 @@ test.describe('专题与目录', () => {
     await page.goto('/');
     await page.getByRole('link', { name: '目录：专题线与朝代总览' }).click();
     await expect(page.getByRole('heading', { level: 1, name: '目录' })).toBeVisible();
-    expect(await page.locator('.cat-themes li').count()).toBeGreaterThanOrEqual(8);
-    expect(await page.locator('.cat-dynasties li').count()).toBeGreaterThan(20);
+    expect(await page.locator('.cat-theme-grid li').count()).toBeGreaterThanOrEqual(8);
+    expect(await page.locator('.cat-ribbon li').count()).toBeGreaterThan(20);
+    // 朝代长卷的色块进朝代页
+    expect(await decodedHref(page.locator('.cat-ribbon').getByRole('link', { name: /^唐，/ }))).toBe('/d/唐/');
+    // 目录页的检索框跳到首页并直接检索
+    await page.getByRole('textbox', { name: '检索' }).fill('安禄山');
+    await page.getByRole('button', { name: '检索' }).click();
+    await expect(page.getByRole('heading', { name: '检索史事' })).toBeVisible();
+    await expect(page.locator('[data-search-results]').getByRole('button', { name: '安史之乱爆发' }).first()).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]q=/);
   });
 });
 
@@ -134,7 +142,7 @@ test.describe('地点页', () => {
     await expect(page.locator('.ep-map figcaption a[href^="/l/"]').first()).toBeVisible();
 
     await page.goto('/catalog/');
-    expect(await decodedHref(page.locator('#places').getByRole('link', { name: '长安', exact: true }))).toBe('/l/长安/');
+    expect(await decodedHref(page.locator('#places .cat-hot').getByRole('link', { name: /^长安/ }))).toBe('/l/长安/');
 
     await page.goto('/');
     await page.getByRole('button', { name: '搜索历史' }).click();
@@ -282,7 +290,7 @@ test.describe('战役沙盘', () => {
 test.describe('军事栏目', () => {
   test('the catalog leads to the military page with sandboxes, generals and wars by dynasty', async ({ page }) => {
     await page.goto('/catalog/');
-    await page.getByRole('link', { name: '进入军事栏目 →' }).click();
+    await page.locator('.cat-tile.is-military').click();
     await expect(page.getByRole('heading', { level: 1, name: '军事' })).toBeVisible();
     await expect(page.locator('#battles').getByRole('link', { name: /赤壁之战/ })).toHaveAttribute('href', /\/b\//);
     await expect(page.locator('.mil-generals li')).not.toHaveCount(0);

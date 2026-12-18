@@ -1950,6 +1950,19 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         playButton.click();
       }
     });
+    // 从目录页的检索框过来（地址带 ?q=关键词）：打开检索框、填好并检索，然后去掉参数。
+    const queryFromAddress = new URLSearchParams(location.search).get('q')?.trim();
+    if (queryFromAddress) {
+      const url = new URL(location.href);
+      url.searchParams.delete('q');
+      history.replaceState(history.state, '', url);
+      document.querySelector<HTMLButtonElement>('[data-search-toggle]')?.click();
+      const input = searchForm?.querySelector<HTMLInputElement>('input[name="query"]');
+      if (input && searchForm) {
+        input.value = queryFromAddress;
+        searchForm.requestSubmit();
+      }
+    }
     // 别的页面「随机一事」链到 /?random：打开后去掉参数，刷新不会再换一件。
     if (new URLSearchParams(location.search).has('random') && location.hash.length <= 1) {
       const url = new URL(location.href);
