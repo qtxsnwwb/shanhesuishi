@@ -334,6 +334,14 @@
   "110.9,34.85,115.1,38.3": "/data/relief/battles/晋阳之战-0.jpg",
   "112.1,37.5,112.75,37.95": "/data/relief/battles/晋阳之战-1.jpg"
  },
+ "曹操统一北方": {
+  "107.3,31.9,124.6,42.3": "/data/relief/battles/曹操统一北方-0.jpg",
+  "108,32.3,116,37.3": "/data/relief/battles/曹操统一北方-1.jpg",
+  "112.3,32,120.1,36.9": "/data/relief/battles/曹操统一北方-2.jpg",
+  "112.2,33.75,116.8,36.6": "/data/relief/battles/曹操统一北方-3.jpg",
+  "111.8,35.2,118.1,39": "/data/relief/battles/曹操统一北方-4.jpg",
+  "115,37.9,124.3,43.2": "/data/relief/battles/曹操统一北方-5.jpg"
+ },
  "望海埚之战": {
   "121.4,38.75,122.6,39.5": "/data/relief/battles/望海埚之战-0.jpg",
   "121.72,39.08,122.12,39.3": "/data/relief/battles/望海埚之战-1.jpg"
@@ -379,6 +387,13 @@
   "113.4,34.2,118.9,37.1": "/data/relief/battles/桂陵之战-0.jpg",
   "113.6,34.5,115.9,36.9": "/data/relief/battles/桂陵之战-1.jpg"
  },
+ "桓温北伐": {
+  "102.6,27.7,120.4,38.9": "/data/relief/battles/桓温北伐-0.jpg",
+  "102.7,26.9,113.3,33.7": "/data/relief/battles/桓温北伐-1.jpg",
+  "111,30.9,120.5,36.95": "/data/relief/battles/桓温北伐-2.jpg",
+  "107,29.7,115.6,35.2": "/data/relief/battles/桓温北伐-3.jpg",
+  "108.5,33.55,110.65,34.9": "/data/relief/battles/桓温北伐-4.jpg"
+ },
  "楚汉战争": {
   "105.9,30.9,121.9,40.6": "/data/relief/battles/楚汉战争-0.jpg",
   "108.35,33.75,110.35,34.98": "/data/relief/battles/楚汉战争-1.jpg",
@@ -398,11 +413,26 @@
   "108.6,36.45,110.6,38.2": "/data/relief/battles/永乐城之战-0.jpg",
   "109.7,37.6,110.35,38.02": "/data/relief/battles/永乐城之战-1.jpg"
  },
+ "永嘉之乱": {
+  "106,31.3,121.2,40.7": "/data/relief/battles/永嘉之乱-0.jpg",
+  "107.6,33.6,119.4,40.7": "/data/relief/battles/永嘉之乱-1.jpg",
+  "107.9,31.1,119.9,38.4": "/data/relief/battles/永嘉之乱-2.jpg",
+  "108.8,33.1,116.6,37.9": "/data/relief/battles/永嘉之乱-3.jpg",
+  "107.5,33.5,112.7,36.7": "/data/relief/battles/永嘉之乱-4.jpg"
+ },
  "汉中之战": {
   "105.7,31.6,107.85,34.6": "/data/relief/battles/汉中之战-0.jpg",
   "105.9,32.9,107.25,33.95": "/data/relief/battles/汉中之战-1.jpg",
   "106.3,32.98,106.95,33.42": "/data/relief/battles/汉中之战-2.jpg",
   "106.2,31.65,107.5,33.4": "/data/relief/battles/汉中之战-3.jpg"
+ },
+ "汉匈战争": {
+  "96.6,34.3,122.2,48.9": "/data/relief/battles/汉匈战争-0.jpg",
+  "109.7,38.3,115.9,41.9": "/data/relief/battles/汉匈战争-1.jpg",
+  "109.1,38.8,118,43.9": "/data/relief/battles/汉匈战争-2.jpg",
+  "101.8,34.8,117.4,43.9": "/data/relief/battles/汉匈战争-3.jpg",
+  "96.6,34.6,110.4,42.8": "/data/relief/battles/汉匈战争-4.jpg",
+  "103.6,38.9,122.2,49.1": "/data/relief/battles/汉匈战争-5.jpg"
  },
  "江陵之战": {
   "108.6,29.9,113.9,34.6": "/data/relief/battles/江陵之战-0.jpg",
