@@ -1,5 +1,6 @@
 {
  "name": "甲午战争",
+ "scale": "war",
  "year": 1894,
  "endYear": 1895,
  "events": [

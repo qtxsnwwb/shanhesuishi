@@ -3,9 +3,7 @@
 import { geoConicEqualArea, geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
 import reliefMeta from './relief.json';
-// 各战役各视野的精细地形图（scripts/relief/battle-relief.mjs 生成）；没有时退回全国小比例尺的 relief.jpg。
-import battleRelief from './battle-relief.json';
-import { resolvePoint, type Battle, type BattlePhase, type Coord, type MarkKind, type MoveKind } from './battles';
+import { resolvePoint, type Battle, type BattlePhase, type Coord, type MarkKind, type MoveKind } from './battle-model';
 
 const SVG = 'http://www.w3.org/2000/svg';
 export const BATTLE_WIDTH = 900;
@@ -50,7 +48,9 @@ function smoothPath(points: Array<[number, number]>): string {
 
 export type BattleMap = { show: (index: number, animate?: boolean) => void };
 
-export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>): BattleMap {
+export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>,
+  /** 这一场各视野的精细地形图（battle-relief.mjs 生成，视野 → 图片地址）；没有的视野退回全国小比例尺的 relief.jpg。 */
+  relief: Record<string, string> = {}): BattleMap {
   type View = Battle['view'];
   let projection = geoConicEqualArea();
   let at = (point: Coord) => projection([point.lon, point.lat]) as [number, number];
@@ -112,7 +112,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
     const [tx, ty] = projection.translate();
     const [rx, ry] = reliefMeta.translate;
     const [x0, y0, x1, y1] = reliefMeta.bounds;
-    const detailed = (battleRelief as Record<string, Record<string, string>>)[battle.name]?.[key];
+    const detailed = relief[key];
     // 放得越大，河流画得越粗一点。
     const zoom = Math.min(3, Math.max(1, 6.4 / (east - west)));
     base.replaceChildren(

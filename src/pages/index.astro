@@ -5,7 +5,7 @@ import { formatHistoricDate } from '../lib/timeline/date';
 import { initialPayloads, serializeForScript, toCard } from '../lib/timeline/payload';
 import { siteEvents } from '../lib/timeline/site-data';
 import { reignAt } from '../lib/timeline/reign';
-import { BATTLES, battleForEvent, battlePagePath } from '../lib/timeline/battles';
+import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../lib/timeline/battles';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
@@ -22,8 +22,8 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
 // 有地点页的地名：舆图上点开地点时给出「此地历代往事」的链接。
 // 战役沙盘：事件 id → 沙盘地址（阅读层按钮、卡片记号用），以及沙盘列表（检索用）。只传这点数据，不把整份战役数据送进首页。
 const battleLinksJson = serializeForScript({
-  byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record); return battle ? [[record.id, battlePagePath(battle.name)]] : []; })),
-  list: BATTLES.map((battle) => ({ name: battle.name, href: battlePagePath(battle.name), note: `${battle.sides.map((side) => side.name).join(' 对 ')} · 沙盘推演` })),
+  byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record) ?? warForEvent(record); return battle ? [[record.id, battlePagePath(battle.name)]] : []; })),
+  list: BATTLES.map((battle) => ({ name: battle.name, href: battlePagePath(battle.name), note: `${battle.sides.map((side) => side.name).join(' 对 ')} · ${isWar(battle) ? '战争' : '沙盘'}推演` })),
 });
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---

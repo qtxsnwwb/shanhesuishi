@@ -2,12 +2,16 @@
 /* 战役沙盘目录：/b/。按年代列出全部战役沙盘。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
-import { BATTLES, battlePagePath } from '../../lib/timeline/battles';
+import { SINGLE_BATTLES, WARS, battlePagePath } from '../../lib/timeline/battles';
 
 const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const groups = [
+  { id: 'wars', title: '战争推演', note: '打了几年、几十年的整场战争，一步一个阶段', list: WARS },
+  { id: 'battles', title: '战役沙盘', note: '一场战役，一步步看怎样决出胜负', list: SINGLE_BATTLES },
+].filter((group) => group.list.length > 0);
 ---
 
-<BaseLayout title="战役沙盘 · 山河岁时" description="山河岁时战役沙盘：按史料把中国历史上的著名战役分成几步，在舆图上逐步推演行军、对峙、决战与撤退。">
+<BaseLayout title="战役沙盘 · 山河岁时" description="山河岁时战役沙盘：按史料把中国历史上的著名战役和跨年战争分成几步，在舆图上逐步推演行军、对峙、决战与撤退。">
   <article class="ep bt-index">
     <nav class="ep-top">
       <a href="/catalog/">山河岁时 · 战役沙盘</a>
@@ -15,10 +19,16 @@ const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
     </nav>
     <header class="ep-head">
       <h1>战役沙盘</h1>
-      <p class="ep-lead">按史书记载把一场战役分成几步，在舆图上看双方怎么进军、在哪里对峙、怎样决出胜负。路线和营地只作示意，每场都注明出处。</p>
+      <p class="ep-lead">按史书记载把一场战役、一场战争分成几步，在舆图上看双方怎么进军、在哪里对峙、怎样决出胜负。路线和营地只作示意，每场都注明出处。</p>
     </header>
+    <nav class="mil-jump" aria-label="本页栏目">
+      {groups.map((group) => <a href={`#${group.id}`}>{group.title}<small>{group.list.length}</small></a>)}
+    </nav>
+    {groups.map((group) => (
+    <section class="ep-section" id={group.id}>
+    <h2>{group.title}<span>{group.note}</span></h2>
     <ol class="bt-list">
-      {BATTLES.map((battle) => (
+      {group.list.map((battle) => (
         <li>
           <a href={battlePagePath(battle.name)}>
             <span class="bt-list-year">{yearText(battle.year)}{battle.endYear ? `—${yearText(battle.endYear)}` : ''}</span>
@@ -29,5 +39,7 @@ const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
         </li>
       ))}
     </ol>
+    </section>
+    ))}
   </article>
 </BaseLayout>

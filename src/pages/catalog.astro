@@ -6,7 +6,7 @@ import { geoConicEqualArea, geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/event-page.css';
-import { BATTLES } from '../lib/timeline/battles';
+import { SINGLE_BATTLES, WARS } from '../lib/timeline/battles';
 import { dynastyCatalog, dynastyStartYears } from '../lib/timeline/catalog';
 import { hasPlacePage, placeIndex, placePagePath } from '../lib/timeline/place-page';
 import { portraitOf, sealSvg } from '../lib/timeline/portrait';
@@ -115,7 +115,7 @@ const totalEvents = records.length;
         <a class="cat-tile is-military" href="/military/">
           <small>军事</small>
           <strong>战役沙盘</strong>
-          <span>{BATTLES.length} 场名战逐步推演 · 名将 · 历代战事 · 兵制</span>
+          <span>{SINGLE_BATTLES.length} 场名战、{WARS.length} 场战争逐步推演 · 名将 · 历代战事 · 兵制</span>
           <svg viewBox="0 0 220 120" aria-hidden="true">
             <path d="M4 98 C55 74 92 84 120 64 S182 30 216 18" class="r" />
             <path d="M24 26 C66 38 94 54 112 63" class="a" />
