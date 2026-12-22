@@ -23,8 +23,10 @@ const OUT_DIR = 'public/data/relief/battles';
 const MAP_FILE = 'src/lib/timeline/battle-relief.json';
 
 const only = process.argv.slice(2);
-const battles = readdirSync('src/battles').filter((name) => name.endsWith('.json'))
-  .map((name) => JSON.parse(readFileSync(join('src/battles', name), 'utf8')))
+const load = (dir) => readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')));
+// 山河变迁专题（src/rivers）也用这里生成：整张图一个视野，局部放大图各一个，当成「步骤」处理。
+const rivers = load('src/rivers').map((topic) => ({ name: topic.name, view: topic.view, phases: topic.details }));
+const battles = [...load('src/battles'), ...rivers]
   .filter((battle) => !only.length || only.includes(battle.name));
 
 const viewKey = (view) => `${view.west},${view.south},${view.east},${view.north}`;

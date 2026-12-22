@@ -1,0 +1,69 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import relief from '../../src/lib/timeline/battle-relief.json';
+import { RIVER_TOPICS, pastCourses, riverForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
+import { siteEvents } from '../../src/lib/timeline/site-data';
+
+const titles = new Set(siteEvents().payloads.map((event) => event.title));
+const inside = (view: { west: number; south: number; east: number; north: number }, lon: number, lat: number) =>
+  lon >= view.west && lon <= view.east && lat >= view.south && lat <= view.north;
+
+describe('山河变迁专题', () => {
+  it('每张图引用的河道、湖泊、堤防、淤地都有数据，标注都在图内', () => {
+    expect(RIVER_TOPICS.length).toBeGreaterThan(0);
+    RIVER_TOPICS.forEach((topic) => {
+      const scenes: Array<[string, RiverScene, typeof topic.view]> = [
+        ...topic.stages.map((stage) => [stage.title, stage, topic.view] as [string, RiverScene, typeof topic.view]),
+        ...topic.details.map((detail) => [detail.title, detail, detail.view] as [string, RiverScene, typeof topic.view]),
+      ];
+      scenes.forEach(([title, scene, view]) => {
+        scene.courses.forEach(([id]) => expect(topic.courses[id], `${title}：${id}`).toBeDefined());
+        (scene.waters ?? []).forEach((id) => expect(topic.waters[id], `${title}：${id}`).toBeDefined());
+        (scene.lines ?? []).forEach((id) => expect(topic.lines[id], `${title}：${id}`).toBeDefined());
+        (scene.silt ?? []).forEach((id) => expect(topic.silt[id], `${title}：${id}`).toBeDefined());
+        (scene.floods ?? []).forEach((id) => expect(topic.floods[id], `${title}：${id}`).toBeDefined());
+        scene.marks.forEach((mark) => expect(inside(view, mark.lon, mark.lat), `${title}：${mark.text}`).toBe(true));
+        scene.places.forEach((place) => expect(inside(view, place.lon, place.lat), `${title}：${place.name}`).toBe(true));
+      });
+    });
+  });
+
+  it('每个时期都有一条主河道、写明出处，相关史事都在站内', () => {
+    RIVER_TOPICS.forEach((topic) => topic.stages.forEach((stage) => {
+      expect(stage.courses.some(([, role]) => role === 'main'), stage.title).toBe(true);
+      expect(stage.source, stage.title).toBeTruthy();
+      stage.events.forEach((title) => expect(titles.has(title), `${stage.title}：${title}`).toBe(true));
+    }));
+  });
+
+  it('局部图都对得上时期，地形底图都已生成', () => {
+    const registered = relief as unknown as Record<string, Record<string, string>>;
+    RIVER_TOPICS.forEach((topic) => {
+      const ids = topic.stages.map((stage) => stage.id);
+      topic.details.forEach((detail) => expect(ids, detail.title).toContain(detail.stage));
+      expect(registered[topic.name], topic.name).toBeDefined();
+      [topic.view, ...topic.details.map((detail) => detail.view)].forEach((view) => {
+        const file = registered[topic.name][[view.west, view.south, view.east, view.north].join(',')];
+        expect(file, topic.name).toBeDefined();
+        expect(existsSync(resolve(__dirname, `../../public${file}`)), file).toBe(true);
+      });
+    });
+  });
+
+  it('旧河道只列以前走过、这一步不走的', () => {
+    const topic = RIVER_TOPICS.find((item) => item.name === '黄河改道')!;
+    expect(pastCourses(topic, 0)).toEqual([]);
+    topic.stages.forEach((stage, index) => {
+      const now = stage.courses.map(([id]) => id);
+      expect(pastCourses(topic, index).filter((id) => now.includes(id)), stage.title).toEqual([]);
+    });
+  });
+
+  it('从一件史事能找到它在第几步', () => {
+    const step = riverForEvent('黄河铜瓦厢决口改道')!;
+    expect(step.topic.name).toBe('黄河改道');
+    expect(step.topic.stages[step.step - 1].id).toBe('晚清');
+    expect(riverForEvent('赤壁之战')).toBeUndefined();
+  });
+});

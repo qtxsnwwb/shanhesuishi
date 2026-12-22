@@ -526,6 +526,12 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-tile.is-military svg .seal-t { fill: #fff6e0; font-size: 13px; text-anchor: middle; font-family: var(--font-kai); }
 .cat-tile.is-military em { position: absolute; left: 1.1rem; bottom: 1rem; color: #e3a28d; font-style: normal; font-size: .9rem; letter-spacing: .2em; }
 .cat-tile.is-military:hover { border-color: #d9531e; }
+/* 山河变迁：横贯一整行，右边叠着各时期的黄河 */
+.cat-tile.is-rivers { grid-column: 1 / -1; background: #f3ead2; }
+.cat-tile.is-rivers svg { position: absolute; right: .5rem; top: .5rem; width: 55%; height: calc(100% - 1rem); }
+.cat-tile.is-rivers polyline { fill: none; vector-effect: non-scaling-stroke; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cat-tile.is-rivers > span { max-width: 42%; }
+.cat-tile.is-rivers em { margin-top: auto; color: var(--cinnabar); font-style: normal; font-size: .9rem; letter-spacing: .2em; }
 .cat-faces { display: flex; gap: .3rem; margin-top: auto; }
 .cat-faces img, .cat-face-seal { width: 2.4rem; height: 3rem; border: 1px solid #cbb88f; background: #e6d8b9; object-fit: cover; object-position: center top; }
 .cat-face-seal svg { display: block; width: 100%; height: 100%; padding: 3px; box-sizing: border-box; background: #fbf6e9; }

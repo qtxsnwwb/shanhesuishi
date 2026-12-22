@@ -1,0 +1,31 @@
+---
+/* 山河变迁目录：/r/。历史地理专题，每个专题都以地图为主。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/event-page.css';
+import { RIVER_TOPICS, riverPagePath } from '../../lib/timeline/rivers';
+---
+
+<BaseLayout title="山河变迁 · 山河岁时" description="山河岁时历史地理栏目：用一组地图看河道、海岸、湖泊在两千多年里怎样变化。">
+  <article class="ep bt-index">
+    <nav class="ep-top">
+      <a href="/catalog/">山河岁时 · 山河变迁</a>
+      <a class="ep-column-link" href="/">回到时空柱 →</a>
+    </nav>
+    <header class="ep-head">
+      <h1>山河变迁</h1>
+      <p class="ep-lead">今天的河流、湖泊、海岸，古时候不一定在这里。按时期一张张画出来，看山河怎样变成今天的样子。</p>
+    </header>
+    <ol class="bt-list">
+      {RIVER_TOPICS.map((topic) => (
+        <li>
+          <a href={riverPagePath(topic.name)}>
+            <span class="bt-list-year">{topic.stages.length} 个时期</span>
+            <strong>{topic.name}</strong>
+            <span class="bt-list-sides">{topic.stages.map((stage) => stage.title).join(' · ')}</span>
+            <small>{topic.lead}</small>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </article>
+</BaseLayout>

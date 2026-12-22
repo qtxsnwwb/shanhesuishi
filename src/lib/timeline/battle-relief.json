@@ -866,5 +866,14 @@
   "110.1,29.3,118.3,34.6": "/data/relief/battles/黄巢之乱-2.jpg",
   "107.2,22.1,123.9,33.6": "/data/relief/battles/黄巢之乱-3.jpg",
   "106.9,33,111,35.6": "/data/relief/battles/黄巢之乱-4.jpg"
+ },
+ "黄河改道": {
+  "111.6,31.9,121.4,39.4": "/data/relief/battles/黄河改道-0.jpg",
+  "114,34.7,117,36.6": "/data/relief/battles/黄河改道-1.jpg",
+  "114.2,35.3,117.7,37.6": "/data/relief/battles/黄河改道-2.jpg",
+  "113.4,34.1,116.6,36.2": "/data/relief/battles/黄河改道-3.jpg",
+  "117.9,32.7,120.7,34.5": "/data/relief/battles/黄河改道-4.jpg",
+  "113,32.6,116.8,35.1": "/data/relief/battles/黄河改道-5.jpg",
+  "117.3,36.95,119.5,38.35": "/data/relief/battles/黄河改道-6.jpg"
  }
 }

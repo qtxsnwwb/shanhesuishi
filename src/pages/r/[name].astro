@@ -1,0 +1,211 @@
+---
+/* 山河变迁：/r/专题名/。以地图为主：分期大图、十幅小图并排、历代总图、关键地点放大。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/event-page.css';
+import '../../styles/river.css';
+import mapRelief from '../../lib/timeline/battle-relief.json';
+import { eventPagePath } from '../../lib/timeline/event-link';
+import { serializeForScript } from '../../lib/timeline/payload';
+import { RIVER_TOPICS, type RiverTopic } from '../../lib/timeline/rivers';
+import { siteEvents } from '../../lib/timeline/site-data';
+
+export function getStaticPaths() {
+  return RIVER_TOPICS.map((topic) => ({ params: { name: topic.name }, props: { topic } }));
+}
+
+const { topic } = Astro.props as { topic: RiverTopic };
+const records = siteEvents().payloads;
+const eventsOf = (titles: string[]) => titles.map((title) => records.find((record) => record.title === title)).filter((record): record is NonNullable<typeof record> => Boolean(record));
+const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
+const overlay = topic.stages.map((stage) => stage.courses.find(([, role]) => role === 'main')![0]);
+const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string, Record<string, string>>)[topic.name] ?? {} });
+---
+
+<BaseLayout title={`${topic.name} · 山河岁时`} description={`${topic.name}：${topic.lead}`}>
+  <article class="bt rv" data-river={topic.name}>
+    <nav class="ep-top">
+      <a href="/r/">山河岁时 · 山河变迁</a>
+      <a class="ep-column-link" href="/t/治河与水利/">历代治河史事 →</a>
+    </nav>
+
+    <header class="bt-head">
+      <h1>{topic.name}<span>{topic.stages.length} 个时期 · 看图</span></h1>
+      <p class="ep-lead">{topic.lead}</p>
+    </header>
+
+    <div class="rv-stage" data-stage-root>
+      <figure class="bt-map">
+        <svg data-river-map role="img" aria-label={`${topic.name}分期地图`}></svg>
+        <figcaption>据史书所记州县连成的示意，不是测绘，不表示疆界</figcaption>
+      </figure>
+      <aside class="rv-panel">
+        <div class="bt-phase-stack">
+          {topic.stages.map((stage, i) => (
+            <section class:list={['bt-phase', { 'is-idle': i !== 0 }]} data-phase={i} aria-hidden={i !== 0 ? 'true' : undefined}>
+              <p class="bt-phase-kicker">{stage.time}</p>
+              <h2>{stage.title}</h2>
+              <p>{stage.text}</p>
+              {eventsOf(stage.events).length > 0 && (
+                <ul class="rv-events">
+                  {eventsOf(stage.events).map((record) => <li><a href={eventPagePath(record) ?? '/'}><b>{yearText(record.year)}</b>{record.title}</a></li>)}
+                </ul>
+              )}
+              <p class="rv-source">据{stage.source}</p>
+            </section>
+          ))}
+        </div>
+        <div class="bt-controls">
+          <button type="button" data-step-prev aria-label="上一个时期">‹ 上一期</button>
+          <button type="button" data-step-play aria-pressed="false">▶ 连续播放</button>
+          <button type="button" data-step-next aria-label="下一个时期">下一期 ›</button>
+        </div>
+        <ul class="rv-legend" aria-label="图例">
+          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-course is-main" /></svg>当时的黄河</li>
+          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-course is-branch" /></svg>分流、决水</li>
+          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-course is-past" /></svg>断流的旧河道</li>
+          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-today" /></svg>今天的黄河</li>
+          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-dike" /></svg>大堤</li>
+          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-canal" /></svg>运河</li>
+          <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>决口</li>
+          <li><i class="rv-silt-chip" aria-hidden="true"></i>后来淤出的陆地</li>
+        </ul>
+      </aside>
+    </div>
+
+    <ol class="rv-minis" aria-label="选一个时期">
+      {topic.stages.map((stage, i) => (
+        <li>
+          <button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
+            <svg data-mini={i} aria-hidden="true"></svg>
+            <strong>{stage.title}</strong>
+            <small>{stage.time}</small>
+            <span>{stage.short}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+
+    <section class="ep-section">
+      <h2>历代河道叠在一张图上<span>点名字单看一条，再点一次恢复</span></h2>
+      <figure class="bt-map rv-overlay">
+        <svg data-river-overlay role="img" aria-label="历代黄河河道总图"></svg>
+        <figcaption>每个时期只画主河道 · 示意</figcaption>
+      </figure>
+      <ul class="rv-keys" data-overlay-keys>
+        {overlay.map((id, i) => <li><button type="button" data-overlay={id} aria-pressed="false" style={`--course:${topic.courses[id].color}`}><i></i>{topic.courses[id].name}<small>{topic.stages[i].time}</small></button></li>)}
+      </ul>
+    </section>
+
+    <section class="ep-section">
+      <h2>走近看 {topic.details.length} 处<span>决口和改道就发生在这些地方</span></h2>
+      <div class="rv-details">
+        {topic.details.map((detail, i) => (
+          <figure class="rv-detail">
+            <div class="bt-map"><svg data-detail={i} role="img" aria-label={detail.title}></svg></div>
+            <figcaption><h3>{detail.title}</h3><p>{detail.text}</p></figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="ep-section">
+      <h2>说明</h2>
+      <p class="bt-note">{topic.note}</p>
+      <p class="bt-note">出处：{topic.source}。底图地形据 SRTM 等公开高程数据，今河流、湖泊、海岸线据 Natural Earth。</p>
+    </section>
+  </article>
+  <script is:inline type="application/json" data-river-data set:html={dataJson}></script>
+
+  <script>
+    import { drawRiverScene, renderRiverStages, type RiverGeo } from '../../lib/timeline/river-map';
+    import { pastCourses, type RiverScene, type RiverTopic } from '../../lib/timeline/river-model';
+
+    const root = document.querySelector<HTMLElement>('[data-river]')!;
+    const { topic, relief } = JSON.parse(document.querySelector('[data-river-data]')!.textContent!) as { topic: RiverTopic; relief: Record<string, string> };
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const phases = [...root.querySelectorAll<HTMLElement>('[data-phase]')];
+    const prev = root.querySelector<HTMLButtonElement>('[data-step-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-step-next]')!;
+    const play = root.querySelector<HTMLButtonElement>('[data-step-play]')!;
+    const last = topic.stages.length - 1;
+    const reliefOf = (view: RiverTopic['view']) => relief[`${view.west},${view.south},${view.east},${view.north}`];
+    const json = <T,>(path: string) => fetch(path).then((response) => response.json() as Promise<T>);
+    let current = 0;
+    let timer = 0;
+    let map: ReturnType<typeof renderRiverStages> | null = null;
+
+    const go = (index: number, animate = true) => {
+      current = Math.max(0, Math.min(last, index));
+      steps.forEach((step, i) => (i === current ? step.setAttribute('aria-current', 'step') : step.removeAttribute('aria-current')));
+      phases.forEach((phase, i) => {
+        phase.classList.toggle('is-idle', i !== current);
+        phase.toggleAttribute('aria-hidden', i !== current);
+      });
+      prev.disabled = current === 0;
+      next.disabled = current === last;
+      map?.show(current, animate);
+      history.replaceState(null, '', `#${current + 1}`);
+    };
+    const stopPlay = () => {
+      window.clearInterval(timer);
+      timer = 0;
+      play.textContent = '▶ 连续播放';
+      play.setAttribute('aria-pressed', 'false');
+    };
+    const jump = (index: number) => { stopPlay(); go(index); };
+    const stage = root.querySelector<HTMLElement>('[data-stage-root]')!;
+    steps.forEach((step, i) => step.addEventListener('click', () => {
+      jump(i);
+      // 小图在大图下面：大图不在眼前时把它带回来。
+      if (stage.getBoundingClientRect().top < -80) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    prev.addEventListener('click', () => jump(current - 1));
+    next.addEventListener('click', () => jump(current + 1));
+    play.addEventListener('click', () => {
+      if (timer) return stopPlay();
+      go(current === last ? 0 : current + 1);
+      play.textContent = '❚❚ 暂停';
+      play.setAttribute('aria-pressed', 'true');
+      timer = window.setInterval(() => (current >= last ? stopPlay() : go(current + 1)), 5000);
+    });
+    document.addEventListener('keydown', (event) => {
+      if ((event.target as HTMLElement).closest('input, textarea')) return;
+      if (event.key === 'ArrowRight') jump(current + 1);
+      if (event.key === 'ArrowLeft') jump(current - 1);
+    });
+
+    Promise.all([json<RiverGeo['land']>('/geo/land.json'), json<RiverGeo['rivers']>('/geo/rivers-detail.json'), json<RiverGeo['lakes']>('/geo/lakes.json')]).then(([land, rivers, lakes]) => {
+      const geo: RiverGeo = { land, rivers, lakes };
+      map = renderRiverStages(root.querySelector<SVGSVGElement>('[data-river-map]')!, topic, geo, reliefOf(topic.view));
+      const fromHash = Number(location.hash.slice(1));
+      go(Number.isInteger(fromHash) && fromHash >= 1 ? fromHash - 1 : 0);
+
+      root.querySelectorAll<SVGSVGElement>('[data-mini]').forEach((svg) => {
+        const index = Number(svg.dataset.mini);
+        drawRiverScene(svg, topic, topic.stages[index], geo, { view: topic.view, past: pastCourses(topic, index), mini: true });
+      });
+      root.querySelectorAll<SVGSVGElement>('[data-detail]').forEach((svg) => {
+        const detail = topic.details[Number(svg.dataset.detail)];
+        drawRiverScene(svg, topic, detail, geo, { view: detail.view, relief: reliefOf(detail.view) });
+      });
+
+      // 总图：每期的主河道各一色，点图下的名字只看一条。
+      const overlaySvg = root.querySelector<SVGSVGElement>('[data-river-overlay]')!;
+      const cities = [['洛阳', 112.45, 34.65], ['开封', 114.35, 34.79], ['濮阳', 115.03, 35.7], ['大名', 115.15, 36.28], ['天津', 117.2, 39.12], ['济南', 117, 36.65], ['徐州', 117.19, 34.27], ['淮安', 119.14, 33.5], ['阜阳', 115.82, 32.9]] as const;
+      const all: RiverScene = {
+        trunk: true,
+        courses: topic.stages.map((stage) => [stage.courses.find(([, role]) => role === 'main')![0], 'main']),
+        marks: [],
+        places: cities.map(([name, lon, lat]) => ({ name, lon, lat, ...(name === '洛阳' || name === '阜阳' ? { side: 'left' as const } : name === '徐州' || name === '济南' ? { side: 'down' as const } : {}) })),
+      };
+      drawRiverScene(overlaySvg, topic, all, geo, { view: topic.view, relief: reliefOf(topic.view), overlay: true });
+      const keys = [...root.querySelectorAll<HTMLButtonElement>('[data-overlay]')];
+      const focus = (id: string | null) => {
+        overlaySvg.classList.toggle('is-focused', Boolean(id));
+        overlaySvg.querySelectorAll<SVGPathElement>('[data-course]').forEach((path) => path.classList.toggle('is-focus', path.dataset.course === id));
+        keys.forEach((key) => key.setAttribute('aria-pressed', String(key.dataset.overlay === id)));
+      };
+      keys.forEach((key) => key.addEventListener('click', () => focus(key.getAttribute('aria-pressed') === 'true' ? null : key.dataset.overlay!)));
+    });
+  </script>
+</BaseLayout>
