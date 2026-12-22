@@ -2,7 +2,9 @@
 /* 战役沙盘：/b/战役名/。按史料把战役分成几步，在舆图上逐步推演；每一步的叙述构建时就写进页面。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
-import { BATTLES, battleEvents, type Battle } from '../../lib/timeline/battles';
+import battleRelief from '../../lib/timeline/battle-relief.json';
+import { BATTLES, battleEvents, isWar, type Battle } from '../../lib/timeline/battles';
+import { serializeForScript } from '../../lib/timeline/payload';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
 import { portraitOf, sealKind, sealSvg } from '../../lib/timeline/portrait';
@@ -37,20 +39,23 @@ const leader = (name: string) => {
     seal: picture ? null : sealSvg(name, sealKind(name, events[0]?.year ?? battle.year), 64),
   };
 };
+const war = isWar(battle);
+// 浏览器端只要这一场的数据和它的地形图，随页面带上，不打包全部战役。
+const dataJson = serializeForScript({ battle, relief: (battleRelief as Record<string, Record<string, string>>)[battle.name] ?? {} });
 const MOVE_LEGEND = [['advance', '进军'], ['naval', '水军'], ['raid', '奔袭'], ['retreat', '撤退'], ['envoy', '使者往来'], ['fire', '火攻']] as const;
-const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
+const pageTitle = `${battle.name}${war ? '' : '沙盘'}推演 · 山河岁时`;
 ---
 
-<BaseLayout title={pageTitle} description={`${battle.name}（${yearText}）沙盘推演：${battle.lead}`}>
+<BaseLayout title={pageTitle} description={`${battle.name}（${yearText}）${war ? '' : '沙盘'}推演：${battle.lead}`}>
   <article class="bt" data-battle={battle.name}>
     <nav class="ep-top">
-      <a href="/">山河岁时 · 战役沙盘</a>
-      {eventPath && <a class="ep-column-link" href={eventPath}>读这件事 →</a>}
+      <a href="/b/">山河岁时 · {war ? '战争推演' : '战役沙盘'}</a>
+      {eventPath && !war && <a class="ep-column-link" href={eventPath}>读这件事 →</a>}
     </nav>
 
     <header class="bt-head">
       <p class="ep-kicker"><a href={`/d/${battle.dynasty}/`}>{battle.dynasty}</a> · {battle.when}（{yearText}）{reign && ` · ${reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}`}</p>
-      <h1>{battle.name}<span>沙盘推演</span></h1>
+      <h1>{battle.name}<span>{war ? '推演' : '沙盘推演'}</span></h1>
       <p class="ep-lead">{battle.lead}</p>
       <ul class="bt-sides-mini">
         {battle.sides.map((side) => <li style={`--side:${side.color}`}><i></i>{side.name}</li>)}
@@ -91,7 +96,7 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
     </div>
 
     <section class="ep-section bt-sides">
-      <h2>双方<span>统帅、兵力与结果</span></h2>
+      <h2>{battle.sides.length > 2 ? '各方' : '双方'}<span>统帅、兵力与结果</span></h2>
       <div class="bt-side-grid">
         {battle.sides.map((side) => (
           <div class="bt-side" style={`--side:${side.color}`}>
@@ -123,14 +128,15 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
       )}
     </section>
   </article>
+  <script is:inline type="application/json" data-battle-data set:html={dataJson}></script>
 
   <script>
     import type { FeatureCollection } from 'geojson';
     import { renderBattleMap } from '../../lib/timeline/battle-map';
-    import { battleOf, type Coord } from '../../lib/timeline/battles';
+    import type { Battle, Coord } from '../../lib/timeline/battle-model';
 
     const root = document.querySelector<HTMLElement>('[data-battle]')!;
-    const battle = battleOf(root.dataset.battle!)!;
+    const { battle, relief } = JSON.parse(document.querySelector('[data-battle-data]')!.textContent!) as { battle: Battle; relief: Record<string, string> };
     const svg = root.querySelector<SVGSVGElement>('[data-battle-map]')!;
     const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
     const phases = [...root.querySelectorAll<HTMLElement>('[data-phase]')];
@@ -221,7 +227,7 @@ const pageTitle = `${battle.name}沙盘推演 · 山河岁时`;
       json<Record<string, Coord>>('/data/places.json'),
     ]).then(([land, rivers, lakes, places]) => {
       // 沙盘放得大，用细河流（含淮河、渭水等）和湖泊。
-      map = renderBattleMap(svg, battle, { land, rivers, lakes }, places);
+      map = renderBattleMap(svg, battle, { land, rivers, lakes }, places, relief);
       const fromHash = Number(location.hash.slice(1));
       go(Number.isInteger(fromHash) && fromHash >= 1 ? fromHash - 1 : 0);
     });

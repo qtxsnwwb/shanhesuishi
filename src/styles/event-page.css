@@ -2,7 +2,7 @@
 .ep { position: relative; z-index: 1; max-width: 46rem; margin: 0 auto; padding: 1.4rem 1.4rem 3rem; color: var(--ink); font-family: var(--font-kai); }
 .ep a { color: inherit; }
 .ep-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--ink-faint); font-size: .8rem; letter-spacing: .22em; }
-.ep-top a { text-decoration: none; }
+.ep-top a { color: inherit; text-decoration: none; }
 .ep-top a:hover { color: var(--cinnabar); }
 .ep-column-link { padding: .3rem .8rem; border: 1px solid var(--cinnabar); color: var(--cinnabar) !important; letter-spacing: .1em; }
 .ep-column-link:hover { background: rgba(168, 50, 42, .08); }
@@ -526,6 +526,16 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-tile.is-military svg .seal-t { fill: #fff6e0; font-size: 13px; text-anchor: middle; font-family: var(--font-kai); }
 .cat-tile.is-military em { position: absolute; left: 1.1rem; bottom: 1rem; color: #e3a28d; font-style: normal; font-size: .9rem; letter-spacing: .2em; }
 .cat-tile.is-military:hover { border-color: #d9531e; }
+/* 山河变迁：横贯一整行，右边叠着各时期的黄河 */
+.cat-tile.is-rivers { grid-column: 1 / -1; background: #f3ead2; }
+.cat-tile.is-rivers > .cat-rivers { position: absolute; right: 1.2rem; top: .6rem; bottom: .6rem; left: 40%; display: flex; align-items: center; gap: .8rem; max-width: none; }
+.ep-battle-link { margin-right: .5rem; }
+.ep-battle-link + .ep-battle-link { margin-left: 0; }
+.cat-rivers svg { flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 210 / 150; }
+.cat-tile.is-rivers polyline { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.cat-tile.is-rivers > span { max-width: 36%; }
+@media (max-width: 760px) { .cat-rivers svg:not(:first-child) { display: none; } .cat-tile.is-rivers > span:not(.cat-rivers) { max-width: 54%; } .cat-tile.is-rivers > .cat-rivers { left: 60%; } }
+.cat-tile.is-rivers em { margin-top: auto; color: var(--cinnabar); font-style: normal; font-size: .9rem; letter-spacing: .2em; }
 .cat-faces { display: flex; gap: .3rem; margin-top: auto; }
 .cat-faces img, .cat-face-seal { width: 2.4rem; height: 3rem; border: 1px solid #cbb88f; background: #e6d8b9; object-fit: cover; object-position: center top; }
 .cat-face-seal svg { display: block; width: 100%; height: 100%; padding: 3px; box-sizing: border-box; background: #fbf6e9; }

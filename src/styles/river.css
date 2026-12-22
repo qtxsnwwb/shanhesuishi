@@ -1,0 +1,316 @@
+/* 山河变迁：以地图为主的专题页。底图、地名样式沿用 event-page.css 里的 .bt-*。 */
+.rv { max-width: 88rem; }
+.rv-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 21rem); gap: 1.2rem; margin-top: 1.2rem; align-items: start; scroll-margin-top: 1rem; }
+.rv-panel { display: grid; gap: .9rem; }
+.rv .bt-phase p { margin: 0; line-height: 1.85; }
+.rv .bt-phase .bt-phase-kicker { line-height: 1.5; }
+.rv-events { margin: .7rem 0 0; padding: .6rem 0 0; border-top: 1px dashed var(--line-soft); list-style: none; font-size: .86rem; line-height: 1.75; }
+.rv-events a { color: var(--ink-soft); text-decoration: none; }
+.rv-events a:hover { color: var(--cinnabar); }
+.rv-events b { display: inline-block; min-width: 3.4em; color: var(--cinnabar); font-weight: 400; font-variant-numeric: tabular-nums; }
+.rv .bt-phase .rv-source { margin-top: .5rem; color: var(--ink-faint); font-size: .76rem; }
+.rv-legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: .3rem .8rem; margin: 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: .78rem; }
+.rv-legend li { display: flex; align-items: center; gap: .4rem; }
+.rv-legend svg { flex: none; width: 2.4rem; height: .8rem; }
+.rv-legend .rv-mark { height: 1rem; }
+.rv-water-chip, .rv-isle-chip { flex: none; width: 2.4rem; height: .8rem; border: 1px solid #3d7f9c; background: #a9cfdd; }
+.rv-isle-chip { border: 1px dashed #8a6a3a; background: #ead9ae; }
+.rv-legend .bt-coast { fill: none; }
+.rv-silt-chip { flex: none; width: 2.4rem; height: .8rem; border: 1px solid #8fa3a0; background: repeating-linear-gradient(135deg, #dfe6e1 0 4px, #b9a77c 4px 5px); }
+
+/* 十幅小图：并排对比，也是选时期的按钮 */
+.rv-minis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.rv-minis button { display: grid; gap: .1rem; width: 100%; height: 100%; padding: 5px 5px .5rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .85); color: var(--ink); font-family: var(--font-kai); text-align: left; cursor: pointer; align-content: start; }
+.rv-minis.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rv-minis.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rv-minis svg { display: block; width: 100%; height: auto; margin-bottom: .3rem; background: #dfe3dc; }
+.rv-minis strong { padding: 0 .2rem; font-size: .98rem; letter-spacing: .06em; }
+.rv-minis small { padding: 0 .2rem; color: var(--cinnabar); font-size: .72rem; }
+.rv-minis span { padding: 0 .2rem; color: var(--ink-soft); font-size: .8rem; }
+.rv-minis button:hover { border-color: var(--cinnabar); }
+.rv-minis button[aria-current] { border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px var(--cinnabar); background: #fffaf0; }
+
+/* 河道 */
+.rv-course { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rv-course.is-main { stroke: #1d5c86; stroke-width: 7; }
+.rv-course.is-main.rv-trunk { stroke-width: 4.5; }
+.rv-course.is-branch { stroke: #3f86b0; stroke-width: 4; }
+.rv-course.is-past { stroke: #b48a45; stroke-width: 3; stroke-opacity: .7; }
+/* 运河专题：运河用绿色，黄河用蓝色 */
+.is-canal .rv-course.is-main { stroke: #2b7a4a; stroke-width: 6; }
+.is-canal .rv-course.is-branch { stroke: #6cb287; stroke-width: 3.6; }
+.rv-course.is-river { stroke: #2f6f99; stroke-width: 6.5; stroke-opacity: .85; }
+.rv-course.is-river.rv-trunk { stroke-width: 4; }
+.rv-course.is-sea { stroke: #7a5c9e; stroke-width: 2.6; stroke-dasharray: 9 7; }
+.is-mini.is-canal .rv-course.is-main { stroke-width: 17; }
+.is-mini.is-canal .rv-course.is-branch { stroke-width: 11; }
+.is-mini .rv-course.is-river { stroke-width: 13; stroke-opacity: .55; }
+.is-mini .rv-course.is-river.rv-trunk { stroke-width: 9; }
+.is-mini .rv-course.is-sea { stroke-width: 8; stroke-dasharray: 22 18; }
+.rv-canal-name { fill: #1f5f38; font-size: 22px; text-anchor: middle; }
+.rv-canal-name.is-natural { fill: #3e6b7e; }
+.rv-river-label { fill: #1d5c86; font-size: 16px; }
+.rv-casing { fill: none; stroke: rgba(251, 246, 233, .75); stroke-width: 11; stroke-linecap: round; }
+.rv-today { fill: none; stroke: #47545c; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.rv-context { stroke-opacity: .65; }
+.rv-dike { fill: none; stroke: #7a3b1e; stroke-width: 3.5; stroke-dasharray: 7 3; }
+.rv-canal { fill: none; stroke: #4c7a4a; stroke-width: 2.4; stroke-dasharray: 9 4 2 4; }
+.rv-water { fill: #c3dae2; stroke: #6f97a8; stroke-width: 1; stroke-dasharray: 4 3; }
+.rv-flood { fill: #6fa3c0; fill-opacity: .38; stroke: #3f86b0; stroke-width: 1; stroke-dasharray: 3 4; }
+.rv-isle { fill: #ead9ae; stroke: #8a6a3a; stroke-width: 1.4; stroke-dasharray: 5 3; }
+.rv-course.is-canal { stroke: #2b7a4a; stroke-width: 4; }
+.is-mini .rv-course.is-canal { stroke-width: 11; }
+/* 海岸专题：主线是当时的岸线，用朱砂色和今天的海岸分开 */
+.is-coast .rv-course.is-main { stroke: #a5482c; stroke-width: 5; }
+.is-coast.is-mini .rv-course.is-main { stroke-width: 15; }
+.is-coast .rv-course.is-past { stroke-width: 2.4; }
+.is-coast .rv-trunk { display: none; }
+.is-lake .rv-water { fill: #a9cfdd; fill-opacity: .88; stroke: #3d7f9c; stroke-width: 1.8; stroke-dasharray: none; }
+.is-lake.is-mini .rv-water { stroke-width: 6; }
+.is-lake.is-mini .rv-course.is-main { stroke-width: 13; }
+.is-lake.is-mini .rv-casing { stroke-width: 18; }
+.is-lake .rv-course.is-main { stroke-width: 6; }
+.rv-shore { fill-opacity: .12; stroke-width: 3.5; transition: opacity .3s; }
+.rv-overlay svg.is-focused .rv-shore { opacity: .12; }
+.rv-overlay svg.is-focused .rv-shore.is-focus { opacity: 1; fill-opacity: .4; }
+/* 道路专题：大道朱褐色，铁路黑白相间 */
+.is-road .rv-course.is-main { stroke: #a5482c; stroke-width: 5; }
+.is-road .rv-course.is-branch { stroke: #b8683f; stroke-width: 3; stroke-dasharray: 9 6; }
+.is-road .rv-course.is-past { stroke: #a08a62; stroke-width: 2.4; stroke-opacity: .6; }
+.is-road .rv-casing { stroke-width: 8.5; }
+.rv-rail-bed { fill: none; stroke: #2b2f33; stroke-width: 5.5; stroke-linecap: butt; }
+.rv-course.is-rail { stroke: #f6efdc; stroke-width: 3; stroke-dasharray: 10 10; stroke-linecap: butt; }
+.rv-legend .rv-course.is-rail { stroke: #2b2f33; stroke-width: 5; stroke-dasharray: 7 4; }
+.rv-wall { fill: none; stroke: #6d6a5c; stroke-width: 4; stroke-dasharray: 5 3; }
+.rv-huang { stroke-width: 3; }
+.is-road.is-wide .rv-context { stroke-width: 1.5; stroke-opacity: .65; }
+.is-road.is-wide .rv-course.is-main { stroke-width: 4; }
+.is-road.is-wide .rv-casing { stroke-width: 7; }
+.is-road.is-wide .rv-course.is-past { stroke-width: 1.6; stroke-opacity: .45; }
+.is-mini.is-road .rv-course.is-main { stroke-width: 13; }
+.is-mini.is-road .rv-casing { stroke-width: 18; }
+.is-mini.is-road .rv-course.is-branch { stroke-width: 8; stroke-dasharray: 20 14; }
+.is-mini.is-road .rv-course.is-past { stroke-width: 6; }
+.is-mini .rv-rail-bed { stroke-width: 13; }
+.is-mini .rv-course.is-rail { stroke-width: 7; stroke-dasharray: 26 26; }
+.rv-canal-name.is-road { fill: #8a3b20; font-size: 19px; }
+.rv-mark.is-pass path { fill: #4a3524; }
+.rv-mark.is-pass .rv-mark-label { fill: #4a3524; }
+.rv-line-label.is-wall { fill: #5b584b; }
+/* 城址专题：城墙朱褐色，宫城填红，外郭虚线；灰点是今天的地标 */
+.is-city .rv-course { stroke-linejoin: miter; }
+.is-city .rv-course.is-main { fill: #c8794f; fill-opacity: .2; stroke: #8f3318; stroke-width: 4.5; }
+.is-city .rv-course.is-soft { stroke-width: 2.6; stroke-dasharray: 9 6; stroke-linejoin: round; }
+.is-city .rv-course.is-branch { fill: #b3402a; fill-opacity: .38; stroke: #7d2413; stroke-width: 2; stroke-dasharray: none; }
+.is-city .rv-course.is-outer { fill: #c8a36a; fill-opacity: .16; stroke: #9a6a34; stroke-width: 2.6; stroke-dasharray: 12 6; }
+.is-city .rv-course.is-past { fill: none; stroke: #8a7a5c; stroke-width: 2; stroke-dasharray: 5 5; stroke-opacity: .75; }
+.is-city .rv-course.is-river { stroke: #5e97b3; stroke-width: 5; stroke-opacity: .85; }
+.is-city .rv-course.is-canal { stroke: #2b7a4a; stroke-width: 3; }
+.is-city .rv-water { fill: #a9cfdd; stroke: #5e97b3; stroke-width: 1.2; stroke-dasharray: none; }
+.is-city .rv-mark.is-pass path { transform: scale(.72); }
+.is-city.is-mini .rv-course.is-main { stroke-width: 13; }
+.is-city.is-mini .rv-course.is-soft { stroke-dasharray: 26 16; }
+.is-city.is-mini .rv-course.is-branch { stroke-width: 5; fill-opacity: .6; }
+.is-city.is-mini .rv-course.is-outer { stroke-width: 9; stroke-dasharray: 26 14; }
+.is-city.is-mini .rv-course.is-past { stroke-width: 6; stroke-dasharray: 16 14; }
+.is-city.is-mini .rv-course.is-river { stroke-width: 10; }
+.is-city.is-mini .rv-course.is-canal { stroke-width: 7; }
+.is-city.is-mini .rv-axis { display: none; }
+.rv-axis { fill: none; stroke: #8f3318; stroke-width: 2; stroke-dasharray: 3 4; }
+.rv-line-label.is-axis { fill: #8f3318; }
+.rv-anchor { fill: #f7f1e0; stroke: #5c6166; stroke-width: 1.6; }
+.rv-anchor-label { fill: #5c6166; font-size: 14px; }
+.rv-scale path { fill: none; stroke: var(--ink); stroke-width: 2; }
+.rv-scale text { fill: var(--ink); font-size: 14px; }
+.rv-overlay .is-city .rv-course.is-main { fill-opacity: .06; stroke-width: 4; transition: stroke-opacity .3s, fill-opacity .3s; }
+.rv-overlay .is-city.is-focused .rv-course.is-main.is-focus { fill-opacity: .25; stroke-width: 5.5; }
+.rv-legend.is-city .rv-course.is-main { fill: none; stroke: #8f3318; }
+.rv-legend.is-city .is-soft { stroke-width: 2.6; stroke-dasharray: 6 4; }
+.rv-legend.is-city .rv-course.is-branch { stroke: #b3402a; stroke-width: 7; stroke-opacity: .6; }
+.rv-legend.is-city .rv-course.is-outer { stroke: #9a6a34; stroke-width: 2.6; stroke-dasharray: 7 4; }
+.rv-legend.is-city .rv-course.is-past { stroke: #8a7a5c; stroke-width: 2; stroke-dasharray: 4 4; }
+.rv-legend.is-city .rv-course.is-river { stroke: #5e97b3; stroke-width: 5; }
+.rv-legend.is-city .rv-course.is-canal { stroke: #2b7a4a; stroke-width: 3; }
+.rv-lineage { margin-top: 1rem; }
+.rv-lineage li { padding: 0; }
+.rv-lineage a { display: flex; flex-direction: column; gap: .1rem; height: 100%; padding: .4rem .75rem; }
+.rv-lineage li:has(a[aria-current]) { border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px var(--cinnabar); }
+/* 同一把尺子量都城 */
+.rv-capitals { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .8rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.rv-capitals a { display: grid; gap: .1rem; height: 100%; align-content: start; padding: .5rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .85); color: var(--ink); text-decoration: none; }
+.rv-capitals .is-here a { border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px var(--cinnabar); }
+.rv-capitals svg { display: block; width: 100%; height: auto; background: #f3ead2; }
+.rv-capitals .grid { fill: none; stroke: rgba(90, 70, 40, .18); stroke-width: .04; }
+.rv-capitals polygon { fill: var(--course); fill-opacity: .3; stroke: var(--course); stroke-width: .16; stroke-linejoin: miter; }
+.rv-capitals small { color: var(--cinnabar); font-size: .74rem; }
+.rv-capitals span { color: var(--ink-soft); font-size: .8rem; line-height: 1.6; }
+/* 城摞城 */
+.rv-layers .is-0 { fill: #d3b98a; }
+.rv-layers .is-1 { fill: #c4a473; }
+.rv-layers .silt { fill: #e9dcb8; }
+.rv-layers .ruin { fill: #8f5a3a; }
+.rv-layers .top { fill: none; stroke: #4c7a4a; stroke-width: 5; }
+.rv-silt { stroke: #8fa3a0; stroke-width: 1; }
+.rv-silt-ground { fill: #d9e0dc; }
+.rv-silt-line { stroke: #b9a77c; stroke-width: 2.4; }
+
+/* 图上的字 */
+.rv-labels text { font-family: var(--font-kai); paint-order: stroke; stroke: rgba(251, 246, 233, .92); stroke-width: 4px; stroke-linejoin: round; }
+.rv-labels .bt-place-label { font-size: 17px; }
+.rv-modern { fill: var(--ink-faint); font-size: 13px; }
+.rv-mark path, .rv-mark rect { fill: var(--cinnabar); stroke: #fbf6e9; stroke-width: 1.5; }
+.rv-mark.is-dike rect { fill: #7a3b1e; }
+.rv-mark-label { fill: var(--cinnabar); font-size: 16px; font-weight: 700; }
+.rv-mark.is-dike .rv-mark-label { fill: #7a3b1e; }
+.rv-line-label { font-size: 14px; }
+.rv-line-label.is-dike { fill: #7a3b1e; }
+.rv-line-label.is-canal { fill: #3c663a; }
+.rv-water-label { fill: #3e6b7e; font-size: 14px; text-anchor: middle; }
+.rv-land-label { fill: #7b6a48; font-size: 17px; letter-spacing: 5px; }
+
+/* 小图里线条加粗，免得缩小后看不见 */
+.is-mini .rv-course.is-main { stroke-width: 19; }
+.is-mini .rv-course.is-main.rv-trunk { stroke-width: 13; }
+.is-mini .rv-course.is-branch { stroke-width: 11; }
+.is-mini .rv-course.is-past { stroke-width: 7; stroke-opacity: .55; }
+.is-mini .rv-casing { stroke-width: 28; }
+.is-mini .rv-canal, .is-mini .rv-dike { display: none; }
+.is-mini .bt-coast { stroke-width: 3; }
+
+/* 历代总图 */
+.rv-overlay { max-width: 68rem; margin: 1rem auto 0; }
+.rv-overlay .rv-course.is-main { stroke-width: 5; transition: stroke-opacity .3s, stroke-width .3s; }
+.rv-overlay .rv-casing { stroke-width: 7; stroke-opacity: .6; }
+.rv-overlay svg.is-focused .rv-course.is-main[data-course] { stroke-opacity: .16; }
+.rv-overlay svg.is-focused .rv-course.is-main.is-focus { stroke-opacity: 1; stroke-width: 8; }
+.rv-keys { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; max-width: 68rem; margin: .8rem auto 0; padding: 0; list-style: none; }
+.rv-keys button { display: flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .9); color: var(--ink); font-family: var(--font-kai); font-size: .9rem; cursor: pointer; }
+.rv-keys i { width: 1.6rem; height: .4rem; background: var(--course); }
+.rv-keys small { color: var(--ink-faint); font-size: .72rem; }
+.rv-keys button[aria-pressed="true"] { border-color: var(--course); box-shadow: inset 0 0 0 1px var(--course); }
+
+/* 局部放大 */
+.rv-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: 1.4rem; margin-top: 1rem; }
+.rv-detail { margin: 0; }
+.rv-detail h3 { margin: .6rem 0 .2rem; font-size: 1.15rem; letter-spacing: .08em; }
+.rv-detail p { margin: 0; color: var(--ink-soft); line-height: 1.8; }
+
+/* 局部图缩得小，字放大 */
+.rv-detail .rv-labels .bt-place-label { font-size: 23px; }
+.rv-detail .rv-mark-label { font-size: 22px; }
+.rv-detail .rv-modern, .rv-detail .rv-line-label, .rv-detail .rv-water-label, .rv-detail .rv-anchor-label { font-size: 18px; }
+
+/* 目录缩略图 */
+.rv-list a { grid-template-columns: 13rem minmax(0, 1fr); align-items: start; column-gap: 1.2rem; }
+.rv-list a > * { grid-column: 2; grid-row: auto; }
+.rv-list a > .rv-tile { grid-column: 1; grid-row: 1 / span 5; }
+.rv-list a { grid-template-rows: auto auto auto auto 1fr; }
+@media (max-width: 560px) { .rv-list a { grid-template-columns: 7rem minmax(0, 1fr); } }
+.rv-tile { width: 100%; height: auto; border: 1px solid var(--line-soft); background: #efe4c6; }
+.rv-tile polyline { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 纵剖面：最高处往两边一级一级降 */
+.rv-profile { margin: 1rem 0 0; }
+.rv-profile svg { display: block; width: 100%; height: auto; border: 1px solid var(--line-soft); background: #fbf6e9; }
+.rv-profile .ground { fill: #dcc898; stroke: #b59a63; }
+.rv-profile .water { fill: none; stroke: #2b7a4a; stroke-width: 4; stroke-linejoin: round; }
+.rv-profile .lock { stroke: #7a3b1e; stroke-width: 1.6; }
+.rv-profile text { fill: var(--ink); font-family: var(--font-kai); font-size: 17px; text-anchor: middle; }
+.rv-profile .num { fill: var(--cinnabar); }
+.rv-profile .inflow { fill: none; stroke: #3f86b0; stroke-width: 4; }
+.is-section .ground { stroke: none; }
+.is-section .lake { fill: none; stroke: #3f86b0; stroke-width: 6; }
+.is-section .tick { stroke: rgba(90, 70, 40, .25); stroke-dasharray: 3 5; }
+.is-section .tick-label { font-size: 12px; text-anchor: end; fill: var(--ink-faint); }
+.rv-profile figcaption { margin-top: .6rem; color: var(--ink-soft); line-height: 1.8; }
+
+@media (max-width: 1000px) {
+  .rv-stage { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .rv-minis { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: .5rem; }
+  .rv-minis li { flex: 0 0 9.5rem; scroll-snap-align: start; }
+  .rv-labels .bt-place-label { font-size: 23px; }
+  .rv-mark-label { font-size: 22px; }
+  .rv-modern, .rv-line-label, .rv-water-label { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-course { animation: none !important; stroke-dashoffset: 0 !important; }
+}
+
+/* 手机上整张图缩到三百多像素宽，图里的字跟着放大，今地名省掉 */
+@media (max-width: 560px) {
+  .rv-stage .bt-place-label, .rv-overlay .bt-place-label { font-size: 27px; }
+  .rv-stage .rv-mark-label { font-size: 26px; }
+  .rv-stage .rv-line-label, .rv-stage .rv-water-label { font-size: 22px; }
+  .rv-detail .rv-labels .bt-place-label, .rv-detail .rv-mark-label { font-size: 32px; }
+  .rv-detail .rv-line-label, .rv-detail .rv-water-label { font-size: 26px; }
+  .rv-stage .rv-modern, .rv-detail .rv-modern { display: none; }
+  .rv-profile text { font-size: 26px; }
+  .rv-profile .num { font-size: 21px; }
+  .rv-stage .rv-river-label { font-size: 22px; }
+  .rv-stage .rv-anchor-label, .rv-overlay .rv-anchor-label { font-size: 21px; }
+  .rv-detail .rv-anchor-label { font-size: 25px; }
+  .rv-scale text { font-size: 22px; }
+  .rv-stage .rv-canal-name { font-size: 26px; }
+  .rv-lineage { flex-wrap: nowrap; overflow-x: auto; }
+  .rv-lineage li { flex: 0 0 auto; }
+  .rv-layers text { font-size: 24px; }
+}
+
+/* 地点页的「一地千年」入口 */
+.lp-city { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; align-items: center; margin-bottom: .9rem; padding: .7rem; border: 1px solid var(--line-soft); border-left: 4px solid var(--cinnabar); background: rgba(255, 252, 243, .8); text-decoration: none; }
+.lp-city:hover { border-color: var(--cinnabar); background: #fffaf0; }
+.lp-city strong { display: block; color: var(--ink); font-size: 1.1rem; letter-spacing: .08em; }
+.lp-city small { display: block; margin-top: .3rem; color: var(--ink-soft); font-size: .85rem; line-height: 1.75; }
+.rv-tile.is-city polyline { stroke-width: 2; stroke-linecap: butt; }
+@media (max-width: 40rem) { .lp-city { grid-template-columns: 6.5rem 1fr; gap: .7rem; } }
+@media (max-width: 40rem) {
+  .rv-capitals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .rv-capitals a { padding: .3rem; }
+  .rv-capitals span { font-size: .72rem; line-height: 1.45; }
+}
+
+/* 户口专题：北方赭色、南方青蓝，两色对色弱读者也分得开；气泡面积是份额 */
+.rv-bubble { stroke: #fbf6e9; stroke-width: 2; fill-opacity: .82; }
+.rv-bubble.is-north, .rv-share-bar .is-north, .rv-share-legend .is-north { fill: #b0621c; background: #b0621c; }
+.rv-bubble.is-south, .rv-share-bar .is-south, .rv-share-legend .is-south { fill: #0b7a9c; background: #0b7a9c; }
+.rv-bubble.is-mid, .rv-share-bar .is-mid, .rv-share-legend .is-mid { fill: #7f796b; background: #7f796b; }
+.is-mini .rv-bubble { stroke-width: 3; }
+.rv-bubble-capital { fill: none; stroke: var(--cinnabar); stroke-width: 2.6; }
+.is-mini .rv-bubble-capital { stroke-width: 7; }
+.rv-divide { fill: none; stroke: #3b4a3a; stroke-width: 3; stroke-dasharray: 1 8; stroke-linecap: round; }
+.is-mini .rv-divide { stroke-width: 8; stroke-dasharray: 1 20; }
+.rv-line-label.is-divide { fill: #3b4a3a; font-size: 15px; }
+.is-people .rv-course.is-main { stroke: #6a3b8c; stroke-width: 4.5; }
+.is-people .rv-casing { stroke-width: 8; }
+.is-people .rv-huang { stroke: #5e97b3; }
+.is-people.is-wide .rv-context { stroke-width: 1.4; stroke-opacity: .55; }
+.is-people .rv-course.is-canal { stroke: #2b7a4a; stroke-width: 3; }
+.rv-legend.is-people .rv-course.is-main { stroke: #6a3b8c; stroke-width: 4.5; }
+.rv-canal-name.is-move { fill: #55307a; font-size: 18px; }
+.rv-labels .rv-bubble-name { fill: var(--ink); font-size: 17px; }
+.rv-labels .rv-bubble-value { fill: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+.rv-labels .rv-bubble-name.is-small, .rv-labels .is-small .rv-bubble-value { font-size: 14px; }
+.rv-detail .rv-labels .rv-bubble-name, .rv-detail .rv-labels .rv-bubble-value { font-size: 22px; }
+.rv-overlay .is-people .rv-course.is-main { stroke-width: 5; }
+
+/* 南北各占几成：一期一条，各算各的 */
+.rv-share-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .6rem 0 0; color: var(--ink-soft); font-size: .85rem; }
+.rv-share-legend i { width: .9rem; height: .9rem; }
+.rv-share-legend i:not(:first-child) { margin-left: 1rem; }
+.rv-shares { display: grid; gap: .45rem; max-width: 60rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.rv-shares li { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .9rem; align-items: center; }
+.rv-shares li > a, .rv-shares li > div:first-child { display: grid; color: var(--ink); text-decoration: none; }
+.rv-shares li > a:hover strong { color: var(--cinnabar); }
+.rv-shares small { color: var(--ink-faint); font-size: .76rem; }
+.rv-share-bar { display: flex; gap: 2px; height: 1.6rem; }
+.rv-share-bar span { flex: 1 1 0; min-width: 0; color: #fffaf0; font-size: .82rem; line-height: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+.rv-share-bar span:first-child { border-radius: 4px 0 0 4px; }
+.rv-share-bar span:last-child { border-radius: 0 4px 4px 0; }
+@media (max-width: 560px) {
+  .rv-stage .rv-labels .rv-bubble-name, .rv-stage .rv-labels .rv-bubble-value { font-size: 23px; }
+  .rv-stage .rv-labels .is-small, .rv-stage .rv-labels .is-small .rv-bubble-value { font-size: 20px; }
+  .rv-detail .rv-labels .rv-bubble-name, .rv-detail .rv-labels .rv-bubble-value { font-size: 29px; }
+  .rv-shares li { grid-template-columns: 7.4rem minmax(0, 1fr); gap: .5rem; }
+}

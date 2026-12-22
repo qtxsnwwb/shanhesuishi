@@ -1,13 +1,10 @@
 /** 战役沙盘的舆图：在浏览器里画。底图是地形晕渲、大河、海岸线（不画疆界）；
     每一步画出当步的行军箭头、统帅所在、交战与火攻等标记，前几步的路线淡淡留着。 */
-import { geoConicEqualArea, geoPath } from 'd3-geo';
+import { geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
-import reliefMeta from './relief.json';
-// 各战役各视野的精细地形图（scripts/relief/battle-relief.mjs 生成）；没有时退回全国小比例尺的 relief.jpg。
-import battleRelief from './battle-relief.json';
-import { resolvePoint, type Battle, type BattlePhase, type Coord, type MarkKind, type MoveKind } from './battles';
+import { element, geoConicEqualArea, nationalRelief, smoothPath, text, viewProjection } from './map-kit';
+import { resolvePoint, type Battle, type BattlePhase, type Coord, type MarkKind, type MoveKind } from './battle-model';
 
-const SVG = 'http://www.w3.org/2000/svg';
 export const BATTLE_WIDTH = 900;
 export const BATTLE_HEIGHT = 680;
 const FIRE = '#d9531e';
@@ -15,42 +12,12 @@ const MARK_GLYPH: Record<MarkKind, string> = { battle: '战', fire: '火', surre
 
 /** 文字宽度（以一个汉字为 1，数字、字母约半个字宽），估地名、牌子占多宽。 */
 const textUnits = (text: string) => [...text].reduce((sum, char) => sum + (/[\u2E80-\uFFFF]/.test(char) ? 1 : 0.56), 0);
-const element = <K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number> = {}) => {
-  const node = document.createElementNS(SVG, name);
-  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
-  return node;
-};
-const text = (content: string, attrs: Record<string, string | number>) => {
-  const node = element('text', attrs);
-  node.textContent = content;
-  return node;
-};
-
-/** 过几个点的平滑曲线（Catmull-Rom 换成三次贝塞尔）；只有两点时稍微拱一点，像手画的箭头。 */
-function smoothPath(points: Array<[number, number]>): string {
-  if (points.length === 2) {
-    const [[x1, y1], [x2, y2]] = points;
-    const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2;
-    const bend = 0.12;
-    return `M${x1},${y1} Q${(mx - (y2 - y1) * bend).toFixed(1)},${(my + (x2 - x1) * bend).toFixed(1)} ${x2},${y2}`;
-  }
-  let d = `M${points[0][0]},${points[0][1]}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const [x0, y0] = points[Math.max(0, i - 1)];
-    const [x1, y1] = points[i];
-    const [x2, y2] = points[i + 1];
-    const [x3, y3] = points[Math.min(points.length - 1, i + 2)];
-    const c1 = [x1 + (x2 - x0) / 6, y1 + (y2 - y0) / 6];
-    const c2 = [x2 - (x3 - x1) / 6, y2 - (y3 - y1) / 6];
-    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${x2},${y2}`;
-  }
-  return d;
-}
 
 export type BattleMap = { show: (index: number, animate?: boolean) => void };
 
-export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>): BattleMap {
+export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land: FeatureCollection; rivers: FeatureCollection; lakes?: FeatureCollection }, places: Record<string, Coord>,
+  /** 这一场各视野的精细地形图（battle-relief.mjs 生成，视野 → 图片地址）；没有的视野退回全国小比例尺的 relief.jpg。 */
+  relief: Record<string, string> = {}): BattleMap {
   type View = Battle['view'];
   let projection = geoConicEqualArea();
   let at = (point: Coord) => projection([point.lon, point.lat]) as [number, number];
@@ -98,33 +65,20 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
     const key = `${view.west},${view.south},${view.east},${view.north}`;
     if (key === viewKey) return false;
     viewKey = key;
-    const { west, south, east, north } = view;
-    // 顺时针：左下、左上、右上、右下。
-    const box = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[west, south], [west, north], [east, north], [east, south], [west, south]]] } };
-    projection = geoConicEqualArea().parallels([25, 47]).rotate([-105, 0])
-      .fitExtent([[16, 16], [BATTLE_WIDTH - 16, BATTLE_HEIGHT - 16]], box as never).clipExtent([[0, 0], [BATTLE_WIDTH, BATTLE_HEIGHT]]);
+    projection = viewProjection(view, BATTLE_WIDTH, BATTLE_HEIGHT);
     at = (point: Coord) => projection([point.lon, point.lat]) as [number, number];
     path = geoPath(projection).digits(1);
     const land = path(geo.land) ?? '';
     clipPath.setAttribute('d', land);
-    // 地形晕渲：参考投影里的位置换算到这张图（同一种投影只差缩放和平移）。
-    const ratio = projection.scale() / reliefMeta.scale;
-    const [tx, ty] = projection.translate();
-    const [rx, ry] = reliefMeta.translate;
-    const [x0, y0, x1, y1] = reliefMeta.bounds;
-    const detailed = (battleRelief as Record<string, Record<string, string>>)[battle.name]?.[key];
+    const detailed = relief[key];
     // 放得越大，河流画得越粗一点。
-    const zoom = Math.min(3, Math.max(1, 6.4 / (east - west)));
+    const zoom = Math.min(3, Math.max(1, 6.4 / (view.east - view.west)));
     base.replaceChildren(
       element('rect', { width: BATTLE_WIDTH, height: BATTLE_HEIGHT, class: 'bt-sea' }),
       element('path', { d: land, class: 'bt-land' }),
       detailed
         ? element('image', { href: detailed, class: 'bt-relief is-detailed', 'clip-path': 'url(#battle-land)', preserveAspectRatio: 'none', x: 0, y: 0, width: BATTLE_WIDTH, height: BATTLE_HEIGHT })
-        : element('image', {
-          href: '/data/relief.jpg', class: 'bt-relief', 'clip-path': 'url(#battle-land)', preserveAspectRatio: 'none',
-          x: ((x0 - rx) * ratio + tx).toFixed(1), y: ((y0 - ry) * ratio + ty).toFixed(1),
-          width: ((x1 - x0) * ratio).toFixed(1), height: ((y1 - y0) * ratio).toFixed(1),
-        }),
+        : element('image', { class: 'bt-relief', 'clip-path': 'url(#battle-land)', ...nationalRelief(projection) }),
       ...geo.rivers.features.map((feature) => {
         const rank = Number(feature.properties?.rank ?? 6);
         return element('path', { d: path(feature) ?? '', class: 'bt-river', 'stroke-width': (Math.max(1, 5 - rank * 0.6) * zoom).toFixed(1) });
@@ -166,6 +120,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
       if (!point) return;
       const [x, y] = at(point);
       if (x < 0 || y < 0 || x > BATTLE_WIDTH || y > BATTLE_HEIGHT) return;
+      if (battle.places[name]?.label === 'none') return;
       const left = battle.places[name]?.label === 'left';
       const width = textUnits(name) * 14;
       const box = left ? { x0: x - 8 - width, y0: y - 20, x1: x + 4, y1: y + 4 } : { x0: x - 4, y0: y - 20, x1: x + 8 + width, y1: y + 4 };

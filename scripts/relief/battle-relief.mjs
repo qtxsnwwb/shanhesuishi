@@ -23,15 +23,17 @@ const OUT_DIR = 'public/data/relief/battles';
 const MAP_FILE = 'src/lib/timeline/battle-relief.json';
 
 const only = process.argv.slice(2);
-const battles = readdirSync('src/battles').filter((name) => name.endsWith('.json'))
-  .map((name) => JSON.parse(readFileSync(join('src/battles', name), 'utf8')))
+const load = (dir) => readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')));
+// 山河变迁专题（src/rivers）也用这里生成：整张图一个视野，局部放大图各一个，当成「步骤」处理。
+const rivers = load('src/rivers').map((topic) => ({ name: topic.name, upright: topic.kind === 'city', view: topic.view, phases: [...topic.stages.filter((stage) => stage.view), ...topic.details, ...(topic.overlayView ? [{ view: topic.overlayView }] : [])] }));
+const battles = [...load('src/battles'), ...rivers]
   .filter((battle) => !only.length || only.includes(battle.name));
 
 const viewKey = (view) => `${view.west},${view.south},${view.east},${view.north}`;
-const projectionFor = (view) => {
+const projectionFor = (view, upright) => {
   const { west, south, east, north } = view;
   const box = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[west, south], [west, north], [east, north], [east, south], [west, south]]] } };
-  return geoConicEqualArea().parallels([25, 47]).rotate([-105, 0])
+  return geoConicEqualArea().parallels([25, 47]).rotate([upright ? -(west + east) / 2 : -105, 0])
     .fitExtent([[MARGIN * SCALE, MARGIN * SCALE], [OUT_W - MARGIN * SCALE, OUT_H - MARGIN * SCALE]], box);
 };
 
@@ -72,7 +74,7 @@ async function loadTile(z, x, y) {
 }
 
 async function render(battle, view, index) {
-  const projection = projectionFor(view);
+  const projection = projectionFor(view, battle.upright);
   // 画幅四边反算经纬度范围，决定取哪一级瓦片、取哪些。
   let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
   for (let i = 0; i <= 20; i++) {

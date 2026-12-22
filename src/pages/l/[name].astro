@@ -4,10 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
+import '../../styles/river.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { dynastiesOf, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
 import { areaEvents, byDynasty, nameHistory, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
 import type { EventRecord } from '../../lib/timeline/payload';
+import { cityForPlace, riverPagePath, riverTile } from '../../lib/timeline/rivers';
 import { siteEvents } from '../../lib/timeline/site-data';
 
 export function getStaticPaths() {
@@ -34,6 +36,8 @@ const trackLeft = (year: number) => (span === 0 ? 50 : ((year - first.year) / sp
 const aliases = sameArea(name, places);
 const nearby = nearbyPlaces(name, places, index);
 const here = peopleAt(events);
+// 做过专题的城：名称沿革照专题的写，不再从事件里归纳；并给出分期城址图的入口。
+const city = cityForPlace(name);
 const description = `${name}${place ? `（今${place.modern}）` : ''}：山河岁时收录这里发生的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}，跨${dynastiesOf(events).join('、')}。`;
 const pageTitle = `${name} · 地点 · 山河岁时`;
 ---
@@ -61,7 +65,24 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
       </p>
     </header>
 
-    {names.length > 1 && (
+    {city && (
+      <section class="ep-section">
+        <h2>一地千年<span>同一个地方，城墙和名字怎样变</span></h2>
+        <a class="lp-city" href={riverPagePath(city.name)}>
+          <svg class="rv-tile is-city" viewBox="0 0 220 170" aria-hidden="true">{riverTile(city, 220, 170).map((line) => <polyline points={line.points} style={`stroke:${line.color}`} />)}</svg>
+          <span><strong>{city.name}：{city.stages.length} 个时期的城址图</strong><small>{city.lead}</small></span>
+        </a>
+        {city.lineage && (
+          <ol class="lp-names">
+            {city.lineage.map((entry) => (
+              <li><a href={`${riverPagePath(city.name)}#${entry.step}`}><strong>{entry.name}</strong></a><small>{entry.time}</small><small>{entry.rank}</small></li>
+            ))}
+          </ol>
+        )}
+      </section>
+    )}
+
+    {!city && names.length > 1 && (
       <section class="ep-section">
         <h2>历代名称<span>这里在史事里被记作哪些名字（据本站收录的事件）</span></h2>
         <ol class="lp-names">

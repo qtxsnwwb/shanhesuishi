@@ -876,12 +876,30 @@ export function renderMiniMap(svg: SVGSVGElement, geo: Geo, names: string[], opt
     });
   }
   const labelled = places.length ? places : [routeStops[0], routeStops[routeStops.length - 1]];
+  // 圆点本身也占位，地名不压在别的圆点上（跟自己几乎重合的点除外）。
+  const placed = labelled.map((place) => {
+    const [x, y] = at(place.lon, place.lat);
+    return { x0: x - 7, x1: x + 7, y0: y - 5, y1: y + 5 };
+  });
   labelled.forEach((place) => {
     const [x, y] = at(place.lon, place.lat);
     const node = element('g', { class: 'map-point importance-1 is-active', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
     node.append(element('circle', { r: 5 }));
-    const label = element('text', { x: 9, y: 4 });
-    label.textContent = `${place.name}（今${place.modern}）`;
+    const words = `${place.name}（今${place.modern}）`;
+    // 默认写在圆点右边；放不下或压住别的地名就换到左边，再不行上下错开；仍放不下时缩小字号，免得被图边截断。
+    const wanted = [...words].length * 14.5;
+    const spots = [0, 15, -15, 30, -30].flatMap((dy) => [1, -1].map((side) => {
+      const room = side > 0 ? width - x - 12 : x - 12;
+      const size = Math.min(14, 14 * room / wanted);
+      const x0 = side > 0 ? x + 9 : x - 9 - wanted * size / 14;
+      return { side, dy, size, box: { x0, x1: x0 + wanted * size / 14, y0: y + dy - size / 2, y1: y + dy + size / 2 } };
+    }));
+    const free = spots.filter(({ box, size }) => size >= 8 && !placed.some((other, index) => !(index < labelled.length && Math.hypot((other.x0 + other.x1) / 2 - x, (other.y0 + other.y1) / 2 - y) < 9) && box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0));
+    const spot = free[0] ?? spots[0];
+    placed.push(spot.box);
+    const label = element('text', { x: 9 * spot.side, y: 4 + spot.dy, 'text-anchor': spot.side > 0 ? 'start' : 'end' });
+    if (spot.size < 14) label.style.fontSize = `${Math.max(8, spot.size).toFixed(1)}px`;
+    label.textContent = words;
     node.append(label);
     svg.append(node);
   });

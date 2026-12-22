@@ -77,7 +77,7 @@ test.describe('语义缩放', () => {
 
   test('folds crowded cards into +N and zooms in until they separate', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: '选朝代' }).click({ force: true });
     await page.getByRole('navigation', { name: '朝代索引' }).getByRole('button', { name: '唐', exact: true }).click();
     await expect(zoomStatus(page)).toHaveText('第 6 档');
 
@@ -360,7 +360,7 @@ test.describe('时间轴', () => {
 
   test('chooses label spacing from the local scale', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: '选朝代' }).click({ force: true });
     await page.getByRole('navigation', { name: '朝代索引' }).getByRole('button', { name: '唐', exact: true }).click();
     await expect(page.locator('[data-year-tick="750"]').getByText('公元750年', { exact: true })).toBeVisible();
     await expect(page.locator('[data-year-tick="760"]').getByText('公元760年', { exact: true })).toBeHidden();
@@ -394,7 +394,7 @@ test.describe('时间轴', () => {
 test.describe('导航、筛选与搜索', () => {
   test('exposes every confirmed dynasty in the navigation index', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: '选朝代' }).click({ force: true });
     const index = page.getByRole('navigation', { name: '朝代索引' });
     await expect(index).toBeVisible();
     await expect(index.getByRole('button', { name: '远古' })).toBeVisible();
@@ -403,7 +403,7 @@ test.describe('导航、筛选与搜索', () => {
 
   test('zooms to a dynasty without opening its reading layer', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: '选朝代' }).click({ force: true });
     await page.getByRole('navigation', { name: '朝代索引' }).getByRole('button', { name: '唐', exact: true }).click();
 
     await expect(zoomStatus(page)).toHaveText('第 6 档');
@@ -414,12 +414,16 @@ test.describe('导航、筛选与搜索', () => {
 
   test('filters plaques with multi-category OR semantics', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
+    await page.getByRole('button', { name: /^选类型/ }).click({ force: true });
     await page.getByRole('checkbox', { name: '军事' }).check();
     await expect(page.getByRole('button', { name: /安史之乱爆发/ })).toBeVisible();
     await expect(card(page, '618-1')).toHaveClass(/is-filtered-out/);
     await page.getByRole('checkbox', { name: '政治' }).check();
     await expect(card(page, '618-1')).not.toHaveClass(/is-filtered-out/);
+    // 面板收起后，按钮上仍写着选了几类
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.category-filter')).toBeHidden();
+    await expect(page.locator('[data-filter-count]')).toHaveText('2');
   });
 
   test('only searches after explicit submission', async ({ page }) => {
@@ -542,7 +546,7 @@ test.describe('导航、筛选与搜索', () => {
 
   test('opens a search result at the year level and clears the category filter', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '类型筛选' }).click({ force: true });
+    await page.getByRole('button', { name: /^选类型/ }).click({ force: true });
     await page.getByRole('checkbox', { name: '文化' }).check();
     await page.getByRole('button', { name: '搜索历史' }).click();
     await page.getByRole('textbox', { name: '关键词' }).fill('马嵬驿');
@@ -553,7 +557,9 @@ test.describe('导航、筛选与搜索', () => {
     await expect(page.getByRole('heading', { name: '马嵬驿兵变' })).toBeVisible();
     await expect(page.locator('.spacetime-app')).toHaveAttribute('data-level', 'year');
     await expect(card(page, '756-2')).toHaveClass(/is-year-expanded/);
-    await expect(page.getByRole('checkbox', { name: '文化' })).not.toBeChecked();
+    // 点到别处时筛选面板已经收起：看勾选是否清空、按钮上的数字是否去掉
+    await expect(page.locator('.category-filter input:checked')).toHaveCount(0);
+    await expect(page.locator('[data-filter-count]')).toBeHidden();
   });
 });
 

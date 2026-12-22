@@ -4,10 +4,25 @@
   "117.45,30.72,118.45,31.35": "/data/relief/battles/丁家洲之战-1.jpg",
   "117.4,30.7,119.7,32.6": "/data/relief/battles/丁家洲之战-2.jpg"
  },
+ "七国之乱": {
+  "107.7,30.3,121.4,38.6": "/data/relief/battles/七国之乱-0.jpg",
+  "114.3,31.9,120.3,35.7": "/data/relief/battles/七国之乱-1.jpg",
+  "108.2,32.6,114.2,36.2": "/data/relief/battles/七国之乱-2.jpg",
+  "116.6,35.4,120.8,37.95": "/data/relief/battles/七国之乱-3.jpg",
+  "113.3,35.1,119.3,38.7": "/data/relief/battles/七国之乱-4.jpg"
+ },
  "万历朝鲜之役": {
   "122.8,34,130,41.6": "/data/relief/battles/万历朝鲜之役-0.jpg",
   "125.45,38.85,126.05,39.48": "/data/relief/battles/万历朝鲜之役-1.jpg",
   "125.4,37.3,127.5,39.2": "/data/relief/battles/万历朝鲜之役-2.jpg"
+ },
+ "三国归晋": {
+  "102.9,27.4,120.2,38.4": "/data/relief/battles/三国归晋-0.jpg",
+  "102.9,31.7,109.9,36.1": "/data/relief/battles/三国归晋-1.jpg",
+  "102.7,30.05,107.7,33.35": "/data/relief/battles/三国归晋-2.jpg",
+  "103.3,30.1,105.7,31.68": "/data/relief/battles/三国归晋-3.jpg",
+  "109.6,29,115.4,32.75": "/data/relief/battles/三国归晋-4.jpg",
+  "117.6,31.3,119.4,32.48": "/data/relief/battles/三国归晋-5.jpg"
  },
  "三峰山之战": {
   "111.8,32.45,114.7,35.2": "/data/relief/battles/三峰山之战-0.jpg",
@@ -21,6 +36,28 @@
   "108.6,36.35,109.8,37": "/data/relief/battles/三川口之战-2.jpg",
   "109.1,36.48,109.65,36.82": "/data/relief/battles/三川口之战-3.jpg",
   "108.9,36.4,109.9,37.25": "/data/relief/battles/三川口之战-4.jpg"
+ },
+ "三藩之乱": {
+  "100.64,22.2,122.46,36.6": "/data/relief/battles/三藩之乱-0.jpg",
+  "108.45,25.6,116.55,31": "/data/relief/battles/三藩之乱-1.jpg",
+  "104.02,32.6,109.78,36.2": "/data/relief/battles/三藩之乱-2.jpg",
+  "115.53,25.3,122.07,29.7": "/data/relief/battles/三藩之乱-3.jpg",
+  "102.03,28.7,111.17,34.6": "/data/relief/battles/三藩之乱-4.jpg",
+  "101.22,23,109.58,28.7": "/data/relief/battles/三藩之乱-5.jpg"
+ },
+ "东西魏之战": {
+  "107.9,33.35,115.5,38.05": "/data/relief/battles/东西魏之战-0.jpg",
+  "108.3,33.1,114.3,36.85": "/data/relief/battles/东西魏之战-1.jpg",
+  "109.3,34.2,110.75,35.1": "/data/relief/battles/东西魏之战-2.jpg",
+  "111.45,34.05,113.65,35.42": "/data/relief/battles/东西魏之战-3.jpg",
+  "108.45,34.1,114.85,38": "/data/relief/battles/东西魏之战-4.jpg"
+ },
+ "中法战争": {
+  "96.57,19,129.43,40.6": "/data/relief/battles/中法战争-0.jpg",
+  "104.49,20.2,107.61,22.4": "/data/relief/battles/中法战争-1.jpg",
+  "119,24.47,122.3,26.73": "/data/relief/battles/中法战争-2.jpg",
+  "121.01,28.95,122.99,30.25": "/data/relief/battles/中法战争-3.jpg",
+  "106.32,21.65,107.18,22.25": "/data/relief/battles/中法战争-4.jpg"
  },
  "丹阳蓝田之战": {
   "106.6,29.9,114.8,35": "/data/relief/battles/丹阳蓝田之战-0.jpg",
@@ -45,15 +82,91 @@
   "111.6,33.95,114.6,35.15": "/data/relief/battles/伊阙之战-0.jpg",
   "112.25,34.33,112.9,34.72": "/data/relief/battles/伊阙之战-1.jpg"
  },
+ "侯景之乱": {
+  "111.4,28,121.8,34.75": "/data/relief/battles/侯景之乱-0.jpg",
+  "113.1,31.15,119.5,35.2": "/data/relief/battles/侯景之乱-1.jpg",
+  "116.35,30.9,119.85,33.15": "/data/relief/battles/侯景之乱-2.jpg",
+  "118.5,31.87,119.1,32.255": "/data/relief/battles/侯景之乱-3.jpg",
+  "115.5,29.55,121.6,33.45": "/data/relief/battles/侯景之乱-4.jpg",
+  "111.7,28.6,116.7,31.9": "/data/relief/battles/侯景之乱-5.jpg"
+ },
+ "元灭南宋": {
+  "107.2,21,125.4,33.3": "/data/relief/battles/元灭南宋-0.jpg",
+  "111.88,31.84,112.5,32.24": "/data/relief/battles/元灭南宋-1.jpg",
+  "111,29.95,115.5,32.9": "/data/relief/battles/元灭南宋-2.jpg",
+  "113.8,29,120,33": "/data/relief/battles/元灭南宋-3.jpg",
+  "118,29.9,122.3,32.7": "/data/relief/battles/元灭南宋-4.jpg",
+  "111.3,20.8,117.1,24.8": "/data/relief/battles/元灭南宋-5.jpg"
+ },
+ "光武统一之战": {
+  "101.8,28.5,121.8,41.3": "/data/relief/battles/光武统一之战-0.jpg",
+  "108.4,33.2,115.7,37.9": "/data/relief/battles/光武统一之战-1.jpg",
+  "111.9,35.8,120.5,40.9": "/data/relief/battles/光武统一之战-2.jpg",
+  "104.2,33.6,109.5,36.8": "/data/relief/battles/光武统一之战-3.jpg",
+  "102.8,28.2,113.2,34.9": "/data/relief/battles/光武统一之战-4.jpg",
+  "102.9,29.1,107.2,31.87": "/data/relief/battles/光武统一之战-5.jpg"
+ },
+ "八国联军侵华战争": {
+  "100.38,29.6,138.62,51.6": "/data/relief/battles/八国联军侵华战争-0.jpg",
+  "107.01,33.6,119.99,41.4": "/data/relief/battles/八国联军侵华战争-1.jpg",
+  "115.8,38.75,118.2,40.15": "/data/relief/battles/八国联军侵华战争-2.jpg",
+  "113.2,28.15,122.6,34.25": "/data/relief/battles/八国联军侵华战争-3.jpg",
+  "116.95,38.96,117.58,39.34": "/data/relief/battles/八国联军侵华战争-4.jpg",
+  "115.38,40,136.52,51.2": "/data/relief/battles/八国联军侵华战争-5.jpg"
+ },
  "八里桥之战": {
   "115.9,37.2,122.2,41.2": "/data/relief/battles/八里桥之战-0.jpg",
   "116.1,38.7,118,40.15": "/data/relief/battles/八里桥之战-1.jpg",
   "116.15,39.75,116.85,40.1": "/data/relief/battles/八里桥之战-2.jpg",
   "115.95,39.6,118.3,41.15": "/data/relief/battles/八里桥之战-3.jpg"
  },
+ "函谷关与潼关": {
+  "108.64,32.93,112.96,35.6": "/data/relief/battles/函谷关与潼关-0.jpg",
+  "110.48,34.4,111.37,34.95": "/data/relief/battles/函谷关与潼关-1.jpg",
+  "111.66,34.4,112.64,35": "/data/relief/battles/函谷关与潼关-2.jpg",
+  "111.15,34.2,112.45,35": "/data/relief/battles/函谷关与潼关-3.jpg",
+  "109.98,34.35,110.72,34.8": "/data/relief/battles/函谷关与潼关-4.jpg",
+  "109.31,33,111.49,34.35": "/data/relief/battles/函谷关与潼关-5.jpg",
+  "109.68,34.4,111.32,35.4": "/data/relief/battles/函谷关与潼关-6.jpg",
+  "106.12,32.5,112.78,36.6": "/data/relief/battles/函谷关与潼关-7.jpg"
+ },
+ "刘裕北伐": {
+  "102.9,27.2,120.6,38.6": "/data/relief/battles/刘裕北伐-0.jpg",
+  "107.6,30.5,120.4,38.5": "/data/relief/battles/刘裕北伐-1.jpg",
+  "117.9,35.98,119.3,36.86": "/data/relief/battles/刘裕北伐-2.jpg",
+  "113.4,28.05,120.2,32.7": "/data/relief/battles/刘裕北伐-3.jpg",
+  "103.2,28.2,110.4,32.9": "/data/relief/battles/刘裕北伐-4.jpg",
+  "108.3,33.45,110.8,35.02": "/data/relief/battles/刘裕北伐-5.jpg"
+ },
+ "北京": {
+  "116.263,39.848,116.507,39.988": "/data/relief/battles/北京-0.jpg",
+  "116.257,39.855,116.478,39.982": "/data/relief/battles/北京-1.jpg",
+  "116.311,39.864,116.469,39.954": "/data/relief/battles/北京-2.jpg"
+ },
+ "北宋统一之战": {
+  "97,21.5,128.3,41.7": "/data/relief/battles/北宋统一之战-0.jpg",
+  "108.9,27.7,116.4,32.6": "/data/relief/battles/北宋统一之战-1.jpg",
+  "103,29.2,111.7,34.8": "/data/relief/battles/北宋统一之战-2.jpg",
+  "108.4,34.1,120,41.1": "/data/relief/battles/北宋统一之战-3.jpg",
+  "109.4,22.5,115.2,26.5": "/data/relief/battles/北宋统一之战-4.jpg",
+  "115.4,29.1,120.9,32.7": "/data/relief/battles/北宋统一之战-5.jpg"
+ },
+ "北魏统一北方": {
+  "100.2,33,123.7,46.9": "/data/relief/battles/北魏统一北方-0.jpg",
+  "111.6,33.4,118.1,37.4": "/data/relief/battles/北魏统一北方-1.jpg",
+  "101.8,38.5,117.6,47.3": "/data/relief/battles/北魏统一北方-2.jpg",
+  "103.4,33.4,115.2,40.8": "/data/relief/battles/北魏统一北方-3.jpg",
+  "102.2,32.9,109.9,37.7": "/data/relief/battles/北魏统一北方-4.jpg",
+  "111.9,37.5,123.9,44.5": "/data/relief/battles/北魏统一北方-5.jpg"
+ },
  "华阳之战": {
   "108.3,33.9,114.9,36.9": "/data/relief/battles/华阳之战-0.jpg",
   "113.25,34.3,114.45,35.3": "/data/relief/battles/华阳之战-1.jpg"
+ },
+ "南京": {
+  "118.66,31.984,118.89,32.13": "/data/relief/battles/南京-0.jpg",
+  "118.746,32.008,118.838,32.066": "/data/relief/battles/南京-1.jpg",
+  "118.692,32.022,118.808,32.095": "/data/relief/battles/南京-2.jpg"
  },
  "南京之战": {
   "117.4,24,122.8,32.8": "/data/relief/battles/南京之战-0.jpg",
@@ -62,6 +175,25 @@
   "117.4,30.5,120.8,32.5": "/data/relief/battles/南京之战-3.jpg",
   "118.55,31.95,119,32.25": "/data/relief/battles/南京之战-4.jpg",
   "118.5,31.2,121.8,32.6": "/data/relief/battles/南京之战-5.jpg"
+ },
+ "南明抗清": {
+  "98,20.04,122.6,36.46": "/data/relief/battles/南明抗清-0.jpg",
+  "115,29.9,122.5,34.7": "/data/relief/battles/南明抗清-1.jpg",
+  "113.25,23.8,123.65,30.8": "/data/relief/battles/南明抗清-2.jpg",
+  "107.4,21.35,120.6,30.35": "/data/relief/battles/南明抗清-3.jpg",
+  "97.9,22.71,110.3,31.09": "/data/relief/battles/南明抗清-4.jpg",
+  "117.24,22.3,121.06,24.95": "/data/relief/battles/南明抗清-5.jpg"
+ },
+ "历代大道": {
+  "75.3,19.4,127.5,51.2": "/data/relief/battles/历代大道-0.jpg",
+  "103.72,34.6,114.48,40.95": "/data/relief/battles/历代大道-1.jpg",
+  "93.86,35.6,104.14,41.6": "/data/relief/battles/历代大道-2.jpg",
+  "113.09,24.45,115.46,26.05": "/data/relief/battles/历代大道-3.jpg",
+  "102.72,27.05,105.68,29": "/data/relief/battles/历代大道-4.jpg",
+  "115.1,39.85,116.85,40.85": "/data/relief/battles/历代大道-5.jpg",
+  "118.4,39.3,123.8,42.35": "/data/relief/battles/历代大道-6.jpg",
+  "89.91,28.7,104.49,37.8": "/data/relief/battles/历代大道-7.jpg",
+  "89.93,28.3,104.77,37.6": "/data/relief/battles/历代大道-8.jpg"
  },
  "参合陂之战": {
   "106.9,38.2,115.5,41.3": "/data/relief/battles/参合陂之战-0.jpg",
@@ -81,10 +213,42 @@
   "116.9,33.2,119.4,34.5": "/data/relief/battles/吕梁之战-2.jpg",
   "117.6,32.85,119.45,34.1": "/data/relief/battles/吕梁之战-3.jpg"
  },
+ "周世宗征伐": {
+  "103.6,30.2,121.3,41.05": "/data/relief/battles/周世宗征伐-0.jpg",
+  "109,34.2,116.9,39.05": "/data/relief/battles/周世宗征伐-1.jpg",
+  "104.5,32.95,108,35.15": "/data/relief/battles/周世宗征伐-2.jpg",
+  "115.9,31.9,118.7,33.7": "/data/relief/battles/周世宗征伐-3.jpg",
+  "116,31.1,120.6,34.05": "/data/relief/battles/周世宗征伐-4.jpg",
+  "114.3,37.85,118.3,40.2": "/data/relief/battles/周世宗征伐-5.jpg"
+ },
  "和尚原之战": {
   "106.7,33.8,107.9,34.7": "/data/relief/battles/和尚原之战-0.jpg",
   "106.95,34.15,107.5,34.58": "/data/relief/battles/和尚原之战-1.jpg",
   "106.95,34.15,107.45,34.45": "/data/relief/battles/和尚原之战-2.jpg"
+ },
+ "唐平突厥之战": {
+  "65.2,27.4,117.4,55": "/data/relief/battles/唐平突厥之战-0.jpg",
+  "104.4,37.1,114.6,43": "/data/relief/battles/唐平突厥之战-1.jpg",
+  "93.8,33,103.8,39.15": "/data/relief/battles/唐平突厥之战-2.jpg",
+  "85.6,35.6,104.6,46.5": "/data/relief/battles/唐平突厥之战-3.jpg",
+  "87.6,35.7,115.4,50.9": "/data/relief/battles/唐平突厥之战-4.jpg",
+  "66.9,36.4,92.9,50.8": "/data/relief/battles/唐平突厥之战-5.jpg"
+ },
+ "唐统一之战": {
+  "103.8,29.2,119.6,39.2": "/data/relief/battles/唐统一之战-0.jpg",
+  "106.6,33.6,114.3,38.4": "/data/relief/battles/唐统一之战-1.jpg",
+  "111.75,34.1,113.95,35.45": "/data/relief/battles/唐统一之战-2.jpg",
+  "106.9,34,109.3,35.55": "/data/relief/battles/唐统一之战-3.jpg",
+  "108.8,29.4,113.6,32.5": "/data/relief/battles/唐统一之战-4.jpg",
+  "112.9,35.5,118.1,38.75": "/data/relief/battles/唐统一之战-5.jpg"
+ },
+ "嘉靖抗倭": {
+  "112.53,23.2,126.57,32.6": "/data/relief/battles/嘉靖抗倭-0.jpg",
+  "117.66,29.3,122.74,32.6": "/data/relief/battles/嘉靖抗倭-1.jpg",
+  "119.8,30.07,121.9,31.43": "/data/relief/battles/嘉靖抗倭-2.jpg",
+  "119.56,28.3,123.04,30.6": "/data/relief/battles/嘉靖抗倭-3.jpg",
+  "116.76,24.2,121.74,27.6": "/data/relief/battles/嘉靖抗倭-4.jpg",
+  "118.27,24.85,119.73,25.85": "/data/relief/battles/嘉靖抗倭-5.jpg"
  },
  "土木堡之变": {
   "112.9,39.3,116.75,41.25": "/data/relief/battles/土木堡之变-0.jpg",
@@ -103,6 +267,17 @@
   "111.3,32.6,116.4,36.4": "/data/relief/battles/城濮之战-0.jpg",
   "114.3,34.1,116.3,36.2": "/data/relief/battles/城濮之战-1.jpg"
  },
+ "大运河": {
+  "108,29.6,122.6,40.6": "/data/relief/battles/大运河-0.jpg",
+  "108.7,33.75,111.6,35.45": "/data/relief/battles/大运河-1.jpg",
+  "112.2,34.1,114.7,35.6": "/data/relief/battles/大运河-2.jpg",
+  "113.2,33.6,116,35.35": "/data/relief/battles/大运河-3.jpg",
+  "119.6,29.5,122,31.05": "/data/relief/battles/大运河-4.jpg",
+  "115.95,39.68,116.9,40.32": "/data/relief/battles/大运河-5.jpg",
+  "115.7,35.2,117.05,36.15": "/data/relief/battles/大运河-6.jpg",
+  "116.4,33.3,119.4,35.25": "/data/relief/battles/大运河-7.jpg",
+  "115.2,35.6,117,36.95": "/data/relief/battles/大运河-8.jpg"
+ },
  "大非川之战": {
   "97.3,34,102.8,37.2": "/data/relief/battles/大非川之战-0.jpg",
   "99.2,35.3,101.8,36.9": "/data/relief/battles/大非川之战-1.jpg",
@@ -114,6 +289,13 @@
   "118.4,30.9,121.7,32.4": "/data/relief/battles/天京之战-2.jpg",
   "118.6,31.9,119.05,32.18": "/data/relief/battles/天京之战-3.jpg",
   "118.5,31.4,119.4,32.2": "/data/relief/battles/天京之战-4.jpg"
+ },
+ "太平天国战争": {
+  "97.78,22.4,125.62,40.4": "/data/relief/battles/太平天国战争-0.jpg",
+  "108.25,23.05,111.95,25.6": "/data/relief/battles/太平天国战争-1.jpg",
+  "107.3,23.7,118.3,31.1": "/data/relief/battles/太平天国战争-2.jpg",
+  "113.2,27.96,121.6,33.44": "/data/relief/battles/太平天国战争-3.jpg",
+  "108.22,31.6,122.58,40.4": "/data/relief/battles/太平天国战争-4.jpg"
  },
  "夷陵之战": {
   "108.6,30.1,112.4,31.75": "/data/relief/battles/夷陵之战-0.jpg",
@@ -132,6 +314,28 @@
   "119.6,39.85,123.7,42": "/data/relief/battles/宁远之战-0.jpg",
   "120.35,40.3,121.1,40.85": "/data/relief/battles/宁远之战-1.jpg",
   "120.35,40.3,121.4,41.2": "/data/relief/battles/宁远之战-2.jpg"
+ },
+ "安史之乱": {
+  "102.3,29.6,120.6,40.9": "/data/relief/battles/安史之乱-0.jpg",
+  "108.2,33.9,119.1,40.5": "/data/relief/battles/安史之乱-1.jpg",
+  "106.9,32.7,113.1,36.56": "/data/relief/battles/安史之乱-2.jpg",
+  "112,34.2,115.7,36.5": "/data/relief/battles/安史之乱-3.jpg",
+  "110.8,33.9,113.4,35.5": "/data/relief/battles/安史之乱-4.jpg"
+ },
+ "宋夏战争": {
+  "103,32.7,117.6,41.5": "/data/relief/battles/宋夏战争-0.jpg",
+  "103,34.05,111,38.95": "/data/relief/battles/宋夏战争-1.jpg",
+  "108.4,36.32,109.95,37.25": "/data/relief/battles/宋夏战争-2.jpg",
+  "105.4,35.22,107.35,36.42": "/data/relief/battles/宋夏战争-3.jpg",
+  "109.4,38.25,112.2,39.95": "/data/relief/battles/宋夏战争-4.jpg"
+ },
+ "宋金战争": {
+  "104.2,28.8,123.8,41": "/data/relief/battles/宋金战争-0.jpg",
+  "109,34,120.6,41": "/data/relief/battles/宋金战争-1.jpg",
+  "111,29.6,121.2,36.1": "/data/relief/battles/宋金战争-2.jpg",
+  "117.5,29.5,122.3,32.6": "/data/relief/battles/宋金战争-3.jpg",
+  "105.4,32.2,110,35.1": "/data/relief/battles/宋金战争-4.jpg",
+  "110.4,30.1,118.2,35.2": "/data/relief/battles/宋金战争-5.jpg"
  },
  "官渡之战": {
   "112.9,33.7,115.9,36.6": "/data/relief/battles/官渡之战-0.jpg",
@@ -164,9 +368,28 @@
   "111.3,34.28,111.95,34.65": "/data/relief/battles/崤底之战-2.jpg",
   "111.3,34.2,112.7,34.85": "/data/relief/battles/崤底之战-3.jpg"
  },
+ "川楚白莲教之战": {
+  "103.8,28.69,114.9,35.81": "/data/relief/battles/川楚白莲教之战-0.jpg",
+  "109.52,30,113.38,32.5": "/data/relief/battles/川楚白莲教之战-1.jpg",
+  "108.7,29.77,114.2,33.33": "/data/relief/battles/川楚白莲教之战-2.jpg",
+  "106.04,30.4,111.66,34": "/data/relief/battles/川楚白莲教之战-3.jpg"
+ },
  "巨鹿之战": {
   "113.6,33.8,117.8,37.6": "/data/relief/battles/巨鹿之战-0.jpg",
   "114.55,36.6,115.5,37.4": "/data/relief/battles/巨鹿之战-1.jpg"
+ },
+ "平定天山南北": {
+  "69.5,34.88,95.6,49.52": "/data/relief/battles/平定天山南北-0.jpg",
+  "79.6,41.04,94.6,49.06": "/data/relief/battles/平定天山南北-1.jpg",
+  "77.45,40.7,84.45,44.6": "/data/relief/battles/平定天山南北-2.jpg",
+  "74.76,37.4,84.44,43": "/data/relief/battles/平定天山南北-3.jpg",
+  "69.6,35.53,81.4,42.47": "/data/relief/battles/平定天山南北-4.jpg"
+ },
+ "开封": {
+  "114.262,34.744,114.428,34.846": "/data/relief/battles/开封-0.jpg",
+  "114.203,34.752,114.487,34.926": "/data/relief/battles/开封-1.jpg",
+  "114.283,34.756,114.417,34.838": "/data/relief/battles/开封-2.jpg",
+  "114.308,34.777,114.392,34.829": "/data/relief/battles/开封-3.jpg"
  },
  "彭城之战": {
   "112.2,33.6,118.6,36.6": "/data/relief/battles/彭城之战-0.jpg",
@@ -183,12 +406,31 @@
   "116.8,46.6,118.8,48.4": "/data/relief/battles/捕鱼儿海之战-1.jpg",
   "116.8,47.1,118.6,48.3": "/data/relief/battles/捕鱼儿海之战-2.jpg"
  },
+ "收复新疆之战": {
+  "74.3,34.38,99.8,48.82": "/data/relief/battles/收复新疆之战-0.jpg",
+  "84.9,41.86,92,45.74": "/data/relief/battles/收复新疆之战-1.jpg",
+  "74.6,35.43,89.6,44.17": "/data/relief/battles/收复新疆之战-2.jpg"
+ },
  "昆阳之战": {
   "112.3,32.75,114.4,34.85": "/data/relief/battles/昆阳之战-0.jpg",
   "112.85,33.3,114.35,34.3": "/data/relief/battles/昆阳之战-1.jpg",
   "113,33.4,114.2,33.95": "/data/relief/battles/昆阳之战-2.jpg",
   "113.1,33.45,114.15,33.85": "/data/relief/battles/昆阳之战-3.jpg",
   "113.12,33.5,113.62,33.82": "/data/relief/battles/昆阳之战-4.jpg"
+ },
+ "明末农民战争": {
+  "104.8,30.6,124.9,42.6": "/data/relief/battles/明末农民战争-0.jpg",
+  "105.4,33.9,114.9,39.65": "/data/relief/battles/明末农民战争-1.jpg",
+  "108.4,31.5,115.2,35.8": "/data/relief/battles/明末农民战争-2.jpg",
+  "105.8,31.98,110.9,35.18": "/data/relief/battles/明末农民战争-3.jpg",
+  "112.7,31.35,118.9,35.28": "/data/relief/battles/明末农民战争-4.jpg"
+ },
+ "明清辽东战争": {
+  "116,38.31,125.6,43.79": "/data/relief/battles/明清辽东战争-0.jpg",
+  "121.88,40.5,126.12,42.9": "/data/relief/battles/明清辽东战争-1.jpg",
+  "119.4,39.69,123.8,42.21": "/data/relief/battles/明清辽东战争-2.jpg",
+  "116,39.12,120.1,41.48": "/data/relief/battles/明清辽东战争-3.jpg",
+  "120.39,40.5,121.61,41.2": "/data/relief/battles/明清辽东战争-4.jpg"
  },
  "昭莫多之战": {
   "104.5,39.5,117.4,48.8": "/data/relief/battles/昭莫多之战-0.jpg",
@@ -199,9 +441,31 @@
   "110.9,34.85,115.1,38.3": "/data/relief/battles/晋阳之战-0.jpg",
   "112.1,37.5,112.75,37.95": "/data/relief/battles/晋阳之战-1.jpg"
  },
+ "曹操统一北方": {
+  "107.3,31.9,124.6,42.3": "/data/relief/battles/曹操统一北方-0.jpg",
+  "108,32.3,116,37.3": "/data/relief/battles/曹操统一北方-1.jpg",
+  "112.3,32,120.1,36.9": "/data/relief/battles/曹操统一北方-2.jpg",
+  "112.2,33.75,116.8,36.6": "/data/relief/battles/曹操统一北方-3.jpg",
+  "111.8,35.2,118.1,39": "/data/relief/battles/曹操统一北方-4.jpg",
+  "115,37.9,124.3,43.2": "/data/relief/battles/曹操统一北方-5.jpg"
+ },
  "望海埚之战": {
   "121.4,38.75,122.6,39.5": "/data/relief/battles/望海埚之战-0.jpg",
   "121.72,39.08,122.12,39.3": "/data/relief/battles/望海埚之战-1.jpg"
+ },
+ "朱元璋统一之战": {
+  "104.6,28.1,125.4,41.3": "/data/relief/battles/朱元璋统一之战-0.jpg",
+  "117.85,31.22,119.3,32.2": "/data/relief/battles/朱元璋统一之战-1.jpg",
+  "118.45,31.86,119.09,32.27": "/data/relief/battles/朱元璋统一之战-2.jpg",
+  "112.7,28.2,119.4,32.58": "/data/relief/battles/朱元璋统一之战-3.jpg",
+  "115,28.4,117.8,30.25": "/data/relief/battles/朱元璋统一之战-4.jpg",
+  "119.2,30.05,121.4,31.55": "/data/relief/battles/朱元璋统一之战-5.jpg"
+ },
+ "杭州": {
+  "120.07,30.188,120.25,30.304": "/data/relief/battles/杭州-0.jpg",
+  "119.937,30.368,120.043,30.436": "/data/relief/battles/杭州-1.jpg",
+  "120.104,30.206,120.22,30.281": "/data/relief/battles/杭州-2.jpg",
+  "120.096,30.192,120.239,30.284": "/data/relief/battles/杭州-3.jpg"
  },
  "松锦之战": {
   "119.6,39.85,123.7,41.95": "/data/relief/battles/松锦之战-0.jpg",
@@ -236,6 +500,31 @@
   "113.4,34.2,118.9,37.1": "/data/relief/battles/桂陵之战-0.jpg",
   "113.6,34.5,115.9,36.9": "/data/relief/battles/桂陵之战-1.jpg"
  },
+ "桓温北伐": {
+  "102.6,27.7,120.4,38.9": "/data/relief/battles/桓温北伐-0.jpg",
+  "102.7,26.9,113.3,33.7": "/data/relief/battles/桓温北伐-1.jpg",
+  "111,30.9,120.5,36.95": "/data/relief/battles/桓温北伐-2.jpg",
+  "107,29.7,115.6,35.2": "/data/relief/battles/桓温北伐-3.jpg",
+  "108.5,33.55,110.65,34.9": "/data/relief/battles/桓温北伐-4.jpg"
+ },
+ "梁山泊": {
+  "114.34,34.4,117.79,36.5": "/data/relief/battles/梁山泊-0.jpg",
+  "115.74,35.55,116.56,36.05": "/data/relief/battles/梁山泊-1.jpg",
+  "114.32,34.95,116.88,36.5": "/data/relief/battles/梁山泊-2.jpg",
+  "115.65,35.6,116.8,36.3": "/data/relief/battles/梁山泊-3.jpg",
+  "116,35.3,116.9,35.85": "/data/relief/battles/梁山泊-4.jpg",
+  "116,34.35,117.8,35.45": "/data/relief/battles/梁山泊-5.jpg",
+  "115.71,35.6,116.79,36.25": "/data/relief/battles/梁山泊-6.jpg",
+  "115.12,35,117.18,36.25": "/data/relief/battles/梁山泊-7.jpg"
+ },
+ "楚汉战争": {
+  "105.9,30.9,121.9,40.6": "/data/relief/battles/楚汉战争-0.jpg",
+  "108.35,33.75,110.35,34.98": "/data/relief/battles/楚汉战争-1.jpg",
+  "106.3,32.6,110.35,35.1": "/data/relief/battles/楚汉战争-2.jpg",
+  "111.1,31.4,120.2,37": "/data/relief/battles/楚汉战争-3.jpg",
+  "109.6,34,120.7,40.6": "/data/relief/battles/楚汉战争-4.jpg",
+  "112,33.85,115.3,35.9": "/data/relief/battles/楚汉战争-5.jpg"
+ },
  "樊城之战": {
   "110.9,29.5,116.3,34.4": "/data/relief/battles/樊城之战-0.jpg",
   "111.9,31.85,112.5,32.35": "/data/relief/battles/樊城之战-1.jpg",
@@ -247,11 +536,26 @@
   "108.6,36.45,110.6,38.2": "/data/relief/battles/永乐城之战-0.jpg",
   "109.7,37.6,110.35,38.02": "/data/relief/battles/永乐城之战-1.jpg"
  },
+ "永嘉之乱": {
+  "106,31.3,121.2,40.7": "/data/relief/battles/永嘉之乱-0.jpg",
+  "107.6,33.6,119.4,40.7": "/data/relief/battles/永嘉之乱-1.jpg",
+  "107.9,31.1,119.9,38.4": "/data/relief/battles/永嘉之乱-2.jpg",
+  "108.8,33.1,116.6,37.9": "/data/relief/battles/永嘉之乱-3.jpg",
+  "107.5,33.5,112.7,36.7": "/data/relief/battles/永嘉之乱-4.jpg"
+ },
  "汉中之战": {
   "105.7,31.6,107.85,34.6": "/data/relief/battles/汉中之战-0.jpg",
   "105.9,32.9,107.25,33.95": "/data/relief/battles/汉中之战-1.jpg",
   "106.3,32.98,106.95,33.42": "/data/relief/battles/汉中之战-2.jpg",
   "106.2,31.65,107.5,33.4": "/data/relief/battles/汉中之战-3.jpg"
+ },
+ "汉匈战争": {
+  "96.6,34.3,122.2,48.9": "/data/relief/battles/汉匈战争-0.jpg",
+  "109.7,38.3,115.9,41.9": "/data/relief/battles/汉匈战争-1.jpg",
+  "109.1,38.8,118,43.9": "/data/relief/battles/汉匈战争-2.jpg",
+  "101.8,34.8,117.4,43.9": "/data/relief/battles/汉匈战争-3.jpg",
+  "96.6,34.6,110.4,42.8": "/data/relief/battles/汉匈战争-4.jpg",
+  "103.6,38.9,122.2,49.1": "/data/relief/battles/汉匈战争-5.jpg"
  },
  "江陵之战": {
   "108.6,29.9,113.9,34.6": "/data/relief/battles/江陵之战-0.jpg",
@@ -281,6 +585,21 @@
   "113.4,33.3,116.2,34.9": "/data/relief/battles/泓水之战-0.jpg",
   "115.05,33.9,115.55,34.3": "/data/relief/battles/泓水之战-1.jpg"
  },
+ "洛阳": {
+  "112.374,34.552,112.813,34.822": "/data/relief/battles/洛阳-0.jpg",
+  "112.397,34.622,112.543,34.712": "/data/relief/battles/洛阳-1.jpg",
+  "112.566,34.69,112.694,34.768": "/data/relief/battles/洛阳-2.jpg"
+ },
+ "洪泽湖": {
+  "117.26,32.1,120.94,34.4": "/data/relief/battles/洪泽湖-0.jpg",
+  "118.1,32.85,118.9,33.35": "/data/relief/battles/洪泽湖-1.jpg",
+  "118.29,32.95,119.41,33.65": "/data/relief/battles/洪泽湖-2.jpg",
+  "118.6,33.35,119.4,33.85": "/data/relief/battles/洪泽湖-3.jpg",
+  "118.86,32.4,120.94,33.7": "/data/relief/battles/洪泽湖-4.jpg",
+  "118.32,32.15,120.08,33.25": "/data/relief/battles/洪泽湖-5.jpg",
+  "118.37,32.9,120.63,34.3": "/data/relief/battles/洪泽湖-6.jpg",
+  "117.85,32.75,119.45,33.75": "/data/relief/battles/洪泽湖-7.jpg"
+ },
  "济西之战": {
   "114.3,34.2,120.8,40.1": "/data/relief/battles/济西之战-0.jpg"
  },
@@ -289,6 +608,17 @@
   "101.8,43.6,103.8,45.35": "/data/relief/battles/浚稽山之战-1.jpg",
   "101.9,42.7,104,44.4": "/data/relief/battles/浚稽山之战-2.jpg",
   "100.8,41.55,103.7,43.4": "/data/relief/battles/浚稽山之战-3.jpg"
+ },
+ "海岸线": {
+  "115.95,30,124.05,35.1": "/data/relief/battles/海岸线-0.jpg",
+  "116.62,38.35,118.43,39.4": "/data/relief/battles/海岸线-1.jpg",
+  "117.33,37,119.87,38.5": "/data/relief/battles/海岸线-2.jpg",
+  "118.79,34.3,120.01,35.05": "/data/relief/battles/海岸线-3.jpg",
+  "119.12,33.6,120.98,34.75": "/data/relief/battles/海岸线-4.jpg",
+  "119.41,32.4,121.49,33.7": "/data/relief/battles/海岸线-5.jpg",
+  "120.71,30.65,122.19,31.6": "/data/relief/battles/海岸线-6.jpg",
+  "120.7,31.3,122.2,32.25": "/data/relief/battles/海岸线-7.jpg",
+  "120.23,30.05,121.87,31.1": "/data/relief/battles/海岸线-8.jpg"
  },
  "涿鹿之战": {
   "113.9,39.5,116.7,41": "/data/relief/battles/涿鹿之战-0.jpg",
@@ -300,6 +630,13 @@
   "116.4,32.35,117.6,33": "/data/relief/battles/淝水之战-2.jpg",
   "116.55,32.45,117.1,32.78": "/data/relief/battles/淝水之战-3.jpg",
   "114.8,32.2,117.5,33.7": "/data/relief/battles/淝水之战-4.jpg"
+ },
+ "清准战争": {
+  "78.4,27.11,118.8,50.89": "/data/relief/battles/清准战争-0.jpg",
+  "100.18,39.3,118.42,49.2": "/data/relief/battles/清准战争-1.jpg",
+  "111.61,39.5,121.79,45.2": "/data/relief/battles/清准战争-2.jpg",
+  "79.6,37.13,100,48.47": "/data/relief/battles/清准战争-3.jpg",
+  "78.34,28.4,105.66,45": "/data/relief/battles/清准战争-4.jpg"
  },
  "清口之战": {
   "116.2,32.2,119.8,34.45": "/data/relief/battles/清口之战-0.jpg",
@@ -375,10 +712,24 @@
   "111.2,36.3,115,40.7": "/data/relief/battles/白登之围-0.jpg",
   "112.1,39,114.7,40.55": "/data/relief/battles/白登之围-1.jpg"
  },
+ "秦灭六国": {
+  "107,31,125.3,42.2": "/data/relief/battles/秦灭六国-0.jpg",
+  "107.9,32.4,115.2,36.9": "/data/relief/battles/秦灭六国-1.jpg",
+  "108.2,34.7,117.7,40.4": "/data/relief/battles/秦灭六国-2.jpg",
+  "111.5,31.2,118.2,35.4": "/data/relief/battles/秦灭六国-3.jpg"
+ },
  "秦灭楚之战": {
   "108.3,32.2,117.7,35.2": "/data/relief/battles/秦灭楚之战-0.jpg",
   "113.9,32.3,117.6,34.1": "/data/relief/battles/秦灭楚之战-1.jpg",
   "114.4,32.2,117.7,34": "/data/relief/battles/秦灭楚之战-2.jpg"
+ },
+ "第二次鸦片战争": {
+  "94.09,20.6,145.91,52.2": "/data/relief/battles/第二次鸦片战争-0.jpg",
+  "112.75,21.95,114.75,23.35": "/data/relief/battles/第二次鸦片战争-1.jpg",
+  "115.73,38.65,118.37,40.2": "/data/relief/battles/第二次鸦片战争-2.jpg",
+  "119,46.17,136.5,54.63": "/data/relief/battles/第二次鸦片战争-3.jpg",
+  "117.05,38.79,117.95,39.31": "/data/relief/battles/第二次鸦片战争-4.jpg",
+  "116.15,39.72,116.85,40.12": "/data/relief/battles/第二次鸦片战争-5.jpg"
  },
  "艾陵之战": {
   "115.9,33.3,119.7,37.1": "/data/relief/battles/艾陵之战-0.jpg",
@@ -389,6 +740,13 @@
   "123.75,41.6,125.05,42.25": "/data/relief/battles/萨尔浒之战-1.jpg",
   "123.6,41.7,125,42.75": "/data/relief/battles/萨尔浒之战-2.jpg",
   "124.2,40.6,125.35,41.95": "/data/relief/battles/萨尔浒之战-3.jpg"
+ },
+ "蒙古灭金": {
+  "103.9,31.2,122.2,42.2": "/data/relief/battles/蒙古灭金-0.jpg",
+  "112.6,39.2,117.3,41.95": "/data/relief/battles/蒙古灭金-1.jpg",
+  "105.8,31.6,115.1,37.4": "/data/relief/battles/蒙古灭金-2.jpg",
+  "111.1,32.4,115.4,35.15": "/data/relief/battles/蒙古灭金-3.jpg",
+  "110.6,31.5,117.4,35.8": "/data/relief/battles/蒙古灭金-4.jpg"
  },
  "蔡州之战": {
   "112.9,32.4,115,33.9": "/data/relief/battles/蔡州之战-0.jpg",
@@ -407,6 +765,17 @@
   "112.9,34.65,113.75,35.02": "/data/relief/battles/虎牢之战-1.jpg",
   "113.05,34.72,113.52,34.97": "/data/relief/battles/虎牢之战-2.jpg"
  },
+ "蜀道": {
+  "102.86,30.35,109.94,34.8": "/data/relief/battles/蜀道-0.jpg",
+  "106.34,33.8,107.56,34.55": "/data/relief/battles/蜀道-1.jpg",
+  "106.17,33,108.43,34.4": "/data/relief/battles/蜀道-2.jpg",
+  "107.1,33,109.35,34.4": "/data/relief/battles/蜀道-3.jpg",
+  "104.78,31.55,106.52,32.65": "/data/relief/battles/蜀道-4.jpg",
+  "103.45,31.35,106.3,33.15": "/data/relief/battles/蜀道-5.jpg",
+  "104.57,33.2,107.08,34.75": "/data/relief/battles/蜀道-6.jpg",
+  "105.45,31,109.25,33.4": "/data/relief/battles/蜀道-7.jpg",
+  "106.27,33.75,107.48,34.5": "/data/relief/battles/蜀道-8.jpg"
+ },
  "街亭之战": {
   "104.4,32.8,109.2,35.9": "/data/relief/battles/街亭之战-0.jpg",
   "105,33.9,107.8,35.5": "/data/relief/battles/街亭之战-1.jpg",
@@ -417,6 +786,12 @@
   "111.6,31.15,113,32.8": "/data/relief/battles/襄阳之战-1.jpg",
   "111.75,31.55,112.6,32.25": "/data/relief/battles/襄阳之战-2.jpg",
   "111.9,31.85,112.4,32.2": "/data/relief/battles/襄阳之战-3.jpg"
+ },
+ "西安": {
+  "108.638,34.168,109.082,34.442": "/data/relief/battles/西安-0.jpg",
+  "108.832,34.195,109.018,34.31": "/data/relief/battles/西安-1.jpg",
+  "108.909,34.243,108.981,34.288": "/data/relief/battles/西安-2.jpg",
+  "108.798,34.283,108.932,34.366": "/data/relief/battles/西安-3.jpg"
  },
  "赤壁之战": {
   "110.9,28.75,117.3,33.6": "/data/relief/battles/赤壁之战-0.jpg",
@@ -482,6 +857,15 @@
   "118.22,31.5,118.62,31.8": "/data/relief/battles/采石之战-2.jpg",
   "117.9,31.3,119.8,32.95": "/data/relief/battles/采石之战-3.jpg"
  },
+ "重心南移": {
+  "92.61,20.3,129.39,43.6": "/data/relief/battles/重心南移-0.jpg",
+  "110.7,29.6,120.9,36": "/data/relief/battles/重心南移-1.jpg",
+  "106.26,27,119.74,35.6": "/data/relief/battles/重心南移-2.jpg",
+  "108.46,24.6,121.94,33.4": "/data/relief/battles/重心南移-3.jpg",
+  "106.95,30.2,124.05,40.6": "/data/relief/battles/重心南移-4.jpg",
+  "101.25,23.4,117.75,34.2": "/data/relief/battles/重心南移-5.jpg",
+  "92.81,19.5,133.19,45": "/data/relief/battles/重心南移-6.jpg"
+ },
  "钓鱼城之战": {
   "105.3,29.3,108,32.7": "/data/relief/battles/钓鱼城之战-0.jpg",
   "105.5,29.3,107.2,30.9": "/data/relief/battles/钓鱼城之战-1.jpg",
@@ -524,6 +908,13 @@
   "109.4,39.85,112.3,42.2": "/data/relief/battles/阴山之战-4.jpg",
   "109.4,40.45,112.3,42.75": "/data/relief/battles/阴山之战-5.jpg"
  },
+ "隋唐征高句丽": {
+  "114.7,34.6,130.6,43.9": "/data/relief/battles/隋唐征高句丽-0.jpg",
+  "114.9,36.15,127.3,43.35": "/data/relief/battles/隋唐征高句丽-1.jpg",
+  "119.3,38.3,126.4,42.4": "/data/relief/battles/隋唐征高句丽-2.jpg",
+  "119.4,33.5,131.6,40.9": "/data/relief/battles/隋唐征高句丽-3.jpg",
+  "120.1,38.3,129.5,43.75": "/data/relief/battles/隋唐征高句丽-4.jpg"
+ },
  "隋灭陈之战": {
   "109.2,30.4,120,32.95": "/data/relief/battles/隋灭陈之战-0.jpg",
   "109.2,30.3,112.6,32.3": "/data/relief/battles/隋灭陈之战-1.jpg",
@@ -538,6 +929,14 @@
  "露梁海战": {
   "127.2,34.45,129.75,35.85": "/data/relief/battles/露梁海战-0.jpg",
   "127.45,34.65,128.2,35.1": "/data/relief/battles/露梁海战-1.jpg"
+ },
+ "靖难之役": {
+  "107.9,31.2,126.1,42.4": "/data/relief/battles/靖难之役-0.jpg",
+  "114.8,39,120,42": "/data/relief/battles/靖难之役-1.jpg",
+  "113.7,37.8,117.4,40.05": "/data/relief/battles/靖难之役-2.jpg",
+  "113.1,36.05,120,40.25": "/data/relief/battles/靖难之役-3.jpg",
+  "115.1,31.7,120.5,35.1": "/data/relief/battles/靖难之役-4.jpg",
+  "118.45,31.8,119.65,32.57": "/data/relief/battles/靖难之役-5.jpg"
  },
  "香积寺之战": {
   "107,33.95,109.4,34.85": "/data/relief/battles/香积寺之战-0.jpg",
@@ -564,10 +963,33 @@
   "110.4,33.9,115.2,36.1": "/data/relief/battles/鸣条之战-1.jpg",
   "110.4,34.2,113.4,35.75": "/data/relief/battles/鸣条之战-2.jpg"
  },
+ "鸦片战争": {
+  "101.28,21,130.72,40.2": "/data/relief/battles/鸦片战争-0.jpg",
+  "112.75,21.95,114.75,23.35": "/data/relief/battles/鸦片战争-1.jpg",
+  "115.08,23.6,125.92,30.9": "/data/relief/battles/鸦片战争-2.jpg",
+  "121.08,29.51,122.36,30.35": "/data/relief/battles/鸦片战争-3.jpg",
+  "118.3,30.11,122.6,32.89": "/data/relief/battles/鸦片战争-4.jpg"
+ },
  "黄天荡之战": {
   "118.3,30.1,120.8,32.6": "/data/relief/battles/黄天荡之战-0.jpg",
   "119.2,32.08,119.7,32.38": "/data/relief/battles/黄天荡之战-1.jpg",
   "118.6,31.9,119.7,32.45": "/data/relief/battles/黄天荡之战-2.jpg",
   "118.5,31.88,119.15,32.38": "/data/relief/battles/黄天荡之战-3.jpg"
+ },
+ "黄巢之乱": {
+  "101.6,21.8,125.3,37.4": "/data/relief/battles/黄巢之乱-0.jpg",
+  "112.1,32.5,119,36.8": "/data/relief/battles/黄巢之乱-1.jpg",
+  "110.1,29.3,118.3,34.6": "/data/relief/battles/黄巢之乱-2.jpg",
+  "107.2,22.1,123.9,33.6": "/data/relief/battles/黄巢之乱-3.jpg",
+  "106.9,33,111,35.6": "/data/relief/battles/黄巢之乱-4.jpg"
+ },
+ "黄河改道": {
+  "111.6,31.9,121.4,39.4": "/data/relief/battles/黄河改道-0.jpg",
+  "114,34.7,117,36.6": "/data/relief/battles/黄河改道-1.jpg",
+  "114.2,35.3,117.7,37.6": "/data/relief/battles/黄河改道-2.jpg",
+  "113.4,34.1,116.6,36.2": "/data/relief/battles/黄河改道-3.jpg",
+  "117.9,32.7,120.7,34.5": "/data/relief/battles/黄河改道-4.jpg",
+  "113,32.6,116.8,35.1": "/data/relief/battles/黄河改道-5.jpg",
+  "117.3,36.95,119.5,38.35": "/data/relief/battles/黄河改道-6.jpg"
  }
 }
