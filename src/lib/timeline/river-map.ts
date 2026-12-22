@@ -2,7 +2,7 @@
 import { geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
 import { element, nationalRelief, smoothPath, text, viewProjection, type MapView } from './map-kit';
-import { pastCourses, type CourseRole, type LonLat, type RiverPlace, type RiverScene, type RiverTopic } from './river-model';
+import { overlayOf, pastCourses, type CourseRole, type LonLat, type RiverPlace, type RiverScene, type RiverTopic } from './river-model';
 
 export const RIVER_WIDTH = 900;
 export const RIVER_HEIGHT = 680;
@@ -46,7 +46,7 @@ export type SceneOptions = {
   /** 小图：只画陆地和河道，不写字。 */
   mini?: boolean;
   animate?: boolean;
-  /** 总图：每条河道用自己的颜色，并在线上写名字。 */
+  /** 总图：每条线一色，data-course 记它是第几条。 */
   overlay?: boolean;
 };
 
@@ -62,7 +62,9 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   const lines = (list: LonLat[][], cls: string) => element('path', { d: list.map((points) => path({ type: 'LineString', coordinates: points }) ?? '').join(''), class: cls });
 
   svg.setAttribute('viewBox', `0 0 ${RIVER_WIDTH} ${RIVER_HEIGHT}`);
+  const canal = topic.kind === 'canal';
   svg.classList.toggle('is-mini', mini);
+  svg.classList.toggle('is-canal', canal);
   svg.replaceChildren();
   const land = path(geo.land) ?? '';
   const defs = element('defs');
@@ -98,7 +100,11 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   // 河道：旧的在下，今河道虚线其次，当时的在最上。
   const labels = element('g', { class: 'rv-labels' });
   past.forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-course is-past', 'data-course': name })));
-  if (!scene.trunk && !mini) svg.append(lines(lower, 'rv-today'));
+  if (!scene.trunk && !mini) {
+    const drawn = new Set(scene.courses.map(([name]) => name));
+    if (topic.today) topic.today.filter((name) => !drawn.has(name)).forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-today' })));
+    else svg.append(lines(lower, 'rv-today'));
+  }
   (scene.lines ?? []).forEach((name) => {
     const item = topic.lines[name];
     svg.append(line(item.points, { class: `rv-${item.kind}` }));
@@ -107,15 +113,17 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
       if (x > 20 && x < RIVER_WIDTH - 20 && y > 20 && y < RIVER_HEIGHT - 20) labels.append(text(item.name, { x: x + 7, y, class: `rv-line-label is-${item.kind}` }));
     }
   });
-  const order: Record<CourseRole, number> = { past: 0, branch: 1, main: 2 };
-  svg.append(lines(upper, 'rv-course is-main rv-trunk'));
+  const order: Record<CourseRole, number> = { sea: 0, past: 1, river: 2, branch: 3, main: 4 };
+  svg.append(lines(upper, `rv-course ${canal ? 'is-river' : 'is-main'} rv-trunk`));
+  const groups = overlay ? overlayOf(topic) : [];
   [...scene.courses].sort((a, b) => order[a[1]] - order[b[1]]).forEach(([name, role], i) => {
     const course = topic.courses[name];
     if (role === 'main') svg.append(line(course.points, { class: 'rv-casing' }));
-    const node = line(course.points, { class: `rv-course is-${role}`, 'data-course': name });
-    if (overlay) node.style.stroke = course.color;
+    const group = groups.findIndex((item) => item.courses.includes(name));
+    const node = line(course.points, { class: `rv-course is-${role}`, 'data-course': overlay ? group : name });
+    if (overlay && group >= 0) node.style.stroke = groups[group].color;
     svg.append(node);
-    if (animate && role !== 'past') {
+    if (animate && (role === 'main' || role === 'branch')) {
       const length = node.getTotalLength();
       node.style.strokeDasharray = `${length}`;
       node.style.strokeDashoffset = `${length}`;
@@ -123,6 +131,14 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     }
   });
   if (mini) return;
+  // 运河图上的黄河写出名字
+  if (canal) scene.courses.filter(([, role]) => role === 'river').forEach(([name]) => {
+    const { points, label } = topic.courses[name];
+    const fits = ([x, y]: [number, number]) => x > 30 && x < RIVER_WIDTH - 60 && y > 20 && y < RIVER_HEIGHT - 20;
+    const [px, py] = at(points[Math.floor(points.length * 0.62)]);
+    const spot = [...(label ? [at(label)] : []), [px + 9, py + 15] as [number, number]].find(fits);
+    if (spot) labels.append(text('黄河', { x: spot[0], y: spot[1], class: 'rv-river-label' }));
+  });
 
   // 水名、山名、古湖名
   topic.labels.forEach((label) => {
@@ -133,6 +149,10 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     const water = topic.waters[name];
     const [x, y] = at([water.lon, water.lat]);
     labels.append(text(name, { x, y: y + 5, class: 'rv-water-label' }));
+  });
+  (scene.names ?? []).forEach(([name, lon, lat]) => {
+    const [x, y] = at([lon, lat]);
+    labels.append(text(name, { x, y, class: 'rv-canal-name' }));
   });
   scene.places.forEach((place) => labels.append(...drawPlace(place, at([place.lon, place.lat]))));
   scene.marks.forEach((mark) => {

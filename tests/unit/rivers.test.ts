@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import relief from '../../src/lib/timeline/battle-relief.json';
-import { RIVER_TOPICS, pastCourses, riverForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
+import { RIVER_TOPICS, overlayOf, pastCourses, riversForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 
 const titles = new Set(siteEvents().payloads.map((event) => event.title));
@@ -60,10 +60,25 @@ describe('山河变迁专题', () => {
     });
   });
 
+  it('总图和「今天的河道」引用的河段都有数据；借用的天然河道、黄河、海运线不算废弃的运河', () => {
+    RIVER_TOPICS.forEach((topic) => {
+      overlayOf(topic).flatMap((item) => item.courses).concat(topic.today ?? []).forEach((id) => expect(topic.courses[id], `${topic.name}：${id}`).toBeDefined());
+      topic.overlayPlaces.forEach((place) => expect(inside(topic.view, place.lon, place.lat), `${topic.name}：${place.name}`).toBe(true));
+    });
+    const canal = RIVER_TOPICS.find((topic) => topic.name === '大运河')!;
+    const past = pastCourses(canal, canal.stages.findIndex((stage) => stage.id === '南北分治'));
+    expect(past).toContain('通济渠');
+    expect(past.filter((id) => id.startsWith('黄河·') || id === '淮水段')).toEqual([]);
+  });
+
+  it('一件事可以同时出现在两个专题里', () => {
+    expect(riversForEvent('王景修治汴渠').map((item) => item.topic.name)).toEqual(['黄河改道', '大运河']);
+  });
+
   it('从一件史事能找到它在第几步', () => {
-    const step = riverForEvent('黄河铜瓦厢决口改道')!;
+    const step = riversForEvent('黄河铜瓦厢决口改道').find((item) => item.topic.name === '黄河改道')!;
     expect(step.topic.name).toBe('黄河改道');
     expect(step.topic.stages[step.step - 1].id).toBe('晚清');
-    expect(riverForEvent('赤壁之战')).toBeUndefined();
+    expect(riversForEvent('赤壁之战')).toEqual([]);
   });
 });

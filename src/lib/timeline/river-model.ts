@@ -2,8 +2,11 @@
 import type { MapView } from './map-kit';
 
 export type LonLat = [number, number];
-/** main 当时的大河；branch 决口分出的水；past 已经断流的旧河道。 */
-export type CourseRole = 'main' | 'branch' | 'past';
+/**
+ * 黄河专题：main 当时的大河；branch 决口分出的水；past 已经断流的旧河道。
+ * 运河专题：main 当时的运河；branch 借来行船的天然河道；past 废弃的运河；river 当时的黄河；sea 海运航线。
+ */
+export type CourseRole = 'main' | 'branch' | 'past' | 'river' | 'sea';
 export type RiverMark = { kind: 'breach' | 'dike'; lon: number; lat: number; text: string; at?: 'above' | 'left' | 'right' };
 export type RiverPlace = { name: string; lon: number; lat: number; modern?: string; side?: 'left' | 'down' | 'up' };
 /** 一张图上要画的东西；十个时期和局部放大图都是这个格式。 */
@@ -17,6 +20,8 @@ export type RiverScene = {
   lines?: string[];
   /** 后来才由泥沙淤成的陆地。 */
   silt?: string[];
+  /** 直接写在图上的河名：名字、经度、纬度。 */
+  names?: Array<[string, number, number]>;
   floods?: string[];
   /** 画不画今天的洪泽湖、微山湖等：明代以后才画。 */
   lakes?: boolean;
@@ -25,12 +30,28 @@ export type RiverScene = {
 };
 export type RiverStage = RiverScene & { id: string; title: string; time: string; short: string; text: string; events: string[]; source: string };
 export type RiverDetail = RiverScene & { title: string; stage: string; view: MapView; text: string };
+export type RiverOverlay = { name: string; time: string; color: string; courses: string[] };
+/** 运河的纵剖面：最高处两边各降多少、有几座闸。 */
+export type RiverProfile = { title: string; text: string; source: string; top: string; sides: Array<{ to: string; li: number; chi: number; locks: number }> };
 export type RiverTopic = {
   name: string;
+  /** 目录里的先后。 */
+  order: number;
+  kind: 'river' | 'canal';
   river: string;
+  /** 页顶右上角的专题线链接文字。 */
+  themeLink: string;
+  overlayTitle: string;
+  overlayPlaces: RiverPlace[];
+  /** 总图里每条线包括哪几段；不写就取每个时期的主河道。 */
+  overlay?: RiverOverlay[];
+  /** 今天的河道由哪几段组成，用虚线对照；不写就取底图里的今黄河。 */
+  today?: string[];
+  detailNote: string;
+  profile?: RiverProfile;
   lead: string;
   view: MapView;
-  courses: Record<string, { name: string; color: string; points: LonLat[] }>;
+  courses: Record<string, { name: string; color: string; points: LonLat[]; /** 河名写在哪里。 */ label?: LonLat }>;
   waters: Record<string, { lon: number; lat: number; points: LonLat[] }>;
   lines: Record<string, { kind: 'dike' | 'canal'; name: string; at: LonLat; points: LonLat[] }>;
   silt: Record<string, LonLat[]>;
@@ -43,7 +64,17 @@ export type RiverTopic = {
 };
 
 /** 第几步时已经断流的旧河道：前面各步出现过、这一步不再走的。 */
-export function pastCourses(topic: Pick<RiverTopic, 'stages'>, index: number): string[] {
+export function pastCourses(topic: Pick<RiverTopic, 'stages' | 'kind'>, index: number): string[] {
   const now = new Set(topic.stages[index].courses.map(([id]) => id));
-  return [...new Set(topic.stages.slice(0, index).flatMap((stage) => stage.courses.map(([id]) => id)))].filter((id) => !now.has(id));
+  // 运河专题里借用的天然河道、黄河、海运线都不算「废弃的运河」。
+  const counts = (role: CourseRole) => role === 'main' || (topic.kind !== 'canal' && role === 'branch');
+  return [...new Set(topic.stages.slice(0, index).flatMap((stage) => stage.courses.filter(([, role]) => counts(role)).map(([id]) => id)))].filter((id) => !now.has(id));
+}
+
+/** 总图里的各条线。 */
+export function overlayOf(topic: RiverTopic): RiverOverlay[] {
+  return topic.overlay ?? topic.stages.map((stage) => {
+    const id = stage.courses.find(([, role]) => role === 'main')![0];
+    return { name: topic.courses[id].name, time: stage.time, color: topic.courses[id].color, courses: [id] };
+  });
 }

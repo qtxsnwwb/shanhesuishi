@@ -2,7 +2,8 @@
 /* 山河变迁目录：/r/。历史地理专题，每个专题都以地图为主。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/event-page.css';
-import { RIVER_TOPICS, riverPagePath } from '../../lib/timeline/rivers';
+import '../../styles/river.css';
+import { RIVER_TOPICS, riverPagePath, riverTile } from '../../lib/timeline/rivers';
 ---
 
 <BaseLayout title="山河变迁 · 山河岁时" description="山河岁时历史地理栏目：用一组地图看河道、海岸、湖泊在两千多年里怎样变化。">
@@ -15,10 +16,11 @@ import { RIVER_TOPICS, riverPagePath } from '../../lib/timeline/rivers';
       <h1>山河变迁</h1>
       <p class="ep-lead">今天的河流、湖泊、海岸，古时候不一定在这里。按时期一张张画出来，看山河怎样变成今天的样子。</p>
     </header>
-    <ol class="bt-list">
+    <ol class="bt-list rv-list">
       {RIVER_TOPICS.map((topic) => (
         <li>
           <a href={riverPagePath(topic.name)}>
+            <svg class="rv-tile" viewBox="0 0 220 170" aria-hidden="true">{riverTile(topic, 220, 170).map((line) => <polyline points={line.points} style={`stroke:${line.color}`} />)}</svg>
             <span class="bt-list-year">{topic.stages.length} 个时期</span>
             <strong>{topic.name}</strong>
             <span class="bt-list-sides">{topic.stages.map((stage) => stage.title).join(' · ')}</span>

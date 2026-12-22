@@ -528,8 +528,11 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-tile.is-military:hover { border-color: #d9531e; }
 /* 山河变迁：横贯一整行，右边叠着各时期的黄河 */
 .cat-tile.is-rivers { grid-column: 1 / -1; background: #f3ead2; }
-.cat-tile.is-rivers svg { position: absolute; right: .5rem; top: .5rem; width: 55%; height: calc(100% - 1rem); }
-.cat-tile.is-rivers polyline { fill: none; vector-effect: non-scaling-stroke; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cat-rivers { position: absolute; right: 1rem; top: .6rem; bottom: .6rem; display: flex; gap: 1.2rem; max-width: none !important; }
+.ep-battle-link + .ep-battle-link { margin-left: .5rem; }
+@media (max-width: 760px) { .cat-rivers svg:first-child { display: none; } .cat-tile.is-rivers > span:not(.cat-rivers) { max-width: 52%; } }
+.cat-rivers svg { width: auto; height: 100%; aspect-ratio: 210 / 150; }
+.cat-tile.is-rivers polyline { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .cat-tile.is-rivers > span { max-width: 42%; }
 .cat-tile.is-rivers em { margin-top: auto; color: var(--cinnabar); font-style: normal; font-size: .9rem; letter-spacing: .2em; }
 .cat-faces { display: flex; gap: .3rem; margin-top: auto; }

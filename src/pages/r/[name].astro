@@ -6,7 +6,7 @@ import '../../styles/river.css';
 import mapRelief from '../../lib/timeline/battle-relief.json';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { serializeForScript } from '../../lib/timeline/payload';
-import { RIVER_TOPICS, type RiverTopic } from '../../lib/timeline/rivers';
+import { RIVER_TOPICS, overlayOf, type RiverTopic } from '../../lib/timeline/rivers';
 import { siteEvents } from '../../lib/timeline/site-data';
 
 export function getStaticPaths() {
@@ -17,7 +17,29 @@ const { topic } = Astro.props as { topic: RiverTopic };
 const records = siteEvents().payloads;
 const eventsOf = (titles: string[]) => titles.map((title) => records.find((record) => record.title === title)).filter((record): record is NonNullable<typeof record> => Boolean(record));
 const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
-const overlay = topic.stages.map((stage) => stage.courses.find(([, role]) => role === 'main')![0]);
+const overlay = overlayOf(topic);
+const canal = topic.kind === 'canal';
+const legend: Array<[string, string]> = canal
+  ? [['rv-course is-main', '当时的运河'], ['rv-course is-branch', '借来行船的河'], ['rv-course is-past', '废弃的运河'], ['rv-course is-river', '当时的黄河'], ['rv-today', '今天的运河'], ['rv-course is-sea', '海运航线']]
+  : [['rv-course is-main', '当时的黄河'], ['rv-course is-branch', '分流、决水'], ['rv-course is-past', '断流的旧河道'], ['rv-today', '今天的黄河'], ['rv-dike', '大堤'], ['rv-canal', '运河']];
+// 纵剖面：最高处居中，两边按里数和落差往下，每座闸一级台阶
+const slope = topic.profile && (() => {
+  const [left, right] = topic.profile.sides;
+  const px = 760 / (left.li + right.li);
+  const peak = 70 + left.li * px;
+  const drop = (side: typeof left, dir: number) => {
+    const steps = side.locks;
+    const run = (side.li * px) / (steps + 1);
+    const fall = (side.chi * 1.35) / steps;
+    return Array.from({ length: steps }, (_, i) => ({ x: peak + dir * run * (i + 1), y0: 70 + fall * i, y1: 70 + fall * (i + 1) }));
+  };
+  const west = drop(left, -1);
+  const east = drop(right, 1);
+  const walk = (list: typeof west, end: number) => list.map((lock) => `L${lock.x.toFixed(1)},${lock.y0.toFixed(1)} L${lock.x.toFixed(1)},${lock.y1.toFixed(1)}`).join(' ') + ` L${end.toFixed(1)},${list[list.length - 1].y1.toFixed(1)}`;
+  const x0 = 70;
+  const x1 = 830;
+  return { peak, west, east, x0, x1, leftPath: `M${peak},70 ${walk(west, x0)}`, rightPath: `M${peak},70 ${walk(east, x1)}`, leftEnd: west[west.length - 1].y1, rightEnd: east[east.length - 1].y1 };
+})();
 const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string, Record<string, string>>)[topic.name] ?? {} });
 ---
 
@@ -25,7 +47,7 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
   <article class="bt rv" data-river={topic.name}>
     <nav class="ep-top">
       <a href="/r/">山河岁时 · 山河变迁</a>
-      <a class="ep-column-link" href="/t/治河与水利/">历代治河史事 →</a>
+      <a class="ep-column-link" href="/t/治河与水利/">{topic.themeLink} →</a>
     </nav>
 
     <header class="bt-head">
@@ -59,20 +81,15 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
           <button type="button" data-step-play aria-pressed="false">▶ 连续播放</button>
           <button type="button" data-step-next aria-label="下一个时期">下一期 ›</button>
         </div>
-        <ul class="rv-legend" aria-label="图例">
-          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-course is-main" /></svg>当时的黄河</li>
-          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-course is-branch" /></svg>分流、决水</li>
-          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-course is-past" /></svg>断流的旧河道</li>
-          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-today" /></svg>今天的黄河</li>
-          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-dike" /></svg>大堤</li>
-          <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class="rv-canal" /></svg>运河</li>
-          <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>决口</li>
+        <ul class:list={['rv-legend', { 'is-canal': canal }]} aria-label="图例">
+          {legend.map(([cls, label]) => <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class={cls} /></svg>{label}</li>)}
+          <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>{canal ? '险段、断航处' : '决口'}</li>
           <li><i class="rv-silt-chip" aria-hidden="true"></i>后来淤出的陆地</li>
         </ul>
       </aside>
     </div>
 
-    <ol class="rv-minis" aria-label="选一个时期">
+    <ol class:list={['rv-minis', { 'is-six': topic.stages.length > 10 }]} aria-label="选一个时期">
       {topic.stages.map((stage, i) => (
         <li>
           <button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
@@ -86,18 +103,18 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
     </ol>
 
     <section class="ep-section">
-      <h2>历代河道叠在一张图上<span>点名字单看一条，再点一次恢复</span></h2>
+      <h2>{topic.overlayTitle}<span>点名字单看一条，再点一次恢复</span></h2>
       <figure class="bt-map rv-overlay">
-        <svg data-river-overlay role="img" aria-label="历代黄河河道总图"></svg>
-        <figcaption>每个时期只画主河道 · 示意</figcaption>
+        <svg data-river-overlay role="img" aria-label={topic.overlayTitle}></svg>
+        <figcaption>{canal ? '一段一色 · 示意' : '每个时期只画主河道 · 示意'}</figcaption>
       </figure>
       <ul class="rv-keys" data-overlay-keys>
-        {overlay.map((id, i) => <li><button type="button" data-overlay={id} aria-pressed="false" style={`--course:${topic.courses[id].color}`}><i></i>{topic.courses[id].name}<small>{topic.stages[i].time}</small></button></li>)}
+        {overlay.map((item, i) => <li><button type="button" data-overlay={i} aria-pressed="false" style={`--course:${item.color}`}><i></i>{item.name}<small>{item.time}</small></button></li>)}
       </ul>
     </section>
 
     <section class="ep-section">
-      <h2>走近看 {topic.details.length} 处<span>决口和改道就发生在这些地方</span></h2>
+      <h2>走近看 {topic.details.length} 处<span>{topic.detailNote}</span></h2>
       <div class="rv-details">
         {topic.details.map((detail, i) => (
           <figure class="rv-detail">
@@ -107,6 +124,28 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
         ))}
       </div>
     </section>
+
+    {topic.profile && slope && (
+      <section class="ep-section">
+        <h2>{topic.profile.title}</h2>
+        <figure class="rv-profile">
+          <svg viewBox="0 0 900 330" role="img" aria-label={topic.profile.text}>
+            <path class="ground" d={`${slope.leftPath} L${slope.x0},290 L${slope.x1},290 L${slope.x1},${slope.rightEnd} ${slope.east.slice().reverse().map((lock) => `L${lock.x},${lock.y1} L${lock.x},${lock.y0}`).join(' ')} Z`} />
+            <path class="water" d={slope.leftPath} />
+            <path class="water" d={slope.rightPath} />
+            {[...slope.west, ...slope.east].map((lock) => <line class="lock" x1={lock.x} x2={lock.x} y1={lock.y0 - 6} y2={lock.y1 + 3} />)}
+            <path class="inflow" d={`M${slope.peak},22 L${slope.peak},64 M${slope.peak - 6},54 L${slope.peak},65 L${slope.peak + 6},54`} />
+            <text x={slope.peak + 52} y="36">汶水引来</text>
+            <text x={slope.peak} y="112">{topic.profile.top}</text>
+            <text x={slope.x0 + 4} y={slope.leftEnd - 26}>{topic.profile.sides[0].to}</text>
+            <text x={slope.x1 - 20} y={slope.rightEnd - 58}>{topic.profile.sides[1].to}</text>
+            <text class="num" x={(slope.x0 + slope.peak) / 2} y="315">往北 {topic.profile.sides[0].li} 里，降 {topic.profile.sides[0].chi} 尺，{topic.profile.sides[0].locks} 闸</text>
+            <text class="num" x={(slope.x1 + slope.peak) / 2} y="315">往南 {topic.profile.sides[1].li} 里，降 {topic.profile.sides[1].chi} 尺，{topic.profile.sides[1].locks} 闸</text>
+          </svg>
+          <figcaption>{topic.profile.text}（据{topic.profile.source}）</figcaption>
+        </figure>
+      </section>
+    )}
 
     <section class="ep-section">
       <h2>说明</h2>
@@ -118,7 +157,7 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
 
   <script>
     import { drawRiverScene, renderRiverStages, type RiverGeo } from '../../lib/timeline/river-map';
-    import { pastCourses, type RiverScene, type RiverTopic } from '../../lib/timeline/river-model';
+    import { overlayOf, pastCourses, type RiverScene, type RiverTopic } from '../../lib/timeline/river-model';
 
     const root = document.querySelector<HTMLElement>('[data-river]')!;
     const { topic, relief } = JSON.parse(document.querySelector('[data-river-data]')!.textContent!) as { topic: RiverTopic; relief: Record<string, string> };
@@ -189,14 +228,13 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
         drawRiverScene(svg, topic, detail, geo, { view: detail.view, relief: reliefOf(detail.view) });
       });
 
-      // 总图：每期的主河道各一色，点图下的名字只看一条。
+      // 总图：每条线各一色，点图下的名字只看一条。
       const overlaySvg = root.querySelector<SVGSVGElement>('[data-river-overlay]')!;
-      const cities = [['洛阳', 112.45, 34.65], ['开封', 114.35, 34.79], ['濮阳', 115.03, 35.7], ['大名', 115.15, 36.28], ['天津', 117.2, 39.12], ['济南', 117, 36.65], ['徐州', 117.19, 34.27], ['淮安', 119.14, 33.5], ['阜阳', 115.82, 32.9]] as const;
       const all: RiverScene = {
         trunk: true,
-        courses: topic.stages.map((stage) => [stage.courses.find(([, role]) => role === 'main')![0], 'main']),
+        courses: overlayOf(topic).flatMap((item) => item.courses.map((id) => [id, 'main'] as [string, 'main'])),
         marks: [],
-        places: cities.map(([name, lon, lat]) => ({ name, lon, lat, ...(name === '洛阳' || name === '阜阳' ? { side: 'left' as const } : name === '徐州' || name === '济南' ? { side: 'down' as const } : {}) })),
+        places: topic.overlayPlaces,
       };
       drawRiverScene(overlaySvg, topic, all, geo, { view: topic.view, relief: reliefOf(topic.view), overlay: true });
       const keys = [...root.querySelectorAll<HTMLButtonElement>('[data-overlay]')];

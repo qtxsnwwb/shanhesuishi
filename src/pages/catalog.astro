@@ -12,7 +12,7 @@ import { hasPlacePage, placeIndex, placePagePath } from '../lib/timeline/place-p
 import { portraitOf, sealSvg } from '../lib/timeline/portrait';
 import { siteEvents } from '../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
-import { RIVER_TOPICS } from '../lib/timeline/rivers';
+import { RIVER_TOPICS, riverTile } from '../lib/timeline/rivers';
 
 const records = siteEvents().payloads;
 const counts = new Map<string, number>();
@@ -86,15 +86,8 @@ const TILE_VIEW = { x: 200, y: 70, w: 250, h: 160 };
 const tileDots = dots.filter((dot) => dot.x > TILE_VIEW.x && dot.x < TILE_VIEW.x + TILE_VIEW.w && dot.y > TILE_VIEW.y && dot.y < TILE_VIEW.y + TILE_VIEW.h).slice(0, 40);
 const tileSeal = sealSvg('岳飞', 'subject', 60);
 const totalEvents = records.length;
-// 「山河变迁」入口：各时期的黄河主河道，每条一色
-const riverTile = (() => {
-  const topic = RIVER_TOPICS[0];
-  const mains = [...new Set(topic.stages.flatMap((stage) => stage.courses.filter(([, role]) => role === 'main').map(([id]) => id)))];
-  return mains.map((id) => ({
-    color: topic.courses[id].color,
-    points: topic.courses[id].points.map(([lon, lat]) => `${((lon - 110) * 52).toFixed(0)},${((39.2 - lat) * 25).toFixed(0)}`).join(' '),
-  }));
-})();
+// 「山河变迁」入口：各专题的总图缩略，每条一色
+const riverTiles = RIVER_TOPICS.map((topic) => riverTile(topic, 210, 150));
 ---
 
 <BaseLayout title="目录 · 山河岁时" description="山河岁时总目：军事、人物、地点、专题、朝代与舆图小试，从这里分头读起。">
@@ -175,11 +168,11 @@ const riverTile = (() => {
         </a>
         <a class="cat-tile is-rivers" href="/r/">
           <strong>山河变迁</strong>
-          <span>两千年里黄河怎样改道，用 {RIVER_TOPICS[0].stages.length} 张地图看</span>
+          <span>黄河怎样改道，运河怎样挖成又断掉，都用一期一期的地图看</span>
           <em>进入山河变迁 →</em>
-          <svg viewBox="140 0 420 184" preserveAspectRatio="none" aria-hidden="true">
-            {riverTile.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}
-          </svg>
+          <span class="cat-rivers">
+            {riverTiles.map((lines) => <svg viewBox="0 0 210 150" aria-hidden="true">{lines.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}</svg>)}
+          </span>
         </a>
       </div>
     </section>

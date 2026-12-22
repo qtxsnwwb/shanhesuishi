@@ -11,7 +11,7 @@ import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
 import { reignAt } from '../../lib/timeline/reign';
 import { battleForEvent, battlePagePath, warForEvent } from '../../lib/timeline/battles';
-import { riverForEvent, riverPagePath } from '../../lib/timeline/rivers';
+import { riversForEvent, riverPagePath } from '../../lib/timeline/rivers';
 import { sourceUrl } from '../../lib/timeline/source-link';
 import { personPagePath } from '../../lib/timeline/person-page';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
@@ -36,7 +36,7 @@ const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
 const summary = summaryOf(event);
 const reign = reignAt(event.dynasty, event.year);
 const battle = battleForEvent(event);
-const river = riverForEvent(event.title);
+const rivers = riversForEvent(event.title);
 const war = warForEvent(event);
 const causes = causalLayers(byId, event, 'causes');
 const effects = causalLayers(byId, event, 'effects');
@@ -101,7 +101,7 @@ const themes = themesByEvent(records).get(event.id) ?? [];
       <h1>{event.title}</h1>
       {battle && <a class="ep-battle-link" href={battlePagePath(battle.name)}>⚔ 沙盘推演 →</a>}
       {war && <a class="ep-battle-link" href={battlePagePath(war.name)}>⚑ {war.name}推演 →</a>}
-      {river && <a class="ep-battle-link" href={`${riverPagePath(river.topic.name)}#${river.step}`}>〰 看图：{river.topic.name} →</a>}
+      {rivers.map((river) => <a class="ep-battle-link" href={`${riverPagePath(river.topic.name)}#${river.step}`}>〰 看图：{river.topic.name} →</a>)}
       <p class="ep-lead">{summary}</p>
       <p class="ep-meta">
         <span>类型：{event.categories.join('、')}</span>
