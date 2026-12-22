@@ -325,7 +325,8 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .quiz-progress { display: flex; justify-content: space-between; margin: 1rem 0 .3rem; color: var(--ink-faint); font-size: .8rem; letter-spacing: .1em; }
 .quiz-prompt { margin: 0; color: var(--ink); font-size: 1.7rem; letter-spacing: .12em; }
 .quiz-hint { margin: .4rem 0 1rem; color: var(--ink-soft); }
-.quiz-map { border: 1px solid #cbb88f; background: #e6d8b9; padding: 6px; }
+/* 地图按屏幕高度收窄，整张都在一屏里，不用先滚动再点 */
+.quiz-map { max-width: max(28rem, calc((100svh - 22.5rem) * 4 / 3)); box-sizing: border-box; border: 1px solid #cbb88f; background: #e6d8b9; padding: 6px; }
 .quiz-map svg { display: block; width: 100%; height: auto; cursor: crosshair; }
 .quiz-sea { fill: #dfe3dc; }
 .quiz-land { fill: #efe4c9; stroke: #9b8662; stroke-width: .8; }

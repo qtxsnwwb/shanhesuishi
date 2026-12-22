@@ -296,6 +296,8 @@ test.describe('舆图小试', () => {
     const map = page.locator('[data-quiz-svg]');
     await expect(map.locator('.quiz-land')).toHaveCount(1);
     const box = (await map.boundingBox())!;
+    // 整张地图都在屏幕里，不用滚动就能点到任何地方
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.55);
     await page.getByRole('button', { name: '确认' }).click();
     await expect(page.locator('[data-quiz-feedback]')).toContainText(/差了约 \d+ 公里，得 \d+ 分/);
