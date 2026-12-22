@@ -500,6 +500,7 @@ test.describe('导航、筛选与搜索', () => {
     }).toPass();
     await expect(page.getByRole('textbox', { name: '关键词' })).toBeFocused();
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: '搜索史事' })).toBeHidden();
     await page.locator('body').press('?');
     await expect(page.getByRole('heading', { name: '快捷键' })).toBeVisible();
     await page.keyboard.press('Escape');
