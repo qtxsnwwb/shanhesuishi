@@ -45,6 +45,13 @@
   "102.03,28.7,111.17,34.6": "/data/relief/battles/三藩之乱-4.jpg",
   "101.22,23,109.58,28.7": "/data/relief/battles/三藩之乱-5.jpg"
  },
+ "东西魏之战": {
+  "107.9,33.35,115.5,38.05": "/data/relief/battles/东西魏之战-0.jpg",
+  "108.3,33.1,114.3,36.85": "/data/relief/battles/东西魏之战-1.jpg",
+  "109.3,34.2,110.75,35.1": "/data/relief/battles/东西魏之战-2.jpg",
+  "111.45,34.05,113.65,35.42": "/data/relief/battles/东西魏之战-3.jpg",
+  "108.45,34.1,114.85,38": "/data/relief/battles/东西魏之战-4.jpg"
+ },
  "丹阳蓝田之战": {
   "106.6,29.9,114.8,35": "/data/relief/battles/丹阳蓝田之战-0.jpg",
   "110.4,32.6,112.3,33.9": "/data/relief/battles/丹阳蓝田之战-1.jpg"
@@ -67,6 +74,14 @@
  "伊阙之战": {
   "111.6,33.95,114.6,35.15": "/data/relief/battles/伊阙之战-0.jpg",
   "112.25,34.33,112.9,34.72": "/data/relief/battles/伊阙之战-1.jpg"
+ },
+ "侯景之乱": {
+  "111.4,28,121.8,34.75": "/data/relief/battles/侯景之乱-0.jpg",
+  "113.1,31.15,119.5,35.2": "/data/relief/battles/侯景之乱-1.jpg",
+  "116.35,30.9,119.85,33.15": "/data/relief/battles/侯景之乱-2.jpg",
+  "118.5,31.87,119.1,32.255": "/data/relief/battles/侯景之乱-3.jpg",
+  "115.5,29.55,121.6,33.45": "/data/relief/battles/侯景之乱-4.jpg",
+  "111.7,28.6,116.7,31.9": "/data/relief/battles/侯景之乱-5.jpg"
  },
  "元灭南宋": {
   "107.2,21,125.4,33.3": "/data/relief/battles/元灭南宋-0.jpg",
@@ -143,6 +158,14 @@
   "116.95,33.7,118.15,34.4": "/data/relief/battles/吕梁之战-1.jpg",
   "116.9,33.2,119.4,34.5": "/data/relief/battles/吕梁之战-2.jpg",
   "117.6,32.85,119.45,34.1": "/data/relief/battles/吕梁之战-3.jpg"
+ },
+ "周世宗征伐": {
+  "103.6,30.2,121.3,41.05": "/data/relief/battles/周世宗征伐-0.jpg",
+  "109,34.2,116.9,39.05": "/data/relief/battles/周世宗征伐-1.jpg",
+  "104.5,32.95,108,35.15": "/data/relief/battles/周世宗征伐-2.jpg",
+  "115.9,31.9,118.7,33.7": "/data/relief/battles/周世宗征伐-3.jpg",
+  "116,31.1,120.6,34.05": "/data/relief/battles/周世宗征伐-4.jpg",
+  "114.3,37.85,118.3,40.2": "/data/relief/battles/周世宗征伐-5.jpg"
  },
  "和尚原之战": {
   "106.7,33.8,107.9,34.7": "/data/relief/battles/和尚原之战-0.jpg",
