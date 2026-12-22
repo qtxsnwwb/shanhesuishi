@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { otherNamesOf } from '../../lib/timeline/people';
@@ -58,12 +59,8 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="山河岁时" />
   </Fragment>
+  <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '人物', href: '/gallery/' }, { name: name }]} />
   <article class="ep">
-    <nav class="ep-top">
-      <a href="/">山河岁时 · 人物</a>
-      <a class="ep-column-link" href={`/?person=${encodeURIComponent(name)}`}>在时空柱上只看此人 →</a>
-    </nav>
-
     <header class="ep-head pp-head">
       <figure class="pp-portrait">
         {portrait
@@ -72,10 +69,11 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
         <figcaption>{portrait ? <>{portrait.source}{portrait.source !== "清末老照片" && <small>古人画像多为后世所绘</small>}</> : <>暂无可用的古画</>}</figcaption>
       </figure>
       <div class="pp-head-text">
-        <p class="ep-kicker">{dynastiesOf(events).map((dynasty) => <><a href={`/d/${dynasty}/`}>{dynasty}</a> · </>)}{shortYear(first.year)}—{shortYear(last.year)} 年</p>
+        <p class="ep-kicker">{dynastiesOf(events).map((dynasty) => <><a href={`/d/${dynasty}/`}>{dynasty}</a> · </>)}所收史事：{first.year === last.year ? shortYear(first.year) : `${shortYear(first.year)}—${shortYear(last.year)}`} 年</p>
         <h1>{name}</h1>
         <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。</p>
         {others.length > 0 && <p class="ep-meta"><span>又作：{others.join('、')}</span></p>}
+        <p class="ep-actions"><a class="ep-primary" href={`/?person=${encodeURIComponent(name)}`}>在时空柱上只看此人 →</a></p>
       </div>
     </header>
 

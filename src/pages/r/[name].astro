@@ -1,6 +1,7 @@
 ---
 /* 山河变迁：/r/专题名/。以地图为主：分期大图、十幅小图并排、历代总图、关键地点放大。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import '../../styles/river.css';
 import mapRelief from '../../lib/timeline/battle-relief.json';
@@ -105,15 +106,12 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
 ---
 
 <BaseLayout title={`${topic.name} · 山河岁时`} description={`${topic.name}：${topic.lead}`}>
+  <SiteBar width="map" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '山河变迁', href: '/r/' }, { name: topic.name }]} />
   <article class="bt rv" data-river={topic.name}>
-    <nav class="ep-top">
-      <a href="/r/">山河岁时 · 山河变迁</a>
-      <a class="ep-column-link" href={`/t/${topic.theme ?? '治河与水利'}/`}>{topic.themeLink} →</a>
-    </nav>
-
     <header class="bt-head">
       <h1>{topic.name}<span>{topic.stages.length} 个时期 · 看图</span></h1>
       <p class="ep-lead">{topic.lead}</p>
+      <p class="bt-read"><a href={`/t/${topic.theme ?? '治河与水利'}/`}>{topic.themeLink} →</a></p>
     </header>
 
     {topic.lineage && (

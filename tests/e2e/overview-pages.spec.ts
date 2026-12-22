@@ -114,10 +114,10 @@ test.describe('专题与目录', () => {
     expect(await page.locator('.cat-ribbon li').count()).toBeGreaterThan(20);
     // 朝代长卷的色块进朝代页
     expect(await decodedHref(page.locator('.cat-ribbon').getByRole('link', { name: /^唐，/ }))).toBe('/d/唐/');
-    // 目录页的检索框跳到首页并直接检索
-    await page.getByRole('textbox', { name: '检索' }).fill('安禄山');
-    await page.getByRole('button', { name: '检索' }).click();
-    await expect(page.getByRole('heading', { name: '检索史事' })).toBeVisible();
+    // 目录页的搜索框跳到首页并直接搜索
+    await page.getByRole('textbox', { name: '搜史事、人物、地点' }).fill('安禄山');
+    await page.locator('.cat-search').getByRole('button', { name: '搜索' }).click();
+    await expect(page.getByRole('heading', { name: '搜索史事' })).toBeVisible();
     await expect(page.locator('[data-search-results]').getByRole('button', { name: '安史之乱爆发' }).first()).toBeVisible();
     await expect(page).not.toHaveURL(/[?&]q=/);
   });
@@ -296,6 +296,8 @@ test.describe('舆图小试', () => {
     const map = page.locator('[data-quiz-svg]');
     await expect(map.locator('.quiz-land')).toHaveCount(1);
     const box = (await map.boundingBox())!;
+    // 整张地图都在屏幕里，不用滚动就能点到任何地方
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.55);
     await page.getByRole('button', { name: '确认' }).click();
     await expect(page.locator('[data-quiz-feedback]')).toContainText(/差了约 \d+ 公里，得 \d+ 分/);
@@ -349,6 +351,79 @@ test.describe('立体沙盘', () => {
       await expect(toggle).toHaveText('立体沙盘');
       await expect(page.locator('[data-battle-3d]')).toBeHidden();
     }
+  });
+});
+
+test.describe('内页顶栏', () => {
+  test('every kind of inner page shows the same bar and where it sits', async ({ page }) => {
+    const pages: Array<[string, string[]]> = [
+      ['/military/', ['目录', '军事']],
+      ['/b/', ['目录', '军事', '战役沙盘']],
+      [path('b', '安史之乱'), ['目录', '军事', '战争推演', '安史之乱']],
+      [path('p', '曹操'), ['目录', '人物', '曹操']],
+      [path('l', '开封'), ['目录', '地点', '开封']],
+      [path('d', '唐'), ['目录', '朝代', '唐']],
+      [path('r', '黄河改道'), ['目录', '山河变迁', '黄河改道']],
+      [path('e', '755-安史之乱爆发'), ['目录', '朝代', '唐', '安史之乱爆发']],
+    ];
+    for (const [address, trail] of pages) {
+      await page.goto(address);
+      await expect(page.getByRole('navigation', { name: '当前位置' }).getByRole('listitem')).toHaveText(trail);
+      await expect(page.getByRole('link', { name: '山河岁时，回到首页时空柱' })).toHaveAttribute('href', '/');
+      await expect(page.locator('[data-site-bar]').getByRole('button', { name: '目录' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('catalog and search open from an inner page, one at a time', async ({ page }) => {
+    await page.goto(path('e', '755-安史之乱爆发'));
+    const bar = page.locator('[data-site-bar]');
+    const catalog = bar.getByRole('navigation', { name: '目录' });
+    const search = bar.getByRole('search');
+    await bar.getByRole('button', { name: '目录' }).click();
+    await expect(catalog.getByRole('listitem')).toHaveCount(8);
+    await bar.getByRole('button', { name: '搜索' }).click();
+    await expect(catalog).toBeHidden();
+    await expect(search.getByRole('searchbox')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeHidden();
+    await expect(bar.getByRole('button', { name: '搜索' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await search.getByRole('searchbox').fill('安禄山');
+    await search.getByRole('searchbox').press('Enter');
+    await expect(page.getByRole('heading', { name: '搜索史事' })).toBeVisible();
+    await expect(page.locator('[data-search-results]').getByRole('button', { name: '安史之乱爆发' }).first()).toBeVisible();
+  });
+
+  test('an event page keeps one main button and lists its maps as cards', async ({ page }) => {
+    await page.goto(path('e', '755-安史之乱爆发'));
+    await expect(page.locator('.ep-head .ep-primary')).toHaveCount(1);
+    const related = page.getByRole('list', { name: '相关的地图与推演' });
+    expect(await decodedHref(related.getByRole('link', { name: /战争推演/ }))).toBe('/b/安史之乱/');
+    // 因果图整张都看得见，不用左右拖
+    expect(await page.locator('.ep-chain').evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test('on a phone the step buttons sit right under the map', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '只有窄屏上下排');
+    for (const address of [path('b', '赤壁之战'), path('r', '黄河改道')]) {
+      await page.goto(address);
+      const map = (await page.locator('.bt-map').first().boundingBox())!;
+      const controls = (await page.locator('.bt-controls').boundingBox())!;
+      expect(controls.y - (map.y + map.height)).toBeGreaterThanOrEqual(0);
+      expect(controls.y - (map.y + map.height)).toBeLessThan(40);
+    }
+  });
+
+  test('the battle list jumps by dynasty; the comparison and quiz pages open with an example', async ({ page }) => {
+    await page.goto('/b/');
+    await page.getByRole('navigation', { name: '战役沙盘：按朝代跳转' }).getByRole('link', { name: /^唐/ }).click();
+    await expect(page.locator(`[id="battles-唐"]`)).toBeInViewport();
+    await page.goto('/compare/');
+    await expect(page.locator('[data-compare-message]')).toContainText('先看一组例子：曹操与刘备');
+    await expect(page.locator('.cmp-name')).toHaveText(['曹操', '刘备']);
+    await page.goto('/quiz/');
+    await expect(page.locator('.quiz-sample')).toHaveCount(2);
   });
 });
 

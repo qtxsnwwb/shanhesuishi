@@ -1,6 +1,7 @@
 ---
 /* 军事：/military/。给军事迷的总入口：战役沙盘、历代名将、历代战事（按朝代）、兵制与兵书。 */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteBar from '../components/SiteBar.astro';
 import '../styles/event-page.css';
 import { SINGLE_BATTLES, WARS, battleForEvent, battlePagePath } from '../lib/timeline/battles';
 import { dynastyCatalog } from '../lib/timeline/catalog';
@@ -27,18 +28,22 @@ const leaders = generals(records).map((entry) => {
 });
 const systems = MILITARY_SYSTEMS.map((title) => records.find((record) => record.title === title)).filter((record): record is NonNullable<typeof record> => Boolean(record)).sort((a, b) => a.year - b.year);
 const description = '山河岁时军事栏目：战役沙盘逐步推演历代名战，历代名将、按朝代排列的战事，以及兵制与兵书的演变。';
+const pick = <T extends { name: string; year: number }>(list: T[], names: string[]) => {
+  const found = names.map((name) => list.find((battle) => battle.name === name)).filter((battle): battle is T => Boolean(battle));
+  return found.map((battle, i) => ({ battle, minor: i >= 4 })).sort((a, b) => a.battle.year - b.battle.year);
+};
 const sandboxes = [
-  { id: 'campaigns', title: '战争推演', note: '跨年的整场战争，一步一个阶段', mark: '⚑', list: WARS },
-  { id: 'battles', title: '战役沙盘', note: '按史料逐步推演', mark: '⚔', list: SINGLE_BATTLES },
-].filter((group) => group.list.length > 0);
+  { id: 'campaigns', title: '战争推演', note: '跨年的整场战争，一步一个阶段', mark: '⚑', list: WARS, unit: '场战争', all: '/b/#wars', picks: ['楚汉战争', '安史之乱', '宋金战争', '甲午战争', '秦灭六国', '汉匈战争', '万历朝鲜之役', '太平天国战争'] },
+  { id: 'battles', title: '战役沙盘', note: '一场战役，按史料逐步推演', mark: '⚔', list: SINGLE_BATTLES, unit: '场战役', all: '/b/#battles', picks: ['赤壁之战', '长平之战', '淝水之战', '崖山海战', '牧野之战', '官渡之战', '虎牢之战', '萨尔浒之战'] },
+]
+  .filter((group) => group.list.length > 0)
+  // 这里只放几场代表，按年代排；手机上只显示清单里的前四场；全部在 /b/。
+  .map((group) => ({ ...group, shown: pick(group.list, group.picks) }));
 ---
 
 <BaseLayout title="军事 · 山河岁时" description={description}>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '军事' }]} />
   <article class="ep mil">
-    <nav class="ep-top">
-      <a href="/catalog/">山河岁时 · 军事</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
-    </nav>
     <header class="ep-head">
       <h1>军事</h1>
       <p class="ep-lead">从牧野到甲午，三千年间的攻守进退：在沙盘上推演名战，看历代名将的一生，按朝代翻检战事，再看兵制怎样一步步变过来。</p>
@@ -52,10 +57,10 @@ const sandboxes = [
 
     {sandboxes.map((group) => (
     <section class="ep-section" id={group.id}>
-      <h2>{group.title}<span>{group.note} · <a href={`/b/#${group.id === 'campaigns' ? 'wars' : 'battles'}`}>全部 →</a></span></h2>
+      <h2>{group.title}<span>{group.note}</span></h2>
       <ul class="mil-battles">
-        {group.list.map((battle) => (
-          <li>
+        {group.shown.map(({ battle, minor }) => (
+          <li class:list={[{ 'is-minor': minor }]}>
             <a href={battlePagePath(battle.name)}>
               <small>{yearText(battle.year)}{battle.endYear ? `—${yearText(battle.endYear)}` : ''} · {battle.dynasty}</small>
               <strong>{group.mark} {battle.name}</strong>
@@ -64,15 +69,16 @@ const sandboxes = [
           </li>
         ))}
       </ul>
+      <p class="mil-all"><a href={group.all}>查看全部 {group.list.length} {group.unit} →</a></p>
     </section>
     ))}
 
     <section class="ep-section" id="generals">
-      <h2>历代名将<span>在军事史事里出现最多的人物（不含帝王）</span></h2>
+      <h2>历代名将<span>在军事史事里出现最多的人物（不含帝王）；年份是所收史事的起止，不是生卒年</span></h2>
       <ul class="mil-generals">
         {leaders.map((person) => {
           const face = person.picture ? <img src={person.picture} alt="" loading="lazy" /> : <span class="mil-seal" set:html={person.seal} />;
-          const body = <>{face}<strong>{person.name}</strong><small>{yearText(person.first)}{person.first !== person.last && `—${yearText(person.last)}`} · {person.count} 件</small></>;
+          const body = <>{face}<strong>{person.name}</strong><small>{yearText(person.first)}{person.first !== person.last && `—${yearText(person.last)}`} 年间 {person.count} 件史事</small></>;
           return <li>{person.href ? <a href={person.href}>{body}</a> : <div>{body}</div>}</li>;
         })}
       </ul>
@@ -81,7 +87,7 @@ const sandboxes = [
     <section class="ep-section" id="wars">
       <h2>历代战事<span>按朝代 · 先列大事，其余展开看 · ⚔ 表示有战役沙盘</span></h2>
       {byDynasty.map((group, index) => (
-        <details class="mil-dynasty" open={index < 3}>
+        <details class="mil-dynasty" open={index === 0}>
           <summary><strong>{group.dynasty}</strong><small>大事 {group.major.length} 件{group.minor.length > 0 && ` · 共 ${group.major.length + group.minor.length} 件`}</small></summary>
           <ol class="mil-wars">
             {group.major.map((record) => {

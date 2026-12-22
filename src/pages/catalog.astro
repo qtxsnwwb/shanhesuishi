@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { geoConicEqualArea, geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteBar from '../components/SiteBar.astro';
 import '../styles/event-page.css';
 import { SINGLE_BATTLES, WARS } from '../lib/timeline/battles';
 import { dynastyCatalog, dynastyStartYears } from '../lib/timeline/catalog';
@@ -82,44 +83,37 @@ const hotPlaces = placeList.slice(0, 16);
 // ---------- 入口宫格里的小图 ----------
 const faces = ['唐太宗', '诸葛亮', '苏轼', '乾隆帝'].map((name) => ({ name, src: portraitOf(name)?.src })).filter((face) => face.src);
 // 地点入口格的小图：取主图里中原到江南的一块（长安、洛阳、北京、建康一带）。
-const TILE_VIEW = { x: 200, y: 70, w: 250, h: 160 };
+const TILE_VIEW = { x: 200, y: 95, w: 250, h: 160 };
 const tileDots = dots.filter((dot) => dot.x > TILE_VIEW.x && dot.x < TILE_VIEW.x + TILE_VIEW.w && dot.y > TILE_VIEW.y && dot.y < TILE_VIEW.y + TILE_VIEW.h).slice(0, 40);
 const tileSeal = sealSvg('岳飞', 'subject', 60);
 const totalEvents = records.length;
 // 「山河变迁」入口：各专题的总图缩略，每条一色
-// 磁贴里只放得下五张缩略图，每类挑有代表性的。
-const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代大道', '北京', '重心南移'].flatMap((name) => RIVER_TOPICS.filter((topic) => topic.name === name)).map((topic) => ({ lines: riverTile(topic, 210, 150), city: topic.kind === 'city' }));
+// 磁贴里只放得下四张缩略图，每类挑有代表性的。
+const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((name) => RIVER_TOPICS.filter((topic) => topic.name === name)).map((topic) => ({ lines: riverTile(topic, 210, 150), city: topic.kind === 'city' }));
 ---
 
 <BaseLayout title="目录 · 山河岁时" description="山河岁时总目：军事、人物、地点、专题、朝代与舆图小试，从这里分头读起。">
+  <SiteBar />
   <article class="cat">
-    <nav class="ep-top">
-      <a href="/">山河岁时 · 目录</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
-    </nav>
-
     <header class="cat-head">
       <div class="cat-title">
-        <p class="cat-kicker">山河岁时 · 总目</p>
         <h1>目录</h1>
         <p class="cat-lead">四千年间的 {totalEvents} 件史事，从这里分头读起。</p>
       </div>
       <div class="cat-tools">
         <form class="cat-search" action="/" method="get" role="search">
-          <label><span class="sr-only">检索</span><input name="q" placeholder="搜人名、地名、战役，拼音也行" autocomplete="off" /></label>
-          <button type="submit" aria-label="检索">检</button>
+          <label><span class="sr-only">搜史事、人物、地点</span><input name="q" placeholder="搜人名、地名、战役，拼音也行" autocomplete="off" /></label>
+          <button type="submit">搜索</button>
         </form>
-        <p class="cat-actions"><a class="is-solid" href="/?random">随机一事</a><a href="/">回到时空柱</a></p>
       </div>
     </header>
 
     <section class="cat-section" aria-labelledby="cat-entry">
-      <h2 id="cat-entry">入口<span>七个栏目，一眼看全</span></h2>
+      <h2 id="cat-entry">入口<span>八个栏目，一眼看全</span></h2>
       <div class="cat-bento">
         <a class="cat-tile is-military" href="/military/">
-          <small>军事</small>
-          <strong>战役沙盘</strong>
-          <span>{SINGLE_BATTLES.length} 场名战、{WARS.length} 场战争逐步推演 · 名将 · 历代战事 · 兵制</span>
+          <strong>军事</strong>
+          <span>{SINGLE_BATTLES.length} 场战役、{WARS.length} 场战争逐步推演 · 名将 · 历代战事 · 兵制</span>
           <svg viewBox="0 0 220 120" aria-hidden="true">
             <path d="M4 98 C55 74 92 84 120 64 S182 30 216 18" class="r" />
             <path d="M24 26 C66 38 94 54 112 63" class="a" />
@@ -133,11 +127,28 @@ const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代�
         </a>
         <a class="cat-tile" href="/gallery/">
           <strong>人物</strong>
-          <span>画廊 · 对比 · 关系网</span>
+          <span>画廊 · 关系网</span>
           <span class="cat-faces">
             {faces.map((face) => <img src={face.src} alt="" loading="lazy" />)}
             <span class="cat-face-seal" set:html={tileSeal} />
           </span>
+        </a>
+        <a class="cat-tile is-wide is-dynasty" href="#dynasties">
+          <strong>朝代</strong>
+          <span>每朝的大事、版图和人物</span>
+          <span class="cat-mini-ribbon" aria-hidden="true">{ribbon.map((item) => <i style={`flex:${item.weight.toFixed(0)} 1 0;--c:${item.color}`}></i>)}</span>
+        </a>
+        <a class="cat-tile is-wide is-rivers" href="/r/">
+          <strong>山河变迁</strong>
+          <span>河道、道路、古都，一期一期看地图</span>
+          <span class="cat-rivers">
+            {riverTiles.map(({ lines, city }) => <svg class={city ? 'is-city' : ''} viewBox="0 0 210 150" aria-hidden="true">{lines.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}</svg>)}
+          </span>
+        </a>
+        <a class="cat-tile" href="#themes">
+          <strong>专题</strong>
+          <span>{THEMES.length} 条线穿越朝代</span>
+          <span class="cat-seals">{themes.slice(0, 4).map((theme) => <b>{theme.seal}</b>)}</span>
         </a>
         <a class="cat-tile" href="#places">
           <strong>地点</strong>
@@ -147,33 +158,15 @@ const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代�
             {tileDots.map((dot) => <circle cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={Math.max(2.2, dot.r).toFixed(1)} />)}
           </svg>
         </a>
-        <a class="cat-tile" href="#themes">
-          <strong>专题</strong>
-          <span>{THEMES.length} 条线穿越朝代</span>
-          <span class="cat-seals">{themes.slice(0, 4).map((theme) => <b>{theme.seal}</b>)}</span>
-        </a>
-        <a class="cat-tile is-quiz" href="/quiz/">
-          <strong>舆图小试</strong>
-          <span>寻址 · 断代 · 得称号</span>
-          <span class="cat-quiz-title">舆地大家</span>
-        </a>
-        <a class="cat-tile is-column" href="/">
-          <strong>时空柱</strong>
-          <span>从远古到今天，一年一年读</span>
-          <span class="cat-column-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        </a>
         <a class="cat-tile is-compare" href="/compare/">
           <strong>人物对比</strong>
           <span>两人的一生并排看</span>
           <span class="cat-vs">曹操<i>对</i>刘备</span>
         </a>
-        <a class="cat-tile is-rivers" href="/r/">
-          <strong>山河变迁</strong>
-          <span>河道、海岸、道路、古都和人口怎样变成今天的样子，用一期一期的地图看</span>
-          <em>进入山河变迁 →</em>
-          <span class="cat-rivers">
-            {riverTiles.map(({ lines, city }) => <svg class={city ? 'is-city' : ''} viewBox="0 0 210 150" aria-hidden="true">{lines.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}</svg>)}
-          </span>
+        <a class="cat-tile is-wide is-quiz" href="/quiz/">
+          <strong>舆图小试</strong>
+          <span>寻址 · 断代 · 得称号</span>
+          <span class="cat-quiz-title">舆地大家</span>
         </a>
       </div>
     </section>
@@ -213,7 +206,7 @@ const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代�
     <section class="cat-section" id="places" aria-labelledby="cat-places">
       <h2 id="cat-places">地点<span>{placeList.length} 处 · 圆点越大，发生的事越多</span></h2>
       <div class="cat-place-layout">
-        <svg class="cat-place-map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="地点分布舆图">
+        <svg class="cat-place-map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="地点分布地图">
           <rect width={MAP_W} height={MAP_H} class="sea" />
           <path d={mapPath(land) ?? ''} class="land" />
           <path d={mapPath(bigRivers) ?? ''} class="river" />

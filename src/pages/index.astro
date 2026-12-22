@@ -7,7 +7,7 @@ import { siteEvents } from '../lib/timeline/site-data';
 import { reignAt } from '../lib/timeline/reign';
 import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../lib/timeline/battles';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
-import { THEMES as THEME_LINES } from '../lib/timeline/themes';
+import { SECTIONS } from '../lib/timeline/sections';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
 // 首屏只内嵌全景级就会出现的事件，其余事件按朝代分包（/data/era-N.json），缩放、滚动到时再拉取。
@@ -19,16 +19,6 @@ const segments = buildDynastySegments(timelineEndYear);
 const timelineStartYear = segments[0].start;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
 // 顶栏「目录」展开的栏目：点哪个直接进哪个，不用先跳到目录页。
-const catalogEntries = [
-  { name: '军事', note: '战役沙盘、名将、兵制', href: '/military/' },
-  { name: '人物', note: '画廊与关系网', href: '/gallery/' },
-  { name: '朝代', note: '每朝大事、版图、人物', href: '/catalog/#dynasties' },
-  { name: '山河变迁', note: '河道、道路、古都', href: '/r/' },
-  { name: '专题', note: `${THEME_LINES.length} 条线贯穿历代`, href: '/catalog/#themes' },
-  { name: '地点', note: '古今地名对照', href: '/catalog/#places' },
-  { name: '人物对比', note: '两人一生并排看', href: '/compare/' },
-  { name: '舆图小试', note: '看图答题得称号', href: '/quiz/' },
-];
 const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
 const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCard));
 // 有地点页的地名：舆图上点开地点时给出「此地历代往事」的链接。
@@ -53,7 +43,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       </div>
       <nav class="catalog-panel" id="catalog-panel" aria-label="目录" data-catalog-panel hidden>
         <ul>
-          {catalogEntries.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}
+          {SECTIONS.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}
         </ul>
         <a class="catalog-panel-all" href="/catalog/">查看完整目录 →</a>
       </nav>
@@ -118,7 +108,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       </div>
     </nav>
     <div class="scene-3d" data-scene-3d hidden></div>
-    <aside class="history-map" data-history-map aria-label="历史舆图" hidden></aside>
+    <aside class="history-map" data-history-map aria-label="历史地图" hidden></aside>
     <svg class="map-link" data-map-link aria-hidden="true"><path d="" /></svg>
     <nav class="dynasty-index" id="dynasty-panel" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => (
@@ -139,15 +129,15 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <form data-search-form>
         <div class="search-heading">
           <div>
-            <p class="search-kicker">山河岁时 · 史料检索</p>
-            <h2>检索史事</h2>
-            <p id="search-assist" class="search-summary">事件、人物与朝代，均可检索；繁体、拼音（如 zgl）也行。</p>
+            <p class="search-kicker">山河岁时 · 搜索</p>
+            <h2>搜索史事</h2>
+            <p id="search-assist" class="search-summary">事件、人物与朝代，都能搜；繁体、拼音（如 zgl）也行。</p>
           </div>
           <button type="button" data-close-search aria-label="关闭搜索">×</button>
         </div>
         <div class="search-controls">
           <label class="search-field"><span>关键词</span><input name="query" placeholder="如：安禄山、唐、玄宗" autocomplete="off" aria-describedby="search-assist" autofocus /></label>
-          <button type="submit">检索</button>
+          <button type="submit">搜索</button>
         </div>
       </form>
       <div data-search-results aria-live="polite"></div>
@@ -162,9 +152,9 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         <button type="button" data-close-keys aria-label="关闭快捷键说明">×</button>
       </div>
       <dl class="keys-list">
-        <dt><kbd>/</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>打开检索</dd>
+        <dt><kbd>/</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>打开搜索</dd>
         <dt><kbd>R</kbd></dt><dd>随机一事</dd>
-        <dt><kbd>空格</kbd></dt><dd>舆图按年播放 / 暂停（舆图打开时）</dd>
+        <dt><kbd>空格</kbd></dt><dd>地图按年播放 / 暂停（地图打开时）</dd>
         <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>时空柱放大、缩小一级</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>读一件事时，翻到同年的上一件、下一件</dd>
         <dt><kbd>Esc</kbd></dt><dd>关闭弹出的窗口</dd>
@@ -1430,7 +1420,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (!playButton) return;
       playButton.textContent = playing ? '❚❚ 暂停' : '▶ 播放';
       playButton.setAttribute('aria-pressed', String(playing));
-      playButton.setAttribute('aria-label', playing ? '暂停按年播放' : '从时空柱当前的年份起按年播放舆图');
+      playButton.setAttribute('aria-label', playing ? '暂停按年播放' : '从时空柱当前的年份起按年播放地图');
     };
     const stopPlay = async (moveColumn = true) => {
       if (!playing) return;
@@ -1677,14 +1667,14 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         results.textContent = '未找到相关事件';
         return;
       }
-      results.textContent = '检索中…';
+      results.textContent = '搜索中…';
       // 拼音：列出读音相符的人名、地名、朝代、专题，点一下按中文检索。
       if (isPinyinQuery(typed)) {
         let terms: PinyinTerm[];
         try {
           terms = await loadPinyin();
         } catch {
-          if (run === searchRun) results.textContent = '检索数据载入失败，请稍后再试。';
+          if (run === searchRun) results.textContent = '搜索数据载入失败，请稍后再试。';
           return;
         }
         if (run !== searchRun) return;
@@ -1728,12 +1718,12 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       try {
         cards = await loadSearchCards();
       } catch {
-        if (run === searchRun) results.textContent = '检索数据载入失败，请稍后再试。';
+        if (run === searchRun) results.textContent = '搜索数据载入失败，请稍后再试。';
         return;
       }
       if (run !== searchRun) return; // 连续检索时只保留最后一次的结果
       results.replaceChildren();
-      if (query !== typed) results.append(searchNote(`已按简体「${query}」检索`, 'search-note'));
+      if (query !== typed) results.append(searchNote(`已按简体「${query}」搜索`, 'search-note'));
       // 先列出相关的页面：朝代总览、人物页、专题线。
       const pageHits = matchPages(query, cards, THEMES, dynastyCatalog, battleLinks.list);
       if (pageHits.length) {
@@ -1768,7 +1758,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       };
       // 先列出标题、人物、朝代、类型的命中，不等正文。
       cards.filter((event) => searchableCardText(event).includes(query)).forEach(addResult);
-      const pending = searchNote('正在检索正文…', 'search-note');
+      const pending = searchNote('正在搜索正文…', 'search-note');
       results.append(pending);
       let body: SearchBody;
       try {

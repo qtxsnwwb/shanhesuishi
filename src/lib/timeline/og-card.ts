@@ -228,6 +228,6 @@ function drawSiteCard(): Promise<Buffer> {
   return render(page(`
     <text x="60" y="250" font-size="96" fill="${INK}" letter-spacing="16">山河岁时</text>
     <rect x="64" y="292" width="72" height="4" fill="${CINNABAR}"/>
-    ${textLines(['可自由探索的中国历史时空柱', '从上古到近代，在时间与舆图上', '读每一件事、每一个人、每一处地方'], 64, 350, 28, '#4a3d2e', 1.6)}
+    ${textLines(['可自由探索的中国历史时空柱', '从上古到近代，在时间与地图上', '读每一件事、每一个人、每一处地方'], 64, 350, 28, '#4a3d2e', 1.6)}
     ${mapPanel([{ name: '长安', lon: 108.94, lat: 34.34 }, { name: '洛阳', lon: 112.45, lat: 34.62 }, { name: '北京', lon: 116.4, lat: 39.9 }])}`));
 }

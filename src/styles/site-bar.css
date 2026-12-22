@@ -1,0 +1,43 @@
+/* 内页公共顶栏与位置导航。三种页面宽度也定在这里：阅读页、列表页、地图页。 */
+:root { --w-read: 62rem; --w-list: 72rem; --w-map: 88rem; --page-pad: 1.4rem; --bar-h: 3.4rem; }
+html:has(.sb) { scroll-padding-top: calc(var(--bar-h) + .8rem); }
+
+.sb { position: sticky; z-index: 20; top: 0; border-bottom: 1px solid var(--line); background: var(--paper-light); font-family: var(--font-kai); }
+.sb-in { position: relative; display: flex; align-items: center; gap: 1rem; box-sizing: border-box; max-width: var(--w-map); height: var(--bar-h); margin: 0 auto; padding: 0 var(--page-pad); }
+.sb-brand { display: flex; align-items: center; gap: .6rem; color: var(--ink); font-size: 1.3rem; font-weight: 600; letter-spacing: .2em; text-decoration: none; white-space: nowrap; }
+.sb-brand img { flex: none; width: 2rem; height: 2rem; }
+.sb-brand:hover { color: var(--cinnabar-deep); }
+.sb-nav { display: flex; gap: .2rem; margin-left: auto; }
+.sb-nav :is(button, a) { display: flex; align-items: center; gap: .4em; height: 2.4rem; padding: 0 .8rem; border: 0; border-radius: 2px; background: none; color: var(--ink-soft); font-family: inherit; font-size: 1.02rem; letter-spacing: .1em; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.sb-nav :is(button, a):hover { background: rgba(168, 50, 42, .08); color: var(--cinnabar-deep); }
+.sb-nav button:first-child { color: var(--ink); font-weight: 700; }
+.sb-nav [aria-expanded="true"] { background: rgba(90, 65, 35, .1); }
+.sb :is(a, button, input):focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 1px; }
+
+.sb .catalog-panel, .sb-search { top: calc(100% + .4rem); right: var(--page-pad); left: auto; width: min(26rem, calc(100vw - 2 * var(--page-pad))); box-sizing: border-box; }
+.sb-search { position: absolute; display: flex; gap: .5rem; padding: .7rem; border: 1px solid var(--line); background: var(--paper-light); box-shadow: .2rem .4rem 1.4rem rgba(60, 40, 20, .26); }
+.sb-search[hidden] { display: none; }
+.sb-search input { flex: 1; min-width: 0; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 2px; background: #fffdf6; color: var(--ink); font-family: inherit; font-size: 1rem; }
+.sb-search button { padding: 0 1.1rem; border: 1px solid var(--cinnabar); border-radius: 2px; background: var(--cinnabar); color: #fdf1dc; font-family: inherit; font-size: 1rem; letter-spacing: .1em; cursor: pointer; }
+.sb-more { display: flex; justify-content: space-between; margin: 0; padding: .65rem .75rem .35rem; font-size: .95rem; letter-spacing: .06em; }
+.sb-more a { color: var(--cinnabar); text-decoration: none; }
+.sb-more a:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+.sb-crumbs { position: relative; z-index: 1; box-sizing: border-box; max-width: var(--w-read); margin: 0 auto; padding: 1rem var(--page-pad) 0; font-family: var(--font-kai); }
+.sb-crumbs.is-list { max-width: var(--w-list); }
+.sb-crumbs.is-map { max-width: var(--w-map); }
+.sb-crumbs ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; color: var(--ink-faint); font-size: .9rem; letter-spacing: .05em; line-height: 1.7; }
+.sb-crumbs li + li::before { content: "›"; margin: 0 .5rem; color: var(--ink-faint); }
+.sb-crumbs a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .25em; }
+.sb-crumbs a:hover { color: var(--cinnabar); }
+
+@media (max-width: 760px) {
+  :root { --page-pad: 1rem; --bar-h: 3.1rem; }
+  .sb-in { gap: .4rem; }
+  .sb-brand { gap: .4rem; font-size: 1.12rem; letter-spacing: .08em; }
+  .sb-brand img { width: 1.75rem; height: 1.75rem; }
+  .sb-nav { gap: 0; margin-right: -.4rem; }
+  .sb-nav :is(button, a) { height: 2.75rem; padding: 0 .5rem; letter-spacing: .04em; }
+  .sb-crumbs { padding-top: .7rem; }
+}
+@media (max-width: 360px) { .sb-brand img { display: none; } }

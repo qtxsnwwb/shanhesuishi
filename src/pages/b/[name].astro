@@ -1,6 +1,7 @@
 ---
 /* 战役沙盘：/b/战役名/。按史料把战役分成几步，在舆图上逐步推演；每一步的叙述构建时就写进页面。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import battleRelief from '../../lib/timeline/battle-relief.json';
 import { BATTLES, battleEvents, isWar, type Battle } from '../../lib/timeline/battles';
@@ -47,25 +48,22 @@ const pageTitle = `${battle.name}${war ? '' : '沙盘'}推演 · 山河岁时`;
 ---
 
 <BaseLayout title={pageTitle} description={`${battle.name}（${yearText}）${war ? '' : '沙盘'}推演：${battle.lead}`}>
+  <SiteBar width="map" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '军事', href: '/military/' }, { name: war ? '战争推演' : '战役沙盘', href: war ? '/b/#wars' : '/b/#battles' }, { name: battle.name }]} />
   <article class="bt" data-battle={battle.name}>
-    <nav class="ep-top">
-      <a href="/b/">山河岁时 · {war ? '战争推演' : '战役沙盘'}</a>
-      {eventPath && !war && <a class="ep-column-link" href={eventPath}>读这件事 →</a>}
-    </nav>
-
     <header class="bt-head">
       <p class="ep-kicker"><a href={`/d/${battle.dynasty}/`}>{battle.dynasty}</a> · {battle.when}（{yearText}）{reign && ` · ${reign.ruler ? `${reign.ruler}${reign.text}` : reign.text}`}</p>
       <h1>{battle.name}<span>{war ? '推演' : '沙盘推演'}</span></h1>
       <p class="ep-lead">{battle.lead}</p>
       <ul class="bt-sides-mini">
         {battle.sides.map((side) => <li style={`--side:${side.color}`}><i></i>{side.name}</li>)}
+        {eventPath && !war && <li class="bt-read"><a href={eventPath}>读这件史事 →</a></li>}
       </ul>
     </header>
 
     <div class="bt-stage">
       <figure class="bt-map">
         <div class="bt-map-stage">
-          <svg data-battle-map role="img" aria-label={`${battle.name}沙盘舆图`}></svg>
+          <svg data-battle-map role="img" aria-label={`${battle.name}沙盘地图`}></svg>
           <div class="bt-3d" data-battle-3d hidden></div>
           <button type="button" class="bt-3d-toggle" data-battle-3d-toggle aria-pressed="false">立体沙盘</button>
         </div>
