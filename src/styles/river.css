@@ -73,6 +73,30 @@
 .rv-shore { fill-opacity: .12; stroke-width: 3.5; transition: opacity .3s; }
 .rv-overlay svg.is-focused .rv-shore { opacity: .12; }
 .rv-overlay svg.is-focused .rv-shore.is-focus { opacity: 1; fill-opacity: .4; }
+/* 道路专题：大道朱褐色，铁路黑白相间 */
+.is-road .rv-course.is-main { stroke: #a5482c; stroke-width: 5; }
+.is-road .rv-course.is-branch { stroke: #b8683f; stroke-width: 3; stroke-dasharray: 9 6; }
+.is-road .rv-course.is-past { stroke: #a08a62; stroke-width: 2.4; stroke-opacity: .6; }
+.is-road .rv-casing { stroke-width: 8.5; }
+.rv-rail-bed { fill: none; stroke: #2b2f33; stroke-width: 5.5; stroke-linecap: butt; }
+.rv-course.is-rail { stroke: #f6efdc; stroke-width: 3; stroke-dasharray: 10 10; stroke-linecap: butt; }
+.rv-legend .rv-course.is-rail { stroke: #2b2f33; stroke-width: 5; stroke-dasharray: 7 4; }
+.rv-wall { fill: none; stroke: #6d6a5c; stroke-width: 4; stroke-dasharray: 5 3; }
+.rv-huang { stroke-width: 3; }
+.is-road.is-wide .rv-context { stroke-width: 1.5; stroke-opacity: .65; }
+.is-road.is-wide .rv-course.is-main { stroke-width: 4; }
+.is-road.is-wide .rv-casing { stroke-width: 7; }
+.is-road.is-wide .rv-course.is-past { stroke-width: 1.6; stroke-opacity: .45; }
+.is-mini.is-road .rv-course.is-main { stroke-width: 13; }
+.is-mini.is-road .rv-casing { stroke-width: 18; }
+.is-mini.is-road .rv-course.is-branch { stroke-width: 8; stroke-dasharray: 20 14; }
+.is-mini.is-road .rv-course.is-past { stroke-width: 6; }
+.is-mini .rv-rail-bed { stroke-width: 13; }
+.is-mini .rv-course.is-rail { stroke-width: 7; stroke-dasharray: 26 26; }
+.rv-canal-name.is-road { fill: #8a3b20; font-size: 19px; }
+.rv-mark.is-pass path { fill: #4a3524; }
+.rv-mark.is-pass .rv-mark-label { fill: #4a3524; }
+.rv-line-label.is-wall { fill: #5b584b; }
 .rv-silt { stroke: #8fa3a0; stroke-width: 1; }
 .rv-silt-ground { fill: #d9e0dc; }
 .rv-silt-line { stroke: #b9a77c; stroke-width: 2.4; }

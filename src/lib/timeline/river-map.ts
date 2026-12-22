@@ -66,7 +66,11 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   svg.classList.toggle('is-mini', mini);
   svg.classList.toggle('is-canal', canal);
   svg.classList.toggle('is-coast', topic.kind === 'coast');
+  const road = topic.kind === 'road';
   svg.classList.toggle('is-lake', topic.kind === 'lake');
+  svg.classList.toggle('is-road', road);
+  // 全国大图上河流只作底图，画细一些。
+  svg.classList.toggle('is-wide', road && view.east - view.west > 30);
   svg.replaceChildren();
   const land = path(geo.land) ?? '';
   const defs = element('defs');
@@ -90,6 +94,8 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
 
   const { upper, lower } = splitYellowRiver(geo.rivers);
   if (!mini) {
+    // 道路专题里黄河只是底图，照今天的样子画细线。
+    if (road) svg.append(lines([...upper, ...lower], 'bt-river rv-context rv-huang'));
     geo.rivers.features.filter((feature) => feature.properties?.name !== 'Huang').forEach((feature) => {
       const rank = Number(feature.properties?.rank ?? 6);
       svg.append(element('path', { d: path(feature) ?? '', class: 'bt-river rv-context', 'stroke-width': Math.max(1, 4 - rank * 0.4).toFixed(1) }));
@@ -117,7 +123,7 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   // 河道：旧的在下，今河道虚线其次，当时的在最上。
   const labels = element('g', { class: 'rv-labels' });
   past.forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-course is-past', 'data-course': name })));
-  if (!scene.trunk && !mini) {
+  if (!scene.trunk && !mini && !road) {
     const drawn = new Set(scene.courses.map(([name]) => name));
     if (topic.kind === 'lake' || topic.kind === 'coast') {
       // 湖泊、海岸专题的「今天」另有画法，这里不画今黄河。
@@ -132,16 +138,17 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
       if (x > 20 && x < RIVER_WIDTH - 20 && y > 20 && y < RIVER_HEIGHT - 20) labels.append(text(item.name, { x: x + 7, y, class: `rv-line-label is-${item.kind}` }));
     }
   });
-  const order: Record<CourseRole, number> = { sea: 0, past: 1, canal: 2, river: 2, branch: 3, main: 4 };
-  svg.append(lines(upper, `rv-course ${canal ? 'is-river' : 'is-main'} rv-trunk`));
+  const order: Record<CourseRole, number> = { sea: 0, past: 1, canal: 2, river: 2, branch: 3, main: 4, rail: 5 };
+  if (!road) svg.append(lines(upper, `rv-course ${canal ? 'is-river' : 'is-main'} rv-trunk`));
   const drawCourse = ([name, role]: [string, CourseRole], i: number) => {
     const course = topic.courses[name];
     if (role === 'main') svg.append(line(course.points, { class: 'rv-casing' }));
+    if (role === 'rail') svg.append(line(course.points, { class: 'rv-rail-bed' }));
     const group = groups.findIndex((item) => item.courses.includes(name));
     const node = line(course.points, { class: `rv-course is-${role}`, 'data-course': overlay ? group : name });
     if (overlay && group >= 0) node.style.stroke = groups[group].color;
     svg.append(node);
-    if (animate && (role === 'main' || role === 'branch')) {
+    if (animate && (role === 'main' || (role === 'branch' && !road))) {
       const length = node.getTotalLength();
       node.style.strokeDasharray = `${length}`;
       node.style.strokeDashoffset = `${length}`;
@@ -179,7 +186,7 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   (scene.names ?? []).forEach(([name, lon, lat]) => {
     const [x, y] = at([lon, lat]);
     // 钱塘江这类天然河道用水的颜色，和运河分开。
-    labels.append(text(name, { x, y, class: name === '钱塘江' || (!canal && !/运河|新河|渠/.test(name)) ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
+    labels.append(text(name, { x, y, class: road ? 'rv-canal-name is-road' : name === '钱塘江' || (!canal && !/运河|新河|渠/.test(name)) ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
   });
   scene.places.forEach((place) => labels.append(...drawPlace(place, at([place.lon, place.lat]))));
   scene.marks.forEach((mark) => {
@@ -187,7 +194,9 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     const group = element('g', { class: `rv-mark is-${mark.kind}`, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
     group.append(mark.kind === 'breach'
       ? element('path', { d: 'M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z' })
-      : element('rect', { x: -5.5, y: -5.5, width: 11, height: 11, transform: 'rotate(45)' }));
+      : mark.kind === 'pass'
+        ? element('path', { d: 'M-9,8 L-9,-8 L-5,-8 L-5,-5 L-2,-5 L-2,-8 L2,-8 L2,-5 L5,-5 L5,-8 L9,-8 L9,8 L3.4,8 L3.4,2.5 A3.4,3.4 0 0 0 -3.4,2.5 L-3.4,8 Z' })
+        : element('rect', { x: -5.5, y: -5.5, width: 11, height: 11, transform: 'rotate(45)' }));
     const spot = mark.at === 'above' ? { x: 0, y: -17, anchor: 'middle' } : mark.at === 'left' ? { x: -15, y: 5, anchor: 'end' } : mark.at === 'right' ? { x: 14, y: 5, anchor: 'start' } : { x: 0, y: 26, anchor: 'middle' };
     group.append(text(mark.text, { x: spot.x, y: spot.y, 'text-anchor': spot.anchor, class: 'rv-mark-label' }));
     labels.append(group);

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import relief from '../../src/lib/timeline/battle-relief.json';
 import { RIVER_TOPICS, overlayOf, pastCourses, riversForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
 import { siteEvents } from '../../src/lib/timeline/site-data';
+import { THEMES } from '../../src/lib/timeline/themes';
 
 const titles = new Set(siteEvents().payloads.map((event) => event.title));
 const inside = (view: { west: number; south: number; east: number; north: number }, lon: number, lat: number) =>
@@ -80,8 +81,15 @@ describe('山河变迁专题', () => {
     RIVER_TOPICS.filter((topic) => topic.section).forEach(({ section }) => {
       const { west, east, lake, marks, heights } = section!;
       expect(heights.length).toBeGreaterThan(50);
-      [lake.west, lake.east, ...marks.map((mark) => mark.lon)].forEach((lon) => expect(lon >= west && lon <= east, `${lon}`).toBe(true));
+      [...(lake ? [lake.west, lake.east] : []), ...marks.map((mark) => mark.lon)].forEach((lon) => expect(lon >= west && lon <= east, `${lon}`).toBe(true));
     });
+  });
+
+  it('道路专题都标了关口，页顶链到的专题线存在', () => {
+    const roads = RIVER_TOPICS.filter((topic) => topic.kind === 'road');
+    expect(roads.map((topic) => topic.name)).toEqual(['蜀道', '函谷关与潼关', '历代大道']);
+    roads.forEach((topic) => expect([...topic.stages, ...topic.details].some((scene) => scene.marks.some((mark) => mark.kind === 'pass')), topic.name).toBe(true));
+    RIVER_TOPICS.forEach((topic) => topic.theme && expect(THEMES.map((theme) => theme.name), topic.name).toContain(topic.theme));
   });
 
   it('一件事可以同时出现在几个专题里', () => {

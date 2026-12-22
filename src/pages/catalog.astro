@@ -46,7 +46,7 @@ const eraWeights = ERAS.map(([label, from, to]) => {
 
 // ---------- 专题印章 ----------
 const THEME_SEALS: Record<string, string> = {
-  科举与选官: '科', 变法与改革: '变', 治河与水利: '河', 丝路与中外交往: '路', 民族交融与边疆: '族', 农民起义与民变: '民',
+  科举与选官: '科', 变法与改革: '变', 治河与水利: '河', 丝路与中外交往: '丝', 道路与关隘: '路', 民族交融与边疆: '族', 农民起义与民变: '民',
   '宦官、外戚与党争': '宦', '思想、宗教与典籍': '思', 科技与发明: '技', 都城与迁都: '都', 文学与艺术: '文', 经济与财政: '经', 灾害与赈济: '灾',
 };
 const firstSentence = (text: string) => (text.match(/^[^。！？]+[。！？]/)?.[0] ?? text).replace(/。$/, '');
@@ -87,7 +87,8 @@ const tileDots = dots.filter((dot) => dot.x > TILE_VIEW.x && dot.x < TILE_VIEW.x
 const tileSeal = sealSvg('岳飞', 'subject', 60);
 const totalEvents = records.length;
 // 「山河变迁」入口：各专题的总图缩略，每条一色
-const riverTiles = RIVER_TOPICS.map((topic) => riverTile(topic, 210, 150));
+// 磁贴里只放得下五张缩略图，每类挑有代表性的。
+const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代大道'].flatMap((name) => RIVER_TOPICS.filter((topic) => topic.name === name)).map((topic) => riverTile(topic, 210, 150));
 ---
 
 <BaseLayout title="目录 · 山河岁时" description="山河岁时总目：军事、人物、地点、专题、朝代与舆图小试，从这里分头读起。">
@@ -168,7 +169,7 @@ const riverTiles = RIVER_TOPICS.map((topic) => riverTile(topic, 210, 150));
         </a>
         <a class="cat-tile is-rivers" href="/r/">
           <strong>山河变迁</strong>
-          <span>河道、运河、湖泊、海岸怎样变成今天的样子，用一期一期的地图看</span>
+          <span>河道、湖泊、海岸、道路和关口怎样变成今天的样子，用一期一期的地图看</span>
           <em>进入山河变迁 →</em>
           <span class="cat-rivers">
             {riverTiles.map((lines) => <svg viewBox="0 0 210 150" aria-hidden="true">{lines.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}</svg>)}

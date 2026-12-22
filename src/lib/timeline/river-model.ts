@@ -7,9 +7,10 @@ export type LonLat = [number, number];
  * 运河专题：main 当时的运河；branch 借来行船的天然河道；past 废弃的运河；river 当时的黄河；sea 海运航线。
  * 湖泊专题：main 当时的大河；branch 注入、决来的水；canal 运河。
  * 海岸专题：main 当时的海岸；river 当时的入海大河。
+ * 道路专题：main 当时的大道；branch 支路、小道；rail 铁路；sea 海路。
  */
-export type CourseRole = 'main' | 'branch' | 'past' | 'river' | 'sea' | 'canal';
-export type RiverMark = { kind: 'breach' | 'dike'; lon: number; lat: number; text: string; at?: 'above' | 'left' | 'right' };
+export type CourseRole = 'main' | 'branch' | 'past' | 'river' | 'sea' | 'canal' | 'rail';
+export type RiverMark = { kind: 'breach' | 'dike' | 'pass'; lon: number; lat: number; text: string; at?: 'above' | 'left' | 'right' };
 export type RiverPlace = { name: string; lon: number; lat: number; modern?: string; side?: 'left' | 'down' | 'up' };
 /** 一张图上要画的东西；十个时期和局部放大图都是这个格式。 */
 export type RiverScene = {
@@ -39,13 +40,18 @@ export type RiverDetail = RiverScene & { title: string; stage: string; view: Map
 export type RiverOverlay = { name: string; time: string; color: string; courses: string[]; /** 湖泊专题：这一期的湖面轮廓。 */ waters?: string[] };
 /** 运河的纵剖面：最高处两边各降多少、有几座闸。 */
 export type RiverProfile = { title: string; text: string; source: string; top: string; sides: Array<{ to: string; li: number; chi: number; locks: number }> };
-/** 沿一条纬线切开的地面：heights 是从西到东等距取的高程（米），marks 标在对应经度上。 */
-export type RiverSection = { title: string; text: string; source: string; west: number; east: number; heights: number[]; lake: { west: number; east: number }; marks: Array<{ name: string; lon: number }> };
+/**
+ * 切开的地面：heights 是从左到右等距取的高程（米），marks 标在对应位置上。
+ * 沿纬线切时 west、east、lon 是经度；沿一条路切时是离起点的公里数，另写 ends（两头的地名）、top（纵向量程）和 ticks。
+ */
+export type RiverSection = { title: string; text: string; source: string; west: number; east: number; heights: number[]; ends?: [string, string]; top?: number; ticks?: number[]; lake?: { west: number; east: number }; marks: Array<{ name: string; lon: number }> };
 export type RiverTopic = {
   name: string;
   /** 目录里的先后。 */
   order: number;
-  kind: 'river' | 'canal' | 'lake' | 'coast';
+  kind: 'river' | 'canal' | 'lake' | 'coast' | 'road';
+  /** 页顶链到哪条专题线，不写就是「治河与水利」。 */
+  theme?: string;
   river: string;
   /** 页顶右上角的专题线链接文字。 */
   themeLink: string;
@@ -65,7 +71,7 @@ export type RiverTopic = {
   courses: Record<string, { name: string; color: string; points: LonLat[]; /** 河名写在哪里。 */ label?: LonLat }>;
   /** name 是写在图上的湖名，不写就用键名，写空字就不标。 */
   waters: Record<string, { lon: number; lat: number; points: LonLat[]; name?: string }>;
-  lines: Record<string, { kind: 'dike' | 'canal'; name: string; at: LonLat; points: LonLat[] }>;
+  lines: Record<string, { kind: 'dike' | 'canal' | 'wall'; name: string; at: LonLat; points: LonLat[] }>;
   silt: Record<string, LonLat[]>;
   floods: Record<string, LonLat[]>;
   isles?: Record<string, LonLat[]>;
@@ -80,7 +86,7 @@ export type RiverTopic = {
 export function pastCourses(topic: Pick<RiverTopic, 'stages' | 'kind'>, index: number): string[] {
   const now = new Set(topic.stages[index].courses.map(([id]) => id));
   // 运河专题里借用的天然河道、黄河、海运线都不算「废弃的运河」；湖泊、海岸专题同样只记主线。
-  const counts = (role: CourseRole) => role === 'main' || (topic.kind === 'river' && role === 'branch');
+  const counts = (role: CourseRole) => role === 'main' || ((topic.kind === 'river' || topic.kind === 'road') && role === 'branch');
   return [...new Set(topic.stages.slice(0, index).flatMap((stage) => stage.courses.filter(([, role]) => counts(role)).map(([id]) => id)))].filter((id) => !now.has(id));
 }
 

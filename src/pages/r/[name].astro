@@ -24,6 +24,7 @@ const legends: Record<RiverTopic['kind'], Array<[string, string]>> = {
   canal: [['rv-course is-main', '当时的运河'], ['rv-course is-branch', '借来行船的河'], ['rv-course is-past', '废弃的运河'], ['rv-course is-river', '当时的黄河'], ['rv-today', '今天的运河'], ['rv-course is-sea', '海运航线']],
   river: [['rv-course is-main', '当时的黄河'], ['rv-course is-branch', '分流、决水'], ['rv-course is-past', '断流的旧河道'], ['rv-today', '今天的黄河'], ['rv-dike', '大堤'], ['rv-canal', '运河']],
   lake: [['rv-course is-main', '当时的大河'], ['rv-course is-branch', '决口、分出的水'], ['rv-course is-past', '以前的大河'], ['rv-course is-canal', '运河'], ['rv-dike', '湖堤'], ['rv-today', '今天的湖']],
+  road: [['rv-course is-main', '当时的大道'], ['rv-course is-branch', '支路、小道'], ['rv-course is-past', '以前走的路'], ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'rail')) ? [['rv-course is-rail', '铁路'] as [string, string]] : []), ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'sea')) ? [['rv-course is-sea', '海路'] as [string, string]] : []), ...(topic.stages.some((stage) => stage.lines?.some((name) => topic.lines[name].kind === 'wall')) ? [['rv-wall', '长城'] as [string, string]] : [])],
   coast: [['rv-course is-main', '当时的海岸'], ['rv-course is-past', '以前的海岸'], ['bt-coast', '今天的海岸'], ['rv-course is-river', '当时的大河'], ['rv-dike', '海堤']],
 };
 const legend = legends[topic.kind];
@@ -32,6 +33,7 @@ const words = {
   canal: { breach: '险段、断航处', overlay: '一段一色 · 示意' },
   lake: { breach: '决口', overlay: '一期一色，只画湖面大概范围 · 示意' },
   coast: { breach: '沉进海里的地方', overlay: '一期一色 · 示意' },
+  road: { breach: '断路、激战处', overlay: '一条路一色 · 示意' },
 }[topic.kind];
 const silted = topic.stages.some((stage) => stage.silt?.length);
 const isles = topic.stages.some((stage) => stage.isles?.length);
@@ -40,17 +42,29 @@ const lakes = topic.stages.some((stage) => stage.waters?.length);
 const section = topic.section && (() => {
   const { heights, west, east, lake, marks } = topic.section;
   const x = (lon: number) => 40 + ((lon - west) / (east - west)) * 820;
-  const y = (height: number) => 250 - height * 7.2;
+  const y = (height: number) => 250 - (height * 180) / (topic.section!.top ?? 25);
   const lonAt = (i: number) => west + ((east - west) * i) / (heights.length - 1);
   const heightAt = (lon: number) => heights[Math.max(0, Math.min(heights.length - 1, Math.round(((lon - west) / (east - west)) * (heights.length - 1))))];
   const line = (list: number[], from = 0) => list.map((height, i) => `${x(lonAt(i + from)).toFixed(1)},${y(height).toFixed(1)}`).join(' L');
-  const from = heights.findIndex((_, i) => lonAt(i) >= lake.west);
-  const to = heights.findIndex((_, i) => lonAt(i) > lake.east);
+  const from = lake ? heights.findIndex((_, i) => lonAt(i) >= lake.west) : 0;
+  const to = lake ? heights.findIndex((_, i) => lonAt(i) > lake.east) : 0;
+  // 沿路切的剖面标注多：离得近的错开成上下两行
+  let last = -999;
+  let raised = false;
+  const row = (px: number) => {
+    raised = px - last < 100 && !raised;
+    last = px;
+    return raised ? -48 : 0;
+  };
+  const along = !!topic.section.ends;
   return {
+    box: along ? '-32 -36 932 356' : '0 0 900 320',
+    about: along ? '' : '约 ',
     ground: `M${line(heights)} L860,285 L40,285 Z`,
-    water: `M${line(heights.slice(from, to), from)}`,
-    marks: marks.map((mark) => ({ name: mark.name, x: x(mark.lon), y: y(heightAt(mark.lon)), height: Math.round(heightAt(mark.lon)) })),
-    scale: [0, 10, 20].map((height) => ({ height, y: y(height) })),
+    water: lake ? `M${line(heights.slice(from, to), from)}` : '',
+    ends: topic.section.ends ?? ['西', '东'],
+    marks: marks.map((mark) => ({ name: mark.name, x: x(mark.lon), lift: along ? row(x(mark.lon)) : 0, y: y(heightAt(mark.lon)), height: topic.section!.ends ? Math.round(heightAt(mark.lon) / 50) * 50 : Math.round(heightAt(mark.lon)) })),
+    scale: (topic.section.ticks ?? [0, 10, 20]).map((height) => ({ height, y: y(height) })),
   };
 })();
 // 纵剖面：最高处居中，两边按里数和落差往下，每座闸一级台阶
@@ -78,7 +92,7 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
   <article class="bt rv" data-river={topic.name}>
     <nav class="ep-top">
       <a href="/r/">山河岁时 · 山河变迁</a>
-      <a class="ep-column-link" href="/t/治河与水利/">{topic.themeLink} →</a>
+      <a class="ep-column-link" href={`/t/${topic.theme ?? '治河与水利'}/`}>{topic.themeLink} →</a>
     </nav>
 
     <header class="bt-head">
@@ -89,7 +103,7 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
     <div class="rv-stage" data-stage-root>
       <figure class="bt-map">
         <svg data-river-map role="img" aria-label={`${topic.name}分期地图`}></svg>
-        <figcaption>据史书所记州县连成的示意，不是测绘，不表示疆界</figcaption>
+        <figcaption>{topic.kind === 'road' ? '据史书所记城镇、关口，沿河谷和垭口推算的示意，不表示疆界' : '据史书所记州县连成的示意，不是测绘，不表示疆界'}</figcaption>
       </figure>
       <aside class="rv-panel">
         <div class="bt-phase-stack">
@@ -114,6 +128,7 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
         </div>
         <ul class:list={['rv-legend', `is-${topic.kind}`]} aria-label="图例">
           {legend.map(([cls, label]) => <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class={cls} /></svg>{label}</li>)}
+          {topic.kind === 'road' && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-pass"><path d="M-9,8 L-9,-8 L-5,-8 L-5,-5 L-2,-5 L-2,-8 L2,-8 L2,-5 L5,-5 L5,-8 L9,-8 L9,8 L3.4,8 L3.4,2.5 A3.4,3.4 0 0 0 -3.4,2.5 L-3.4,8 Z" /></svg>关口</li>}
           <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>{words.breach}</li>
           {lakes && topic.kind === 'lake' && <li><i class="rv-water-chip" aria-hidden="true"></i>当时的湖面</li>}
           {silted && <li><i class="rv-silt-chip" aria-hidden="true"></i>后来淤出的陆地</li>}
@@ -184,12 +199,12 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
       <section class="ep-section">
         <h2>{topic.section.title}</h2>
         <figure class="rv-profile is-section">
-          <svg viewBox="0 0 900 320" role="img" aria-label={topic.section.text}>
+          <svg viewBox={section.box} role="img" aria-label={topic.section.text}>
             {section.scale.map((tick) => <><line class="tick" x1="40" x2="860" y1={tick.y} y2={tick.y} /><text class="tick-label" x="34" y={tick.y + 5}>{tick.height} 米</text></>)}
             <path class="ground" d={section.ground} />
-            <path class="lake" d={section.water} />
-            {section.marks.map((mark) => <><line class="lock" x1={mark.x} x2={mark.x} y1={mark.y - 4} y2="62" /><text x={mark.x} y="34">{mark.name}</text><text class="num" x={mark.x} y="54">约 {mark.height} 米</text></>)}
-            <text class="num" x="60" y="308">西</text><text class="num" x="840" y="308">东</text>
+            {section.water && <path class="lake" d={section.water} />}
+            {section.marks.map((mark) => <><line class="lock" x1={mark.x} x2={mark.x} y1={mark.y - 4} y2={62 + mark.lift} /><text x={mark.x} y={34 + mark.lift}>{mark.name}</text><text class="num" x={mark.x} y={54 + mark.lift}>{section.about}{mark.height} 米</text></>)}
+            <text class="num" x="60" y="308">{section.ends[0]}</text><text class="num" x="840" y="308">{section.ends[1]}</text>
           </svg>
           <figcaption>{topic.section.text}（据{topic.section.source}）</figcaption>
         </figure>
