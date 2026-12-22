@@ -20,6 +20,7 @@ describe('山河变迁专题', () => {
       scenes.forEach(([title, scene, view]) => {
         scene.courses.forEach(([id]) => expect(topic.courses[id], `${title}：${id}`).toBeDefined());
         (scene.waters ?? []).forEach((id) => expect(topic.waters[id], `${title}：${id}`).toBeDefined());
+        (scene.isles ?? []).forEach((id) => expect(topic.isles?.[id], `${title}：${id}`).toBeDefined());
         (scene.lines ?? []).forEach((id) => expect(topic.lines[id], `${title}：${id}`).toBeDefined());
         (scene.silt ?? []).forEach((id) => expect(topic.silt[id], `${title}：${id}`).toBeDefined());
         (scene.floods ?? []).forEach((id) => expect(topic.floods[id], `${title}：${id}`).toBeDefined());
@@ -29,9 +30,10 @@ describe('山河变迁专题', () => {
     });
   });
 
-  it('每个时期都有一条主河道、写明出处，相关史事都在站内', () => {
+  it('每个时期都有一条主河道（湖泊专题是有湖面）、写明出处，相关史事都在站内', () => {
     RIVER_TOPICS.forEach((topic) => topic.stages.forEach((stage) => {
-      expect(stage.courses.some(([, role]) => role === 'main'), stage.title).toBe(true);
+      if (topic.kind === 'lake') expect(stage.lakes || (stage.waters ?? []).length > 0, stage.title).toBe(true);
+      else expect(stage.courses.some(([, role]) => role === 'main'), stage.title).toBe(true);
       expect(stage.source, stage.title).toBeTruthy();
       stage.events.forEach((title) => expect(titles.has(title), `${stage.title}：${title}`).toBe(true));
     }));
@@ -43,7 +45,7 @@ describe('山河变迁专题', () => {
       const ids = topic.stages.map((stage) => stage.id);
       topic.details.forEach((detail) => expect(ids, detail.title).toContain(detail.stage));
       expect(registered[topic.name], topic.name).toBeDefined();
-      [topic.view, ...topic.details.map((detail) => detail.view)].forEach((view) => {
+      [topic.view, ...(topic.overlayView ? [topic.overlayView] : []), ...topic.details.map((detail) => detail.view)].forEach((view) => {
         const file = registered[topic.name][[view.west, view.south, view.east, view.north].join(',')];
         expect(file, topic.name).toBeDefined();
         expect(existsSync(resolve(__dirname, `../../public${file}`)), file).toBe(true);
@@ -62,8 +64,11 @@ describe('山河变迁专题', () => {
 
   it('总图和「今天的河道」引用的河段都有数据；借用的天然河道、黄河、海运线不算废弃的运河', () => {
     RIVER_TOPICS.forEach((topic) => {
-      overlayOf(topic).flatMap((item) => item.courses).concat(topic.today ?? []).forEach((id) => expect(topic.courses[id], `${topic.name}：${id}`).toBeDefined());
-      topic.overlayPlaces.forEach((place) => expect(inside(topic.view, place.lon, place.lat), `${topic.name}：${place.name}`).toBe(true));
+      const today = topic.today ?? [];
+      const lake = topic.kind === 'lake';
+      overlayOf(topic).flatMap((item) => item.waters ?? []).concat(lake ? today : []).forEach((id) => expect(topic.waters[id], `${topic.name}：${id}`).toBeDefined());
+      overlayOf(topic).flatMap((item) => item.courses).concat(lake ? [] : today).forEach((id) => expect(topic.courses[id], `${topic.name}：${id}`).toBeDefined());
+      topic.overlayPlaces.forEach((place) => expect(inside(topic.overlayView ?? topic.view, place.lon, place.lat), `${topic.name}：${place.name}`).toBe(true));
     });
     const canal = RIVER_TOPICS.find((topic) => topic.name === '大运河')!;
     const past = pastCourses(canal, canal.stages.findIndex((stage) => stage.id === '南北分治'));
@@ -71,8 +76,16 @@ describe('山河变迁专题', () => {
     expect(past.filter((id) => id.startsWith('黄河·') || id === '淮水段')).toEqual([]);
   });
 
-  it('一件事可以同时出现在两个专题里', () => {
-    expect(riversForEvent('王景修治汴渠').map((item) => item.topic.name)).toEqual(['黄河改道', '大运河']);
+  it('地面剖面的湖和标注都在切开的范围里', () => {
+    RIVER_TOPICS.filter((topic) => topic.section).forEach(({ section }) => {
+      const { west, east, lake, marks, heights } = section!;
+      expect(heights.length).toBeGreaterThan(50);
+      [lake.west, lake.east, ...marks.map((mark) => mark.lon)].forEach((lon) => expect(lon >= west && lon <= east, `${lon}`).toBe(true));
+    });
+  });
+
+  it('一件事可以同时出现在几个专题里', () => {
+    expect(riversForEvent('王景修治汴渠').map((item) => item.topic.name)).toEqual(['黄河改道', '大运河', '梁山泊']);
   });
 
   it('从一件史事能找到它在第几步', () => {

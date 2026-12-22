@@ -65,6 +65,8 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   const canal = topic.kind === 'canal';
   svg.classList.toggle('is-mini', mini);
   svg.classList.toggle('is-canal', canal);
+  svg.classList.toggle('is-coast', topic.kind === 'coast');
+  svg.classList.toggle('is-lake', topic.kind === 'lake');
   svg.replaceChildren();
   const land = path(geo.land) ?? '';
   const defs = element('defs');
@@ -83,6 +85,7 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
 
   // 后来淤成的陆地：涂回海的颜色，加斜线。
   (scene.silt ?? []).forEach((name) => svg.append(polygon(topic.silt[name], { class: 'rv-silt', fill: `url(#${id}-hatch)`, 'clip-path': onLand })));
+  (scene.isles ?? []).forEach((name) => svg.append(blob(topic.isles![name], { class: 'rv-isle' })));
   (scene.floods ?? []).forEach((name) => svg.append(blob(topic.floods[name], { class: 'rv-flood' })));
 
   const { upper, lower } = splitYellowRiver(geo.rivers);
@@ -94,7 +97,21 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     const lakes = { ...geo.lakes, features: geo.lakes.features.filter((feature) => scene.lakes || !LATE_LAKES.has(String(feature.properties?.name))) };
     svg.append(element('path', { d: path(lakes) ?? '', class: 'bt-lake' }));
   }
-  (scene.waters ?? []).forEach((name) => svg.append(blob(topic.waters[name].points, { class: 'rv-water' })));
+  const groups = overlay ? overlayOf(topic) : [];
+  // 湖泊专题里湖面盖在河道上，免得湖中间露出一条线；别的专题湖在下面。
+  const drawWaters = () => (scene.waters ?? []).forEach((name) => svg.append(blob(topic.waters[name].points, { class: 'rv-water' })));
+  if (topic.kind !== 'lake') drawWaters();
+  // 湖泊专题：总图里各期湖面只画轮廓；分期图上用虚线标出今天的湖。
+  groups.forEach((item, index) => (item.waters ?? []).forEach((name) => {
+    const node = blob(topic.waters[name].points, { class: 'rv-shore', 'data-course': index });
+    node.style.stroke = item.color;
+    node.style.fill = item.color;
+    svg.append(node);
+  }));
+  if (topic.kind === 'lake' && !scene.lakes && !mini) {
+    if (!topic.today) svg.append(element('path', { d: path({ ...geo.lakes, features: geo.lakes.features.filter((feature) => LATE_LAKES.has(String(feature.properties?.name))) }) ?? '', class: 'rv-today' }));
+    (topic.today ?? []).filter((name) => !(scene.waters ?? []).includes(name)).forEach((name) => svg.append(blob(topic.waters[name].points, { class: 'rv-today' })));
+  }
   svg.append(element('path', { d: land, class: 'bt-coast' }));
 
   // 河道：旧的在下，今河道虚线其次，当时的在最上。
@@ -102,7 +119,9 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   past.forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-course is-past', 'data-course': name })));
   if (!scene.trunk && !mini) {
     const drawn = new Set(scene.courses.map(([name]) => name));
-    if (topic.today) topic.today.filter((name) => !drawn.has(name)).forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-today' })));
+    if (topic.kind === 'lake' || topic.kind === 'coast') {
+      // 湖泊、海岸专题的「今天」另有画法，这里不画今黄河。
+    } else if (topic.today) topic.today.filter((name) => !drawn.has(name)).forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-today' })));
     else svg.append(lines(lower, 'rv-today'));
   }
   (scene.lines ?? []).forEach((name) => {
@@ -113,10 +132,9 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
       if (x > 20 && x < RIVER_WIDTH - 20 && y > 20 && y < RIVER_HEIGHT - 20) labels.append(text(item.name, { x: x + 7, y, class: `rv-line-label is-${item.kind}` }));
     }
   });
-  const order: Record<CourseRole, number> = { sea: 0, past: 1, river: 2, branch: 3, main: 4 };
+  const order: Record<CourseRole, number> = { sea: 0, past: 1, canal: 2, river: 2, branch: 3, main: 4 };
   svg.append(lines(upper, `rv-course ${canal ? 'is-river' : 'is-main'} rv-trunk`));
-  const groups = overlay ? overlayOf(topic) : [];
-  [...scene.courses].sort((a, b) => order[a[1]] - order[b[1]]).forEach(([name, role], i) => {
+  const drawCourse = ([name, role]: [string, CourseRole], i: number) => {
     const course = topic.courses[name];
     if (role === 'main') svg.append(line(course.points, { class: 'rv-casing' }));
     const group = groups.findIndex((item) => item.courses.includes(name));
@@ -129,15 +147,22 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
       node.style.strokeDashoffset = `${length}`;
       node.style.animation = `bt-draw ${role === 'main' ? 1.8 : 1.2}s ${role === 'main' ? 0 : (0.9 + i * 0.25).toFixed(2)}s ease-out forwards`;
     }
-  });
+  };
+  const courses = [...scene.courses].sort((a, b) => order[a[1]] - order[b[1]]);
+  if (topic.kind === 'lake') {
+    courses.filter(([, role]) => role !== 'canal').forEach(drawCourse);
+    drawWaters();
+    if (scene.lakes && !mini && !overlay) svg.append(element('path', { d: path(geo.lakes) ?? '', class: 'bt-lake' }));
+    courses.filter(([, role]) => role === 'canal').forEach(drawCourse);
+  } else courses.forEach(drawCourse);
   if (mini) return;
   // 运河图上的黄河写出名字
-  if (canal) scene.courses.filter(([, role]) => role === 'river').forEach(([name]) => {
+  if (canal || topic.kind === 'coast') scene.courses.filter(([, role]) => role === 'river').forEach(([name]) => {
     const { points, label } = topic.courses[name];
     const fits = ([x, y]: [number, number]) => x > 30 && x < RIVER_WIDTH - 60 && y > 20 && y < RIVER_HEIGHT - 20;
     const [px, py] = at(points[Math.floor(points.length * 0.62)]);
     const spot = [...(label ? [at(label)] : []), [px + 9, py + 15] as [number, number]].find(fits);
-    if (spot) labels.append(text('黄河', { x: spot[0], y: spot[1], class: 'rv-river-label' }));
+    if (spot) labels.append(text(topic.courses[name].name.includes('淮') ? '淮河' : '黄河', { x: spot[0], y: spot[1], class: 'rv-river-label' }));
   });
 
   // 水名、山名、古湖名
@@ -145,15 +170,16 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     const [x, y] = at([label.lon, label.lat]);
     if (x > 30 && x < RIVER_WIDTH - 60 && y > 20 && y < RIVER_HEIGHT - 10) labels.append(text(label.text, { x, y, class: label.kind === 'land' ? 'rv-land-label' : 'bt-water-label' }));
   });
-  (scene.waters ?? []).forEach((name) => {
+  (scene.quiet ? [] : scene.waters ?? []).forEach((name) => {
     const water = topic.waters[name];
+    if (water.name === '') return;
     const [x, y] = at([water.lon, water.lat]);
-    labels.append(text(name, { x, y: y + 5, class: 'rv-water-label' }));
+    labels.append(text(water.name ?? name, { x, y: y + 5, class: 'rv-water-label' }));
   });
   (scene.names ?? []).forEach(([name, lon, lat]) => {
     const [x, y] = at([lon, lat]);
     // 钱塘江这类天然河道用水的颜色，和运河分开。
-    labels.append(text(name, { x, y, class: name.endsWith('江') ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
+    labels.append(text(name, { x, y, class: name === '钱塘江' || (!canal && !/运河|新河|渠/.test(name)) ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
   });
   scene.places.forEach((place) => labels.append(...drawPlace(place, at([place.lon, place.lat]))));
   scene.marks.forEach((mark) => {

@@ -13,12 +13,16 @@
 .rv-legend li { display: flex; align-items: center; gap: .4rem; }
 .rv-legend svg { flex: none; width: 2.4rem; height: .8rem; }
 .rv-legend .rv-mark { height: 1rem; }
+.rv-water-chip, .rv-isle-chip { flex: none; width: 2.4rem; height: .8rem; border: 1px solid #3d7f9c; background: #a9cfdd; }
+.rv-isle-chip { border: 1px dashed #8a6a3a; background: #ead9ae; }
+.rv-legend .bt-coast { fill: none; }
 .rv-silt-chip { flex: none; width: 2.4rem; height: .8rem; border: 1px solid #8fa3a0; background: repeating-linear-gradient(135deg, #dfe6e1 0 4px, #b9a77c 4px 5px); }
 
 /* 十幅小图：并排对比，也是选时期的按钮 */
 .rv-minis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
 .rv-minis button { display: grid; gap: .1rem; width: 100%; height: 100%; padding: 5px 5px .5rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .85); color: var(--ink); font-family: var(--font-kai); text-align: left; cursor: pointer; align-content: start; }
 .rv-minis.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rv-minis.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rv-minis svg { display: block; width: 100%; height: auto; margin-bottom: .3rem; background: #dfe3dc; }
 .rv-minis strong { padding: 0 .2rem; font-size: .98rem; letter-spacing: .06em; }
 .rv-minis small { padding: 0 .2rem; color: var(--cinnabar); font-size: .72rem; }
@@ -53,6 +57,22 @@
 .rv-canal { fill: none; stroke: #4c7a4a; stroke-width: 2.4; stroke-dasharray: 9 4 2 4; }
 .rv-water { fill: #c3dae2; stroke: #6f97a8; stroke-width: 1; stroke-dasharray: 4 3; }
 .rv-flood { fill: #6fa3c0; fill-opacity: .38; stroke: #3f86b0; stroke-width: 1; stroke-dasharray: 3 4; }
+.rv-isle { fill: #ead9ae; stroke: #8a6a3a; stroke-width: 1.4; stroke-dasharray: 5 3; }
+.rv-course.is-canal { stroke: #2b7a4a; stroke-width: 4; }
+.is-mini .rv-course.is-canal { stroke-width: 11; }
+/* 海岸专题：主线是当时的岸线，用朱砂色和今天的海岸分开 */
+.is-coast .rv-course.is-main { stroke: #a5482c; stroke-width: 5; }
+.is-coast.is-mini .rv-course.is-main { stroke-width: 15; }
+.is-coast .rv-course.is-past { stroke-width: 2.4; }
+.is-coast .rv-trunk { display: none; }
+.is-lake .rv-water { fill: #a9cfdd; fill-opacity: .88; stroke: #3d7f9c; stroke-width: 1.8; stroke-dasharray: none; }
+.is-lake.is-mini .rv-water { stroke-width: 6; }
+.is-lake.is-mini .rv-course.is-main { stroke-width: 13; }
+.is-lake.is-mini .rv-casing { stroke-width: 18; }
+.is-lake .rv-course.is-main { stroke-width: 6; }
+.rv-shore { fill-opacity: .12; stroke-width: 3.5; transition: opacity .3s; }
+.rv-overlay svg.is-focused .rv-shore { opacity: .12; }
+.rv-overlay svg.is-focused .rv-shore.is-focus { opacity: 1; fill-opacity: .4; }
 .rv-silt { stroke: #8fa3a0; stroke-width: 1; }
 .rv-silt-ground { fill: #d9e0dc; }
 .rv-silt-line { stroke: #b9a77c; stroke-width: 2.4; }
@@ -121,6 +141,10 @@
 .rv-profile text { fill: var(--ink); font-family: var(--font-kai); font-size: 17px; text-anchor: middle; }
 .rv-profile .num { fill: var(--cinnabar); }
 .rv-profile .inflow { fill: none; stroke: #3f86b0; stroke-width: 4; }
+.is-section .ground { stroke: none; }
+.is-section .lake { fill: none; stroke: #3f86b0; stroke-width: 6; }
+.is-section .tick { stroke: rgba(90, 70, 40, .25); stroke-dasharray: 3 5; }
+.is-section .tick-label { font-size: 12px; text-anchor: end; fill: var(--ink-faint); }
 .rv-profile figcaption { margin-top: .6rem; color: var(--ink-soft); line-height: 1.8; }
 
 @media (max-width: 1000px) {

@@ -528,12 +528,13 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-tile.is-military:hover { border-color: #d9531e; }
 /* 山河变迁：横贯一整行，右边叠着各时期的黄河 */
 .cat-tile.is-rivers { grid-column: 1 / -1; background: #f3ead2; }
-.cat-rivers { position: absolute; right: 1rem; top: .6rem; bottom: .6rem; display: flex; gap: 1.2rem; max-width: none !important; }
-.ep-battle-link + .ep-battle-link { margin-left: .5rem; }
-@media (max-width: 760px) { .cat-rivers svg:first-child { display: none; } .cat-tile.is-rivers > span:not(.cat-rivers) { max-width: 52%; } }
-.cat-rivers svg { width: auto; height: 100%; aspect-ratio: 210 / 150; }
+.cat-tile.is-rivers > .cat-rivers { position: absolute; right: 1.2rem; top: .6rem; bottom: .6rem; left: 40%; display: flex; align-items: center; gap: .8rem; max-width: none; }
+.ep-battle-link { margin-right: .5rem; }
+.ep-battle-link + .ep-battle-link { margin-left: 0; }
+.cat-rivers svg { flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 210 / 150; }
 .cat-tile.is-rivers polyline { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.cat-tile.is-rivers > span { max-width: 42%; }
+.cat-tile.is-rivers > span { max-width: 36%; }
+@media (max-width: 760px) { .cat-rivers svg:not(:first-child) { display: none; } .cat-tile.is-rivers > span:not(.cat-rivers) { max-width: 54%; } .cat-tile.is-rivers > .cat-rivers { left: 60%; } }
 .cat-tile.is-rivers em { margin-top: auto; color: var(--cinnabar); font-style: normal; font-size: .9rem; letter-spacing: .2em; }
 .cat-faces { display: flex; gap: .3rem; margin-top: auto; }
 .cat-faces img, .cat-face-seal { width: 2.4rem; height: 3rem; border: 1px solid #cbb88f; background: #e6d8b9; object-fit: cover; object-position: center top; }

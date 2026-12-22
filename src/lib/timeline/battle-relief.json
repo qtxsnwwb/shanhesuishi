@@ -464,6 +464,16 @@
   "107,29.7,115.6,35.2": "/data/relief/battles/桓温北伐-3.jpg",
   "108.5,33.55,110.65,34.9": "/data/relief/battles/桓温北伐-4.jpg"
  },
+ "梁山泊": {
+  "114.34,34.4,117.79,36.5": "/data/relief/battles/梁山泊-0.jpg",
+  "115.74,35.55,116.56,36.05": "/data/relief/battles/梁山泊-1.jpg",
+  "114.32,34.95,116.88,36.5": "/data/relief/battles/梁山泊-2.jpg",
+  "115.65,35.6,116.8,36.3": "/data/relief/battles/梁山泊-3.jpg",
+  "116,35.3,116.9,35.85": "/data/relief/battles/梁山泊-4.jpg",
+  "116,34.35,117.8,35.45": "/data/relief/battles/梁山泊-5.jpg",
+  "115.71,35.6,116.79,36.25": "/data/relief/battles/梁山泊-6.jpg",
+  "115.12,35,117.18,36.25": "/data/relief/battles/梁山泊-7.jpg"
+ },
  "楚汉战争": {
   "105.9,30.9,121.9,40.6": "/data/relief/battles/楚汉战争-0.jpg",
   "108.35,33.75,110.35,34.98": "/data/relief/battles/楚汉战争-1.jpg",
@@ -532,6 +542,16 @@
   "113.4,33.3,116.2,34.9": "/data/relief/battles/泓水之战-0.jpg",
   "115.05,33.9,115.55,34.3": "/data/relief/battles/泓水之战-1.jpg"
  },
+ "洪泽湖": {
+  "117.26,32.1,120.94,34.4": "/data/relief/battles/洪泽湖-0.jpg",
+  "118.1,32.85,118.9,33.35": "/data/relief/battles/洪泽湖-1.jpg",
+  "118.29,32.95,119.41,33.65": "/data/relief/battles/洪泽湖-2.jpg",
+  "118.6,33.35,119.4,33.85": "/data/relief/battles/洪泽湖-3.jpg",
+  "118.86,32.4,120.94,33.7": "/data/relief/battles/洪泽湖-4.jpg",
+  "118.32,32.15,120.08,33.25": "/data/relief/battles/洪泽湖-5.jpg",
+  "118.37,32.9,120.63,34.3": "/data/relief/battles/洪泽湖-6.jpg",
+  "117.85,32.75,119.45,33.75": "/data/relief/battles/洪泽湖-7.jpg"
+ },
  "济西之战": {
   "114.3,34.2,120.8,40.1": "/data/relief/battles/济西之战-0.jpg"
  },
@@ -540,6 +560,17 @@
   "101.8,43.6,103.8,45.35": "/data/relief/battles/浚稽山之战-1.jpg",
   "101.9,42.7,104,44.4": "/data/relief/battles/浚稽山之战-2.jpg",
   "100.8,41.55,103.7,43.4": "/data/relief/battles/浚稽山之战-3.jpg"
+ },
+ "海岸线": {
+  "115.95,30,124.05,35.1": "/data/relief/battles/海岸线-0.jpg",
+  "116.62,38.35,118.43,39.4": "/data/relief/battles/海岸线-1.jpg",
+  "117.33,37,119.87,38.5": "/data/relief/battles/海岸线-2.jpg",
+  "118.79,34.3,120.01,35.05": "/data/relief/battles/海岸线-3.jpg",
+  "119.12,33.6,120.98,34.75": "/data/relief/battles/海岸线-4.jpg",
+  "119.41,32.4,121.49,33.7": "/data/relief/battles/海岸线-5.jpg",
+  "120.71,30.65,122.19,31.6": "/data/relief/battles/海岸线-6.jpg",
+  "120.7,31.3,122.2,32.25": "/data/relief/battles/海岸线-7.jpg",
+  "120.23,30.05,121.87,31.1": "/data/relief/battles/海岸线-8.jpg"
  },
  "涿鹿之战": {
   "113.9,39.5,116.7,41": "/data/relief/battles/涿鹿之战-0.jpg",

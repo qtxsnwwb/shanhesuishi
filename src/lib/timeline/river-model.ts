@@ -5,8 +5,10 @@ export type LonLat = [number, number];
 /**
  * 黄河专题：main 当时的大河；branch 决口分出的水；past 已经断流的旧河道。
  * 运河专题：main 当时的运河；branch 借来行船的天然河道；past 废弃的运河；river 当时的黄河；sea 海运航线。
+ * 湖泊专题：main 当时的大河；branch 注入、决来的水；canal 运河。
+ * 海岸专题：main 当时的海岸；river 当时的入海大河。
  */
-export type CourseRole = 'main' | 'branch' | 'past' | 'river' | 'sea';
+export type CourseRole = 'main' | 'branch' | 'past' | 'river' | 'sea' | 'canal';
 export type RiverMark = { kind: 'breach' | 'dike'; lon: number; lat: number; text: string; at?: 'above' | 'left' | 'right' };
 export type RiverPlace = { name: string; lon: number; lat: number; modern?: string; side?: 'left' | 'down' | 'up' };
 /** 一张图上要画的东西；十个时期和局部放大图都是这个格式。 */
@@ -16,6 +18,8 @@ export type RiverScene = {
   places: RiverPlace[];
   /** 当时的湖泊（示意）。 */
   waters?: string[];
+  /** 湖太小太密时，图上不逐个写湖名。 */
+  quiet?: boolean;
   /** 大堤、运河。 */
   lines?: string[];
   /** 后来才由泥沙淤成的陆地。 */
@@ -23,6 +27,8 @@ export type RiverScene = {
   /** 直接写在图上的河名：名字、经度、纬度。 */
   names?: Array<[string, number, number]>;
   floods?: string[];
+  /** 当时是陆地或岛屿的地方：后来沉进海里，或者当时还没和大陆连上。 */
+  isles?: string[];
   /** 画不画今天的洪泽湖、微山湖等：明代以后才画。 */
   lakes?: boolean;
   /** 这时的大河就是今黄河，不必再画「今河道」虚线。 */
@@ -30,32 +36,39 @@ export type RiverScene = {
 };
 export type RiverStage = RiverScene & { id: string; title: string; time: string; short: string; text: string; events: string[]; source: string };
 export type RiverDetail = RiverScene & { title: string; stage: string; view: MapView; text: string };
-export type RiverOverlay = { name: string; time: string; color: string; courses: string[] };
+export type RiverOverlay = { name: string; time: string; color: string; courses: string[]; /** 湖泊专题：这一期的湖面轮廓。 */ waters?: string[] };
 /** 运河的纵剖面：最高处两边各降多少、有几座闸。 */
 export type RiverProfile = { title: string; text: string; source: string; top: string; sides: Array<{ to: string; li: number; chi: number; locks: number }> };
+/** 沿一条纬线切开的地面：heights 是从西到东等距取的高程（米），marks 标在对应经度上。 */
+export type RiverSection = { title: string; text: string; source: string; west: number; east: number; heights: number[]; lake: { west: number; east: number }; marks: Array<{ name: string; lon: number }> };
 export type RiverTopic = {
   name: string;
   /** 目录里的先后。 */
   order: number;
-  kind: 'river' | 'canal';
+  kind: 'river' | 'canal' | 'lake' | 'coast';
   river: string;
   /** 页顶右上角的专题线链接文字。 */
   themeLink: string;
   overlayTitle: string;
   overlayPlaces: RiverPlace[];
+  /** 总图的视野，不写就和大图一样。 */
+  overlayView?: MapView;
   /** 总图里每条线包括哪几段；不写就取每个时期的主河道。 */
   overlay?: RiverOverlay[];
-  /** 今天的河道由哪几段组成，用虚线对照；不写就取底图里的今黄河。 */
+  /** 今天的河道由哪几段组成，用虚线对照；不写就取底图里的今黄河。湖泊专题写今天的湖名。 */
   today?: string[];
   detailNote: string;
   profile?: RiverProfile;
+  section?: RiverSection;
   lead: string;
   view: MapView;
   courses: Record<string, { name: string; color: string; points: LonLat[]; /** 河名写在哪里。 */ label?: LonLat }>;
-  waters: Record<string, { lon: number; lat: number; points: LonLat[] }>;
+  /** name 是写在图上的湖名，不写就用键名，写空字就不标。 */
+  waters: Record<string, { lon: number; lat: number; points: LonLat[]; name?: string }>;
   lines: Record<string, { kind: 'dike' | 'canal'; name: string; at: LonLat; points: LonLat[] }>;
   silt: Record<string, LonLat[]>;
   floods: Record<string, LonLat[]>;
+  isles?: Record<string, LonLat[]>;
   labels: Array<{ text: string; lon: number; lat: number; kind?: 'land' }>;
   stages: RiverStage[];
   details: RiverDetail[];
@@ -66,8 +79,8 @@ export type RiverTopic = {
 /** 第几步时已经断流的旧河道：前面各步出现过、这一步不再走的。 */
 export function pastCourses(topic: Pick<RiverTopic, 'stages' | 'kind'>, index: number): string[] {
   const now = new Set(topic.stages[index].courses.map(([id]) => id));
-  // 运河专题里借用的天然河道、黄河、海运线都不算「废弃的运河」。
-  const counts = (role: CourseRole) => role === 'main' || (topic.kind !== 'canal' && role === 'branch');
+  // 运河专题里借用的天然河道、黄河、海运线都不算「废弃的运河」；湖泊、海岸专题同样只记主线。
+  const counts = (role: CourseRole) => role === 'main' || (topic.kind === 'river' && role === 'branch');
   return [...new Set(topic.stages.slice(0, index).flatMap((stage) => stage.courses.filter(([, role]) => counts(role)).map(([id]) => id)))].filter((id) => !now.has(id));
 }
 

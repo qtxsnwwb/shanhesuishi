@@ -13,7 +13,10 @@ export const riversForEvent = (title: string): Array<{ topic: RiverTopic; step: 
 });
 /** 目录里的缩略线图：总图的各条线，画进 width×height 的框。 */
 export function riverTile(topic: RiverTopic, width: number, height: number): Array<{ color: string; points: string }> {
-  const lines = overlayOf(topic).flatMap((item) => item.courses.map((id) => ({ color: item.color, points: topic.courses[id].points })));
+  const lines = overlayOf(topic).flatMap((item) => [
+    ...item.courses.map((id) => ({ color: item.color, points: topic.courses[id].points })),
+    ...(item.waters ?? []).map((id) => ({ color: item.color, points: [...topic.waters[id].points, topic.waters[id].points[0]] })),
+  ]);
   const all = lines.flatMap((line) => line.points);
   const west = Math.min(...all.map(([lon]) => lon));
   const east = Math.max(...all.map(([lon]) => lon));

@@ -168,7 +168,7 @@ const riverTiles = RIVER_TOPICS.map((topic) => riverTile(topic, 210, 150));
         </a>
         <a class="cat-tile is-rivers" href="/r/">
           <strong>山河变迁</strong>
-          <span>黄河怎样改道，运河怎样挖成又断掉，都用一期一期的地图看</span>
+          <span>河道、运河、湖泊、海岸怎样变成今天的样子，用一期一期的地图看</span>
           <em>进入山河变迁 →</em>
           <span class="cat-rivers">
             {riverTiles.map((lines) => <svg viewBox="0 0 210 150" aria-hidden="true">{lines.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}</svg>)}
