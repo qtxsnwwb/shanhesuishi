@@ -32,8 +32,8 @@ export type Battle = {
   lead: string;
   note: string;
   view: { west: number; south: number; east: number; north: number };
-  /** 战场上的小地名（或改写全站地名表里的坐标）；label 为 left 时地名写在圆点左边。 */
-  places: Record<string, Coord & { modern: string; label?: 'left' }>;
+  /** 战场上的小地名（或改写全站地名表里的坐标）；label 为 left 时地名写在圆点左边，为 none 时不显示（只表示方向的示意点）。 */
+  places: Record<string, Coord & { modern: string; label?: 'left' | 'none' }>;
   labels: Array<Coord & { text: string }>;
   sides: BattleSide[];
   phases: BattlePhase[];

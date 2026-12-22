@@ -195,6 +195,14 @@
   "106.95,34.15,107.5,34.58": "/data/relief/battles/和尚原之战-1.jpg",
   "106.95,34.15,107.45,34.45": "/data/relief/battles/和尚原之战-2.jpg"
  },
+ "唐平突厥之战": {
+  "65.2,27.4,117.4,55": "/data/relief/battles/唐平突厥之战-0.jpg",
+  "104.4,37.1,114.6,43": "/data/relief/battles/唐平突厥之战-1.jpg",
+  "93.8,33,103.8,39.15": "/data/relief/battles/唐平突厥之战-2.jpg",
+  "85.6,35.6,104.6,46.5": "/data/relief/battles/唐平突厥之战-3.jpg",
+  "87.6,35.7,115.4,50.9": "/data/relief/battles/唐平突厥之战-4.jpg",
+  "66.9,36.4,92.9,50.8": "/data/relief/battles/唐平突厥之战-5.jpg"
+ },
  "唐统一之战": {
   "103.8,29.2,119.6,39.2": "/data/relief/battles/唐统一之战-0.jpg",
   "106.6,33.6,114.3,38.4": "/data/relief/battles/唐统一之战-1.jpg",
@@ -271,6 +279,13 @@
   "106.9,32.7,113.1,36.56": "/data/relief/battles/安史之乱-2.jpg",
   "112,34.2,115.7,36.5": "/data/relief/battles/安史之乱-3.jpg",
   "110.8,33.9,113.4,35.5": "/data/relief/battles/安史之乱-4.jpg"
+ },
+ "宋夏战争": {
+  "103,32.7,117.6,41.5": "/data/relief/battles/宋夏战争-0.jpg",
+  "103,34.05,111,38.95": "/data/relief/battles/宋夏战争-1.jpg",
+  "108.4,36.32,109.95,37.25": "/data/relief/battles/宋夏战争-2.jpg",
+  "105.4,35.22,107.35,36.42": "/data/relief/battles/宋夏战争-3.jpg",
+  "109.4,38.25,112.2,39.95": "/data/relief/battles/宋夏战争-4.jpg"
  },
  "宋金战争": {
   "104.2,28.8,123.8,41": "/data/relief/battles/宋金战争-0.jpg",
@@ -636,6 +651,13 @@
   "123.6,41.7,125,42.75": "/data/relief/battles/萨尔浒之战-2.jpg",
   "124.2,40.6,125.35,41.95": "/data/relief/battles/萨尔浒之战-3.jpg"
  },
+ "蒙古灭金": {
+  "103.9,31.2,122.2,42.2": "/data/relief/battles/蒙古灭金-0.jpg",
+  "112.6,39.2,117.3,41.95": "/data/relief/battles/蒙古灭金-1.jpg",
+  "105.8,31.6,115.1,37.4": "/data/relief/battles/蒙古灭金-2.jpg",
+  "111.1,32.4,115.4,35.15": "/data/relief/battles/蒙古灭金-3.jpg",
+  "110.6,31.5,117.4,35.8": "/data/relief/battles/蒙古灭金-4.jpg"
+ },
  "蔡州之战": {
   "112.9,32.4,115,33.9": "/data/relief/battles/蔡州之战-0.jpg",
   "113.6,32.6,114.7,33.6": "/data/relief/battles/蔡州之战-1.jpg",
@@ -769,6 +791,13 @@
   "109.4,40.1,112.3,42.75": "/data/relief/battles/阴山之战-3.jpg",
   "109.4,39.85,112.3,42.2": "/data/relief/battles/阴山之战-4.jpg",
   "109.4,40.45,112.3,42.75": "/data/relief/battles/阴山之战-5.jpg"
+ },
+ "隋唐征高句丽": {
+  "114.7,34.6,130.6,43.9": "/data/relief/battles/隋唐征高句丽-0.jpg",
+  "114.9,36.15,127.3,43.35": "/data/relief/battles/隋唐征高句丽-1.jpg",
+  "119.3,38.3,126.4,42.4": "/data/relief/battles/隋唐征高句丽-2.jpg",
+  "119.4,33.5,131.6,40.9": "/data/relief/battles/隋唐征高句丽-3.jpg",
+  "120.1,38.3,129.5,43.75": "/data/relief/battles/隋唐征高句丽-4.jpg"
  },
  "隋灭陈之战": {
   "109.2,30.4,120,32.95": "/data/relief/battles/隋灭陈之战-0.jpg",

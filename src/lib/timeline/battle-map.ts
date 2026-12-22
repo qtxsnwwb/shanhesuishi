@@ -166,6 +166,7 @@ export function renderBattleMap(svg: SVGSVGElement, battle: Battle, geo: { land:
       if (!point) return;
       const [x, y] = at(point);
       if (x < 0 || y < 0 || x > BATTLE_WIDTH || y > BATTLE_HEIGHT) return;
+      if (battle.places[name]?.label === 'none') return;
       const left = battle.places[name]?.label === 'left';
       const width = textUnits(name) * 14;
       const box = left ? { x0: x - 8 - width, y0: y - 20, x1: x + 4, y1: y + 4 } : { x0: x - 4, y0: y - 20, x1: x + 8 + width, y1: y + 4 };
