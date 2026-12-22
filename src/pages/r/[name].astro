@@ -7,6 +7,7 @@ import mapRelief from '../../lib/timeline/battle-relief.json';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { serializeForScript } from '../../lib/timeline/payload';
 import { RIVER_TOPICS, capitalOutlines, overlayOf, type RiverTopic } from '../../lib/timeline/rivers';
+import { wholeShares, type RiverShare } from '../../lib/timeline/river-model';
 import { siteEvents } from '../../lib/timeline/site-data';
 
 export function getStaticPaths() {
@@ -18,6 +19,12 @@ const records = siteEvents().payloads;
 const eventsOf = (titles: string[]) => titles.map((title) => records.find((record) => record.title === title)).filter((record): record is NonNullable<typeof record> => Boolean(record));
 const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
 const overlay = overlayOf(topic);
+// 南北横条：每段一色，整数百分比合计 100
+const shareParts = (row: RiverShare, mid: string) => {
+  const whole = wholeShares([row.north, row.mid, row.south]);
+  const parts = [{ side: 'north', label: '北方', value: row.north, whole: whole[0] }, { side: 'mid', label: mid, value: row.mid, whole: whole[1] }, { side: 'south', label: '南方', value: row.south, whole: whole[2] }];
+  return parts.filter((part) => part.value > 0);
+};
 const canal = topic.kind === 'canal';
 // 各类专题的图例和说法
 const legends: Record<RiverTopic['kind'], Array<[string, string]>> = {
@@ -26,6 +33,7 @@ const legends: Record<RiverTopic['kind'], Array<[string, string]>> = {
   lake: [['rv-course is-main', '当时的大河'], ['rv-course is-branch', '决口、分出的水'], ['rv-course is-past', '以前的大河'], ['rv-course is-canal', '运河'], ['rv-dike', '湖堤'], ['rv-today', '今天的湖']],
   road: [['rv-course is-main', '当时的大道'], ['rv-course is-branch', '支路、小道'], ['rv-course is-past', '以前走的路'], ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'rail')) ? [['rv-course is-rail', '铁路'] as [string, string]] : []), ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'sea')) ? [['rv-course is-sea', '海路'] as [string, string]] : []), ...(topic.stages.some((stage) => stage.lines?.some((name) => topic.lines[name].kind === 'wall')) ? [['rv-wall', '长城'] as [string, string]] : [])],
   city: [['rv-course is-main', '当时的城墙'], ['rv-course is-main is-soft', '遗址范围，未见城墙'], ['rv-course is-branch', '宫城、皇城'], ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'outer')) ? [['rv-course is-outer', '外郭'] as [string, string]] : []), ['rv-course is-past', '以前的城'], ['rv-course is-river', '河流'], ['rv-course is-canal', '运河、水渠'], ...(topic.stages.some((stage) => stage.lines?.some((name) => topic.lines[name].kind === 'axis')) ? [['rv-axis', '中轴大街'] as [string, string]] : [])],
+  people: [['rv-course is-main', '这一期之前的迁徙'], ['rv-divide', '秦岭—淮河']],
   coast: [['rv-course is-main', '当时的海岸'], ['rv-course is-past', '以前的海岸'], ['bt-coast', '今天的海岸'], ['rv-course is-river', '当时的大河'], ['rv-dike', '海堤']],
 };
 const legend = legends[topic.kind];
@@ -35,9 +43,11 @@ const words = {
   lake: { breach: '决口', overlay: '一期一色，只画湖面大概范围 · 示意' },
   coast: { breach: '沉进海里的地方', overlay: '一期一色 · 示意' },
   road: { breach: '断路、激战处', overlay: '一条路一色 · 示意' },
+  people: { breach: '', overlay: '一次迁徙一色，箭头只表示大方向 · 示意' },
   city: { breach: '攻破、毁坏处', overlay: '一座城一色，灰点是今天的地标 · 示意' },
 }[topic.kind];
 const city = topic.kind === 'city';
+const people = topic.kind === 'people';
 const capitals = city ? capitalOutlines() : [];
 const silted = topic.stages.some((stage) => stage.silt?.length);
 const isles = topic.stages.some((stage) => stage.isles?.length);
@@ -115,7 +125,7 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
     <div class="rv-stage" data-stage-root>
       <figure class="bt-map">
         <svg data-river-map role="img" aria-label={`${topic.name}分期地图`}></svg>
-        <figcaption>{topic.kind === 'road' ? '据史书所记城镇、关口，沿河谷和垭口推算的示意，不表示疆界' : city ? '据考古报道、史书和今地形描的示意，不是测绘' : '据史书所记州县连成的示意，不是测绘，不表示疆界'}</figcaption>
+        <figcaption>{people ? '气泡面积是各大区占当期登记总数的份额；分区按今天的大区归并，不表示疆界' : topic.kind === 'road' ? '据史书所记城镇、关口，沿河谷和垭口推算的示意，不表示疆界' : city ? '据考古报道、史书和今地形描的示意，不是测绘' : '据史书所记州县连成的示意，不是测绘，不表示疆界'}</figcaption>
       </figure>
       <aside class="rv-panel">
         <div class="bt-phase-stack">
@@ -141,7 +151,8 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
         <ul class:list={['rv-legend', `is-${topic.kind}`]} aria-label="图例">
           {legend.map(([cls, label]) => <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class={cls} /></svg>{label}</li>)}
           {(topic.kind === 'road' || city) && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-pass"><path d="M-9,8 L-9,-8 L-5,-8 L-5,-5 L-2,-5 L-2,-8 L2,-8 L2,-5 L5,-5 L5,-8 L9,-8 L9,8 L3.4,8 L3.4,2.5 A3.4,3.4 0 0 0 -3.4,2.5 L-3.4,8 Z" /></svg>{city ? '城门' : '关口'}</li>}
-          {(!city || topic.stages.some((stage) => stage.marks.some((mark) => mark.kind === 'breach'))) && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>{words.breach}</li>}
+          {people && [['is-north', '北方'], ['is-south', '南方'], ['is-mid', '不分南北'], ['is-capital', '都城所在']].map(([cls, label]) => <li><svg viewBox="0 0 40 16" aria-hidden="true"><circle cx="20" cy="8" r="7" class={cls === 'is-capital' ? 'rv-bubble-capital' : `rv-bubble ${cls}`} /></svg>{label}</li>)}
+          {!people && (!city || topic.stages.some((stage) => stage.marks.some((mark) => mark.kind === 'breach'))) && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>{words.breach}</li>}
           {city && <li><svg viewBox="0 0 40 12" aria-hidden="true"><circle cx="20" cy="6" r="3.4" class="rv-anchor" /></svg>今天的地标</li>}
           {lakes && (topic.kind === 'lake' || city) && <li><i class="rv-water-chip" aria-hidden="true"></i>{city ? '江、湖' : '当时的湖面'}</li>}
           {silted && <li><i class="rv-silt-chip" aria-hidden="true"></i>后来淤出的陆地</li>}
@@ -162,6 +173,24 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
         </li>
       ))}
     </ol>
+
+    {topic.shares?.map((group) => (
+      <section class="ep-section">
+        <h2>{group.title}<span>{group.note}</span></h2>
+        <p class="rv-share-legend"><i class="is-north"></i>北方<i class="is-mid"></i>{group.mid}<i class="is-south"></i>南方</p>
+        <ol class="rv-shares">
+          {group.rows.map((row) => (
+            <li>
+              {row.step ? <a href={`#${row.step}`} data-lineage={row.step}><strong>{row.name}</strong><small>{row.time} · {row.unit}</small></a> : <div><strong>{row.name}</strong><small>{row.time} · {row.unit}</small></div>}
+              <div class="rv-share-bar">
+                {shareParts(row, group.mid).map((part) => <span class={`is-${part.side}`} style={`flex-grow:${part.value}`} title={`${row.name}：${part.label} ${part.value}%`}>{part.value >= 4 && `${part.whole}%`}</span>)}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p class="bt-note">{group.text}</p>
+      </section>
+    ))}
 
     <section class="ep-section">
       <h2>{topic.overlayTitle}<span>点名字单看一条，再点一次恢复</span></h2>
@@ -323,6 +352,7 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
     root.querySelectorAll<HTMLElement>('[data-lineage]').forEach((link) => link.addEventListener('click', (event) => {
       event.preventDefault();
       jump(Number(link.dataset.lineage) - 1);
+      if (stage.getBoundingClientRect().top < -80) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
     prev.addEventListener('click', () => jump(current - 1));
     next.addEventListener('click', () => jump(current + 1));

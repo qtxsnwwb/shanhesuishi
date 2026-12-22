@@ -88,7 +88,7 @@ const tileSeal = sealSvg('岳飞', 'subject', 60);
 const totalEvents = records.length;
 // 「山河变迁」入口：各专题的总图缩略，每条一色
 // 磁贴里只放得下五张缩略图，每类挑有代表性的。
-const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代大道', '北京'].flatMap((name) => RIVER_TOPICS.filter((topic) => topic.name === name)).map((topic) => ({ lines: riverTile(topic, 210, 150), city: topic.kind === 'city' }));
+const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代大道', '北京', '重心南移'].flatMap((name) => RIVER_TOPICS.filter((topic) => topic.name === name)).map((topic) => ({ lines: riverTile(topic, 210, 150), city: topic.kind === 'city' }));
 ---
 
 <BaseLayout title="目录 · 山河岁时" description="山河岁时总目：军事、人物、地点、专题、朝代与舆图小试，从这里分头读起。">
@@ -169,7 +169,7 @@ const riverTiles = ['黄河改道', '大运河', '海岸线', '蜀道', '历代�
         </a>
         <a class="cat-tile is-rivers" href="/r/">
           <strong>山河变迁</strong>
-          <span>河道、海岸、道路、关口和古都怎样变成今天的样子，用一期一期的地图看</span>
+          <span>河道、海岸、道路、古都和人口怎样变成今天的样子，用一期一期的地图看</span>
           <em>进入山河变迁 →</em>
           <span class="cat-rivers">
             {riverTiles.map(({ lines, city }) => <svg class={city ? 'is-city' : ''} viewBox="0 0 210 150" aria-hidden="true">{lines.map((item) => <polyline points={item.points} style={`stroke:${item.color}`} />)}</svg>)}

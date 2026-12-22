@@ -270,3 +270,47 @@
   .rv-capitals a { padding: .3rem; }
   .rv-capitals span { font-size: .72rem; line-height: 1.45; }
 }
+
+/* 户口专题：北方赭色、南方青蓝，两色对色弱读者也分得开；气泡面积是份额 */
+.rv-bubble { stroke: #fbf6e9; stroke-width: 2; fill-opacity: .82; }
+.rv-bubble.is-north, .rv-share-bar .is-north, .rv-share-legend .is-north { fill: #b0621c; background: #b0621c; }
+.rv-bubble.is-south, .rv-share-bar .is-south, .rv-share-legend .is-south { fill: #0b7a9c; background: #0b7a9c; }
+.rv-bubble.is-mid, .rv-share-bar .is-mid, .rv-share-legend .is-mid { fill: #7f796b; background: #7f796b; }
+.is-mini .rv-bubble { stroke-width: 3; }
+.rv-bubble-capital { fill: none; stroke: var(--cinnabar); stroke-width: 2.6; }
+.is-mini .rv-bubble-capital { stroke-width: 7; }
+.rv-divide { fill: none; stroke: #3b4a3a; stroke-width: 3; stroke-dasharray: 1 8; stroke-linecap: round; }
+.is-mini .rv-divide { stroke-width: 8; stroke-dasharray: 1 20; }
+.rv-line-label.is-divide { fill: #3b4a3a; font-size: 15px; }
+.is-people .rv-course.is-main { stroke: #6a3b8c; stroke-width: 4.5; }
+.is-people .rv-casing { stroke-width: 8; }
+.is-people .rv-huang { stroke: #5e97b3; }
+.is-people.is-wide .rv-context { stroke-width: 1.4; stroke-opacity: .55; }
+.is-people .rv-course.is-canal { stroke: #2b7a4a; stroke-width: 3; }
+.rv-legend.is-people .rv-course.is-main { stroke: #6a3b8c; stroke-width: 4.5; }
+.rv-canal-name.is-move { fill: #55307a; font-size: 18px; }
+.rv-labels .rv-bubble-name { fill: var(--ink); font-size: 17px; }
+.rv-labels .rv-bubble-value { fill: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+.rv-labels .rv-bubble-name.is-small, .rv-labels .is-small .rv-bubble-value { font-size: 14px; }
+.rv-detail .rv-labels .rv-bubble-name, .rv-detail .rv-labels .rv-bubble-value { font-size: 22px; }
+.rv-overlay .is-people .rv-course.is-main { stroke-width: 5; }
+
+/* 南北各占几成：一期一条，各算各的 */
+.rv-share-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .6rem 0 0; color: var(--ink-soft); font-size: .85rem; }
+.rv-share-legend i { width: .9rem; height: .9rem; }
+.rv-share-legend i:not(:first-child) { margin-left: 1rem; }
+.rv-shares { display: grid; gap: .45rem; max-width: 60rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.rv-shares li { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .9rem; align-items: center; }
+.rv-shares li > a, .rv-shares li > div:first-child { display: grid; color: var(--ink); text-decoration: none; }
+.rv-shares li > a:hover strong { color: var(--cinnabar); }
+.rv-shares small { color: var(--ink-faint); font-size: .76rem; }
+.rv-share-bar { display: flex; gap: 2px; height: 1.6rem; }
+.rv-share-bar span { flex: 1 1 0; min-width: 0; color: #fffaf0; font-size: .82rem; line-height: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+.rv-share-bar span:first-child { border-radius: 4px 0 0 4px; }
+.rv-share-bar span:last-child { border-radius: 0 4px 4px 0; }
+@media (max-width: 560px) {
+  .rv-stage .rv-labels .rv-bubble-name, .rv-stage .rv-labels .rv-bubble-value { font-size: 23px; }
+  .rv-stage .rv-labels .is-small, .rv-stage .rv-labels .is-small .rv-bubble-value { font-size: 20px; }
+  .rv-detail .rv-labels .rv-bubble-name, .rv-detail .rv-labels .rv-bubble-value { font-size: 29px; }
+  .rv-shares li { grid-template-columns: 7.4rem minmax(0, 1fr); gap: .5rem; }
+}

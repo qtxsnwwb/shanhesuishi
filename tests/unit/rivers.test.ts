@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import relief from '../../src/lib/timeline/battle-relief.json';
 import { RIVER_TOPICS, capitalOutlines, cityForPlace, overlayOf, pastCourses, riversForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
+import { wholeShares } from '../../src/lib/timeline/river-model';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 import { THEMES } from '../../src/lib/timeline/themes';
 
@@ -31,9 +32,10 @@ describe('山河变迁专题', () => {
     });
   });
 
-  it('每个时期都有一条主河道（湖泊专题是有湖面）、写明出处，相关史事都在站内', () => {
+  it('每个时期都有一条主河道（湖泊专题是有湖面，户口专题是有气泡）、写明出处，相关史事都在站内', () => {
     RIVER_TOPICS.forEach((topic) => topic.stages.forEach((stage) => {
       if (topic.kind === 'lake') expect(stage.lakes || (stage.waters ?? []).length > 0, stage.title).toBe(true);
+      else if (topic.kind === 'people') expect((stage.bubbles ?? []).length, stage.title).toBeGreaterThan(8);
       else expect(stage.courses.some(([, role]) => role === 'main'), stage.title).toBe(true);
       expect(stage.source, stage.title).toBeTruthy();
       stage.events.forEach((title) => expect(titles.has(title), `${stage.title}：${title}`).toBe(true));
@@ -113,6 +115,29 @@ describe('山河变迁专题', () => {
     expect(areas['唐长安']).toBeGreaterThan(80);
     expect(areas['唐长安']).toBeLessThan(88);
     expect(areas['金中都']).toBeLessThan(areas['元大都']);
+  });
+
+  it('户口专题：每一期各大区加起来是全国，南北横条和地图一致', () => {
+    const topic = RIVER_TOPICS.find((item) => item.kind === 'people')!;
+    const rows = topic.shares![0].rows;
+    expect(rows.length).toBe(topic.stages.length);
+    topic.stages.forEach((stage, index) => {
+      const sum = (side?: string) => stage.bubbles!.filter((bubble) => !side || bubble.side === side).reduce((total, bubble) => total + bubble.share, 0);
+      expect(sum(), stage.title).toBeGreaterThan(99.5);
+      expect(sum(), stage.title).toBeLessThan(100.5);
+      expect(rows[index].step).toBe(index + 1);
+      (['north', 'mid', 'south'] as const).forEach((side) => expect(Math.abs(rows[index][side] - sum(side)), `${stage.title}：${side}`).toBeLessThan(0.2));
+      stage.bubbles!.forEach((bubble) => expect(inside(topic.view, bubble.lon, bubble.lat), `${stage.title}：${bubble.name}`).toBe(true));
+      expect(pastCourses(topic, index)).toEqual([]);
+    });
+    topic.details.flatMap((detail) => (detail.bubbles ?? []).map((bubble) => ({ bubble, view: detail.view }))).forEach(({ bubble, view }) => expect(inside(view, bubble.lon, bubble.lat), bubble.name).toBe(true));
+    topic.shares!.flatMap((group) => group.rows).forEach((row) => expect(Math.abs(row.north + row.mid + row.south - 100), row.name).toBeLessThan(0.3));
+  });
+
+  it('份额取整后合计仍是 100', () => {
+    expect(wholeShares([55.5, 0, 44.5])).toEqual([56, 0, 44]);
+    expect(wholeShares([39.4, 24.3, 36.3])).toEqual([40, 24, 36]);
+    expect(wholeShares([35, 10, 55])).toEqual([35, 10, 55]);
   });
 
   it('一件事可以同时出现在几个专题里', () => {

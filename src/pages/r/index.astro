@@ -6,13 +6,14 @@ import '../../styles/river.css';
 import { RIVER_TOPICS, riverPagePath, riverTile } from '../../lib/timeline/rivers';
 
 const groups = [
-  { title: '水', note: '河道、运河、湖泊、海岸', topics: RIVER_TOPICS.filter((topic) => topic.kind !== 'road' && topic.kind !== 'city') },
+  { title: '水', note: '河道、运河、湖泊、海岸', topics: RIVER_TOPICS.filter((topic) => topic.kind !== 'road' && topic.kind !== 'city' && topic.kind !== 'people') },
   { title: '路', note: '栈道、关口、驿道', topics: RIVER_TOPICS.filter((topic) => topic.kind === 'road') },
   { title: '城', note: '一地千年：同一座城历代的城墙与名字', topics: RIVER_TOPICS.filter((topic) => topic.kind === 'city') },
+  { title: '人', note: '户口、迁徙、漕粮', topics: RIVER_TOPICS.filter((topic) => topic.kind === 'people') },
 ];
 ---
 
-<BaseLayout title="山河变迁 · 山河岁时" description="山河岁时历史地理栏目：用一组组地图看河道、海岸、湖泊、道路、关口和古都城墙在几千年里怎样变化。">
+<BaseLayout title="山河变迁 · 山河岁时" description="山河岁时历史地理栏目：用一组组地图看河道、海岸、湖泊、道路、关口、古都城墙和人口分布在几千年里怎样变化。">
   <article class="ep bt-index">
     <nav class="ep-top">
       <a href="/catalog/">山河岁时 · 山河变迁</a>
@@ -20,7 +21,7 @@ const groups = [
     </nav>
     <header class="ep-head">
       <h1>山河变迁</h1>
-      <p class="ep-lead">今天的河流、湖泊、海岸，古时候不一定在这里；翻山的路、守路的关、住人的城，也搬过许多次。按时期一张张画出来，看山河怎样变成今天的样子。</p>
+      <p class="ep-lead">今天的河流、湖泊、海岸，古时候不一定在这里；翻山的路、守路的关、住人的城，也搬过许多次；人自己也一批批往南走。按时期一张张画出来，看山河怎样变成今天的样子。</p>
     </header>
     {groups.map((group) => (
     <section class="ep-section">
