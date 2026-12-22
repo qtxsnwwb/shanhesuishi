@@ -39,11 +39,12 @@ export function smoothPath(points: Array<[number, number]>): string {
   return d;
 }
 
-/** 让视野正好放进画幅的投影（四边各留 16）。battle-relief.mjs 生成地形图用的是同一套，改一处要改两处。 */
-export function viewProjection({ west, south, east, north }: MapView, width: number, height: number) {
+/** 让视野正好放进画幅的投影（四边各留 16）。battle-relief.mjs 生成地形图用的是同一套，改一处要改两处。
+ * upright：城址图用，中央经线取视野正中，让正北朝上；全国通用的 105 度线会让偏东的城斜 7 到 9 度。 */
+export function viewProjection({ west, south, east, north }: MapView, width: number, height: number, upright = false) {
   // 顺时针：左下、左上、右上、右下。
   const box = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[west, south], [west, north], [east, north], [east, south], [west, south]]] } };
-  return geoConicEqualArea().parallels([25, 47]).rotate([-105, 0])
+  return geoConicEqualArea().parallels([25, 47]).rotate([upright ? -(west + east) / 2 : -105, 0])
     .fitExtent([[16, 16], [width - 16, height - 16]], box as never).clipExtent([[0, 0], [width, height]]);
 }
 

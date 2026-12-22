@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import relief from '../../src/lib/timeline/battle-relief.json';
-import { RIVER_TOPICS, overlayOf, pastCourses, riversForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
+import { RIVER_TOPICS, capitalOutlines, cityForPlace, overlayOf, pastCourses, riversForEvent, type RiverScene } from '../../src/lib/timeline/rivers';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 import { THEMES } from '../../src/lib/timeline/themes';
 
@@ -15,7 +15,7 @@ describe('山河变迁专题', () => {
     expect(RIVER_TOPICS.length).toBeGreaterThan(0);
     RIVER_TOPICS.forEach((topic) => {
       const scenes: Array<[string, RiverScene, typeof topic.view]> = [
-        ...topic.stages.map((stage) => [stage.title, stage, topic.view] as [string, RiverScene, typeof topic.view]),
+        ...topic.stages.map((stage) => [stage.title, stage, stage.view ?? topic.view] as [string, RiverScene, typeof topic.view]),
         ...topic.details.map((detail) => [detail.title, detail, detail.view] as [string, RiverScene, typeof topic.view]),
       ];
       scenes.forEach(([title, scene, view]) => {
@@ -46,7 +46,7 @@ describe('山河变迁专题', () => {
       const ids = topic.stages.map((stage) => stage.id);
       topic.details.forEach((detail) => expect(ids, detail.title).toContain(detail.stage));
       expect(registered[topic.name], topic.name).toBeDefined();
-      [topic.view, ...(topic.overlayView ? [topic.overlayView] : []), ...topic.details.map((detail) => detail.view)].forEach((view) => {
+      [topic.view, ...(topic.overlayView ? [topic.overlayView] : []), ...topic.stages.flatMap((stage) => stage.view ?? []), ...topic.details.map((detail) => detail.view)].forEach((view) => {
         const file = registered[topic.name][[view.west, view.south, view.east, view.north].join(',')];
         expect(file, topic.name).toBeDefined();
         expect(existsSync(resolve(__dirname, `../../public${file}`)), file).toBe(true);
@@ -90,6 +90,29 @@ describe('山河变迁专题', () => {
     expect(roads.map((topic) => topic.name)).toEqual(['蜀道', '函谷关与潼关', '历代大道']);
     roads.forEach((topic) => expect([...topic.stages, ...topic.details].some((scene) => scene.marks.some((mark) => mark.kind === 'pass')), topic.name).toBe(true));
     RIVER_TOPICS.forEach((topic) => topic.theme && expect(THEMES.map((theme) => theme.name), topic.name).toContain(topic.theme));
+  });
+
+  it('一地千年：名称沿革、地名入口、城墙轮廓都对得上', () => {
+    const cities = RIVER_TOPICS.filter((topic) => topic.kind === 'city');
+    expect(cities.map((topic) => topic.name)).toEqual(['西安', '洛阳', '开封', '北京', '南京', '杭州']);
+    const claimed = cities.flatMap((topic) => topic.placeNames ?? []);
+    expect(new Set(claimed).size).toBe(claimed.length);
+    cities.forEach((topic) => {
+      expect(topic.lineage!.length, topic.name).toBeGreaterThan(4);
+      const steps = topic.lineage!.map((entry) => entry.step);
+      expect(steps, topic.name).toEqual([...steps].sort((a, b) => a - b));
+      expect(Math.max(...steps), topic.name).toBeLessThanOrEqual(topic.stages.length);
+      topic.stages.forEach((stage) => {
+        const view = stage.view ?? topic.view;
+        stage.courses.filter(([, role]) => role === 'main' || role === 'branch').forEach(([id]) => topic.courses[id].points.forEach(([lon, lat]) => expect(inside(view, lon, lat), `${topic.name}·${stage.title}：${id}`).toBe(true)));
+      });
+    });
+    expect(cityForPlace('建康')?.name).toBe('南京');
+    expect(cityForPlace('成都')).toBeUndefined();
+    const areas = Object.fromEntries(capitalOutlines().map((item) => [item.name, item.area]));
+    expect(areas['唐长安']).toBeGreaterThan(80);
+    expect(areas['唐长安']).toBeLessThan(88);
+    expect(areas['金中都']).toBeLessThan(areas['元大都']);
   });
 
   it('一件事可以同时出现在几个专题里', () => {

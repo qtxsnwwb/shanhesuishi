@@ -11,10 +11,27 @@ export const riversForEvent = (title: string): Array<{ topic: RiverTopic; step: 
   const index = topic.stages.findIndex((stage) => stage.events.includes(title));
   return index >= 0 ? [{ topic, step: index + 1 }] : [];
 });
+/** 这个地名属于哪座城的「一地千年」专题。 */
+export const cityForPlace = (name: string) => RIVER_TOPICS.find((topic) => topic.kind === 'city' && topic.placeNames?.includes(name));
+/** 「同一把尺子」：各都城的城墙按同一比例画，area 是按描出的轮廓算的平方公里，大的在前。 */
+export function capitalOutlines() {
+  return RIVER_TOPICS.filter((topic) => topic.kind === 'city').flatMap((topic) => Object.values(topic.courses).filter((course) => course.capital).map((course) => {
+    const lon = course.points.reduce((sum, [x]) => sum + x, 0) / course.points.length;
+    const lat = course.points.reduce((sum, [, y]) => sum + y, 0) / course.points.length;
+    const local = course.points.map(([x, y]) => [(x - lon) * 111.32 * Math.cos((lat * Math.PI) / 180), (y - lat) * 110.95]);
+    const area = Math.abs(local.reduce((sum, [x, y], i) => { const [nx, ny] = local[(i + 1) % local.length]; return sum + x * ny - nx * y; }, 0)) / 2;
+    const xs = local.map(([x]) => x);
+    const ys = local.map(([, y]) => y);
+    const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return { ...course.capital!, topic: topic.name, color: course.color, area, points: local.map(([x, y]) => `${(x - midX).toFixed(2)},${(midY - y).toFixed(2)}`).join(' ') };
+  })).sort((a, b) => b.area - a.area);
+}
 /** 目录里的缩略线图：总图的各条线，画进 width×height 的框。 */
 export function riverTile(topic: RiverTopic, width: number, height: number): Array<{ color: string; points: string }> {
+  const closed = topic.kind === 'city';
   const lines = overlayOf(topic).flatMap((item) => [
-    ...item.courses.map((id) => ({ color: item.color, points: topic.courses[id].points })),
+    ...item.courses.map((id) => ({ color: item.color, points: closed ? [...topic.courses[id].points, topic.courses[id].points[0]] : topic.courses[id].points })),
     ...(item.waters ?? []).map((id) => ({ color: item.color, points: [...topic.waters[id].points, topic.waters[id].points[0]] })),
   ]);
   const all = lines.flatMap((line) => line.points);

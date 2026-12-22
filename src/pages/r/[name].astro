@@ -6,7 +6,7 @@ import '../../styles/river.css';
 import mapRelief from '../../lib/timeline/battle-relief.json';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { serializeForScript } from '../../lib/timeline/payload';
-import { RIVER_TOPICS, overlayOf, type RiverTopic } from '../../lib/timeline/rivers';
+import { RIVER_TOPICS, capitalOutlines, overlayOf, type RiverTopic } from '../../lib/timeline/rivers';
 import { siteEvents } from '../../lib/timeline/site-data';
 
 export function getStaticPaths() {
@@ -25,6 +25,7 @@ const legends: Record<RiverTopic['kind'], Array<[string, string]>> = {
   river: [['rv-course is-main', '当时的黄河'], ['rv-course is-branch', '分流、决水'], ['rv-course is-past', '断流的旧河道'], ['rv-today', '今天的黄河'], ['rv-dike', '大堤'], ['rv-canal', '运河']],
   lake: [['rv-course is-main', '当时的大河'], ['rv-course is-branch', '决口、分出的水'], ['rv-course is-past', '以前的大河'], ['rv-course is-canal', '运河'], ['rv-dike', '湖堤'], ['rv-today', '今天的湖']],
   road: [['rv-course is-main', '当时的大道'], ['rv-course is-branch', '支路、小道'], ['rv-course is-past', '以前走的路'], ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'rail')) ? [['rv-course is-rail', '铁路'] as [string, string]] : []), ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'sea')) ? [['rv-course is-sea', '海路'] as [string, string]] : []), ...(topic.stages.some((stage) => stage.lines?.some((name) => topic.lines[name].kind === 'wall')) ? [['rv-wall', '长城'] as [string, string]] : [])],
+  city: [['rv-course is-main', '当时的城墙'], ['rv-course is-main is-soft', '遗址范围，未见城墙'], ['rv-course is-branch', '宫城、皇城'], ...(topic.stages.some((stage) => stage.courses.some(([, role]) => role === 'outer')) ? [['rv-course is-outer', '外郭'] as [string, string]] : []), ['rv-course is-past', '以前的城'], ['rv-course is-river', '河流'], ['rv-course is-canal', '运河、水渠'], ...(topic.stages.some((stage) => stage.lines?.some((name) => topic.lines[name].kind === 'axis')) ? [['rv-axis', '中轴大街'] as [string, string]] : [])],
   coast: [['rv-course is-main', '当时的海岸'], ['rv-course is-past', '以前的海岸'], ['bt-coast', '今天的海岸'], ['rv-course is-river', '当时的大河'], ['rv-dike', '海堤']],
 };
 const legend = legends[topic.kind];
@@ -34,7 +35,10 @@ const words = {
   lake: { breach: '决口', overlay: '一期一色，只画湖面大概范围 · 示意' },
   coast: { breach: '沉进海里的地方', overlay: '一期一色 · 示意' },
   road: { breach: '断路、激战处', overlay: '一条路一色 · 示意' },
+  city: { breach: '攻破、毁坏处', overlay: '一座城一色，灰点是今天的地标 · 示意' },
 }[topic.kind];
+const city = topic.kind === 'city';
+const capitals = city ? capitalOutlines() : [];
 const silted = topic.stages.some((stage) => stage.silt?.length);
 const isles = topic.stages.some((stage) => stage.isles?.length);
 const lakes = topic.stages.some((stage) => stage.waters?.length);
@@ -63,7 +67,7 @@ const section = topic.section && (() => {
     ground: `M${line(heights)} L860,285 L40,285 Z`,
     water: lake ? `M${line(heights.slice(from, to), from)}` : '',
     ends: topic.section.ends ?? ['西', '东'],
-    marks: marks.map((mark) => ({ name: mark.name, x: x(mark.lon), lift: along ? row(x(mark.lon)) : 0, y: y(heightAt(mark.lon)), height: topic.section!.ends ? Math.round(heightAt(mark.lon) / 50) * 50 : Math.round(heightAt(mark.lon)) })),
+    marks: marks.map((mark) => ({ name: mark.name, x: x(mark.lon), lift: along ? row(x(mark.lon)) : 0, y: y(heightAt(mark.lon)), height: topic.section!.base !== undefined ? Math.round(heightAt(mark.lon) + topic.section!.base) : topic.section!.ends ? Math.round(heightAt(mark.lon) / 50) * 50 : Math.round(heightAt(mark.lon)) })),
     scale: (topic.section.ticks ?? [0, 10, 20]).map((height) => ({ height, y: y(height) })),
   };
 })();
@@ -86,6 +90,8 @@ const slope = topic.profile && (() => {
   return { peak, west, east, x0, x1, leftPath: `M${peak},70 ${walk(west, x0)}`, rightPath: `M${peak},70 ${walk(east, x1)}`, leftEnd: west[west.length - 1].y1, rightEnd: east[east.length - 1].y1 };
 })();
 const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string, Record<string, string>>)[topic.name] ?? {} });
+// 城摞城：按深度摆，挨得太近的往下让一点，字才放得下（图注说明厚薄只作示意）。
+const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops, Math.max(60 + item.depth * 27, (tops[tops.length - 1] ?? 0) + 46)], []);
 ---
 
 <BaseLayout title={`${topic.name} · 山河岁时`} description={`${topic.name}：${topic.lead}`}>
@@ -100,10 +106,16 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
       <p class="ep-lead">{topic.lead}</p>
     </header>
 
+    {topic.lineage && (
+      <ol class="lp-names rv-lineage" aria-label="名称和级别的沿革">
+        {topic.lineage.map((item) => <li><a href={`#${item.step}`} data-lineage={item.step}><strong>{item.name}</strong><small>{item.time}</small><small>{item.rank}</small></a></li>)}
+      </ol>
+    )}
+
     <div class="rv-stage" data-stage-root>
       <figure class="bt-map">
         <svg data-river-map role="img" aria-label={`${topic.name}分期地图`}></svg>
-        <figcaption>{topic.kind === 'road' ? '据史书所记城镇、关口，沿河谷和垭口推算的示意，不表示疆界' : '据史书所记州县连成的示意，不是测绘，不表示疆界'}</figcaption>
+        <figcaption>{topic.kind === 'road' ? '据史书所记城镇、关口，沿河谷和垭口推算的示意，不表示疆界' : city ? '据考古报道、史书和今地形描的示意，不是测绘' : '据史书所记州县连成的示意，不是测绘，不表示疆界'}</figcaption>
       </figure>
       <aside class="rv-panel">
         <div class="bt-phase-stack">
@@ -128,9 +140,10 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
         </div>
         <ul class:list={['rv-legend', `is-${topic.kind}`]} aria-label="图例">
           {legend.map(([cls, label]) => <li><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2,6 L38,6" class={cls} /></svg>{label}</li>)}
-          {topic.kind === 'road' && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-pass"><path d="M-9,8 L-9,-8 L-5,-8 L-5,-5 L-2,-5 L-2,-8 L2,-8 L2,-5 L5,-5 L5,-8 L9,-8 L9,8 L3.4,8 L3.4,2.5 A3.4,3.4 0 0 0 -3.4,2.5 L-3.4,8 Z" /></svg>关口</li>}
-          <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>{words.breach}</li>
-          {lakes && topic.kind === 'lake' && <li><i class="rv-water-chip" aria-hidden="true"></i>当时的湖面</li>}
+          {(topic.kind === 'road' || city) && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-pass"><path d="M-9,8 L-9,-8 L-5,-8 L-5,-5 L-2,-5 L-2,-8 L2,-8 L2,-5 L5,-5 L5,-8 L9,-8 L9,8 L3.4,8 L3.4,2.5 A3.4,3.4 0 0 0 -3.4,2.5 L-3.4,8 Z" /></svg>{city ? '城门' : '关口'}</li>}
+          {(!city || topic.stages.some((stage) => stage.marks.some((mark) => mark.kind === 'breach'))) && <li><svg viewBox="-20 -12 40 24" aria-hidden="true" class="rv-mark is-breach"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.6,1.6 L7,9.5 L0,4.8 L-7,9.5 L-4.6,1.6 L-11,-3.5 L-3,-3.5 Z" /></svg>{words.breach}</li>}
+          {city && <li><svg viewBox="0 0 40 12" aria-hidden="true"><circle cx="20" cy="6" r="3.4" class="rv-anchor" /></svg>今天的地标</li>}
+          {lakes && (topic.kind === 'lake' || city) && <li><i class="rv-water-chip" aria-hidden="true"></i>{city ? '江、湖' : '当时的湖面'}</li>}
           {silted && <li><i class="rv-silt-chip" aria-hidden="true"></i>后来淤出的陆地</li>}
           {isles && <li><i class="rv-isle-chip" aria-hidden="true"></i>当时的岛、后来沉没的地</li>}
         </ul>
@@ -195,12 +208,38 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
       </section>
     )}
 
+    {topic.layers && layerTops && (
+      <section class="ep-section">
+        <h2>{topic.layers.title}</h2>
+        <figure class="rv-profile rv-layers">
+          <svg viewBox="0 0 900 440" role="img" aria-label={topic.layers.text}>
+            {topic.layers.items.map((item, i) => {
+              const y = layerTops[i];
+              const next = layerTops[i + 1] ?? 430;
+              return (
+                <>
+                  <rect x="150" width="600" y={y} height={next - y} class={`is-${i % 2}`} />
+                  <path class="ruin" d={Array.from({ length: 24 }, (_, k) => `M${160 + k * 24.6},${y} v-9 h9 v9`).join(' ')} />
+                  <text x="450" y={y + 25}>{item.name}<tspan class="num" dx="14">{item.time}</tspan></text>
+                  <line class="lock" x1="140" x2="150" y1={y} y2={y} /><text class="num" x="78" y={y + 6}>{item.label}</text>
+                </>
+              );
+            })}
+            <rect x="150" width="600" y="60" height={layerTops[0] - 60} class="silt" />
+            <text x="450" y="104">黄河泥沙和历年堆土</text>
+            <path class="top" d="M130,60 H770" /><text x="450" y="42">今天的地面</text>
+          </svg>
+          <figcaption>{topic.layers.text}（据{topic.layers.source}）</figcaption>
+        </figure>
+      </section>
+    )}
+
     {topic.section && section && (
       <section class="ep-section">
         <h2>{topic.section.title}</h2>
         <figure class="rv-profile is-section">
           <svg viewBox={section.box} role="img" aria-label={topic.section.text}>
-            {section.scale.map((tick) => <><line class="tick" x1="40" x2="860" y1={tick.y} y2={tick.y} /><text class="tick-label" x="34" y={tick.y + 5}>{tick.height} 米</text></>)}
+            {section.scale.map((tick) => <><line class="tick" x1="40" x2="860" y1={tick.y} y2={tick.y} /><text class="tick-label" x="34" y={tick.y + 5}>{tick.height + (topic.section!.base ?? 0)} 米</text></>)}
             <path class="ground" d={section.ground} />
             {section.water && <path class="lake" d={section.water} />}
             {section.marks.map((mark) => <><line class="lock" x1={mark.x} x2={mark.x} y1={mark.y - 4} y2={62 + mark.lift} /><text x={mark.x} y={34 + mark.lift}>{mark.name}</text><text class="num" x={mark.x} y={54 + mark.lift}>{section.about}{mark.height} 米</text></>)}
@@ -211,17 +250,35 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
       </section>
     )}
 
+    {capitals.length > 0 && (
+      <section class="ep-section">
+        <h2>同一把尺子量都城<span>每一格都是 12 公里见方，面积按本站描的轮廓估算</span></h2>
+        <ol class="rv-capitals">
+          {capitals.map((item) => (
+            <li class:list={[{ 'is-here': item.topic === topic.name }]}>
+              <a href={`/r/${item.topic}/`}>
+                <svg viewBox="-6 -6 12 12" aria-hidden="true"><path class="grid" d="M-6,-3H6M-6,0H6M-6,3H6M-3,-6V6M0,-6V6M3,-6V6" /><polygon points={item.points} style={`--course:${item.color}`} /></svg>
+                <strong>{item.name}</strong>
+                <small>{item.time}</small>
+                <span>约 {Math.round(item.area)} 平方公里<br />{item.size}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
     <section class="ep-section">
       <h2>说明</h2>
       <p class="bt-note">{topic.note}</p>
-      <p class="bt-note">出处：{topic.source}。底图地形据 SRTM 等公开高程数据，今河流、湖泊、海岸线据 Natural Earth。</p>
+      <p class="bt-note">出处：{topic.source}。底图地形据 SRTM 等公开高程数据，{city ? '江河湖和今天的地标按高程图与公开坐标描出。' : '今河流、湖泊、海岸线据 Natural Earth。'}</p>
     </section>
   </article>
   <script is:inline type="application/json" data-river-data set:html={dataJson}></script>
 
   <script>
-    import { drawRiverScene, renderRiverStages, type RiverGeo } from '../../lib/timeline/river-map';
-    import { overlayOf, pastCourses, type RiverScene, type RiverTopic } from '../../lib/timeline/river-model';
+    import { drawRiverScene, renderRiverStages, stagePast, type RiverGeo } from '../../lib/timeline/river-map';
+    import { overlayOf, type RiverScene, type RiverTopic } from '../../lib/timeline/river-model';
 
     const root = document.querySelector<HTMLElement>('[data-river]')!;
     const { topic, relief } = JSON.parse(document.querySelector('[data-river-data]')!.textContent!) as { topic: RiverTopic; relief: Record<string, string> };
@@ -246,6 +303,7 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
       });
       prev.disabled = current === 0;
       next.disabled = current === last;
+      root.querySelectorAll<HTMLElement>('[data-lineage]').forEach((link) => (Number(link.dataset.lineage) === current + 1 ? link.setAttribute('aria-current', 'step') : link.removeAttribute('aria-current')));
       map?.show(current, animate);
       history.replaceState(null, '', `#${current + 1}`);
     };
@@ -261,6 +319,10 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
       jump(i);
       // 小图在大图下面：大图不在眼前时把它带回来。
       if (stage.getBoundingClientRect().top < -80) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    root.querySelectorAll<HTMLElement>('[data-lineage]').forEach((link) => link.addEventListener('click', (event) => {
+      event.preventDefault();
+      jump(Number(link.dataset.lineage) - 1);
     }));
     prev.addEventListener('click', () => jump(current - 1));
     next.addEventListener('click', () => jump(current + 1));
@@ -279,13 +341,13 @@ const dataJson = serializeForScript({ topic, relief: (mapRelief as Record<string
 
     Promise.all([json<RiverGeo['land']>('/geo/land.json'), json<RiverGeo['rivers']>('/geo/rivers-detail.json'), json<RiverGeo['lakes']>('/geo/lakes.json')]).then(([land, rivers, lakes]) => {
       const geo: RiverGeo = { land, rivers, lakes };
-      map = renderRiverStages(root.querySelector<SVGSVGElement>('[data-river-map]')!, topic, geo, reliefOf(topic.view));
+      map = renderRiverStages(root.querySelector<SVGSVGElement>('[data-river-map]')!, topic, geo, reliefOf);
       const fromHash = Number(location.hash.slice(1));
       go(Number.isInteger(fromHash) && fromHash >= 1 ? fromHash - 1 : 0);
 
       root.querySelectorAll<SVGSVGElement>('[data-mini]').forEach((svg) => {
         const index = Number(svg.dataset.mini);
-        drawRiverScene(svg, topic, topic.stages[index], geo, { view: topic.view, past: pastCourses(topic, index), mini: true });
+        drawRiverScene(svg, topic, topic.stages[index], geo, { view: topic.stages[index].view ?? topic.view, past: stagePast(topic, index), mini: true });
       });
       root.querySelectorAll<SVGSVGElement>('[data-detail]').forEach((svg) => {
         const detail = topic.details[Number(svg.dataset.detail)];

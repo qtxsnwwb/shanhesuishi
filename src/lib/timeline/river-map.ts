@@ -52,7 +52,7 @@ export type SceneOptions = {
 
 export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: RiverScene, geo: RiverGeo, options: SceneOptions) {
   const { view, past = [], relief, mini = false, animate = false, overlay = false } = options;
-  const projection = viewProjection(view, RIVER_WIDTH, RIVER_HEIGHT);
+  const projection = viewProjection(view, RIVER_WIDTH, RIVER_HEIGHT, topic.kind === 'city');
   const at = (point: LonLat) => projection(point) as [number, number];
   const path = geoPath(projection).digits(1);
   const id = `rv-${(serial += 1)}`;
@@ -68,11 +68,14 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   svg.classList.toggle('is-coast', topic.kind === 'coast');
   const road = topic.kind === 'road';
   svg.classList.toggle('is-lake', topic.kind === 'lake');
+  const city = topic.kind === 'city';
   svg.classList.toggle('is-road', road);
+  svg.classList.toggle('is-city', city);
   // 全国大图上河流只作底图，画细一些。
   svg.classList.toggle('is-wide', road && view.east - view.west > 30);
   svg.replaceChildren();
-  const land = path(geo.land) ?? '';
+  // 城址图只有几十公里宽，全国底图的海岸和河流太粗，整幅按陆地画，江河湖另描。
+  const land = city ? `M0,0H${RIVER_WIDTH}V${RIVER_HEIGHT}H0Z` : path(geo.land) ?? '';
   const defs = element('defs');
   const clip = element('clipPath', { id: `${id}-land` });
   clip.append(element('path', { d: land }));
@@ -93,7 +96,7 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   (scene.floods ?? []).forEach((name) => svg.append(blob(topic.floods[name], { class: 'rv-flood' })));
 
   const { upper, lower } = splitYellowRiver(geo.rivers);
-  if (!mini) {
+  if (!mini && !city) {
     // 道路专题里黄河只是底图，照今天的样子画细线。
     if (road) svg.append(lines([...upper, ...lower], 'bt-river rv-context rv-huang'));
     geo.rivers.features.filter((feature) => feature.properties?.name !== 'Huang').forEach((feature) => {
@@ -118,12 +121,15 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     if (!topic.today) svg.append(element('path', { d: path({ ...geo.lakes, features: geo.lakes.features.filter((feature) => LATE_LAKES.has(String(feature.properties?.name))) }) ?? '', class: 'rv-today' }));
     (topic.today ?? []).filter((name) => !(scene.waters ?? []).includes(name)).forEach((name) => svg.append(blob(topic.waters[name].points, { class: 'rv-today' })));
   }
-  svg.append(element('path', { d: land, class: 'bt-coast' }));
+  if (!city) svg.append(element('path', { d: land, class: 'bt-coast' }));
 
   // 河道：旧的在下，今河道虚线其次，当时的在最上。
   const labels = element('g', { class: 'rv-labels' });
-  past.forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-course is-past', 'data-course': name })));
-  if (!scene.trunk && !mini && !road) {
+  /** 城墙照实画折线，只有遗址范围的画成圆滑的圈。 */
+  const wall = (name: string, attrs: Record<string, string | number>) => (topic.courses[name].soft ? blob : polygon)(topic.courses[name].points, attrs);
+  if (city) past.forEach((name) => svg.append(wall(name, { class: 'rv-course is-past', 'data-course': name })));
+  else past.forEach((name) => svg.append(line(topic.courses[name].points, { class: 'rv-course is-past', 'data-course': name })));
+  if (!scene.trunk && !mini && !road && !city) {
     const drawn = new Set(scene.courses.map(([name]) => name));
     if (topic.kind === 'lake' || topic.kind === 'coast') {
       // 湖泊、海岸专题的「今天」另有画法，这里不画今黄河。
@@ -132,16 +138,33 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   }
   (scene.lines ?? []).forEach((name) => {
     const item = topic.lines[name];
-    svg.append(line(item.points, { class: `rv-${item.kind}` }));
+    // 御街、中轴线是笔直的街，照折线画。
+    svg.append(item.kind === 'axis' ? element('path', { d: `M${item.points.map((point) => at(point).map((n) => n.toFixed(1)).join(',')).join('L')}`, class: 'rv-axis' }) : line(item.points, { class: `rv-${item.kind}` }));
     if (!mini) {
       const [x, y] = at(item.at);
       if (x > 20 && x < RIVER_WIDTH - 20 && y > 20 && y < RIVER_HEIGHT - 20) labels.append(text(item.name, { x: x + 7, y, class: `rv-line-label is-${item.kind}` }));
     }
   });
-  const order: Record<CourseRole, number> = { sea: 0, past: 1, canal: 2, river: 2, branch: 3, main: 4, rail: 5 };
-  if (!road) svg.append(lines(upper, `rv-course ${canal ? 'is-river' : 'is-main'} rv-trunk`));
+  const order: Record<CourseRole, number> = { sea: 0, past: 1, canal: 2, river: 2, branch: 3, main: city ? 3 : 4, outer: 2, rail: 5 };
+  if (!road && !city) svg.append(lines(upper, `rv-course ${canal ? 'is-river' : 'is-main'} rv-trunk`));
   const drawCourse = ([name, role]: [string, CourseRole], i: number) => {
     const course = topic.courses[name];
+    if (city && (role === 'main' || role === 'branch' || role === 'outer')) {
+      const group = groups.findIndex((item) => item.courses.includes(name));
+      const node = wall(name, { class: `rv-course is-${role}${course.soft ? ' is-soft' : ''}`, 'data-course': overlay ? group : name });
+      if (overlay && group >= 0) {
+        node.style.stroke = groups[group].color;
+        node.style.fill = groups[group].color;
+      }
+      svg.append(node);
+      if (animate && role === 'main' && !course.soft) {
+        const length = node.getTotalLength();
+        node.style.strokeDasharray = `${length}`;
+        node.style.strokeDashoffset = `${length}`;
+        node.style.animation = 'bt-draw 1.6s ease-out forwards';
+      }
+      return;
+    }
     if (role === 'main') svg.append(line(course.points, { class: 'rv-casing' }));
     if (role === 'rail') svg.append(line(course.points, { class: 'rv-rail-bed' }));
     const group = groups.findIndex((item) => item.courses.includes(name));
@@ -172,9 +195,34 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
     if (spot) labels.append(text(topic.courses[name].name.includes('淮') ? '淮河' : '黄河', { x: spot[0], y: spot[1], class: 'rv-river-label' }));
   });
 
+  // 城址图字多：今天的地标、山名和当期的地名、城门叠在一起时让开。
+  const taken = (city ? [...scene.places.map((item) => ({ ...item, text: item.name, gap: 7 })), ...scene.marks.map((item) => ({ ...item, side: ({ above: 'up', below: 'down' } as Record<string, string>)[item.at ?? 'below'] ?? item.at, gap: 14 }))] : []).map((item) => labelBox(at([item.lon, item.lat]), item.text, item.side, item.gap));
+  const clash = (box: Box) => taken.some((other) => box.x0 < other.x1 && other.x0 < box.x1 && box.y0 < other.y1 && other.y0 < box.y1);
+  if (city) {
+    (topic.anchors ?? []).filter((place) => !scene.places.some((other) => other.name === place.name)).forEach((place) => {
+      const [x, y] = at([place.lon, place.lat]);
+      if (x < 25 || x > RIVER_WIDTH - 25 || y < 25 || y > RIVER_HEIGHT - 45 || clash(labelBox([x, y], place.name, place.side, 7))) return;
+      const left = place.side === 'left';
+      const middle = place.side === 'down' || place.side === 'up';
+      const label = element('text', { x: middle ? x : left ? x - 7 : x + 7, y: place.side === 'down' ? y + 17 : place.side === 'up' ? y - 8 : y + 5, 'text-anchor': middle ? 'middle' : left ? 'end' : 'start', class: 'rv-anchor-label' });
+      label.append(place.name);
+      labels.append(element('circle', { cx: x, cy: y, r: 3, class: 'rv-anchor' }), label);
+    });
+    // 比例尺：取占画幅约五分之一的整数公里
+    const centre = (view.south + view.north) / 2;
+    const [x0] = at([view.west, centre]);
+    const [x1] = at([view.east, centre]);
+    const perKm = (x1 - x0) / ((view.east - view.west) * 111.32 * Math.cos((centre * Math.PI) / 180));
+    const km = [10, 5, 2, 1, 0.5].find((value) => value * perKm <= RIVER_WIDTH * 0.24) ?? 0.5;
+    const bar = element('g', { class: 'rv-scale', transform: `translate(26 ${RIVER_HEIGHT - 24})` });
+    bar.append(element('path', { d: `M0,-7 V0 H${(km * perKm).toFixed(1)} V-7` }), text(`${km} 公里`, { x: (km * perKm) / 2, y: -10, 'text-anchor': 'middle' }));
+    labels.append(bar);
+  }
+
   // 水名、山名、古湖名
   topic.labels.forEach((label) => {
     const [x, y] = at([label.lon, label.lat]);
+    if (clash(labelBox([x, y], label.text, 'right', 0))) return;
     if (x > 30 && x < RIVER_WIDTH - 60 && y > 20 && y < RIVER_HEIGHT - 10) labels.append(text(label.text, { x, y, class: label.kind === 'land' ? 'rv-land-label' : 'bt-water-label' }));
   });
   (scene.quiet ? [] : scene.waters ?? []).forEach((name) => {
@@ -186,7 +234,7 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   (scene.names ?? []).forEach(([name, lon, lat]) => {
     const [x, y] = at([lon, lat]);
     // 钱塘江这类天然河道用水的颜色，和运河分开。
-    labels.append(text(name, { x, y, class: road ? 'rv-canal-name is-road' : name === '钱塘江' || (!canal && !/运河|新河|渠/.test(name)) ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
+    labels.append(text(name, { x, y, class: road ? 'rv-canal-name is-road' : name === '钱塘江' || (!canal && !/运河|新河|渠|汴河|五丈河|漕/.test(name) && !(city && /蔡河|鸿沟|通惠河/.test(name))) ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
   });
   scene.places.forEach((place) => labels.append(...drawPlace(place, at([place.lon, place.lat]))));
   scene.marks.forEach((mark) => {
@@ -217,11 +265,26 @@ function drawPlace(place: RiverPlace, [x, y]: [number, number]) {
   return [element('circle', { cx: x, cy: y, r: 3.4, class: 'bt-place-dot' }), label];
 }
 
+type Box = { x0: number; x1: number; y0: number; y1: number };
+/** 一处标注（圆点加文字）大致占的方框。 */
+function labelBox([x, y]: [number, number], name: string, side: string | undefined, gap: number): Box {
+  const width = name.length * 15;
+  if (side === 'up' || side === 'down') return { x0: x - width / 2, x1: x + width / 2, y0: side === 'up' ? y - gap - 16 : y - 4, y1: side === 'up' ? y + 4 : y + gap + 16 };
+  return { x0: side === 'left' ? x - gap - width : x - 4, x1: side === 'left' ? x + 4 : x + gap + width, y0: y - 9, y1: y + 9 };
+}
+
+/** 这一期图上要不要画以前的旧迹：单独取景、和全图不挨着的（如良渚）不画。 */
+export function stagePast(topic: RiverTopic, index: number) {
+  const { view } = topic.stages[index];
+  const apart = view && (view.east < topic.view.west || view.west > topic.view.east || view.north < topic.view.south || view.south > topic.view.north);
+  return apart ? [] : pastCourses(topic, index);
+}
+
 /** 逐步推演的大图。 */
-export function renderRiverStages(svg: SVGSVGElement, topic: RiverTopic, geo: RiverGeo, relief?: string) {
+export function renderRiverStages(svg: SVGSVGElement, topic: RiverTopic, geo: RiverGeo, reliefOf: (view: MapView) => string | undefined) {
   return {
     show(index: number, animate = true) {
-      drawRiverScene(svg, topic, topic.stages[index], geo, { view: topic.view, past: pastCourses(topic, index), relief, animate });
+      drawRiverScene(svg, topic, topic.stages[index], geo, { view: topic.stages[index].view ?? topic.view, past: stagePast(topic, index), relief: reliefOf(topic.stages[index].view ?? topic.view), animate });
     },
   };
 }
