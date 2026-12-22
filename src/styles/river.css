@@ -44,6 +44,7 @@
 .is-mini .rv-course.is-river.rv-trunk { stroke-width: 9; }
 .is-mini .rv-course.is-sea { stroke-width: 8; stroke-dasharray: 22 18; }
 .rv-canal-name { fill: #1f5f38; font-size: 22px; text-anchor: middle; }
+.rv-canal-name.is-natural { fill: #3e6b7e; }
 .rv-river-label { fill: #1d5c86; font-size: 16px; }
 .rv-casing { fill: none; stroke: rgba(251, 246, 233, .75); stroke-width: 11; stroke-linecap: round; }
 .rv-today { fill: none; stroke: #47545c; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }

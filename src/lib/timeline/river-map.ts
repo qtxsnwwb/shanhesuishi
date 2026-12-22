@@ -152,7 +152,8 @@ export function drawRiverScene(svg: SVGSVGElement, topic: RiverTopic, scene: Riv
   });
   (scene.names ?? []).forEach(([name, lon, lat]) => {
     const [x, y] = at([lon, lat]);
-    labels.append(text(name, { x, y, class: 'rv-canal-name' }));
+    // 钱塘江这类天然河道用水的颜色，和运河分开。
+    labels.append(text(name, { x, y, class: name.endsWith('江') ? 'rv-canal-name is-natural' : 'rv-canal-name' }));
   });
   scene.places.forEach((place) => labels.append(...drawPlace(place, at([place.lon, place.lat]))));
   scene.marks.forEach((mark) => {
