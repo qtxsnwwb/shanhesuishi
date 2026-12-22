@@ -58,11 +58,11 @@ test.describe('朝代页', () => {
 
   test('is reachable from the dynasty index in the column', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '朝代', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: '选朝代' }).click({ force: true });
     const index = page.getByRole('navigation', { name: '朝代索引' });
     const link = index.getByRole('link', { name: '唐朝代总览' });
     expect(await decodedHref(link)).toBe('/d/唐/');
-    await expect(index.getByRole('link', { name: '目录：专题与朝代 →' })).toBeVisible();
+    await expect(index.getByRole('link', { name: '看朝代长卷 →' })).toBeVisible();
     await link.click();
     await expect(page.getByRole('heading', { level: 1, name: '唐' })).toBeVisible();
   });
@@ -76,17 +76,30 @@ test.describe('专题与目录', () => {
     expect(await decodedHref(page.locator('.tp-group h3').getByRole('link', { name: '北宋' }))).toBe('/d/北宋/');
   });
 
-  test('first visits point at the catalog until the tip is closed', async ({ page }) => {
+  test('the catalog opens on the home page and leads straight to each section', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: '目录：专题线与朝代总览' })).toHaveText('目录');
-    const tip = page.locator('[data-catalog-tip]');
-    await expect(tip).toBeVisible();
-    await expect(tip.getByRole('link')).toHaveAttribute('href', '/catalog/');
-    await tip.getByRole('button', { name: '关闭目录提示' }).click();
-    await expect(tip).toBeHidden();
-    await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: '山河岁时' })).toBeVisible();
-    await expect(tip).toBeHidden();
+    const toggle = page.getByRole('button', { name: '目录', exact: true });
+    const panel = page.getByRole('navigation', { name: '目录' });
+    await expect(panel).toBeHidden();
+    await toggle.click();
+    await expect(panel).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const links: Array<[string, string]> = [['军事', '/military/'], ['人物', '/gallery/'], ['朝代', '/catalog/#dynasties'], ['山河变迁', '/r/'], ['专题', '/catalog/#themes'], ['地点', '/catalog/#places'], ['人物对比', '/compare/'], ['舆图小试', '/quiz/']];
+    for (const [name, href] of links) await expect(panel.locator('li a').filter({ has: page.getByText(name, { exact: true }) })).toHaveAttribute('href', href);
+    // 按 Esc 收起，焦点回到按钮；开别的面板时目录让开
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await toggle.click();
+    await page.getByRole('button', { name: '选朝代' }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole('navigation', { name: '朝代索引' })).toBeVisible();
+    // 点空白处收起
+    await page.locator('.site-header h1').click();
+    await expect(page.getByRole('navigation', { name: '朝代索引' })).toBeHidden();
+    await toggle.click();
+    await panel.getByRole('link', { name: /山河变迁/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '山河变迁' })).toBeVisible();
   });
 
   test('event pages name their themes, and the catalog is reachable from the column', async ({ page }) => {
@@ -94,7 +107,8 @@ test.describe('专题与目录', () => {
     expect(await decodedHref(page.locator('.ep-meta').getByRole('link', { name: '科举与选官' }))).toBe('/t/科举与选官/');
 
     await page.goto('/');
-    await page.getByRole('link', { name: '目录：专题线与朝代总览' }).click();
+    await page.getByRole('button', { name: '目录', exact: true }).click();
+    await page.getByRole('link', { name: '查看完整目录 →' }).click();
     await expect(page.getByRole('heading', { level: 1, name: '目录' })).toBeVisible();
     expect(await page.locator('.cat-theme-grid li').count()).toBeGreaterThanOrEqual(8);
     expect(await page.locator('.cat-ribbon li').count()).toBeGreaterThan(20);
@@ -246,11 +260,19 @@ test.describe('人物对比', () => {
 
 test.describe('地点的历代名称', () => {
   test('place page lists the names the place was recorded under, ending with the modern name', async ({ page }) => {
+    await page.goto(path('l', '扬州'));
+    const names = page.locator('.lp-names');
+    await expect(names).toContainText('广陵');
+    await expect(names).toContainText('江都');
+    await expect(names.locator('.lp-names-now')).toContainText('今江苏');
+  });
+
+  test('a city with its own maps lists its names by period and links to them', async ({ page }) => {
     await page.goto(path('l', '开封'));
     const names = page.locator('.lp-names');
+    await expect(names).toContainText('大梁');
     await expect(names).toContainText('汴京');
-    await expect(names).toContainText('开封');
-    await expect(names.locator('.lp-names-now')).toContainText('今');
+    expect(await decodedHref(names.getByRole('link', { name: '东京' }))).toBe('/r/开封/#3');
   });
 });
 

@@ -7,6 +7,7 @@ import { siteEvents } from '../lib/timeline/site-data';
 import { reignAt } from '../lib/timeline/reign';
 import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../lib/timeline/battles';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
+import { THEMES as THEME_LINES } from '../lib/timeline/themes';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
 // 首屏只内嵌全景级就会出现的事件，其余事件按朝代分包（/data/era-N.json），缩放、滚动到时再拉取。
@@ -17,6 +18,17 @@ const timelineEndYear = Math.max(...events.map((event) => event.year), new Date(
 const segments = buildDynastySegments(timelineEndYear);
 const timelineStartYear = segments[0].start;
 const defaultEvent = events.find((event) => event.year === 755) ?? events[0];
+// 顶栏「目录」展开的栏目：点哪个直接进哪个，不用先跳到目录页。
+const catalogEntries = [
+  { name: '军事', note: '战役沙盘、名将、兵制', href: '/military/' },
+  { name: '人物', note: '画廊与关系网', href: '/gallery/' },
+  { name: '朝代', note: '每朝大事、版图、人物', href: '/catalog/#dynasties' },
+  { name: '山河变迁', note: '河道、道路、古都', href: '/r/' },
+  { name: '专题', note: `${THEME_LINES.length} 条线贯穿历代`, href: '/catalog/#themes' },
+  { name: '地点', note: '古今地名对照', href: '/catalog/#places' },
+  { name: '人物对比', note: '两人一生并排看', href: '/compare/' },
+  { name: '舆图小试', note: '看图答题得称号', href: '/quiz/' },
+];
 const zoomLevels = Object.entries(ZOOM_LEVEL_LABELS) as [ZoomLevel, string][];
 const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCard));
 // 有地点页的地名：舆图上点开地点时给出「此地历代往事」的链接。
@@ -34,13 +46,17 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <p>中国历史时空探索</p>
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
-      <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
-      <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
-      <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览" data-catalog-link>目录</a>
-      <div class="catalog-tip" data-catalog-tip hidden>
-        <a href="/catalog/" data-catalog-link>战役、人物、专题、山河变迁<br />都从目录进去 →</a>
-        <button type="button" aria-label="关闭目录提示" data-catalog-tip-close>×</button>
+      <div class="site-nav">
+        <button type="button" class="has-panel" aria-expanded="false" aria-controls="catalog-panel" data-catalog-toggle>目录</button>
+        <button type="button" aria-label="搜索历史" data-search-toggle>搜索</button>
+        <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随机</button>
       </div>
+      <nav class="catalog-panel" id="catalog-panel" aria-label="目录" data-catalog-panel hidden>
+        <ul>
+          {catalogEntries.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}
+        </ul>
+        <a class="catalog-panel-all" href="/catalog/">查看完整目录 →</a>
+      </nav>
     </header>
     <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
     <aside class="explore-hint" aria-label="探索提示">
@@ -83,30 +99,37 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
 
     <nav class="bottom-tools" aria-label="时空柱工具">
       <div class="tool-group">
-        <button type="button" data-dynasty-toggle>朝代</button><button type="button" data-filter-toggle>类型筛选</button><button type="button" data-view-toggle aria-pressed="false" aria-label="切换到立体时空柱" hidden>立体</button><button type="button" data-map-toggle aria-pressed="false" aria-label="显示历史舆图">舆图</button><button type="button" data-ground-toggle aria-pressed="false" aria-label="柱立山河：把舆图铺在立体时空柱脚下" hidden>山河</button>
+        <button type="button" class="has-panel" aria-expanded="false" aria-controls="dynasty-panel" data-dynasty-toggle>选朝代</button>
+        <button type="button" class="has-panel" aria-expanded="false" aria-controls="category-panel" data-filter-toggle>选类型<b data-filter-count hidden></b></button>
       </div>
-      <div class="zoom-levels" role="group" aria-label="缩放层级">
+      <div class="tool-group">
+        <button type="button" data-view-toggle aria-pressed="false" aria-label="立体时空柱" title="开：立体时空柱；关：平面时空柱" hidden>立体</button>
+        <button type="button" data-map-toggle aria-pressed="false" aria-label="历史地图" title="在旁边显示历史地图">地图</button>
+        <button type="button" data-ground-toggle aria-pressed="false" aria-label="铺地图" title="把地图铺在时空柱脚下" hidden>铺地图</button>
+      </div>
+      <div class="zoom-tools" role="group" aria-label="缩放时间轴">
+        <span class="zoom-caption" aria-hidden="true">缩放</span>
+        <button type="button" class="zoom-step" data-zoom-out aria-label="缩小时间轴" title="缩小" disabled>−</button>
         {zoomLevels.map(([level, label]) => (
           <button type="button" data-zoom-level={level} aria-label={`切换到${label}级`} aria-pressed={level === 'overview' ? 'true' : 'false'}>{label}</button>
         ))}
-      </div>
-      <div class="timeline-zoom" aria-label="时间轴缩放">
-        <button type="button" data-zoom-out aria-label="缩小时间轴" disabled>−</button><output data-zoom-status role="status" aria-label="时间轴缩放档位">第 1 档</output><button type="button" data-zoom-in aria-label="放大时间轴">+</button>
+        <button type="button" class="zoom-step" data-zoom-in aria-label="放大时间轴" title="放大">+</button>
+        <output class="visually-hidden" data-zoom-status role="status" aria-label="时间轴缩放档位">第 1 档</output>
       </div>
     </nav>
     <div class="scene-3d" data-scene-3d hidden></div>
     <aside class="history-map" data-history-map aria-label="历史舆图" hidden></aside>
     <svg class="map-link" data-map-link aria-hidden="true"><path d="" /></svg>
-    <nav class="dynasty-index" aria-label="朝代索引" hidden>
+    <nav class="dynasty-index" id="dynasty-panel" aria-label="朝代索引" hidden>
       {dynastyCatalog.map((dynasty) => (
         <div class="dynasty-row">
           <button type="button" data-dynasty={dynasty}>{dynasty}</button>
-          <a href={`/d/${dynasty}/`} aria-label={`${dynasty}朝代总览`} title="朝代总览：大事、版图、人物">览</a>
+          <a href={`/d/${dynasty}/`} aria-label={`${dynasty}朝代总览`} title="朝代总览：大事、版图、人物">总览</a>
         </div>
       ))}
-      <a class="dynasty-index-catalog" href="/catalog/">目录：专题与朝代 →</a>
+      <a class="dynasty-index-catalog" href="/catalog/#dynasties">看朝代长卷 →</a>
     </nav>
-    <fieldset class="category-filter" hidden aria-label="事件类型筛选">
+    <fieldset class="category-filter" id="category-panel" hidden aria-label="事件类型筛选">
       <legend>可多选 · 命中任一类型</legend>
       {['政治', '军事', '经济', '文化', '科技', '社会', '外交'].map((category) => (
         <label><input type="checkbox" value={category} />{category}</label>
@@ -213,22 +236,6 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
 
     const app = document.querySelector<HTMLElement>('.spacetime-app');
 
-    // 头几次来的人不知道有目录：在「目录」下面挂一句提示。点过、关过或看过三次就不再出现。
-    const catalogTip = document.querySelector<HTMLElement>('[data-catalog-tip]');
-    const CATALOG_TIP_KEY = 'shanhesuishi:catalog-tip';
-    const CATALOG_TIP_VISITS = 3;
-    const rememberCatalogTip = (value: number) => { try { localStorage.setItem(CATALOG_TIP_KEY, String(value)); } catch { /* 存不了就下次再提示 */ } };
-    let catalogTipSeen = 0;
-    try { catalogTipSeen = Number(localStorage.getItem(CATALOG_TIP_KEY) ?? 0); } catch { catalogTipSeen = 0; }
-    if (catalogTip && catalogTipSeen < CATALOG_TIP_VISITS) {
-      catalogTip.hidden = false;
-      rememberCatalogTip(catalogTipSeen + 1);
-    }
-    document.querySelector('[data-catalog-tip-close]')?.addEventListener('click', () => {
-      if (catalogTip) catalogTip.hidden = true;
-      rememberCatalogTip(CATALOG_TIP_VISITS);
-    });
-    document.querySelectorAll('[data-catalog-link]').forEach((link) => link.addEventListener('click', () => rememberCatalogTip(CATALOG_TIP_VISITS)));
     const columnScene = document.querySelector<HTMLElement>('.column-scene');
     const reading = document.querySelector<HTMLDialogElement>('.reading-layer');
     const title = document.querySelector<HTMLElement>('[data-reading-title]');
@@ -1129,15 +1136,27 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     reading?.addEventListener('cancel', (event) => { event.preventDefault(); closeReading(); });
 
     /* ---------- 工具栏 ---------- */
-    document.querySelector<HTMLButtonElement>('[data-filter-toggle]')?.addEventListener('click', () => {
-      if (filter) filter.hidden = !filter.hidden;
+    // 目录、选朝代、选类型三个面板：同时只开一个；再点按钮、点别处、按 Esc 都能收起。
+    const panels = ([['[data-catalog-toggle]', document.querySelector<HTMLElement>('[data-catalog-panel]')], ['[data-dynasty-toggle]', dynastyIndex], ['[data-filter-toggle]', filter]] as const)
+      .flatMap(([selector, panel]) => { const button = document.querySelector<HTMLButtonElement>(selector); return button && panel ? [{ button, panel }] : []; });
+    const openPanel = (target: HTMLElement | null) => panels.forEach(({ button, panel }) => {
+      panel.hidden = panel !== target;
+      button.setAttribute('aria-expanded', String(panel === target));
     });
-    document.querySelector<HTMLButtonElement>('[data-dynasty-toggle]')?.addEventListener('click', () => {
-      if (dynastyIndex) dynastyIndex.hidden = !dynastyIndex.hidden;
+    panels.forEach(({ button, panel }) => button.addEventListener('click', () => openPanel(panel.hidden ? panel : null)));
+    document.addEventListener('click', (event) => {
+      const target = event.target as Node;
+      if (!panels.some(({ button, panel }) => button.contains(target) || panel.contains(target))) openPanel(null);
+    });
+    document.addEventListener('keydown', (event) => {
+      const opened = event.key === 'Escape' ? panels.find(({ panel }) => !panel.hidden) : undefined;
+      if (!opened || document.querySelector('dialog[open]')) return;
+      openPanel(null);
+      opened.button.focus();
     });
     dynastyIndex?.querySelectorAll<HTMLButtonElement>('[data-dynasty]').forEach((item, index) => item.addEventListener('click', async () => {
       if (is3d) {
-        dynastyIndex.hidden = true;
+        openPanel(null);
         const segment = segments[index];
         if (segment) scene3d?.goTo(Math.round((segment.start + Math.min(segment.end, timelineEndYear)) / 2));
         return;
@@ -1146,7 +1165,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       ensureLevel('dynasty');
       const segment = axis?.segments[index];
       if (segment) settleOn({ year: nearestTimelineYear((segment.top + segment.bottom) / 2), offset: 0 });
-      dynastyIndex.hidden = true;
+      openPanel(null);
       const focusFirst = () => {
         const firstEvent = yearGroups.find((group) => group.node.dataset.dynasty === item.dataset.dynasty);
         if (firstEvent) focusYear(firstEvent.node);
@@ -1201,9 +1220,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     if (viewToggle && sceneHost && webglSupported) viewToggle.hidden = false;
     const syncViewToggle = () => {
       if (!viewToggle) return;
-      viewToggle.textContent = is3d ? '平面' : '立体';
       viewToggle.setAttribute('aria-pressed', String(is3d));
-      viewToggle.setAttribute('aria-label', is3d ? '切换到平面时空柱' : '切换到立体时空柱');
     };
     const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     /** 切换时保持当前年份和档位：平面取视口中心的年份，立体取镜头对准的年份。 */
@@ -1484,7 +1501,6 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       document.documentElement.classList.toggle('has-map', on);
       mapHost.hidden = !on;
       mapToggle.setAttribute('aria-pressed', String(on));
-      mapToggle.setAttribute('aria-label', on ? '收起历史舆图' : '显示历史舆图');
       if (remember) {
         try {
           localStorage.setItem(MAP_KEY, on ? 'on' : 'off');
@@ -1563,7 +1579,6 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       if (!groundToggle) return;
       groundOn = on && is3d;
       groundToggle.setAttribute('aria-pressed', String(groundOn));
-      groundToggle.setAttribute('aria-label', groundOn ? '收起柱脚下的舆图' : '柱立山河：把舆图铺在立体时空柱脚下');
       app?.classList.toggle('is-ground', groundOn);
       window.clearInterval(groundTimer);
       groundKey = '';
@@ -1577,7 +1592,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       groundTimer = window.setInterval(() => void syncGround(), 500);
     };
     groundToggle?.addEventListener('click', () => setGround(!groundOn));
-    /** 「山河」按钮只在立体版出现；回到平面版时收起柱脚下的舆图。 */
+    /** 「铺地图」按钮只在立体版出现；回到平面版时收起柱脚下的舆图。 */
     const syncGroundToggle = () => {
       if (!groundToggle) return;
       groundToggle.hidden = !is3d;
@@ -1604,7 +1619,14 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     };
 
     /* ---------- 筛选与搜索 ---------- */
+    const filterCount = document.querySelector<HTMLElement>('[data-filter-count]');
     const applyFilter = () => {
+      // 面板收起后也看得出正在筛选：按钮上写选了几类。
+      const chosen = filter?.querySelectorAll('input:checked').length ?? 0;
+      if (filterCount) {
+        filterCount.hidden = chosen === 0;
+        filterCount.textContent = chosen ? String(chosen) : '';
+      }
       if (!filter) return;
       const selected = new Set([...filter.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value));
       eventNodes.forEach((event) => {

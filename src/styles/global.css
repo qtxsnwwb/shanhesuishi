@@ -32,6 +32,7 @@
 /* 缩放时由脚本锁定视口锚点，关闭浏览器自带的滚动锚定以免两者互相修正 */
 html { overflow-anchor: none; }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ::selection { background: rgba(168, 50, 42, .2); }
 
 body {
@@ -95,68 +96,55 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   line-height: 1.2;
 }
 .site-logo { display: block; flex: none; width: 2.4rem; height: 2.4rem; margin-left: -.2rem; }
-.site-header > button {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  padding: 0;
-  border: 1px solid var(--ink-soft);
-  border-radius: 50%;
-  background: var(--paper-light);
-  box-shadow: inset 0 0 0 2px var(--paper-light), inset 0 0 0 3px var(--line-soft);
+.site-nav { display: flex; align-items: center; margin-left: .35rem; padding-left: .45rem; border-left: 1px solid var(--line); }
+.site-nav button {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  height: 2.3rem;
+  padding: 0 .7rem;
+  border: 0;
+  border-radius: 2px;
+  background: none;
   color: var(--ink-soft);
   font-family: var(--font-kai);
-  font-size: .95rem;
+  font-size: 1.02rem;
+  letter-spacing: .1em;
+  white-space: nowrap;
   transition: background 160ms ease, color 160ms ease;
 }
-.site-header .site-catalog {
-  flex: none;
-  padding: .34rem .7rem .3rem .85rem;
-  border: 1px solid var(--cinnabar);
-  background: var(--cinnabar);
-  box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .55);
-  color: #fdf1dc;
-  font-family: var(--font-kai);
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: .15em;
-  line-height: 1.3;
-  text-decoration: none;
-  transition: background 160ms ease;
-}
-.site-header .site-catalog:hover { background: #8e2820; box-shadow: inset 0 0 0 2px #8e2820, inset 0 0 0 3px rgba(251, 236, 210, .55); }
-.site-header .site-catalog:focus-visible, .catalog-tip a:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 3px; }
-/* 目录提示：挂在「目录」下面，尖角指着它 */
-.catalog-tip {
+.site-nav button:hover { background: rgba(168, 50, 42, .08); color: var(--cinnabar-deep); }
+.site-nav .has-panel { color: var(--ink); font-weight: 700; }
+.site-nav .has-panel[aria-expanded="true"] { background: rgba(90, 65, 35, .1); }
+/* 会弹出面板的按钮带一个小箭头，指向面板弹出的方向；打开后反过来 */
+.has-panel::after { content: ""; flex: none; width: .4em; height: .4em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-.12em) rotate(45deg); }
+.has-panel[aria-expanded="true"]::after { transform: translateY(.12em) rotate(225deg); }
+
+/* 目录面板：挂在顶栏下面，和顶栏一样宽 */
+.site-header:has(.catalog-panel:not([hidden])) { z-index: 9; background: var(--paper-light); }
+.catalog-panel {
   position: absolute;
-  top: calc(100% + .7rem);
-  left: calc(100% - 5rem);
-  display: flex;
-  align-items: flex-start;
-  border: 1px solid var(--cinnabar);
+  top: calc(100% + .5rem);
+  right: 0;
+  left: 0;
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
+  padding: .5rem;
+  border: 1px solid var(--line);
   background: var(--paper-light);
-  box-shadow: .2rem .3rem .9rem rgba(60, 40, 20, .2);
-  white-space: nowrap;
+  box-shadow: .2rem .4rem 1.4rem rgba(60, 40, 20, .26);
 }
-.catalog-tip[hidden] { display: none; }
-.catalog-tip::before {
-  content: "";
-  position: absolute;
-  top: -.42rem;
-  left: 1.5rem;
-  width: .7rem;
-  height: .7rem;
-  border-top: 1px solid var(--cinnabar);
-  border-left: 1px solid var(--cinnabar);
-  background: var(--paper-light);
-  transform: rotate(45deg);
-}
-.catalog-tip a { padding: .55rem 0 .5rem .85rem; color: var(--ink); font-family: var(--font-kai); font-size: .92rem; letter-spacing: .06em; line-height: 1.55; text-decoration: none; }
-.catalog-tip a:hover { color: var(--cinnabar); }
-.catalog-tip button { width: 2rem; height: 2rem; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 1.1rem; line-height: 1; }
-.catalog-tip button:hover { color: var(--cinnabar); }
-.site-header > button:hover { background: var(--cinnabar); color: var(--paper-light); box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .6); }
+.catalog-panel ul { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; list-style: none; }
+.catalog-panel li { display: grid; border-bottom: 1px solid var(--line-soft); }
+.catalog-panel li:nth-child(odd) { border-right: 1px solid var(--line-soft); }
+.catalog-panel li a { display: grid; align-content: start; gap: .12rem; padding: .6rem .75rem; color: var(--ink); text-decoration: none; }
+.catalog-panel strong { font-family: var(--font-kai); font-size: 1.12rem; letter-spacing: .1em; }
+.catalog-panel small { color: var(--ink-soft); font-size: .8rem; }
+.catalog-panel li a:hover, .catalog-panel li a:focus-visible { background: rgba(168, 50, 42, .07); }
+.catalog-panel li a:hover strong, .catalog-panel li a:focus-visible strong { color: var(--cinnabar); }
+.catalog-panel a:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: -2px; }
+.catalog-panel-all { display: block; padding: .65rem .75rem .35rem; color: var(--cinnabar); font-family: var(--font-kai); font-size: .95rem; letter-spacing: .08em; text-align: center; text-decoration: none; }
+.catalog-panel-all:hover { text-decoration: underline; text-underline-offset: .25em; }
 
 /* ---------- 便笺 · 探索提示 ---------- */
 .explore-hint {
@@ -513,36 +501,31 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   transform: translateX(-50%);
 }
 .bottom-tools button {
-  min-width: 4.6rem;
-  padding: .55rem .9rem;
+  padding: .55rem .8rem;
   border: 0;
-  border-right: 1px solid rgba(214, 180, 110, .28);
   background: transparent;
   color: #ead6a6;
   font-family: var(--font-kai);
-  font-size: .92rem;
-  letter-spacing: .18em;
+  font-size: .95rem;
+  letter-spacing: .1em;
   white-space: nowrap;
   transition: color 160ms ease, background 160ms ease;
 }
 .bottom-tools button:hover:not(:disabled) { background: rgba(214, 180, 110, .12); color: #fff3d6; }
-.tool-group, .zoom-levels { display: flex; }
-.tool-group button:last-child { border-right: 0; }
-.zoom-levels { border-inline: 1px solid rgba(214, 180, 110, .28); }
-.zoom-levels button { min-width: 3.3rem; padding-inline: .7rem; border-right: 0; letter-spacing: .12em; }
-.zoom-levels button[aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
-.timeline-zoom { display: flex; align-items: center; }
-.timeline-zoom button { min-width: 2.4rem; padding-inline: .5rem; border-right: 0; font-family: var(--font-song); font-size: 1.05rem; letter-spacing: 0; }
-.timeline-zoom button:disabled { opacity: .3; cursor: default; }
-.timeline-zoom output {
-  min-width: 3.4rem;
-  padding: .15rem .3rem;
-  border-inline: 1px solid rgba(214, 180, 110, .28);
-  color: #f3e3bd;
-  font-size: .8rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
+/* 三组：选什么、怎么显示、缩放。亮起并带金线的是当前开着的 */
+.tool-group, .zoom-tools { display: flex; align-items: stretch; }
+.tool-group { border-right: 1px solid rgba(214, 180, 110, .28); }
+.tool-group button + button { border-left: 1px solid rgba(214, 180, 110, .28); }
+.bottom-tools button[aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
+.bottom-tools .has-panel { display: flex; align-items: center; justify-content: center; gap: .35em; }
+.bottom-tools .has-panel::after { transform: translateY(.12em) rotate(225deg); }
+.bottom-tools .has-panel[aria-expanded="true"] { background: rgba(214, 180, 110, .18); color: #fff3d6; }
+.bottom-tools .has-panel[aria-expanded="true"]::after { transform: translateY(-.12em) rotate(45deg); }
+.bottom-tools [data-filter-count] { min-width: 1.25em; padding: 0 .3em; border-radius: 1em; background: var(--gold); color: var(--lacquer); font-family: var(--font-song); font-size: .78em; font-weight: 700; line-height: 1.5; letter-spacing: 0; text-align: center; }
+.zoom-caption { align-self: center; padding-left: .8rem; color: rgba(234, 214, 166, .72); font-family: var(--font-kai); font-size: .8rem; letter-spacing: .1em; white-space: nowrap; }
+.bottom-tools .zoom-step { min-width: 2.3rem; padding-inline: .5rem; font-family: var(--font-song); font-size: 1.1rem; letter-spacing: 0; }
+.bottom-tools .zoom-step:disabled { opacity: .3; cursor: default; }
+.zoom-tools [data-zoom-level] { padding-inline: .65rem; }
 
 /* ---------- 类型筛选 ---------- */
 .category-filter {
@@ -598,18 +581,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .dynasty-index {
   position: fixed;
   z-index: 7;
-  left: clamp(1rem, 3vw, 2.5rem);
-  top: 6.5rem;
-  bottom: 5.5rem;
-  width: 9rem;
+  bottom: 5rem;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(31rem, 92vw);
+  max-height: calc(100vh - 12rem);
   overflow-y: auto;
-  padding: .4rem .5rem .6rem;
+  padding: .4rem .6rem .6rem;
   border: 1px solid var(--line);
-  background: rgba(251, 246, 233, .97);
-  box-shadow: inset 0 0 0 3px rgba(251, 246, 233, .97), inset 0 0 0 4px var(--line-soft), .3rem .5rem 1.4rem rgba(60, 40, 20, .2);
+  background: var(--paper-light);
+  box-shadow: inset 0 0 0 3px var(--paper-light), inset 0 0 0 4px var(--line-soft), .3rem .5rem 1.4rem rgba(60, 40, 20, .22);
+  transform: translateX(-50%);
 }
+.dynasty-index::before, .dynasty-index-catalog { grid-column: 1 / -1; }
 .dynasty-index::before {
-  content: "朝代簿";
+  content: "点朝代，时空柱移过去";
   display: block;
   margin: .3rem .3rem .4rem;
   padding-bottom: .4rem;
@@ -617,7 +604,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   color: var(--cinnabar);
   font-family: var(--font-kai);
   font-size: .85rem;
-  letter-spacing: .35em;
+  letter-spacing: .12em;
   text-align: center;
 }
 .dynasty-index button {
@@ -634,7 +621,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 }
 .dynasty-index button::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 .55rem .2em .1rem; background: var(--line); transform: rotate(45deg); }
 .dynasty-row { display: flex; align-items: center; }
-.dynasty-row button { flex: 1; min-width: 0; }
+.dynasty-row button { flex: 1; min-width: 0; white-space: nowrap; }
+/* 「中华人民共和国」名字长，占两格 */
+.dynasty-row:last-of-type { grid-column: span 2; }
 .dynasty-row a { flex: none; padding: .2rem .4rem; border: 1px solid transparent; border-radius: 2px; color: var(--ink-faint); font-family: var(--font-kai); font-size: .75rem; text-decoration: none; }
 .dynasty-row a:hover, .dynasty-row a:focus-visible { border-color: var(--cinnabar); color: var(--cinnabar); }
 .dynasty-index-catalog { display: block; margin: .6rem .3rem 0; padding-top: .5rem; border-top: 1px solid var(--line-soft); color: var(--cinnabar); font-family: var(--font-kai); font-size: .8rem; letter-spacing: .08em; text-align: center; text-decoration: none; }
@@ -805,8 +794,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 html.is-3d, html.is-3d body { overflow: hidden; }
 .spacetime-app.is-3d .column-scene,
 .spacetime-app.is-3d .explore-hint { display: none; }
-.zoom-levels button:disabled { opacity: .35; cursor: default; }
-.tool-group button[data-view-toggle][aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
+.zoom-tools [data-zoom-level]:disabled { opacity: .35; cursor: default; }
 .scene-3d {
   position: fixed;
   z-index: 1;
@@ -1028,9 +1016,14 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 /* 指向碑片或地点时，从碑片连到地点的一根朱砂虚线。 */
 .map-link { position: fixed; z-index: 6; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
 .map-link path { fill: none; stroke: var(--cinnabar); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.tool-group button[data-map-toggle][aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
 .has-map .spacetime-app .column-scene { width: 54vw; }
-.has-map .spacetime-app .bottom-tools { left: 27vw; }
+.has-map .spacetime-app :is(.bottom-tools, .category-filter, .dynasty-index) { left: 27vw; }
+@media (min-width: 1100px) and (max-width: 1399px) {
+  /* 左半屏较窄：底栏收紧，不压到右边的地图 */
+  .has-map .spacetime-app:not(.is-ground) .bottom-tools button { padding-inline: .5rem; letter-spacing: .03em; }
+  .has-map .spacetime-app:not(.is-ground) .bottom-tools .zoom-step { min-width: 1.9rem; }
+  .has-map .spacetime-app :is(.category-filter, .dynasty-index) { width: min(29rem, 50vw); }
+}
 .has-map .spacetime-app .explore-hint { right: auto; left: clamp(1rem, 3vw, 2.5rem); top: 6.4rem; }
 .has-map .spacetime-app .scene-3d { right: 46vw; }
 /* 阅读卷里的小地图。 */
@@ -1043,7 +1036,7 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
   /* 窄屏：地图改为可收起的浮层，默认收起。 */
   .history-map { width: min(26rem, 92vw); box-shadow: -.6rem 0 1.6rem rgba(60, 40, 20, .22); }
   .has-map .spacetime-app .column-scene { width: auto; }
-  .has-map .spacetime-app .bottom-tools { left: 50%; }
+  .has-map .spacetime-app :is(.bottom-tools, .category-filter, .dynasty-index) { left: 50%; }
   .has-map .spacetime-app .scene-3d { right: 0; }
   .has-map .spacetime-app .explore-hint { display: none; }
 }
@@ -1142,8 +1135,7 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 .spacetime-app.is-ground .history-map, .spacetime-app.is-ground .map-link { display: none; }
 .has-map .spacetime-app.is-ground .scene-3d, .spacetime-app.is-ground .scene-3d { right: 0; }
 .has-map .spacetime-app.is-ground .column-scene, .spacetime-app.is-ground .column-scene { width: auto; }
-.has-map .spacetime-app.is-ground .bottom-tools, .spacetime-app.is-ground .bottom-tools { left: 50%; }
-.tool-group button[data-ground-toggle][aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
+.has-map .spacetime-app.is-ground :is(.bottom-tools, .category-filter, .dynasty-index), .spacetime-app.is-ground .bottom-tools { left: 50%; }
 @media (max-width: 600px) { .tool-group button[data-ground-toggle] { display: none; } }
 @keyframes map-sheet-up { from { transform: translateY(30%); opacity: 0; } }
 
@@ -1175,26 +1167,21 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
   .event-node.secondary.is-year-collapsed { left: calc(50% + 6.75rem); }
   .event-node.secondary.is-year-expanded { left: calc(50% + 5.6rem); width: 7rem; transform: translateY(-50%) scale(.68); }
 
-  .site-header { top: 1rem; left: .75rem; padding: .4rem .55rem .35rem .7rem; gap: .5rem; }
-  .site-header h1 { font-size: 1.3rem; letter-spacing: .22em; }
+  .site-header { top: 1rem; right: .75rem; left: .75rem; padding: .35rem .4rem .3rem .6rem; gap: .4rem; }
+  .site-header h1 { font-size: 1.18rem; letter-spacing: .1em; white-space: nowrap; }
   .site-logo { width: 1.9rem; height: 1.9rem; }
-  .site-header > button { width: 1.8rem; height: 1.8rem; font-size: .85rem; }
-  .site-header .site-catalog { padding: .28rem .5rem .24rem .62rem; font-size: .95rem; }
-  .catalog-tip { right: 0; left: auto; }
-  .catalog-tip::before { right: 1.9rem; left: auto; }
-  /* 目录提示在的时候，探索提示往下让一让 */
-  .site-header:has(.catalog-tip:not([hidden])) ~ .explore-hint { top: 8.9rem; }
-  .explore-hint { top: 4.6rem; right: .75rem; gap: .1rem; max-width: 9.5rem; padding: .5rem .65rem .45rem .8rem; font-size: .66rem; }
+  .site-nav { margin-left: auto; padding-left: .2rem; }
+  .site-nav button { height: 2.6rem; padding: 0 .5rem; font-size: .98rem; letter-spacing: .04em; }
+  .catalog-panel li a { padding: .7rem .6rem; }
+  .explore-hint { top: 5rem; right: .75rem; gap: .1rem; max-width: 9.5rem; padding: .5rem .65rem .45rem .8rem; font-size: .66rem; }
   .explore-hint strong { font-size: .85rem; letter-spacing: .06em; }
   .explore-hint button { margin-top: .1rem; font-size: .78rem; }
 
-  .bottom-tools { bottom: .9rem; flex-wrap: wrap; justify-content: center; width: min(22rem, 94vw); }
-  .bottom-tools button { min-width: 0; padding: .45rem .6rem; font-size: .85rem; letter-spacing: .08em; white-space: nowrap; }
-  .tool-group { flex: 1 1 100%; justify-content: center; border-bottom: 1px solid rgba(214, 180, 110, .28); }
-  .zoom-levels { border-left: 0; }
-  .zoom-levels button { min-width: 2.7rem; padding-inline: .45rem; }
-  .timeline-zoom button { min-width: 2rem; padding-inline: .35rem; }
-  .timeline-zoom output { min-width: 3rem; font-size: .74rem; }
+  .bottom-tools { bottom: .9rem; flex-wrap: wrap; width: min(23rem, 94vw); }
+  .bottom-tools button { flex: 1 1 auto; padding: .55rem .35rem; letter-spacing: .04em; }
+  .tool-group { flex: 1 1 auto; border-bottom: 1px solid rgba(214, 180, 110, .28); }
+  .tool-group + .tool-group { border-right: 0; }
+  .zoom-tools { flex: 1 1 100%; }
   .category-filter { bottom: 7rem; }
   .event-node.is-level-hidden, .event-node.is-folded { transform: translateY(-50%) translateX(-.9rem) scale(.82); }
   @starting-style {
@@ -1204,10 +1191,8 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
   .axis-break { left: calc(50% - 5.5rem); width: 10rem; }
   .axis-break-note { left: .65rem; }
 
-  .dynasty-index { inset: auto .75rem 7.2rem; width: auto; max-height: 50vh; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; }
-  .dynasty-index::before { grid-column: 1 / -1; }
-  .dynasty-index button { padding: .4rem .3rem; font-size: .88rem; letter-spacing: .04em; }
-  .dynasty-index button::before { margin-right: .35rem; }
+  .dynasty-index { bottom: 7rem; grid-template-columns: 1fr 1fr; width: calc(100vw - 1.5rem); max-height: calc(100vh - 13rem); }
+  .dynasty-index button { padding-block: .5rem; }
 
   .search-layer { padding: 1.4rem 1.2rem 1.5rem; }
   .search-layer h2 { font-size: 1.55rem; }
@@ -1392,9 +1377,8 @@ html.embed .embed-open {
 }
 html.embed .embed-open:hover { background: var(--cinnabar); color: var(--paper-light); }
 html.embed .explore-hint,
-html.embed .site-header button,
-html.embed .site-header .site-catalog,
-html.embed .catalog-tip,
+html.embed .site-nav,
+html.embed .catalog-panel,
 html.embed [data-view-toggle],
 html.embed [data-reading-embed] { display: none; }
 
@@ -1402,3 +1386,9 @@ html.embed [data-reading-embed] { display: none; }
 .event-plaque .plaque-battle { margin-right: .3rem; color: var(--cinnabar); font-size: .9em; }
 .reading-layer .reading-share .reading-battle { margin-right: auto; padding: .3rem .8rem; border: 1px solid var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; font-family: var(--font-kai); letter-spacing: .15em; text-decoration: none; }
 .reading-layer .reading-share .reading-battle:hover { background: #8e2820; }
+
+@media (max-width: 360px) {
+  .site-logo { display: none; }
+  .site-nav button { padding: 0 .42rem; }
+  .catalog-panel small { font-size: .72rem; }
+}

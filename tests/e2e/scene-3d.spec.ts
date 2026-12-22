@@ -20,20 +20,22 @@ const centerY = (page: Page, selector: string) => page.locator(selector).evaluat
 });
 const CATEGORIES = ['政治', '军事', '经济', '文化', '科技', '社会', '外交'];
 
+/** 「立体」开关：亮着是立体版，不亮是平面版。 */
+const viewToggle = (page: Page) => page.getByRole('button', { name: '立体时空柱' });
+
 /** 打开页面并确保处于立体模式：桌面默认就是立体，手机、减少动效时默认平面，需要手动切换。 */
 const open3D = async (page: Page) => {
   await page.goto('/');
-  const toFlat = page.getByRole('button', { name: '切换到平面时空柱' });
-  const toSolid = page.getByRole('button', { name: '切换到立体时空柱' });
-  await expect(toFlat.or(toSolid)).toBeVisible();
-  // 桌面打开时会自己进入立体版（<html> 上挂着 view-3d-pending，直到立体版建好），这期间按钮还显示「立体」。
-  // 这时不能再点：底栏还在重排，强制点击会点到旁边的「舆图」把舆图关掉；立体模块载入慢时也会白等。
+  const solid = viewToggle(page);
+  await expect(solid).toBeVisible();
+  // 桌面打开时会自己进入立体版（<html> 上挂着 view-3d-pending，直到立体版建好），这期间「立体」按钮还没亮。
+  // 这时不能再点：底栏还在重排，强制点击会点到旁边的「地图」把地图关掉；立体模块载入慢时也会白等。
   const entering = await page.evaluate(() => document.documentElement.classList.contains('view-3d-pending'));
   // 直接把点击派发给按钮：不按屏幕坐标点，底栏挪位时也不会点偏；软件渲染很慢时也不用等画面空下来。
-  if (!entering && await toSolid.isVisible()) await toSolid.dispatchEvent('click');
+  if (!entering && await solid.getAttribute('aria-pressed') === 'false') await solid.dispatchEvent('click');
   // 软件渲染的 WebGL 加上开发服务器现编译 three.js，第一次进入可能要好几秒。
   await expect(page.locator('.scene-3d-canvas')).toBeVisible({ timeout: 20_000 });
-  await expect(toFlat).toHaveAttribute('aria-pressed', 'true');
+  await expect(solid).toHaveAttribute('aria-pressed', 'true');
 };
 /** 进入朝代级并用朝代簿把镜头移到唐代，等数据拉完、画面稳定。 */
 const dynastyLevelAtTang = async (page: Page) => {
@@ -73,7 +75,7 @@ test.describe('立体时空柱 · 默认视图与开场', () => {
     const narrow = await page.evaluate(() => innerWidth < 600);
     if (narrow) {
       await expect(page.locator('.column-scene')).toBeVisible();
-      await expect(page.getByRole('button', { name: '切换到立体时空柱' })).toBeVisible();
+      await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
       return;
     }
     // 桌面：直接打开立体版，停在唐代、朝代级，开场转到政治面。
@@ -85,7 +87,7 @@ test.describe('立体时空柱 · 默认视图与开场', () => {
     await expect(page.locator('.scene-3d-live')).toHaveText('正面：政治', { timeout: 6000 });
 
     // 切到平面后刷新，记住平面。
-    await page.getByRole('button', { name: '切换到平面时空柱' }).click({ force: true });
+    await viewToggle(page).click({ force: true });
     await page.reload();
     await expect(page.locator('.column-scene')).toBeVisible();
     await expect(page.locator('.scene-3d')).toBeHidden();
@@ -269,7 +271,7 @@ test.describe('立体时空柱', () => {
     await expect(page.locator('.scene-3d-year')).toContainText(`${year}年`);
     await page.getByRole('button', { name: '关闭事件详情' }).click();
 
-    await page.getByRole('button', { name: '切换到平面时空柱' }).click({ force: true });
+    await viewToggle(page).click({ force: true });
     await expect(page.locator('.scene-3d')).toBeHidden();
     await expect(page.locator('.column-scene')).toBeVisible();
     await expect(page.locator(`[data-year-tick="${year}"]`)).toBeAttached();
@@ -334,7 +336,7 @@ test.describe('立体版与历史舆图', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await open3D(page);
-    const ground = page.getByRole('button', { name: /柱立山河/ });
+    const ground = page.getByRole('button', { name: '铺地图' });
     await expect(ground).toBeVisible();
     await ground.dispatchEvent('click');
     await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'true');
@@ -347,7 +349,7 @@ test.describe('立体版与历史舆图', () => {
     await page.locator('[data-ground-toggle]').dispatchEvent('click');
     await expect(page.locator('[data-ground-toggle]')).toHaveAttribute('aria-pressed', 'true');
     // 柱脚铺着舆图时软件渲染每帧都很慢，普通点击要等画面响应、可能超时；强制点击按坐标点，底栏挪位时会点到旁边的按钮。直接派发点击。
-    await page.getByRole('button', { name: '切换到平面时空柱' }).dispatchEvent('click');
+    await viewToggle(page).dispatchEvent('click');
     await expect(page.locator('[data-ground-toggle]')).toBeHidden();
     await expect(page.locator('.spacetime-app')).not.toHaveClass(/is-ground/);
     expect(errors).toEqual([]);
