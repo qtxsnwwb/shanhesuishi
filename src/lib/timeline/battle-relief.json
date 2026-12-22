@@ -141,6 +141,14 @@
   "118.55,31.95,119,32.25": "/data/relief/battles/南京之战-4.jpg",
   "118.5,31.2,121.8,32.6": "/data/relief/battles/南京之战-5.jpg"
  },
+ "南明抗清": {
+  "98,20.04,122.6,36.46": "/data/relief/battles/南明抗清-0.jpg",
+  "115,29.9,122.5,34.7": "/data/relief/battles/南明抗清-1.jpg",
+  "113.25,23.8,123.65,30.8": "/data/relief/battles/南明抗清-2.jpg",
+  "107.4,21.35,120.6,30.35": "/data/relief/battles/南明抗清-3.jpg",
+  "97.9,22.71,110.3,31.09": "/data/relief/battles/南明抗清-4.jpg",
+  "117.24,22.3,121.06,24.95": "/data/relief/battles/南明抗清-5.jpg"
+ },
  "参合陂之战": {
   "106.9,38.2,115.5,41.3": "/data/relief/battles/参合陂之战-0.jpg",
   "107.6,39.3,112.6,41.2": "/data/relief/battles/参合陂之战-1.jpg",
@@ -179,6 +187,14 @@
   "106.9,34,109.3,35.55": "/data/relief/battles/唐统一之战-3.jpg",
   "108.8,29.4,113.6,32.5": "/data/relief/battles/唐统一之战-4.jpg",
   "112.9,35.5,118.1,38.75": "/data/relief/battles/唐统一之战-5.jpg"
+ },
+ "嘉靖抗倭": {
+  "112.53,23.2,126.57,32.6": "/data/relief/battles/嘉靖抗倭-0.jpg",
+  "117.66,29.3,122.74,32.6": "/data/relief/battles/嘉靖抗倭-1.jpg",
+  "119.8,30.07,121.9,31.43": "/data/relief/battles/嘉靖抗倭-2.jpg",
+  "119.56,28.3,123.04,30.6": "/data/relief/battles/嘉靖抗倭-3.jpg",
+  "116.76,24.2,121.74,27.6": "/data/relief/battles/嘉靖抗倭-4.jpg",
+  "118.27,24.85,119.73,25.85": "/data/relief/battles/嘉靖抗倭-5.jpg"
  },
  "土木堡之变": {
   "112.9,39.3,116.75,41.25": "/data/relief/battles/土木堡之变-0.jpg",
@@ -324,6 +340,13 @@
   "108.4,31.5,115.2,35.8": "/data/relief/battles/明末农民战争-2.jpg",
   "105.8,31.98,110.9,35.18": "/data/relief/battles/明末农民战争-3.jpg",
   "112.7,31.35,118.9,35.28": "/data/relief/battles/明末农民战争-4.jpg"
+ },
+ "明清辽东战争": {
+  "116,38.31,125.6,43.79": "/data/relief/battles/明清辽东战争-0.jpg",
+  "121.88,40.5,126.12,42.9": "/data/relief/battles/明清辽东战争-1.jpg",
+  "119.4,39.69,123.8,42.21": "/data/relief/battles/明清辽东战争-2.jpg",
+  "116,39.12,120.1,41.48": "/data/relief/battles/明清辽东战争-3.jpg",
+  "120.39,40.5,121.61,41.2": "/data/relief/battles/明清辽东战争-4.jpg"
  },
  "昭莫多之战": {
   "104.5,39.5,117.4,48.8": "/data/relief/battles/昭莫多之战-0.jpg",
@@ -481,6 +504,13 @@
   "116.4,32.35,117.6,33": "/data/relief/battles/淝水之战-2.jpg",
   "116.55,32.45,117.1,32.78": "/data/relief/battles/淝水之战-3.jpg",
   "114.8,32.2,117.5,33.7": "/data/relief/battles/淝水之战-4.jpg"
+ },
+ "清准战争": {
+  "78.4,27.11,118.8,50.89": "/data/relief/battles/清准战争-0.jpg",
+  "100.18,39.3,118.42,49.2": "/data/relief/battles/清准战争-1.jpg",
+  "111.61,39.5,121.79,45.2": "/data/relief/battles/清准战争-2.jpg",
+  "79.6,37.13,100,48.47": "/data/relief/battles/清准战争-3.jpg",
+  "78.34,28.4,105.66,45": "/data/relief/battles/清准战争-4.jpg"
  },
  "清口之战": {
   "116.2,32.2,119.8,34.45": "/data/relief/battles/清口之战-0.jpg",
