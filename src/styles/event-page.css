@@ -2,7 +2,7 @@
 .ep { position: relative; z-index: 1; max-width: 46rem; margin: 0 auto; padding: 1.4rem 1.4rem 3rem; color: var(--ink); font-family: var(--font-kai); }
 .ep a { color: inherit; }
 .ep-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--ink-faint); font-size: .8rem; letter-spacing: .22em; }
-.ep-top a { text-decoration: none; }
+.ep-top a { color: inherit; text-decoration: none; }
 .ep-top a:hover { color: var(--cinnabar); }
 .ep-column-link { padding: .3rem .8rem; border: 1px solid var(--cinnabar); color: var(--cinnabar) !important; letter-spacing: .1em; }
 .ep-column-link:hover { background: rgba(168, 50, 42, .08); }
