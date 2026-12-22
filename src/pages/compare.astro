@@ -2,6 +2,7 @@
 /* 人物对比：/compare/?a=曹操&b=刘备。两人的生平并排：各自的年代、同世交集、一同经历的事、按年份左右对照的时间线。
    页面本身是静态的，选人、画对照都在浏览器里做（数据用检索的事件卡片）。 */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteBar from '../components/SiteBar.astro';
 import '../styles/event-page.css';
 import { PERSON_PAGE_MIN_EVENTS, personIndex } from '../lib/timeline/person-page';
 import { otherNamesOf } from '../lib/timeline/people';
@@ -19,11 +20,8 @@ const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b
 ---
 
 <BaseLayout title="人物对比 · 山河岁时" description="山河岁时人物对比：任选两位历史人物，看他们各自的年代、同世交集、一同经历的事，以及按年份左右对照的生平。">
+  <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '人物', href: '/gallery/' }, { name: '人物对比' }]} />
   <article class="ep compare">
-    <nav class="ep-top">
-      <a href="/catalog/">山河岁时 · 人物对比</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
-    </nav>
     <header class="ep-head">
       <h1>人物对比</h1>
       <p class="ep-lead">任选两位人物，把一生并排放：谁早谁晚、同世多少年、哪些事两人都在场。</p>
@@ -40,7 +38,7 @@ const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b
     <div data-compare-result hidden>
       <section class="cmp-heads" data-compare-heads></section>
       <section class="ep-section">
-        <h2>年代<span data-compare-overlap-note></span></h2>
+        <h2>所收史事的年代<span data-compare-overlap-note></span></h2>
         <div class="cmp-spans" data-compare-spans></div>
       </section>
       <section class="ep-section" data-compare-shared-section>
@@ -111,7 +109,7 @@ const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b
       const last = events[events.length - 1].year;
       const others = otherNamesOf(name);
       text.append(
-        make('p', 'cmp-kicker', `${dynasties.join(' · ')} · ${first === last ? shortYear(first) : `${shortYear(first)}—${shortYear(last)}`} 年`),
+        make('p', 'cmp-kicker', `${dynasties.join(' · ')} · 所收史事：${first === last ? shortYear(first) : `${shortYear(first)}—${shortYear(last)}`} 年`),
         title,
         make('p', 'cmp-meta', `${others.length ? `又作${others.slice(0, 3).join('、')} · ` : ''}共 ${events.length} 件事`),
       );
@@ -155,7 +153,7 @@ const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b
       return [from, to] as const;
     }
 
-    async function compare(rawA: string, rawB: string) {
+    async function compare(rawA: string, rawB: string, example = false) {
       const nameA = canonicalPerson(rawA.trim());
       const nameB = canonicalPerson(rawB.trim());
       result.hidden = true;
@@ -179,8 +177,8 @@ const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b
         message.textContent = `没有找到${missing.join('、')}，请从输入框的下拉提示里选一位人物。`;
         return;
       }
-      message.textContent = '';
-      document.title = `${nameA}与${nameB} · 人物对比 · 山河岁时`;
+      message.textContent = example ? `先看一组例子：${nameA}与${nameB}。在上面填两个名字，就换成你想比的人。` : '';
+      if (!example) document.title = `${nameA}与${nameB} · 人物对比 · 山河岁时`;
       heads.replaceChildren(head(nameA, eventsA, 'a'), make('span', 'cmp-heads-vs', '对'), head(nameB, eventsB, 'b'));
       const [from, to] = drawSpans([nameA, eventsA], [nameB, eventsB]);
 
@@ -237,7 +235,7 @@ const presets = PRESETS.filter(([a, b]) => named.includes(a) && named.includes(b
       form.querySelector<HTMLInputElement>('input[name="a"]')!.value = a;
       form.querySelector<HTMLInputElement>('input[name="b"]')!.value = b;
       if (a && b) void compare(a, b);
-      else result.hidden = true;
+      else void compare('曹操', '刘备', true); // 还没选人时先放一组例子，免得整页是空的
     };
     window.addEventListener('popstate', fromAddress);
     fromAddress();

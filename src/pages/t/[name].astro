@@ -1,6 +1,7 @@
 ---
 /* 专题页：/t/专题名/。导语、各世纪的分布、按朝代分组的脉络（每件一句摘要），以及其他专题。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { summaryOf } from '../../lib/timeline/event-page';
@@ -45,12 +46,8 @@ const pageTitle = `${theme.name} · 专题 · 山河岁时`;
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="山河岁时" />
   </Fragment>
+  <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '专题', href: '/catalog/#themes' }, { name: theme.name }]} />
   <article class="ep">
-    <nav class="ep-top">
-      <a href="/catalog/">山河岁时 · 专题</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
-    </nav>
-
     <header class="ep-head">
       <p class="ep-kicker">专题线 · {events.length} 件 · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
       <h1>{theme.name}</h1>

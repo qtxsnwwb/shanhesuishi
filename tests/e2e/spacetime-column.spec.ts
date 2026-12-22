@@ -429,10 +429,10 @@ test.describe('导航、筛选与搜索', () => {
   test('only searches after explicit submission', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '搜索历史' }).click();
-    await expect(page.getByRole('heading', { name: '检索史事' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '搜索史事' })).toBeVisible();
     await page.getByRole('textbox', { name: '关键词' }).fill('安禄山');
     await expect(page.getByRole('button', { name: '安史之乱爆发' })).toHaveCount(1);
-    await page.getByRole('button', { name: '检索' }).click();
+    await page.getByRole('button', { name: '搜索', exact: true }).click();
     await expect(page.getByRole('button', { name: '安史之乱爆发' })).toHaveCount(2);
   });
 
@@ -450,7 +450,7 @@ test.describe('导航、筛选与搜索', () => {
     await page.getByRole('textbox', { name: '关键词' }).fill('孙传庭');
     await page.getByRole('textbox', { name: '关键词' }).press('Enter');
     await expect(results.getByRole('button', { name: '孙传庭兵败潼关' })).toBeVisible();
-    await expect(results).toContainText('正在检索正文…');
+    await expect(results).toContainText('正在搜索正文…');
 
     // 只在正文里出现的人名，正文到了以后列在「正文提及」下面。
     await page.getByRole('textbox', { name: '关键词' }).fill('顾君恩');
@@ -458,7 +458,7 @@ test.describe('导航、筛选与搜索', () => {
     releaseBody();
     await expect(results).toContainText('正文提及');
     await expect(results.getByRole('button', { name: '孙传庭兵败潼关' })).toBeVisible();
-    await expect(results).not.toContainText('正在检索正文…');
+    await expect(results).not.toContainText('正在搜索正文…');
     // 检索不再逐个拉取各朝代的正文包。
     expect(eraRequests).toHaveLength(0);
   });
@@ -471,7 +471,7 @@ test.describe('导航、筛选与搜索', () => {
     // 繁体转成简体再检索。
     await box.fill('安祿山');
     await box.press('Enter');
-    await expect(results).toContainText('已按简体「安禄山」检索');
+    await expect(results).toContainText('已按简体「安禄山」搜索');
     await expect(results.getByRole('button', { name: '安史之乱爆发' })).toBeVisible();
     // 拼音首字母先提示中文，点了按中文检索。
     await box.fill('zgl');
@@ -496,7 +496,7 @@ test.describe('导航、筛选与搜索', () => {
     // 页面脚本挂好之前按键没有反应：按了没开就再按。
     await expect(async () => {
       await page.locator('body').press('/');
-      await expect(page.getByRole('heading', { name: '检索史事' })).toBeVisible({ timeout: 500 });
+      await expect(page.getByRole('heading', { name: '搜索史事' })).toBeVisible({ timeout: 500 });
     }).toPass();
     await expect(page.getByRole('textbox', { name: '关键词' })).toBeFocused();
     await page.keyboard.press('Escape');

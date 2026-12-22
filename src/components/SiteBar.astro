@@ -1,0 +1,58 @@
+---
+/* 内页顶栏：站名（回首页时空柱）、目录、搜索、随机，和首页顶栏一致；下面一行写明现在在哪一层。
+   crumbs 从大到小排，最后一项是当前页，不带链接。 */
+import '../styles/site-bar.css';
+import { SECTIONS } from '../lib/timeline/sections';
+
+interface Props { crumbs?: Array<{ name: string; href?: string }>; width?: 'read' | 'list' | 'map' }
+const { crumbs = [], width = 'read' } = Astro.props;
+---
+
+<header class="sb" data-site-bar>
+  <div class="sb-in">
+    <a class="sb-brand" href="/" aria-label="山河岁时，回到首页时空柱"><img src="/logo.svg" alt="" width="32" height="32" /><span>山河岁时</span></a>
+    <div class="sb-nav">
+      <button type="button" class="has-panel" aria-expanded="false" aria-controls="sb-catalog" data-bar-toggle>目录</button>
+      <button type="button" class="has-panel" aria-expanded="false" aria-controls="sb-search" data-bar-toggle>搜索</button>
+      <a href="/?random" aria-label="随机一事" title="随机翻开一件事">随机</a>
+    </div>
+    <nav class="catalog-panel" id="sb-catalog" aria-label="目录" hidden>
+      <ul>{SECTIONS.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}</ul>
+      <p class="sb-more"><a href="/catalog/">查看完整目录 →</a><a href="/">回到时空柱 →</a></p>
+    </nav>
+    <form class="sb-search" id="sb-search" action="/" method="get" role="search" aria-label="全站搜索" hidden>
+      <input name="q" type="search" aria-label="搜索词" placeholder="搜人名、地名、战役，拼音也行" autocomplete="off" required />
+      <button type="submit">搜索</button>
+    </form>
+  </div>
+</header>
+{crumbs.length > 0 && (
+  <nav class:list={['sb-crumbs', `is-${width}`]} aria-label="当前位置">
+    <ol>{crumbs.map((crumb) => <li>{crumb.href ? <a href={crumb.href}>{crumb.name}</a> : <span aria-current="page">{crumb.name}</span>}</li>)}</ol>
+  </nav>
+)}
+
+<script>
+  // 目录、搜索两个面板同时只开一个；再点按钮、点别处、按 Esc 都能收起。
+  const bar = document.querySelector<HTMLElement>('[data-site-bar]')!;
+  const panels = [...bar.querySelectorAll<HTMLButtonElement>('[data-bar-toggle]')].map((button) => ({ button, panel: document.getElementById(button.getAttribute('aria-controls')!)! }));
+  const open = (target: HTMLElement | null) => panels.forEach(({ button, panel }) => {
+    panel.hidden = panel !== target;
+    button.setAttribute('aria-expanded', String(panel === target));
+  });
+  panels.forEach(({ button, panel }) => button.addEventListener('click', () => {
+    open(panel.hidden ? panel : null);
+    if (!panel.hidden) panel.querySelector<HTMLInputElement>('input')?.focus();
+  }));
+  document.addEventListener('click', (event) => {
+    if (!panels.some(({ button, panel }) => button.contains(event.target as Node) || panel.contains(event.target as Node))) open(null);
+  });
+  document.addEventListener('keydown', (event) => {
+    const opened = event.key === 'Escape' ? panels.find(({ panel }) => !panel.hidden) : undefined;
+    if (!opened) return;
+    open(null);
+    opened.button.focus();
+  });
+  // 面板里点到本页的小节（目录页的朝代、专题、地点）时也收起。
+  bar.querySelectorAll('.catalog-panel a').forEach((link) => link.addEventListener('click', () => open(null)));
+</script>

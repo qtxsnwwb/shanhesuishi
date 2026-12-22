@@ -156,7 +156,7 @@ test.describe('历史舆图 · 年份、路线、地区', () => {
   test('按年播放：年份往前走、势力随之推移，暂停后时空柱跳到那一年', async ({ page, isMobile }) => {
     test.skip(isMobile, '桌面');
     await gotoTang755(page);
-    const play = page.getByRole('button', { name: /按年播放舆图/ });
+    const play = page.getByRole('button', { name: /按年播放地图/ });
     await page.getByRole('combobox', { name: '播放速度' }).selectOption({ label: '快速' });
     await play.click();
     await expect(page.getByRole('button', { name: '暂停按年播放' })).toHaveAttribute('aria-pressed', 'true');

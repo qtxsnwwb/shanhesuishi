@@ -1,6 +1,7 @@
 ---
 /* 人物画廊：/gallery/。有古画或清末老照片的人物，按朝代排开，点画像进人物页。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import { dynastyCatalog } from '../../lib/timeline/catalog';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
@@ -27,14 +28,11 @@ const description = `山河岁时人物画廊：${total} 位历史人物的古�
 ---
 
 <BaseLayout title="人物画廊 · 山河岁时" description={description}>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '人物' }]} />
   <article class="ep gallery">
-    <nav class="ep-top">
-      <a href="/catalog/">山河岁时 · 人物画廊</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
-    </nav>
     <header class="ep-head">
       <h1>人物画廊</h1>
-      <p class="ep-lead">{total} 位人物的古画与老照片，按朝代排开。古人画像多为后世所绘，只是后人心目中的样子；点画像进人物页。</p>
+      <p class="ep-lead">{total} 位人物的古画与老照片，按朝代排开。古人画像多为后世所绘，只是后人心目中的样子；点画像进人物页。名字下面是本站所收史事的起止年份，不是生卒年。</p>
       <nav class="gallery-jump" aria-label="按朝代跳转">
         {ordered.map(([dynasty, cards]) => <a href={`#${dynasty}`}>{dynasty}<small>{cards.length}</small></a>)}
       </nav>
@@ -48,7 +46,7 @@ const description = `山河岁时人物画廊：${total} 位历史人物的古�
               <>
                 <span class="gallery-frame"><img src={card.src} alt={`${card.name}像`} loading="lazy" decoding="async" /></span>
                 <strong>{card.name}</strong>
-                <small>{card.first === card.last ? shortYear(card.first) : `${shortYear(card.first)}—${shortYear(card.last)}`}</small>
+                <small><i>史事 </i>{card.first === card.last ? shortYear(card.first) : `${shortYear(card.first)}—${shortYear(card.last)}`}</small>
               </>
             );
             return <li title={card.source}>{card.href ? <a href={card.href}>{body}</a> : <div>{body}</div>}</li>;

@@ -1,6 +1,7 @@
 ---
 /* 朝代总览页：/d/朝代/。国祚、事件的节奏（每十年多少件）、大事、版图变迁、主要人物、常见地点，前后朝代。 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../../lib/timeline/catalog';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
@@ -65,16 +66,13 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="山河岁时" />
   </Fragment>
+  <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '朝代', href: '/catalog/#dynasties' }, { name: dynasty }]} />
   <article class="ep">
-    <nav class="ep-top">
-      <a href="/">山河岁时 · 朝代</a>
-      <a class="ep-column-link" href={`/#${eventLinkKey(major[0] ?? events[0])}`}>在时空柱上查看 →</a>
-    </nav>
-
     <header class="ep-head">
       <p class="ep-kicker">{span}{end ? ` · 约 ${end - start} 年` : ''}</p>
       <h1>{dynasty}</h1>
       <p class="ep-lead">收录史事 {events.length} 件，其中大事 {major.length} 件，涉及人物 {topPeople.length > 0 ? `${[...people].filter(([, list]) => list.some((record) => record.dynasty === dynasty)).length} 位` : '若干'}。</p>
+      <p class="ep-actions"><a class="ep-primary" href={`/#${eventLinkKey(major[0] ?? events[0])}`}>在时空柱上查看 →</a></p>
     </header>
 
     <section class="ep-section">

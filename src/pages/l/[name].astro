@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import '../../styles/river.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
@@ -49,14 +50,10 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="山河岁时" />
   </Fragment>
+  <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '地点', href: '/catalog/#places' }, { name: name }]} />
   <article class="ep">
-    <nav class="ep-top">
-      <a href="/">山河岁时 · 地点</a>
-      <a class="ep-column-link" href="/catalog/#places">全部地点 →</a>
-    </nav>
-
     <header class="ep-head">
-      <p class="ep-kicker">{place ? `今${place.modern}` : '地点'} · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
+      <p class="ep-kicker">{place ? `今${place.modern}` : '地点'} · 所收史事：{first.year === last.year ? shortYear(first.year) : `${shortYear(first.year)}—${shortYear(last.year)}`} 年</p>
       <h1>{name}</h1>
       <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。{underOthers > 0 && `其中 ${underOthers} 件在史料里记作同地的其他名字。`}</p>
       <p class="ep-meta">

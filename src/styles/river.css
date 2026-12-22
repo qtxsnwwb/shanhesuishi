@@ -1,6 +1,5 @@
 /* 山河变迁：以地图为主的专题页。底图、地名样式沿用 event-page.css 里的 .bt-*。 */
-.rv { max-width: 88rem; }
-.rv-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 21rem); gap: 1.2rem; margin-top: 1.2rem; align-items: start; scroll-margin-top: 1rem; }
+.rv-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 21rem); gap: 1.2rem; margin-top: 1.2rem; align-items: start; scroll-margin-top: calc(var(--bar-h) + 1rem); }
 .rv-panel { display: grid; gap: .9rem; }
 .rv .bt-phase p { margin: 0; line-height: 1.85; }
 .rv .bt-phase .bt-phase-kicker { line-height: 1.5; }
@@ -25,7 +24,7 @@
 .rv-minis.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rv-minis svg { display: block; width: 100%; height: auto; margin-bottom: .3rem; background: #dfe3dc; }
 .rv-minis strong { padding: 0 .2rem; font-size: .98rem; letter-spacing: .06em; }
-.rv-minis small { padding: 0 .2rem; color: var(--cinnabar); font-size: .72rem; }
+.rv-minis small { padding: 0 .2rem; color: var(--cinnabar); font-size: .76rem; }
 .rv-minis span { padding: 0 .2rem; color: var(--ink-soft); font-size: .8rem; }
 .rv-minis button:hover { border-color: var(--cinnabar); }
 .rv-minis button[aria-current] { border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px var(--cinnabar); background: #fffaf0; }
@@ -142,7 +141,7 @@
 .rv-capitals svg { display: block; width: 100%; height: auto; background: #f3ead2; }
 .rv-capitals .grid { fill: none; stroke: rgba(90, 70, 40, .18); stroke-width: .04; }
 .rv-capitals polygon { fill: var(--course); fill-opacity: .3; stroke: var(--course); stroke-width: .16; stroke-linejoin: miter; }
-.rv-capitals small { color: var(--cinnabar); font-size: .74rem; }
+.rv-capitals small { color: var(--cinnabar); font-size: .76rem; }
 .rv-capitals span { color: var(--ink-soft); font-size: .8rem; line-height: 1.6; }
 /* 城摞城 */
 .rv-layers .is-0 { fill: #d3b98a; }
@@ -186,7 +185,7 @@
 .rv-keys { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; max-width: 68rem; margin: .8rem auto 0; padding: 0; list-style: none; }
 .rv-keys button { display: flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .9); color: var(--ink); font-family: var(--font-kai); font-size: .9rem; cursor: pointer; }
 .rv-keys i { width: 1.6rem; height: .4rem; background: var(--course); }
-.rv-keys small { color: var(--ink-faint); font-size: .72rem; }
+.rv-keys small { color: var(--ink-faint); font-size: .76rem; }
 .rv-keys button[aria-pressed="true"] { border-color: var(--course); box-shadow: inset 0 0 0 1px var(--course); }
 
 /* 局部放大 */
@@ -268,7 +267,7 @@
 @media (max-width: 40rem) {
   .rv-capitals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
   .rv-capitals a { padding: .3rem; }
-  .rv-capitals span { font-size: .72rem; line-height: 1.45; }
+  .rv-capitals span { font-size: .76rem; line-height: 1.45; }
 }
 
 /* 户口专题：北方赭色、南方青蓝，两色对色弱读者也分得开；气泡面积是份额 */

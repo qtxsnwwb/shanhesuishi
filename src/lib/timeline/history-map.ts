@@ -331,7 +331,7 @@ function groupByPlace(events: MapEvent[], places: Map<string, Place>, year: numb
 
 export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOptions): HistoryMapHandle {
   host.replaceChildren();
-  const svg = element('svg', { class: 'history-map-svg', role: 'group', 'aria-label': '历史舆图' });
+  const svg = element('svg', { class: 'history-map-svg', role: 'group', 'aria-label': '历史地图' });
   const gradientId = `map-halo-${++gradientSerial}`;
   const defs = haloGradients(svg, gradientId);
   const landClip = defs.querySelector<SVGPathElement>('.map-land-clip');
@@ -448,7 +448,7 @@ export function createHistoryMap(host: HTMLElement, geo: Geo, options: MapOption
     setText(captionYear, Number.isFinite(year) ? yearText(year) : '');
     setText(captionPolities, entries.map(({ polity }) => polity.name).join(' · '));
     caption.hidden = !Number.isFinite(year);
-    const label = `历史舆图。${summary()}`;
+    const label = `历史地图。${summary()}`;
     if (svg.getAttribute('aria-label') !== label) svg.setAttribute('aria-label', label);
     if (key === polityKey) return;
     polityKey = key;

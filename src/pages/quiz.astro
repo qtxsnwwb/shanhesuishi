@@ -1,15 +1,32 @@
 ---
 /* 舆图小试：/quiz/（?mode=locate 寻址、?mode=era 断代）。出题、计分在 lib/timeline/quiz.ts，页面在浏览器里出题。 */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteBar from '../components/SiteBar.astro';
 import '../styles/event-page.css';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { geoConicEqualArea, geoPath } from 'd3-geo';
+import type { FeatureCollection } from 'geojson';
+import { distanceKm, locateScore } from '../lib/timeline/quiz';
+
+// 样题小图：和答题时同一种地图，取长江中游一带。蓝点是答题人点的位置（这里拿襄阳示意），红点是实际发生地。
+const read = <T,>(file: string) => JSON.parse(readFileSync(join(process.cwd(), 'public', file), 'utf8')) as T;
+const places = read<Record<string, { lon: number; lat: number }>>('data/places.json');
+const SAMPLE = { w: 440, h: 220 };
+const sampleBox = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[103, 25], [103, 37], [124, 37], [124, 25], [103, 25]]] } };
+const projection = geoConicEqualArea().parallels([25, 47]).rotate([-113.5, 0]).fitExtent([[0, -30], [SAMPLE.w, SAMPLE.h + 30]], sampleBox as never).clipExtent([[0, 0], [SAMPLE.w, SAMPLE.h]]);
+const mapPath = geoPath(projection).digits(1);
+const land = mapPath(read<FeatureCollection>('geo/land.json')) ?? '';
+const allRivers = read<FeatureCollection>('geo/rivers.json');
+const rivers = mapPath({ ...allRivers, features: allRivers.features.filter((feature) => Number(feature.properties?.rank) <= 5) } as FeatureCollection) ?? '';
+const [guess, truth] = ['襄阳', '赤壁'].map((name) => { const [x, y] = projection([places[name].lon, places[name].lat])!; return { x: Math.round(x), y: Math.round(y) }; });
+const gap = Math.round(distanceKm(places['襄阳'], places['赤壁']));
+const sampleScore = locateScore(gap);
 ---
 
-<BaseLayout title="舆图小试 · 山河岁时" description="山河岁时舆图小试：在不标地名的舆图上点出史事的发生地，或者判断一件事属于哪个朝代。每局五题，看看你能得几分。">
+<BaseLayout title="舆图小试 · 山河岁时" description="山河岁时舆图小试：在不标地名的地图上点出史事的发生地，或者判断一件事属于哪个朝代。每局五题，看看你能得几分。">
+  <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '舆图小试' }]} />
   <article class="ep quiz">
-    <nav class="ep-top">
-      <a href="/catalog/">山河岁时 · 舆图小试</a>
-      <a class="ep-column-link" href="/">回到时空柱 →</a>
-    </nav>
     <header class="ep-head">
       <h1>舆图小试</h1>
       <p class="ep-lead">每局五题，题目都是史书上的大事。答完给总分和称号，每题都能点进去读原文。</p>
@@ -18,11 +35,24 @@ import '../styles/event-page.css';
     <section class="quiz-start" data-quiz-start>
       <button type="button" class="quiz-mode" data-quiz-mode="locate">
         <strong>寻址</strong>
-        <span>给一件事和它的年代，在不标地名的舆图上点出它发生在哪里。离得越近，分越高。</span>
+        <span>给一件事和它的年代，在不标地名的地图上点出它发生在哪里。离得越近，分越高。</span>
+        <svg class="quiz-sample" viewBox={`0 0 ${SAMPLE.w} ${SAMPLE.h}`} aria-hidden="true">
+          <rect width={SAMPLE.w} height={SAMPLE.h} class="quiz-sea" />
+          <path d={land} class="quiz-land" />
+          <path d={rivers} class="quiz-river" />
+          <line x1={guess.x} y1={guess.y} x2={truth.x} y2={truth.y} class="quiz-gap" />
+          <circle cx={guess.x} cy={guess.y} r="7" class="quiz-guess" />
+          <circle cx={truth.x} cy={truth.y} r="7" class="quiz-truth" />
+        </svg>
+        <small>样题：赤壁之战。差了约 {gap} 公里，得 {sampleScore} 分</small>
+        <em>开始寻址 →</em>
       </button>
       <button type="button" class="quiz-mode" data-quiz-mode="era">
         <strong>断代</strong>
         <span>给一件事，从四个朝代里选出它属于哪一朝。</span>
+        <span class="quiz-sample is-era" aria-hidden="true"><i>西晋</i><i>隋</i><i class="is-right">唐</i><i>北宋</i></span>
+        <small>样题：安史之乱爆发。答案是唐</small>
+        <em>开始断代 →</em>
       </button>
     </section>
 
@@ -31,7 +61,7 @@ import '../styles/event-page.css';
       <h2 class="quiz-prompt" data-quiz-prompt></h2>
       <p class="quiz-hint" data-quiz-hint></p>
       <div class="quiz-map" data-quiz-map hidden>
-        <svg viewBox="0 0 800 600" role="img" aria-label="不标地名的舆图：点一下放下标记" data-quiz-svg></svg>
+        <svg viewBox="0 0 800 600" role="img" aria-label="不标地名的地图：点一下放下标记" data-quiz-svg></svg>
       </div>
       <div class="quiz-options" data-quiz-options hidden></div>
       <p class="quiz-feedback" data-quiz-feedback role="status"></p>
@@ -141,7 +171,7 @@ import '../styles/event-page.css';
       prompt.textContent = question.card.title;
       marks.replaceChildren();
       if (mode === 'locate') {
-        hint.textContent = `${question.card.dynasty} · ${question.card.dateLabel}。这件事发生在哪里？在舆图上点一下，再按「确认」。`;
+        hint.textContent = `${question.card.dynasty} · ${question.card.dateLabel}。这件事发生在哪里？在地图上点一下，再按「确认」。`;
         mapBox.hidden = false;
         optionsBox.hidden = true;
       } else {
