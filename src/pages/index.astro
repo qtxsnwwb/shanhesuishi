@@ -36,7 +36,11 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <h1>山河岁时</h1>
       <button type="button" aria-label="搜索历史" data-search-toggle>检</button>
       <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随</button>
-      <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览">录</a>
+      <a class="site-catalog" href="/catalog/" aria-label="目录：专题线与朝代总览" data-catalog-link>目录</a>
+      <div class="catalog-tip" data-catalog-tip hidden>
+        <a href="/catalog/" data-catalog-link>战役、人物、专题、山河变迁<br />都从目录进去 →</a>
+        <button type="button" aria-label="关闭目录提示" data-catalog-tip-close>×</button>
+      </div>
     </header>
     <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
     <aside class="explore-hint" aria-label="探索提示">
@@ -208,6 +212,23 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     } from '../lib/timeline/zoom';
 
     const app = document.querySelector<HTMLElement>('.spacetime-app');
+
+    // 头几次来的人不知道有目录：在「目录」下面挂一句提示。点过、关过或看过三次就不再出现。
+    const catalogTip = document.querySelector<HTMLElement>('[data-catalog-tip]');
+    const CATALOG_TIP_KEY = 'shanhesuishi:catalog-tip';
+    const CATALOG_TIP_VISITS = 3;
+    const rememberCatalogTip = (value: number) => { try { localStorage.setItem(CATALOG_TIP_KEY, String(value)); } catch { /* 存不了就下次再提示 */ } };
+    let catalogTipSeen = 0;
+    try { catalogTipSeen = Number(localStorage.getItem(CATALOG_TIP_KEY) ?? 0); } catch { catalogTipSeen = 0; }
+    if (catalogTip && catalogTipSeen < CATALOG_TIP_VISITS) {
+      catalogTip.hidden = false;
+      rememberCatalogTip(catalogTipSeen + 1);
+    }
+    document.querySelector('[data-catalog-tip-close]')?.addEventListener('click', () => {
+      if (catalogTip) catalogTip.hidden = true;
+      rememberCatalogTip(CATALOG_TIP_VISITS);
+    });
+    document.querySelectorAll('[data-catalog-link]').forEach((link) => link.addEventListener('click', () => rememberCatalogTip(CATALOG_TIP_VISITS)));
     const columnScene = document.querySelector<HTMLElement>('.column-scene');
     const reading = document.querySelector<HTMLDialogElement>('.reading-layer');
     const title = document.querySelector<HTMLElement>('[data-reading-title]');

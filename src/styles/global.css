@@ -95,8 +95,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   line-height: 1.2;
 }
 .site-logo { display: block; flex: none; width: 2.4rem; height: 2.4rem; margin-left: -.2rem; }
-.site-header button,
-.site-header .site-catalog {
+.site-header > button {
   display: grid;
   place-items: center;
   width: 2.1rem;
@@ -111,9 +110,53 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
   font-size: .95rem;
   transition: background 160ms ease, color 160ms ease;
 }
-.site-header .site-catalog { text-decoration: none; }
-.site-header button:hover,
-.site-header .site-catalog:hover { background: var(--cinnabar); color: var(--paper-light); box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .6); }
+.site-header .site-catalog {
+  flex: none;
+  padding: .34rem .7rem .3rem .85rem;
+  border: 1px solid var(--cinnabar);
+  background: var(--cinnabar);
+  box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .55);
+  color: #fdf1dc;
+  font-family: var(--font-kai);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: .15em;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+.site-header .site-catalog:hover { background: #8e2820; box-shadow: inset 0 0 0 2px #8e2820, inset 0 0 0 3px rgba(251, 236, 210, .55); }
+.site-header .site-catalog:focus-visible, .catalog-tip a:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 3px; }
+/* 目录提示：挂在「目录」下面，尖角指着它 */
+.catalog-tip {
+  position: absolute;
+  top: calc(100% + .7rem);
+  left: calc(100% - 5rem);
+  display: flex;
+  align-items: flex-start;
+  border: 1px solid var(--cinnabar);
+  background: var(--paper-light);
+  box-shadow: .2rem .3rem .9rem rgba(60, 40, 20, .2);
+  white-space: nowrap;
+}
+.catalog-tip[hidden] { display: none; }
+.catalog-tip::before {
+  content: "";
+  position: absolute;
+  top: -.42rem;
+  left: 1.5rem;
+  width: .7rem;
+  height: .7rem;
+  border-top: 1px solid var(--cinnabar);
+  border-left: 1px solid var(--cinnabar);
+  background: var(--paper-light);
+  transform: rotate(45deg);
+}
+.catalog-tip a { padding: .55rem 0 .5rem .85rem; color: var(--ink); font-family: var(--font-kai); font-size: .92rem; letter-spacing: .06em; line-height: 1.55; text-decoration: none; }
+.catalog-tip a:hover { color: var(--cinnabar); }
+.catalog-tip button { width: 2rem; height: 2rem; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 1.1rem; line-height: 1; }
+.catalog-tip button:hover { color: var(--cinnabar); }
+.site-header > button:hover { background: var(--cinnabar); color: var(--paper-light); box-shadow: inset 0 0 0 2px var(--cinnabar), inset 0 0 0 3px rgba(251, 236, 210, .6); }
 
 /* ---------- 便笺 · 探索提示 ---------- */
 .explore-hint {
@@ -1135,7 +1178,12 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
   .site-header { top: 1rem; left: .75rem; padding: .4rem .55rem .35rem .7rem; gap: .5rem; }
   .site-header h1 { font-size: 1.3rem; letter-spacing: .22em; }
   .site-logo { width: 1.9rem; height: 1.9rem; }
-  .site-header button { width: 1.8rem; height: 1.8rem; font-size: .85rem; }
+  .site-header > button { width: 1.8rem; height: 1.8rem; font-size: .85rem; }
+  .site-header .site-catalog { padding: .28rem .5rem .24rem .62rem; font-size: .95rem; }
+  .catalog-tip { right: 0; left: auto; }
+  .catalog-tip::before { right: 1.9rem; left: auto; }
+  /* 目录提示在的时候，探索提示往下让一让 */
+  .site-header:has(.catalog-tip:not([hidden])) ~ .explore-hint { top: 8.9rem; }
   .explore-hint { top: 4.6rem; right: .75rem; gap: .1rem; max-width: 9.5rem; padding: .5rem .65rem .45rem .8rem; font-size: .66rem; }
   .explore-hint strong { font-size: .85rem; letter-spacing: .06em; }
   .explore-hint button { margin-top: .1rem; font-size: .78rem; }
@@ -1346,6 +1394,7 @@ html.embed .embed-open:hover { background: var(--cinnabar); color: var(--paper-l
 html.embed .explore-hint,
 html.embed .site-header button,
 html.embed .site-header .site-catalog,
+html.embed .catalog-tip,
 html.embed [data-view-toggle],
 html.embed [data-reading-embed] { display: none; }
 

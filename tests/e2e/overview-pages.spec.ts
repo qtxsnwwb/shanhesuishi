@@ -76,6 +76,19 @@ test.describe('专题与目录', () => {
     expect(await decodedHref(page.locator('.tp-group h3').getByRole('link', { name: '北宋' }))).toBe('/d/北宋/');
   });
 
+  test('first visits point at the catalog until the tip is closed', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: '目录：专题线与朝代总览' })).toHaveText('目录');
+    const tip = page.locator('[data-catalog-tip]');
+    await expect(tip).toBeVisible();
+    await expect(tip.getByRole('link')).toHaveAttribute('href', '/catalog/');
+    await tip.getByRole('button', { name: '关闭目录提示' }).click();
+    await expect(tip).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: '山河岁时' })).toBeVisible();
+    await expect(tip).toBeHidden();
+  });
+
   test('event pages name their themes, and the catalog is reachable from the column', async ({ page }) => {
     await page.goto(path('e', '1905-废除科举制度'));
     expect(await decodedHref(page.locator('.ep-meta').getByRole('link', { name: '科举与选官' }))).toBe('/t/科举与选官/');
