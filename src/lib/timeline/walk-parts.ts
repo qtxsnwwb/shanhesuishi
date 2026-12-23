@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CityZone, Dress } from './city-model';
-import { PASS, type Blocks, type GateKind } from './walk-space';
+import { PASS, type Blocks, type Door, type GateKind } from './walk-space';
 
 export const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const rand = seeded(4242);
@@ -75,7 +75,7 @@ const track = (pen: Pen, w: number, h: number) => {
 };
 const grass = (pen: Pen, w: number, h: number) => { pen.fillStyle = '#a9a873'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#7d8a50', '#c7bd86', '#8f9a5c', '#b5a472'], 3, .4); };
 /** 一间屋面：两边是柱，上面横枋，中间窗、门或敞开的铺面。grand 是殿堂，不是就是民房、铺子。 */
-type Bay = 'window' | 'door' | 'open';
+export type Bay = 'window' | 'door' | 'open';
 const rects = (pen: Pen, color: string, list: number[][]) => { pen.fillStyle = color; list.forEach(([x, y, w, h]) => pen.fillRect(x, y, w, h)); };
 /** 一扇格子门（隔扇）：上面格心，下面裙板。slant 是斜格。 */
 function lattice(pen: Pen, x: number, y: number, w: number, h: number, frame: string, line: string, slant: boolean, panel = .34) {
@@ -193,14 +193,73 @@ export function boxOf(w: number, h: number, d: number, unit = 6) {
   [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]].forEach(([a, b], face) => { for (let i = face * 4; i < face * 4 + 4; i += 1) uv.setXY(i, (uv.getX(i) * a) / unit, (uv.getY(i) * b) / unit); });
   return geometry;
 }
+/** 攒进 Chunk 里的一件东西：画出来以后还能挪动、藏起来。 */
+export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 };
+export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) return; slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
+const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
+export const hideSlot = (slot: Slot, gone: boolean) => moveSlot(slot, gone ? GONE : slot.matrix);
 const flatQuad = (corners: number[][], uv: number[][]) => { const [a, b, c, d] = corners; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
 const facadeUv = (kind: Bay | 'plain', lo = 0, hi = 1) => { const at = BAY_AT[kind] / 4; return [[at + .001, lo], [at + .249, lo], [at + .249, hi], [at + .001, hi]]; };
 
+/** 一间墙面里的一块，朝 +z；back 是从屋里看的那一面。u、v 是这块在一间里占的左右、上下。 */
+function bayPiece(chunk: Chunk, skin: Paint, at: THREE.Matrix4, [l, r, y0, y1]: number[], kind: Bay | 'plain', back: boolean, u0 = 0, u1 = 1, v0 = 0, v1 = 1) {
+  const corner = (u: number, v: number) => [l + (r - l) * u, y0 + (y1 - y0) * v, 0]; const map = (u: number, v: number) => [BAY_AT[kind] / 4 + .001 + u * .248, v]; const list = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; if (back) list.reverse();
+  chunk.weld(skin, flatQuad(list.map(([u, v]) => corner(u, v)), list.map(([u, v]) => map(u, v))), at);
+}
+/** 门扇在一间墙面贴图里占哪一块：左、右、上。 */
+const holeOf = (era: Era, grand: boolean) => ((era === 'song' || era === 'ming') && grand ? [20 / 256, 236 / 256, 202 / 256] : [48 / 256, 208 / 256, 194 / 256]);
+const leafShapes = new Map<string, THREE.BufferGeometry>();
+/** 从墙面贴图上裁下来的半扇门，合上时和原来的墙面一模一样。门轴在 x=0。 */
+function leafShape(era: Era, grand: boolean, s: 1 | -1) {
+  const key = `${era}${grand}${s}`; const [u0, u1, v1] = holeOf(era, grand); const mid = (u0 + u1) / 2;
+  if (!leafShapes.has(key)) { const [a, b, x0, x1] = s < 0 ? [u0, mid, 0, 1] : [mid, u1, -1, 0]; const U = (u: number) => BAY_AT.door / 4 + .001 + u * .248; const uv = [[U(a), 0], [U(b), 0], [U(b), v1], [U(a), v1]]; leafShapes.set(key, mergeGeometries([flatQuad([[x0, 0, .03], [x1, 0, .03], [x1, 1, .03], [x0, 1, .03]], uv), flatQuad([[x1, 0, -.03], [x0, 0, -.03], [x0, 1, -.03], [x1, 1, -.03]], [uv[1], uv[0], uv[3], uv[2]])])!); }
+  return leafShapes.get(key)!;
+}
+/** 木板门扇、门钉，门轴在 x=0；s=-1 是左扇。 */
+const boards = new Map<number, THREE.BufferGeometry>(); const nails = new Map<number, THREE.BufferGeometry>();
+export const boardLeaf = (s: 1 | -1) => { if (!boards.has(s)) boards.set(s, boxOf(1, 1, 1, 1).translate(-s * .5, 0, 0)); return boards.get(s)!; };
+const nailLeaf = (s: 1 | -1) => { if (!nails.has(s)) nails.set(s, mergeGeometries(Array.from({ length: 35 }, (_, i) => boxOf(.055, .024, .5).rotateZ(0).translate(-s * (.14 + (i % 5) * .18), .1 + Math.floor(i / 5) * .13, 0)))!); return nails.get(s)!; };
+/** 一对门扇。at 是门所在墙面的位置（朝 +z），hole 是门洞左右和高低。draw 摆出一扇，返回能转动的零件。 */
+export function doorPair(blocks: Blocks, at: THREE.Matrix4, [x0, x1, y0, y1]: number[], thick: number, draw: (s: 1 | -1, matrix: THREE.Matrix4) => Slot[], most = 1.75): Door {
+  const wide = (x1 - x0) / 2; const pose = (s: 1 | -1, angle: number) => new THREE.Matrix4().multiplyMatrices(at, place(s < 0 ? x0 : x1, y0, 0, s < 0 ? angle : -angle, wide - .01, y1 - y0, 1));
+  const leaves = ([-1, 1] as const).map((s) => { const back = pose(s, 0).invert(); return { s, slots: draw(s, pose(s, 0)).map((slot) => ({ slot, own: new THREE.Matrix4().multiplyMatrices(back, slot.matrix) })) }; });
+  const e = at.elements; const mid = V((x0 + x1) / 2, y0, 0).applyMatrix4(at); const turn = Math.atan2(e[8], e[10]);
+  const block = blocks.add(mid.x, mid.z, x1 - x0, thick, mid.y + y1 - y0, turn, mid.y);
+  return { x: mid.x, z: mid.z, cos: Math.cos(turn), sin: Math.sin(turn), half: wide, y: mid.y, block, open: 0, goal: 0, side: 1, most, swing: (angle) => leaves.forEach(({ s, slots }) => { const m = pose(s, angle); slots.forEach(({ slot, own }) => moveSlot(slot, new THREE.Matrix4().multiplyMatrices(m, own))); }) };
+}
+/** 一面能进人的墙：里外两面，按间开窗开门。门洞够宽的一间装真门。blocks 里加上墙、门的挡路块。at 是墙面中点（朝 +z）。 */
+export function openWall(chunk: Chunk, blocks: Blocks, skin: Paint, at: THREE.Matrix4, w: number, y0: number, y1: number, kinds: Array<Bay | 'plain'>, add: (x: number, z: number, w: number, d: number, top: number, turn: number, low: number) => void, doors: Door[]) {
+  const grand = skin === 'red'; const n = kinds.length; const bw = w / n; const [u0, u1, v1] = holeOf(chunk.era, grand); const turn = Math.atan2(at.elements[8], at.elements[10]); const base = V(0, 0, 0).applyMatrix4(at);
+  const solid = (a: number, b: number, low = y0, high = y1) => { if (b - a < .02) return; const mid = V((a + b) / 2, 0, 0).applyMatrix4(at); add(mid.x, mid.z, b - a, .3, base.y + high, turn, base.y + low); };
+  let from = -w / 2; const timber: Paint = grand ? 'wood' : 'dark';
+  kinds.forEach((kind, i) => {
+    const [l, r] = [-w / 2 + i * bw, -w / 2 + (i + 1) * bw]; const box = [l, r, y0, y1]; const [a, b, top] = [l + bw * u0, l + bw * u1, y0 + (y1 - y0) * v1];
+    if (kind === 'open') { // 敞着的铺面：只有柱子和上面一条横披
+      for (const back of [false, true]) bayPiece(chunk, skin, at, box, 'plain', back, 0, 1, .82, 1); solid(from, l + .1); chunk.weld('dark', boxOf(.2, y1 - y0, .22).translate(l, y0, 0), at); if (i === n - 1) { chunk.weld('dark', boxOf(.2, y1 - y0, .22).translate(r, y0, 0), at); } from = r - .1; return;
+    }
+    if (kind !== 'door' || b - a < .96 || top - y0 < 1.8) { for (const back of [false, true]) bayPiece(chunk, skin, at, box, kind, back); return; }
+    for (const back of [false, true]) { bayPiece(chunk, skin, at, box, 'door', back, 0, u0); bayPiece(chunk, skin, at, box, 'door', back, u1, 1); bayPiece(chunk, skin, at, box, 'door', back, u0, u1, v1, 1); }
+    for (const x of [a, b]) chunk.weld(timber, boxOf(.1, top - y0, .26).translate(x, y0, 0), at); chunk.weld(timber, boxOf(b - a + .1, .1, .26).translate((a + b) / 2, top, 0), at);
+    solid(from, a); from = b; solid(a, b, top, y1);
+    doors.push(doorPair(blocks, at, [a, b, y0, top], .3, (s, matrix) => [chunk.put(`leaf${grand ? '-g' : ''}${s}`, leafShape(chunk.era, grand, s), skin, matrix)]));
+  });
+  solid(from, w / 2);
+}
+
 /** 民房（长宽高都是 1，屋脊沿东西向，门朝 +z）：墙连山尖一块，屋面一块，成批摆。 */
+/** 民房的屋面高度：墙顶、山尖都顶到屋面底下，不留缝。 */
+const slope = (t: number) => .93 + .66 * (t * .7 + t * t * .3); const under = (z: number) => slope(1 - Math.abs(z) / .74) - .012; const eave = under(.5);
+/** 走近时换上的民房：墙有里外两面，门窗按间排，门能推开，抬头看得见梁架。屋顶还用原来的。 */
+export function openHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, w: number, d: number, h: number, turn: number, front: Bay[], back: Array<Bay | 'plain'>, add: Parameters<typeof openWall>[8], doors: Door[], skin: Paint = 'shop') {
+  const at = place(x, 0, z, turn); const high = eave * h; const wall = (lx: number, lz: number, way: number, wide: number, kinds: Array<Bay | 'plain'>) => openWall(chunk, blocks, skin, new THREE.Matrix4().multiplyMatrices(at, place(lx, 0, lz, way)), wide, 0, high, kinds, add, doors);
+  wall(0, d / 2, 0, w, front); wall(0, -d / 2, Math.PI, w, back); wall(w / 2, 0, Math.PI / 2, d, ['plain']); wall(-w / 2, 0, -Math.PI / 2, d, ['plain']);
+  for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) { const [p, q] = [s * (.5 - i * .25), s * (.25 - i * .25)]; const quad = [[s * .5, eave - .001, p], [s * .5, eave - .001, q], [s * .5, under(q), q], [s * .5, under(p), p]].map(([a, b, c]) => [a * w, b * h, c * d]); const uv = facadeUv('plain', .3, .7); chunk.weld(skin, flatQuad(quad, uv), at); chunk.weld(skin, flatQuad([...quad].reverse(), [...uv].reverse()), at); }
+  for (const f of [1, -1]) chunk.weld('under', sheet(1, 3, (u, t) => { const k = .32 + t * .68; return [(u - .5) * w * f, (slope(k) - .03) * h, f * .74 * (1 - k) * d, u, t]; }), at);
+  for (let i = 0; i <= front.length; i += 1) { const px = Math.max(-w / 2 + .12, Math.min(w / 2 - .12, -w / 2 + (i * w) / front.length)); chunk.weld('dark', boxOf(.16, .2, d * .98).translate(px, high - .24, 0), at); chunk.weld('dark', boxOf(.14, h * .42, .14).translate(px, high - .06, 0), at); }
+  chunk.weld('dark', boxOf(w, .16, .16).translate(0, h * 1.44, 0), at); chunk.weld(chunk.era === 'ming' ? 'brick' : 'earth', boxOf(w, .05, d, 3), at);
+}
 export function houseShapes(front: Bay[] = ['window', 'door', 'window'], back: Bay | 'plain' = 'plain', ribs = 4.2) {
   const walls: THREE.BufferGeometry[] = [];
-  /** 屋面高度：墙顶、山尖都顶到屋面底下，不留缝。 */
-  const slope = (t: number) => .93 + .66 * (t * .7 + t * t * .3); const under = (z: number) => slope(1 - Math.abs(z) / .74) - .012; const eave = under(.5);
   front.forEach((kind, i) => { const [l, r] = [-.5 + i / front.length, -.5 + (i + 1) / front.length]; walls.push(flatQuad([[l, 0, .5], [r, 0, .5], [r, eave, .5], [l, eave, .5]], facadeUv(kind))); });
   walls.push(flatQuad([[.5, 0, -.5], [-.5, 0, -.5], [-.5, eave, -.5], [.5, eave, -.5]], facadeUv(back)));
   for (const s of [1, -1]) {
@@ -216,11 +275,11 @@ export function houseShapes(front: Bay[] = ['window', 'door', 'window'], back: B
 /** 零件攒着：成批的按「形状 + 材料」合成一次画，大房子的零件焊成一块。一片地方一个，走远了整片不画。 */
 export class Chunk {
   constructor(readonly era: Era = 'tang') {}
-  private many = new Map<string, { geometry: THREE.BufferGeometry; paint: Paint; items: Array<[THREE.Matrix4, number?]> }>();
+  private many = new Map<string, { geometry: THREE.BufferGeometry; paint: Paint; items: Array<[Slot, number?]> }>();
   private solid = new Map<Paint, THREE.BufferGeometry[]>();
   put(key: string, geometry: THREE.BufferGeometry, paintName: Paint, matrix: THREE.Matrix4, color?: number) {
     if (!this.many.has(key)) this.many.set(key, { geometry, paint: paintName, items: [] });
-    this.many.get(key)!.items.push([matrix, color]);
+    const { items } = this.many.get(key)!; const slot: Slot = { index: items.length, matrix }; items.push([slot, color]); return slot;
   }
   weld(paintName: Paint, geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4) {
     if (matrix) geometry.applyMatrix4(matrix);
@@ -231,7 +290,7 @@ export class Chunk {
     const group = new THREE.Group(); const color = new THREE.Color();
     this.many.forEach(({ geometry, paint: name, items }, key) => {
       const mesh = new THREE.InstancedMesh(geometry, paints[name], items.length);
-      items.forEach(([matrix, tint], i) => { mesh.setMatrixAt(i, matrix); if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
+      items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
       mesh.userData.flat = key === 'tuft'; group.add(mesh);
     });
@@ -287,23 +346,33 @@ function bracketShape({ heads, out }: EraLook['set']) {
 const brackets = new Map<Era, THREE.BufferGeometry>();
 const bracket = (era: Era) => { if (!brackets.has(era)) brackets.set(era, bracketShape(ERAS[era].set)); return brackets.get(era)!; };
 
-type HallOption = { bays?: number; front?: (i: number, n: number) => Bay; hip?: boolean; base?: number; over?: number; tiers?: number; paint?: 'red' | 'shop'; columns?: boolean; tiles?: Paint; /** 前后两面一样（城楼）。 */ both?: boolean };
+type HallOption = { bays?: number; front?: (i: number, n: number) => Bay; hip?: boolean; base?: number; over?: number; tiers?: number; paint?: 'red' | 'shop'; columns?: boolean; tiles?: Paint; /** 前后两面一样（城楼）。 */ both?: boolean; /** 屋里摆什么。 */ room?: Room };
+export type Room = 'throne' | 'office' | 'temple' | 'home' | 'shop' | 'none';
 /** 开间取单数，正中一间开门。 */
 const oddBays = (w: number) => 2 * Math.max(0, Math.round((w / 4.2 - 1) / 2)) + 1;
 /** 一座殿：台基、按间分的墙面、檐柱、斗拱、屋顶；tiers 是重檐层数。 */
-export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, z: number, w: number, d: number, h: number, turn = 0, { bays, front, hip = true, base = .6, over = 1.9, tiers = 1, paint: skin = 'red', columns = true, tiles = 'tile', both = false }: HallOption = {}) {
+export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, z: number, w: number, d: number, h: number, turn = 0, { bays, front, hip = true, base = .6, over = 1.9, tiers = 1, paint: skin = 'red', columns = true, tiles = 'tile', both = false, room = 'office' }: HallOption = {}) {
   const at = place(x, y, z, turn); const n = bays ?? oddBays(w); const wide = Math.max(1, Math.round(n * .36) | 1); const faceOf = front ?? ((i: number) => (Math.abs(i - (n - 1) / 2) <= (wide - 1) / 2 ? 'door' : 'window'));
   const look = ERAS[chunk.era]; const { size, out, between } = look.set; const deep = columns ? (.26 + out * .36) * size : .3;
   if (base) chunk.weld('stone', boxOf(w + over * 1.3, base, d + over * 1.3, 4), at);
   let [top, ww, dd] = [base, w, d]; let low = 0;
   for (let t = 0; t < tiers; t += 1) {
-    const tall = t ? h * .5 : h; const bw = ww / n; const sides = Math.max(1, Math.round(dd / 4.2)); const sw = dd / sides;
-    for (let i = 0; i < n; i += 1) {
+    const tall = t ? h * .5 : h; const bw = ww / n; const sides = Math.max(1, Math.round(dd / 4.2)); const sw = dd / sides; const enter = blocks && !t && w > 5 && d > 3.2;
+    if (enter) { // 最下面一层人能进：墙有里外两面，门能推开
+      const add = (...spec: [number, number, number, number, number, number, number]) => { blocks.add(...spec); }; const side: Bay | 'plain' = chunk.era === 'song' || chunk.era === 'ming' ? 'plain' : 'window'; const list = Array.from({ length: n }, (_, i) => faceOf(i, n));
+      const wall = (lx: number, lz: number, way: number, wide: number, kinds: Array<Bay | 'plain'>) => openWall(chunk, blocks, skin, new THREE.Matrix4().multiplyMatrices(at, place(lx, 0, lz, way)), wide, top, top + tall, kinds, add, blocks.doors);
+      wall(0, dd / 2, 0, ww, list); wall(0, -dd / 2, Math.PI, ww, [...list].reverse().map((kind) => (kind === 'door' && base > 2 ? 'door' : chunk.era === 'ming' ? 'plain' : 'window')));
+      wall(ww / 2, 0, Math.PI / 2, dd, Array.from({ length: sides }, () => side)); wall(-ww / 2, 0, -Math.PI / 2, dd, Array.from({ length: sides }, () => side));
+      if (!columns) chunk.weld('under', new THREE.PlaneGeometry(ww, dd).rotateX(Math.PI / 2).translate(0, top + tall - .02, 0), at);
+      if (dd > 7) for (let i = 1; i < n; i += 1) for (const f of [1, -1]) { const [px, pz] = [-ww / 2 + i * bw, f * dd * .23]; chunk.weld('wood', new THREE.CylinderGeometry(.24, .26, tall, 9, 1, true).translate(px, top + tall / 2, pz), at); chunk.weld('stone', new THREE.CylinderGeometry(.36, .4, .12, 10).translate(px, top + .06, pz), at); const spot = V(px, 0, pz).applyMatrix4(at); blocks.add(spot.x, spot.z, .5, .5, y + top + tall, turn, y + top); }
+      furnish(chunk, room, at, top, ww, dd, (lx, lz, bw1, bd, high, low = 0) => { const spot = V(lx, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, bw1, bd, y + top + high, turn, y + top + low); });
+    }
+    for (let i = 0; i < (enter ? 0 : n); i += 1) {
       const [l, r] = [-ww / 2 + i * bw, -ww / 2 + (i + 1) * bw];
       chunk.weld(skin, flatQuad([[l, top, dd / 2], [r, top, dd / 2], [r, top + tall, dd / 2], [l, top + tall, dd / 2]], facadeUv(faceOf(i, n))), at);
       chunk.weld(skin, flatQuad([[r, top, -dd / 2], [l, top, -dd / 2], [l, top + tall, -dd / 2], [r, top + tall, -dd / 2]], facadeUv(both ? faceOf(i, n) : faceOf(i, n) === 'door' && base > 2 ? 'door' : chunk.era === 'ming' ? 'plain' : 'window')), at);
     }
-    for (const f of [1, -1]) for (let i = 0; i < sides; i += 1) { const [p, q] = [f * (dd / 2 - i * sw), f * (dd / 2 - (i + 1) * sw)]; chunk.weld(skin, flatQuad([[(f * ww) / 2, top, p], [(f * ww) / 2, top, q], [(f * ww) / 2, top + tall, q], [(f * ww) / 2, top + tall, p]], facadeUv(chunk.era === 'song' || chunk.era === 'ming' ? 'plain' : 'window')), at); }
+    if (!enter) for (const f of [1, -1]) for (let i = 0; i < sides; i += 1) { const [p, q] = [f * (dd / 2 - i * sw), f * (dd / 2 - (i + 1) * sw)]; chunk.weld(skin, flatQuad([[(f * ww) / 2, top, p], [(f * ww) / 2, top, q], [(f * ww) / 2, top + tall, q], [(f * ww) / 2, top + tall, p]], facadeUv(chunk.era === 'song' || chunk.era === 'ming' ? 'plain' : 'window')), at); }
     if (columns) {
       const set = (px: number, pz: number, way: number, scale = size) => chunk.put(`dou-${chunk.era}`, bracket(chunk.era), 'dou', new THREE.Matrix4().multiplyMatrices(at, place(px, top + tall, pz, way, scale, scale, scale)));
       for (const f of [1, -1]) for (let i = 0; i <= n; i += 1) {
@@ -319,9 +388,49 @@ export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, 
     roof(chunk, new THREE.Matrix4().multiplyMatrices(at, place(0, top, 0)), ww + over * 2, dd + over * 2, high, hip, tiles);
     top += high * (last ? 1 : .72); ww *= .82; dd *= .74;
   }
-  if (blocks) { blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + low, turn); blocks.add(x, z, w + over * 2, d + over * 2, y + top, turn, y + low); }
+  if (blocks && !(w > 5 && d > 3.2)) blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + low, turn);
+  else if (blocks) {
+    blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn);
+    // 台基前面的台阶：两边另有大台阶的（base 高过 1.9）不加。
+    if (base > .35 && (base < 1.9 || w <= 20)) for (const f of base > 1.3 ? [1, -1] : [1]) { const [run, count, wide1] = [base * 1.7, Math.max(2, Math.round(base / .18)), Math.min(w, Math.max(2.6, (w / n) * wide))]; const lz = f * (d / 2 + over * .65 + run / 2); for (let q = 0; q < count; q += 1) chunk.weld('stone', boxOf(wide1, (base * (count - q)) / count, run / count, 4).translate(0, 0, lz + f * (-run / 2 + ((q + .5) * run) / count)), at); const spot = V(0, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, wide1, run, y + base, turn + (f > 0 ? 0 : Math.PI), y, true); }
+  }
+  if (blocks) { blocks.add(x, z, w + over * 2, d + over * 2, y + top, turn, y + low); }
   return y + top;
 }
+
+type Seat = (lx: number, lz: number, w: number, d: number, high: number, low?: number) => void;
+/** 屋里的陈设。唐以前席地坐，用矮榻、矮几；宋以后用高桌椅。y 是地面高，w、d 是屋里宽深，门朝 +z。都是示意。 */
+export function furnish(chunk: Chunk, room: Room, at: THREE.Matrix4, y: number, w: number, d: number, seat: Seat, random = seeded(Math.round(Math.abs(at.elements[12] * 31 + at.elements[14] * 17)) + 7)) {
+  if (room === 'none') return; const high = chunk.era === 'song' || chunk.era === 'ming';
+  const box = (lx: number, ly: number, lz: number, bw: number, bh: number, bd: number, color: number, turn = 0) => chunk.put('piece', boardBox(), 'tint', new THREE.Matrix4().multiplyMatrices(at, place(lx, y + ly, lz, turn, bw, bh, bd)), color);
+  const [dark, red, mat, cloth] = [high ? 0x4a2c1c : 0x3c2a20, 0x8a3226, 0xc4ad74, [0x9a4a3a, 0x4f6b78, 0x7d8550, 0xb98a42][Math.floor(random() * 4)]];
+  const table = (lx: number, lz: number, bw: number, bd: number, tall: number, color = dark) => { box(lx, tall - .06, lz, bw, .06, bd, color); for (const a of [1, -1]) for (const b of [1, -1]) box(lx + a * (bw / 2 - .06), 0, lz + b * (bd / 2 - .06), .07, tall - .06, .07, color); seat(lx, lz, bw, bd, tall); };
+  const shelf = (lx: number, lz: number, bw: number, goods: number[], tall = 1.9) => { for (const a of [1, -1]) box(lx + (a * bw) / 2, 0, lz, .06, tall, .4, dark); for (let k = 0; k < 4; k += 1) { const ly = .12 + (k * (tall - .3)) / 3; box(lx, ly, lz, bw, .05, .4, dark); if (k < 3) for (let gx = -bw / 2 + .2; gx < bw / 2 - .12; gx += .22 + random() * .1) if (random() < .82) { const s = .12 + random() * .22; box(lx + gx, ly + .05, lz + .02, .15, s, .24, goods[Math.floor(random() * goods.length)]); } } seat(lx, lz, bw, .45, tall); };
+  if (room === 'throne') { // 正中高台，屏风在后，宝座在前
+    const wide = Math.min(8, w * .3); const back = -d * .22; for (let q = 0; q < 3; q += 1) { const s = 1 - q * .12; box(0, q * .22, back, wide * s, .22, d * .3 * s, q % 2 ? 0x8a6a3a : red); seat(0, back, wide * s, d * .3 * s, (q + 1) * .22); }
+    const top = .66; for (let k = -1; k <= 1; k += 1) box(k * wide * .24, top, back - d * .09 + Math.abs(k) * .1, wide * .24, k ? 2 : 2.3, .1, k ? 0x6d3a24 : 0xb8893a, -k * .16); seat(0, back - d * .09, wide * .72, .3, top + 2.2);
+    if (high) { box(0, top, back, 1.7, .5, .9, 0xc9973f); box(0, top + .5, back - .4, 1.7, .85, .1, 0xc9973f); for (const s of [1, -1]) box(s * .82, top + .5, back, .08, .36, .85, 0xc9973f); seat(0, back, 1.7, .9, top + .5); }
+    else { box(0, top, back, 2.2, .36, 1.2, dark); box(0, top + .36, back, 2.1, .05, 1.1, mat); box(0, top + .41, back + .75, 1.2, .3, .3, red); seat(0, back, 2.2, 1.2, top + .36); }
+    for (const s of [1, -1]) { box(s * (wide * .5 + .5), 0, back + d * .12, .5, .9, .5, 0x6f7a5c); box(s * (wide * .5 + .5), .9, back + d * .12, .34, .3, .34, 0x9a7a3c); seat(s * (wide * .5 + .5), back + d * .12, .5, .5, 1.2); }
+    return;
+  }
+  if (room === 'temple') { table(0, -d * .16, Math.min(3.4, w * .4), .8, 1, red); box(0, 1, -d * .16, .5, .32, .4, 0x7a6a3a); for (const s of [1, -1]) { box(s * .9, 1, -d * .16, .09, .5, .09, 0xd8c8a2); box(s * Math.min(w * .3, 3), 1.4, -d * .3, .5, 1.6, .03, cloth); } box(0, 0, -d * .36, Math.min(4, w * .5), .8, .9, 0x6d3a24); seat(0, -d * .36, Math.min(4, w * .5), .9, .8); for (const s of [-1, 0, 1]) box(s * 1.1, 0, d * .06, .6, .1, .6, 0xb98a42); return; }
+  if (room === 'shop') { shelf(-w * .32, -d / 2 + .4, w * .32, [0xa65a34, 0xd3b06a, 0x6d7f86, 0xb9835a, 0x8a4a3a, 0xc8c0a0]); shelf(w * .32, -d / 2 + .4, w * .32, [0x35606e, 0xa3392c, 0xc99a3f, 0x6d7d4a, 0xd9c9a3]); const cw = w * .36; box(-w / 2 + cw / 2 + .3, 0, -d * .06, cw, high ? .95 : .6, .6, 0x6b4a34); seat(-w / 2 + cw / 2 + .3, -d * .06, cw, .6, high ? .95 : .6); for (let k = 0; k < 4; k += 1) box(-w / 2 + .6 + k * cw * .22, high ? .95 : .6, -d * .06, .22, .1 + random() * .16, .26, [0xa65a34, 0xd3b06a, 0x6d7f86][k % 3]); for (let k = 0; k < 3; k += 1) { box(w / 2 - .5, 0, -d * .2 + k * .7, .5, .55 + random() * .3, .5, 0xb99f70); } seat(w / 2 - .5, -d * .2 + .7, .5, 2, .7); return; }
+  const deep = d / 2 - .25;
+  if (room === 'home') {
+    const [bed, bw1] = [high ? .52 : .32, Math.min(2.1, w * .3)]; const bx = -w / 2 + bw1 / 2 + .2; box(bx, 0, -deep + .7, bw1, bed, 1.35, chunk.era === 'ming' ? 0x8d857a : dark); box(bx, bed, -deep + .7, bw1 - .1, .05, 1.25, mat); box(bx - bw1 * .28, bed + .05, -deep + .75, bw1 * .36, .16, 1.05, cloth); seat(bx, -deep + .7, bw1, 1.35, bed);
+    if (chunk.era === 'song') { for (const a of [1, -1]) box(bx + (a * bw1) / 2, 0, -deep + .1, .07, 1.9, .07, dark); box(bx, bed, -deep + .06, bw1, .5, .05, dark); }
+    if (w > 6.5) table(w * .1, -d * .1, 1.2, .7, high ? .76 : .34); if (w > 6.5) for (const s of [1, -1]) if (high) { box(w * .1 + s * .95, 0, -d * .1, .36, .44, .36, dark); seat(w * .1 + s * .95, -d * .1, .36, .36, .44); } else box(w * .1 + s * .95, 0, -d * .1, .62, .05, .62, mat);
+    if (w > 6.5) for (const [k, s] of [[0, .16], [1, .1]]) box(w * .1 + (k - .5) * .5, high ? .76 : .34, -d * .1, s, .12, s, 0xb58a56);
+    box(w / 2 - .6, 0, -deep + .3, .95, .55, .5, 0x6d3a24); seat(w / 2 - .6, -deep + .3, .95, .5, .55); box(w / 2 - .6, .55, -deep + .3, .6, .22, .36, cloth);
+    if (d > 3.8) { box(w / 2 - .62, 0, d * .16, .85, .68, .85, 0x9a8a6c); box(w / 2 - .62, .68, d * .16, .5, .12, .5, 0x2a2421); seat(w / 2 - .62, d * .16, .85, .85, .75); }
+    return;
+  }
+  // 官署厢房：靠后墙一排书架，前面摆案子。
+  if (w > 6) for (const s of [1, -1]) shelf(s * w * .3, -deep + .1, Math.min(2.6, w * .26), [0xc9b98e, 0xb8a474, 0x8a6a4a, 0xd8cca8], 1.8);
+  const count = Math.max(1, Math.min(4, Math.floor(w / 5))); for (let i = 0; i < count; i += 1) { const lx = (i - (count - 1) / 2) * (w / count) + (count % 2 ? 1.3 : 0); if (Math.abs(lx) > w / 2 - 1) continue; const lz = -d * .1; table(lx, lz, 1.5, .62, high ? .78 : .36); box(lx - .3, high ? .78 : .36, lz, .4, .04, .3, 0xe6dcc0); box(lx + .35, high ? .78 : .36, lz, .14, .1, .1, 0x231d1a); if (high) { box(lx, 0, lz - .7, .5, .46, .46, dark); box(lx, .46, lz - .9, .5, .55, .05, dark); seat(lx, lz - .7, .5, .46, .46); } else box(lx, 0, lz - .75, .8, .06, .8, mat); }
+}
+let unit: THREE.BufferGeometry | null = null; const boardBox = () => (unit ??= boxOf(1, 1, 1, 1));
 
 /** 门殿：两头砌墙，中间三间敞开能走过去。 */
 export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: number, d: number, h: number, tiles: Paint) {
@@ -373,6 +482,14 @@ export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, tu
     }
     for (let k = 0; k < 7; k += 1) { const lz = -deep / 2 + .3 + (k * (deep - .6)) / 6; for (const s of [1, -1]) chunk.weld('dark', boxOf(.28, clear, .32).translate(cx + s * (pass / 2 - .14), 0, lz), at); chunk.weld('dark', boxOf(pass, .34, .32).translate(cx, clear - .34, lz), at); }
     for (const f of [1, -1]) chunk.weld('wood', boxOf(pass + .5, .5, .3).translate(cx, clear - .1, f * (deep / 2 + .1)), at);
+  }
+  // 城门白天敞着，门扇贴在门洞两边；宫门关着，走到跟前推开。
+  const wood = chunk.era === 'han' ? 0x4d3022 : chunk.era === 'ming' ? 0x972b1f : 0x842d21;
+  for (let i = 0; i < passes; i += 1) {
+    const cx = -span / 2 + pass / 2 + i * (pass + 2.6); const [a, b, up] = [cx - pass / 2 + .3, cx + pass / 2 - .3, clear - .34];
+    const leaf = (s: 1 | -1, matrix: THREE.Matrix4) => { const thickM = (k: number) => new THREE.Matrix4().multiplyMatrices(matrix, new THREE.Matrix4().makeScale(1, 1, k)); return [chunk.put(`gate${s}`, boardLeaf(s), 'tint', thickM(.14), city ? 0x4a3426 : wood), ...(chunk.era === 'han' ? [] : [chunk.put(`nail${s}`, nailLeaf(s), 'tint', thickM(.4), city ? 0x2f2a26 : 0xcaa044)])]; };
+    if (city) { for (const s of [-1, 1] as const) leaf(s, new THREE.Matrix4().multiplyMatrices(at, place(s < 0 ? a : b, .02, -.4, s < 0 ? Math.PI / 2 : -Math.PI / 2, (b - a) / 2, up, 1))); continue; }
+    blocks.doors.push(doorPair(blocks, at, [a, b, .02, up], .5, leaf, 1.5));
   }
   chunk.weld(wall, boxOf(wide, high - clear, deep).translate(0, clear, 0), at);
   const [lx, lz] = spot(0, 0); blocks.add(lx, lz, wide, deep, high + 12, turn, clear - .3);
@@ -472,7 +589,10 @@ export function makePerson(dress: Dress = 'tang', fine = 1) {
   const legs = [1, -1].map((s) => { const pivot = limb(s * .1, .66); add(pivot, new THREE.CylinderGeometry(.078, .066, .58, seg(9)).translate(0, -.29, 0), black); add(pivot, new THREE.BoxGeometry(.115, .09, .27), black, 0, -.61, .055); return pivot; });
   const shade = add(group, new THREE.CircleGeometry(.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .34, depthWrite: false }), 0, .03);
   shade.renderOrder = 1;
-  const step = (walked: number, pace: number) => {
+  /** air：离开地面时收腿张臂；影子留在地上，ground 是脚离地多高。 */
+  const step = (walked: number, pace: number, air = false, ground = 0) => {
+    shade.position.y = .03 - ground; arms.forEach((arm, i) => { arm.rotation.z = (i ? -1 : 1) * (air ? .7 : .1); });
+    if (air) { legs[0].rotation.x = -.75; legs[1].rotation.x = .45; arms[0].rotation.x = -.5; arms[1].rotation.x = -.3; body.position.y = 0; body.rotation.x = .06; return; }
     const swing = Math.sin(walked * 2.1) * Math.min(1, pace); const wide = .42 + .3 * Math.max(0, pace - 1);
     legs[0].rotation.x = swing * wide; legs[1].rotation.x = -swing * wide; arms[0].rotation.x = -swing * wide * .95; arms[1].rotation.x = swing * wide * .95;
     body.position.y = Math.abs(Math.cos(walked * 2.1)) * .035 * Math.min(1, pace); body.rotation.x = .05 * Math.max(0, pace - 1);

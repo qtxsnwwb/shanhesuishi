@@ -16,6 +16,7 @@ export const reach = (names: string[]) => describe.each(CITIES.filter((city) => 
     // 每步先让一下：算得太久不歇，测试工具在慢机器上会报「超时」。
     await new Promise((done) => { setTimeout(done, 5); });
     const world = buildWorld(city, step); const { blocks, runs, bridges } = world;
+    blocks.doors.forEach((door) => { door.block.off = true; }); // 门一推就开，不算挡路
     const [bx, by, bw, bh] = city.box.map((value) => value / SHRINK); const [x0, z0] = [Math.floor(bx) - 10, Math.floor(by) - 10]; const [W, H] = [Math.ceil(bw) + 20, Math.ceil(bh) + 20];
     const seen = new Uint8Array(W * H); const shut = new Uint8Array(W * H); const queue = new Int32Array(W * H); let top = 0;
     const stand = (x: number, z: number) => { const [a, b] = blocks.push(x, z, .42); return Math.hypot(a - x, b - z) < .45 && !world.wet(x, z); };

@@ -34,6 +34,9 @@ export function makeSound() {
       wasNight = ears.night;
       if (!ears.night && now > nextBird) { bird(); nextBird = now + 3 + Math.random() * 9; }
       if (ears.night && now > nextWatch) { clack(now); clack(now + .28); clack(now + .56); nextWatch = now + 14 + Math.random() * 10; } },
+    /** 落地一声，推门一声。 */
+    thud: () => { if (!on) return; const { shell, at } = tap(.34, .16); hiss(filter('lowpass', 300, .8, shell), at, .18); },
+    creak: () => { if (!on) return; const at = audio.currentTime; const { shell } = tap(.07, .55, at); const tone = audio.createOscillator(); tone.type = 'sawtooth'; tone.frequency.setValueAtTime(92, at); tone.frequency.linearRampToValueAtTime(148, at + .3); tone.frequency.linearRampToValueAtTime(110, at + .5); tone.connect(filter('bandpass', 720, 6, shell)); tone.start(at); tone.stop(at + .6); },
     walk: (total: number) => { if (!on) return; if (total < walked) walked = total; if (total - walked > 1.5) { walked = total; step(); } },
     dispose: () => { on = false; void audio.close(); },
   };

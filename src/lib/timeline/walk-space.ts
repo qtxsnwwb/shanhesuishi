@@ -6,33 +6,40 @@ export const SHRINK = 7;
 export const toWalk = ([x, y]: Point): Point => [x / SHRINK, y / SHRINK];
 
 /** 一块挡路的东西：可以转角度的长方形；low、top 是离地高度，镜头要避开它，人只管脚下。 */
-export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number };
+export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean };
+/** 一步能跨上多高；站着有多高。 */
+export const STEP = .38; export const TALL = 1.7;
+/** 一扇（对）能推开的门。swing 把门扇转到某个角度；open 是现在开了多少（0 到 1）。 */
+export type Door = { x: number; z: number; cos: number; sin: number; half: number; y: number; block: Block; swing: (angle: number) => void; open: number; goal: number; side: number; most: number };
+const topAt = (b: Block, lz: number) => (b.ramp ? b.low + (b.top - b.low) * Math.max(0, Math.min(1, .5 - lz / (2 * b.hd))) : b.top);
 const CELL = 14;
 export class Blocks {
   private cells = new Map<string, Block[]>();
-  count = 0;
-  add(x: number, z: number, w: number, d: number, top: number, turn = 0, low = 0) {
-    const block: Block = { x, z, cos: Math.cos(turn), sin: Math.sin(turn), hw: w / 2, hd: d / 2, low, top };
+  count = 0; doors: Door[] = [];
+  add(x: number, z: number, w: number, d: number, top: number, turn = 0, low = 0, ramp = false) {
+    const block: Block = { x, z, cos: Math.cos(turn), sin: Math.sin(turn), hw: w / 2, hd: d / 2, low, top, ...(ramp ? { ramp } : {}) };
     const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd];
     for (let i = Math.floor((x - rx - 1) / CELL); i <= Math.floor((x + rx + 1) / CELL); i += 1) for (let k = Math.floor((z - rz - 1) / CELL); k <= Math.floor((z + rz + 1) / CELL); k += 1) {
       const key = `${i},${k}`;
       if (!this.cells.has(key)) this.cells.set(key, []);
       this.cells.get(key)!.push(block);
     }
-    this.count += 1;
+    this.count += 1; return block;
   }
+  /** 拿走一块（换回整座房子时用）。 */
+  remove(block: Block) { const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd]; for (let i = Math.floor((block.x - rx - 1) / CELL); i <= Math.floor((block.x + rx + 1) / CELL); i += 1) for (let k = Math.floor((block.z - rz - 1) / CELL); k <= Math.floor((block.z + rz + 1) / CELL); k += 1) { const list = this.cells.get(`${i},${k}`); const at = list?.indexOf(block) ?? -1; if (at >= 0) list!.splice(at, 1); } this.count -= 1; }
   near(x: number, z: number) { return this.cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []; }
-  /** 半径 r 的人站在这里，被墙推到哪。没碰到就原样返回。 */
-  push(x: number, z: number, r: number): Point {
+  /** 半径 r 的人站在这里，被墙推到哪。没碰到就原样返回。给了 feet（脚的高度），够得着的台子、从头顶过去的檐子就不挡。 */
+  push(x: number, z: number, r: number, feet?: number): Point {
     for (let round = 0; round < 3; round += 1) {
       let moved = false;
       for (const b of this.near(x, z)) {
-        if (b.low > 1.6) continue;
+        if (b.off || b.low > (feet ?? 0) + 1.6 || (b.crowd && feet !== undefined)) continue;
         const [dx, dz] = [x - b.x, z - b.z];
         const [lx, lz] = [dx * b.cos - dz * b.sin, dx * b.sin + dz * b.cos]; // 转到墙自己的方向
         const [px, pz] = [Math.max(-b.hw, Math.min(b.hw, lx)), Math.max(-b.hd, Math.min(b.hd, lz))];
         const [ex, ez] = [lx - px, lz - pz]; const gap = Math.hypot(ex, ez);
-        if (gap >= r) continue;
+        if (gap >= r || (feet !== undefined && topAt(b, pz) <= feet + STEP)) continue;
         let [ox, oz] = [0, 0];
         if (gap > 1e-6) { ox = (ex / gap) * (r - gap); oz = (ez / gap) * (r - gap); }
         else { // 已经陷在里面：从最近的一面推出去
@@ -47,10 +54,32 @@ export class Blocks {
     return [x, z];
   }
   free(x: number, z: number, r: number) { const [nx, nz] = this.push(x, z, r); return Math.hypot(nx - x, nz - z) < 1e-6; }
+  /** 脚在 feet 这么高，这里能踩到的最高一层：台基、台阶、桌面。没有就是 0。 */
+  floor(x: number, z: number, feet: number) {
+    let best = 0;
+    for (const b of this.near(x, z)) { if (b.off || b.crowd) continue; const [dx, dz] = [x - b.x, z - b.z]; const lz = dx * b.sin + dz * b.cos; if (Math.abs(dx * b.cos - dz * b.sin) > b.hw || Math.abs(lz) > b.hd) continue; const top = topAt(b, lz); if (top <= feet + STEP && top > best) best = top; }
+    return best;
+  }
+  /** 头顶多高有东西挡着，跳起来会碰到。 */
+  roofOver(x: number, z: number, feet: number) { let best = Infinity; for (const b of this.near(x, z)) { if (b.off || b.low < feet + 1.2 || b.low > best) continue; const [dx, dz] = [x - b.x, z - b.z]; if (Math.abs(dx * b.cos - dz * b.sin) < b.hw && Math.abs(dx * b.sin + dz * b.cos) < b.hd) best = b.low; } return best; }
   /** 某一点（带高度）是不是在墙里面，镜头用。 */
   hits(x: number, y: number, z: number, pad = .25) {
-    return this.near(x, z).some((b) => { const [dx, dz] = [x - b.x, z - b.z]; return y > b.low - pad && y < b.top + pad && Math.abs(dx * b.cos - dz * b.sin) < b.hw + pad && Math.abs(dx * b.sin + dz * b.cos) < b.hd + pad; });
+    return this.near(x, z).some((b) => { if (b.off || b.crowd) return false; const [dx, dz] = [x - b.x, z - b.z]; return y > b.low - pad && y < topAt(b, dx * b.sin + dz * b.cos) + pad && Math.abs(dx * b.cos - dz * b.sin) < b.hw + pad && Math.abs(dx * b.sin + dz * b.cos) < b.hd + pad; });
   }
+}
+
+/** 走到门跟前、朝着门走，就把门推开；走远了门自己合上。返回 2 是刚推动一扇，1 是有门还在转，0 是都没动。 */
+export function pushDoors(doors: Door[], x: number, z: number, y: number, dx: number, dz: number, dt: number) {
+  let moved: 0 | 1 | 2 = 0;
+  for (const door of doors) {
+    const [ex, ez] = [x - door.x, z - door.z]; const far = Math.hypot(ex, ez); if (far > 60 && !door.open) continue;
+    const [along, off] = [ex * door.cos - ez * door.sin, ex * door.sin + ez * door.cos]; const ahead = dx * door.sin + dz * door.cos;
+    if (!door.goal && Math.abs(along) < door.half + .15 && Math.abs(off) < 1.3 && Math.abs(y - door.y) < 1 && ahead * off < 0 && Math.abs(ahead) > .35 * Math.hypot(dx, dz)) { door.goal = 1; door.side = off > 0 ? 1 : -1; moved = 2; }
+    if (door.goal && far > Math.max(7, door.half + 5)) door.goal = 0;
+    if (door.open === door.goal) continue; moved ||= 1;
+    door.open = door.goal ? Math.min(1, door.open + dt * 2.2) : Math.max(0, door.open - dt * 1.3); door.block.off = door.open > .35; const k = door.open; door.swing(door.side * door.most * k * k * (3 - 2 * k));
+  }
+  return moved;
 }
 
 export type GateKind = 'city' | 'palace' | 'ward' | 'market';
