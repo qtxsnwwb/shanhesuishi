@@ -44,7 +44,7 @@ export function battlesAtPlace(name: string, places: Record<string, Place>): Arr
       const point = resolvePoint(place, battle, places);
       if (!point || battle.places[place]?.label === 'none') return false;
       const km = distanceKm(here, point);
-      return km <= 4 || (names.has(place) && km <= 15);
+      return km <= 4 || (names.has(place) && km <= 25);
     })) + 1;
     return step > 0 ? [{ battle, step, war: isWar(battle) }] : [];
   });
