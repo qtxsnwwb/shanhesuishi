@@ -9,6 +9,7 @@ import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { SECTIONS } from '../lib/timeline/sections';
 import { lineageIndex } from '../lib/timeline/lineages';
+import { CITIES, cityIndex, walkCover, walkPath } from '../lib/timeline/cities';
 import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, siteData } from '../lib/timeline/seo';
 import { systemIndex } from '../lib/timeline/systems';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
@@ -29,7 +30,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
 const battleLinksJson = serializeForScript({
   byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record) ?? warForEvent(record); return battle ? [[record.id, battlePagePath(battle.name)]] : []; })),
   list: BATTLES.map((battle) => ({ name: battle.name, href: battlePagePath(battle.name), note: `${battle.sides.map((side) => side.name).join(' 对 ')} · ${isWar(battle) ? '战争' : '沙盘'}推演` })),
-  systems: [...systemIndex(), ...lineageIndex()],
+  systems: [...systemIndex(), ...lineageIndex(), ...cityIndex()],
 });
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
@@ -42,6 +43,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
       <div class="site-nav">
+        <button type="button" class="walk-open has-panel" aria-expanded="false" aria-controls="walk-panel" data-walk-toggle><img src={walkCover(CITIES.find((city) => city.name === '北京')!)} alt="" width="640" height="400" loading="lazy" /><span>走进都城<small>在长安、北京的街上自由走</small></span></button>
         <button type="button" class="has-panel" aria-expanded="false" aria-controls="catalog-panel" data-catalog-toggle>目录</button>
         <button type="button" aria-label="搜索历史" data-search-toggle>搜索</button>
         <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随机</button>
@@ -51,6 +53,13 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
           {SECTIONS.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}
         </ul>
         <a class="catalog-panel-all" href="/catalog/">查看完整目录 →</a>
+      </nav>
+      <nav class="catalog-panel walk-panel" id="walk-panel" aria-label="走进都城" data-walk-panel hidden>
+        <p>挑一座城，按方向键在街上走，也能飞起来看全城。</p>
+        <ul>
+          {CITIES.filter((city) => city.walk).map((city) => <li><a href={walkPath(city)}><img src={walkCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.short}</strong><small>{city.walk!.steps[city.walk!.show]}</small></a></li>)}
+        </ul>
+        <a class="catalog-panel-all" href="/c/">看平面图和立体模型 →</a>
       </nav>
     </header>
     <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
@@ -111,6 +120,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         <button type="button" class="zoom-step" data-zoom-in aria-label="放大时间轴" title="放大">+</button>
         <output class="visually-hidden" data-zoom-status role="status" aria-label="时间轴缩放档位">第 1 档</output>
       </div>
+      <p class="tool-notice" data-tool-notice role="alert" hidden><span></span><button type="button" data-reload>刷新页面</button><button type="button" data-notice-close>知道了</button></p>
     </nav>
     <div class="scene-3d" data-scene-3d hidden></div>
     <aside class="history-map" data-history-map aria-label="历史地图" hidden></aside>
@@ -221,6 +231,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { THEMES } from '../lib/timeline/themes';
     import { hasHan, isPinyinQuery, matchPinyin, SEARCH_PINYIN_PATH, SEARCH_T2S_PATH, toSimplified, type PinyinTerm, type T2SMap } from '../lib/timeline/search-normalize';
     import { eraDataPath, eraTextPath, eraTiers, SEARCH_BODY_PATH, SEARCH_CARDS_PATH, searchableCardText, type EraTexts, type EraTier, type EventPayload, type SearchBody } from '../lib/timeline/payload';
+    import { isDownloadFailure } from '../lib/timeline/load-failure';
     import type { Scene3DHandle } from '../lib/timeline/scene3d';
     import { sourceUrl } from '../lib/timeline/source-link';
     import type { HistoryMapHandle, MapEvent, Region } from '../lib/timeline/history-map';
@@ -1133,7 +1144,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
 
     /* ---------- 工具栏 ---------- */
     // 目录、选朝代、选类型三个面板：同时只开一个；再点按钮、点别处、按 Esc 都能收起。
-    const panels = ([['[data-catalog-toggle]', document.querySelector<HTMLElement>('[data-catalog-panel]')], ['[data-dynasty-toggle]', dynastyIndex], ['[data-filter-toggle]', filter]] as const)
+    const panels = ([['[data-walk-toggle]', document.querySelector<HTMLElement>('[data-walk-panel]')], ['[data-catalog-toggle]', document.querySelector<HTMLElement>('[data-catalog-panel]')], ['[data-dynasty-toggle]', dynastyIndex], ['[data-filter-toggle]', filter]] as const)
       .flatMap(([selector, panel]) => { const button = document.querySelector<HTMLButtonElement>(selector); return button && panel ? [{ button, panel }] : []; });
     const openPanel = (target: HTMLElement | null) => panels.forEach(({ button, panel }) => {
       panel.hidden = panel !== target;
@@ -1214,6 +1225,18 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       }
     })();
     if (viewToggle && sceneHost && webglSupported) viewToggle.hidden = false;
+    /* 立体版、地图是点了才下载的：没下载下来要说出来，不能点了没反应。 */
+    const toolNotice = document.querySelector<HTMLElement>('[data-tool-notice]');
+    const showNotice = (name: string, error: unknown) => {
+      console.error(error);
+      if (!toolNotice) return;
+      const download = isDownloadFailure(error);
+      toolNotice.querySelector('span')!.textContent = download ? `${name}没有下载成功。可能是网络断了，或者网站刚更新过，刷新页面再试。` : `${name}在这台设备上没能打开，可以先用平面版。`;
+      toolNotice.querySelector<HTMLElement>('[data-reload]')!.hidden = !download;
+      toolNotice.hidden = false;
+    };
+    toolNotice?.querySelector('[data-reload]')?.addEventListener('click', () => location.reload());
+    toolNotice?.querySelector('[data-notice-close]')?.addEventListener('click', () => { toolNotice.hidden = true; });
     const syncViewToggle = () => {
       if (!viewToggle) return;
       viewToggle.setAttribute('aria-pressed', String(is3d));
@@ -1275,14 +1298,24 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       } catch {
         /* 隐私模式下存不了，不影响切换 */
       }
-      if (is3d) exit3D();
-      else void enter3D();
+      if (is3d) { exit3D(); return; }
+      if (viewToggle.getAttribute('aria-busy') === 'true') return;
+      if (toolNotice) toolNotice.hidden = true;
+      viewToggle.setAttribute('aria-busy', 'true');
+      viewToggle.textContent = '载入中';
+      void enter3D().catch((error) => showNotice('立体版', error)).finally(() => {
+        viewToggle.removeAttribute('aria-busy');
+        viewToggle.textContent = '立体';
+      });
     });
     const dynastyOfYear = (year: number) => segments.find((segment) => year >= segment.start && year < segment.end)?.name ?? '';
     /** 桌面打开时自动进入立体版；按链接打开某件事要等它进完，否则立体版建好后会把镜头带回默认年份。 */
     let startupView: Promise<void> = Promise.resolve();
     if (document.documentElement.classList.contains('view-3d-pending')) {
-      if (webglSupported) startupView = enter3D(true).catch(() => document.documentElement.classList.remove('view-3d-pending'));
+      if (webglSupported) startupView = enter3D(true).catch((error) => {
+        document.documentElement.classList.remove('view-3d-pending');
+        showNotice('立体版', error);
+      });
       else document.documentElement.classList.remove('view-3d-pending');
     }
 
@@ -1317,7 +1350,8 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     let mapModule: Promise<typeof import('../lib/timeline/history-map')> | null = null;
     /** 地图模块和底图数据只在第一次用到时加载。 */
     const loadMap = async () => {
-      mapModule ??= import('../lib/timeline/history-map');
+      // 没下载成功就别记着，下次点还能再试。
+      mapModule ??= import('../lib/timeline/history-map').catch((error) => { mapModule = null; throw error; });
       const module = await mapModule;
       regionModule = module;
       return { module, geo: await module.loadGeo() };
@@ -1538,7 +1572,16 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       // 柱子滚动、缩放、转动，数据陆续到达：定时把视野里的事件同步到地图上。
       mapTimer = window.setInterval(syncMap, 400);
     };
-    mapToggle?.addEventListener('click', () => void setMap(!mapOn));
+    /** 地图没下载成功：把让出来的版面收回去，并说明原因。 */
+    const mapFailed = (error: unknown) => {
+      if (historyMap) { console.error(error); return; }
+      void setMap(false, false);
+      showNotice('地图', error);
+    };
+    mapToggle?.addEventListener('click', () => {
+      if (toolNotice) toolNotice.hidden = true;
+      setMap(!mapOn).catch(mapFailed);
+    });
     {
       let stored: string | null = null;
       try {
@@ -1547,7 +1590,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         stored = null;
       }
       // 宽屏默认打开地图；用户关过就记住。窄屏默认收起，手机上暂不提供（阅读卷里有小地图）。
-      if (document.documentElement.classList.contains('has-map') || stored === 'on') void setMap(true, false);
+      if (document.documentElement.classList.contains('has-map') || stored === 'on') setMap(true, false).catch(mapFailed);
     }
 
     /* ---------- 柱立山河：立体版里把舆图铺在柱脚下，柱子立在当年都城上 ---------- */

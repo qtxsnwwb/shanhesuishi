@@ -13,6 +13,7 @@ import { hasPlacePage, placeIndex, placePagePath } from '../lib/timeline/place-p
 import { portraitOf, sealSvg } from '../lib/timeline/portrait';
 import { siteEvents } from '../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
+import { CITIES } from '../lib/timeline/cities';
 import { LINEAGES } from '../lib/timeline/lineages';
 import { SYSTEM_TOPICS } from '../lib/timeline/systems';
 import { RIVER_TOPICS, riverTile } from '../lib/timeline/rivers';
@@ -111,7 +112,7 @@ const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((na
     </header>
 
     <section class="cat-section" aria-labelledby="cat-entry">
-      <h2 id="cat-entry">入口<span>十个栏目，一眼看全</span></h2>
+      <h2 id="cat-entry">入口<span>十一个栏目，一眼看全</span></h2>
       <div class="cat-bento">
         <a class="cat-tile is-military" href="/military/">
           <strong>军事</strong>
@@ -157,13 +158,12 @@ const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((na
           <span>怎样设官、选人、收税、养兵</span>
           <span class="cat-seals">{SYSTEM_TOPICS.map((topic) => <b>{topic.seal}</b>)}</span>
         </a>
-        <a class="cat-tile is-lineage" href="/s/">
-          <strong>帝王世系</strong>
-          <span>{LINEAGES.length} 个政权，谁传给谁</span>
+        <a class="cat-tile is-capital" href="/c/">
+          <strong>都城布局</strong>
+          <span>{CITIES.length} 座都城，平面图和立体模型</span>
           <svg viewBox="0 0 300 74" aria-hidden="true">
-            <path d="M120 16V26M60 32V26H210V32M60 46V58M210 46V52M160 58V52H260V58" />
-            <path class="is-flow" d="M76 58H96V40H188" />
-            <rect x="98" y="2" width="44" height="14" /><rect x="38" y="32" width="44" height="14" /><rect class="is-now" x="188" y="32" width="44" height="14" /><rect x="38" y="58" width="44" height="14" /><rect x="138" y="58" width="44" height="14" /><rect x="238" y="58" width="44" height="14" />
+            <path d="M40 66L78 26H222L260 66Z" /><path class="is-street" d="M69 36H231M57 48H243M112 26L92 66M150 40V66M188 26L208 66" />
+            <path class="is-hall" d="M132 26V17H168V26ZM124 17L134 8H166L176 17Z" />
           </svg>
         </a>
         <a class="cat-tile" href="#places">
@@ -172,6 +172,15 @@ const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((na
           <svg class="cat-tile-map" viewBox={`${TILE_VIEW.x} ${TILE_VIEW.y} ${TILE_VIEW.w} ${TILE_VIEW.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <path d={mapPath(bigRivers) ?? ''} class="river" />
             {tileDots.map((dot) => <circle cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={Math.max(2.2, dot.r).toFixed(1)} />)}
+          </svg>
+        </a>
+        <a class="cat-tile is-lineage" href="/s/">
+          <strong>帝王世系</strong>
+          <span>{LINEAGES.length} 个政权，谁传给谁</span>
+          <svg viewBox="0 0 300 74" aria-hidden="true">
+            <path d="M120 16V26M60 32V26H210V32M60 46V58M210 46V52M160 58V52H260V58" />
+            <path class="is-flow" d="M76 58H96V40H188" />
+            <rect x="98" y="2" width="44" height="14" /><rect x="38" y="32" width="44" height="14" /><rect class="is-now" x="188" y="32" width="44" height="14" /><rect x="38" y="58" width="44" height="14" /><rect x="138" y="58" width="44" height="14" /><rect x="238" y="58" width="44" height="14" />
           </svg>
         </a>
         <a class="cat-tile is-compare" href="/compare/">

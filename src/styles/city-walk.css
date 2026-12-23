@@ -1,0 +1,77 @@
+/* 走进城里：全屏街景和上面的按钮、说明、小地图、摇杆。 */
+.is-walking { overflow: hidden; }
+.cw { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #d9dccd; color: var(--ink); font-family: var(--font-kai); outline: none; user-select: none; -webkit-user-select: none; }
+.cw-stage { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.cw-stage:active { cursor: grabbing; }
+.cw-stage canvas { display: block; width: 100%; height: 100%; }
+.cw-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cw-tags span { position: absolute; top: 0; left: 0; padding: .1rem .6rem; border: 1px solid rgba(138, 97, 22, .55); background: rgba(255, 250, 238, .9); font-size: 1.05rem; line-height: 1.5; white-space: nowrap; }
+.cw-tags [hidden] { display: none; }
+.cw-leave, .cw-years, .cw-modes, .cw-card, .cw-map, .cw-hint { position: absolute; border: 1px solid #cdbb90; background: rgba(251, 246, 233, .95); box-shadow: 0 3px 14px rgba(40, 28, 12, .2); }
+.cw button { font-family: var(--font-kai); font-size: 1.02rem; color: var(--cinnabar); cursor: pointer; }
+.cw-leave { top: 1rem; left: 1.2rem; min-height: 2.75rem; padding: 0 1.1rem; }
+.cw-years { top: 1rem; left: 50%; display: flex; transform: translateX(-50%); }
+.cw-modes { top: 1rem; right: 1.2rem; display: flex; }
+.cw-years button, .cw-modes button { min-height: 2.75rem; padding: 0 .95rem; border: 0; background: none; white-space: nowrap; }
+.cw-years button + button, .cw-modes button + button { border-left: 1px solid #dccca3; }
+.cw-years b { margin-right: .4em; font-weight: 400; }
+.cw button[aria-pressed="true"] { background: var(--cinnabar); color: #fdf1dc; }
+.cw-card { left: 1.2rem; bottom: 1.2rem; width: min(24rem, calc(100% - 20rem)); box-sizing: border-box; padding: .8rem 1.1rem .85rem; border-left: 4px solid var(--cinnabar); }
+.cw-card h2 { margin: 0 0 .3rem; font-size: 1.4rem; letter-spacing: .05em; }
+.cw-card small { margin-left: .7rem; color: var(--cinnabar); font-size: .92rem; font-weight: 400; letter-spacing: 0; }
+.cw-card p { margin: 0; line-height: 1.7; }
+.cw-card i { display: block; margin-top: .4rem; color: var(--ink-faint); font-size: .86rem; font-style: normal; }
+.cw-map { right: 1.2rem; bottom: 1.2rem; display: grid; gap: .25rem; width: 13rem; padding: .5rem .5rem .35rem; }
+.cw-sheet svg { display: block; width: 100%; height: auto; }
+.cw-map-note { color: var(--ink-soft); font-size: .88rem; }
+.cw-map path, .cw-map rect { vector-effect: non-scaling-stroke; }
+.cw-map .is-land { fill: #f6ecd2; } .cw-map .is-ward { fill: #e6d5ab; } .cw-map .is-palace { fill: #d99b8c; } .cw-map .is-court { fill: #e2bd7c; } .cw-map .is-market { fill: #8fb7b2; } .cw-map .is-water { fill: #8fbfd2; } .cw-map .is-temple { fill: #c9c48e; } .cw-map .is-garden { fill: #b6c78f; }
+.cw-map .is-hill { fill: #a9ab7c; } .cw-map .is-bridge { fill: #b98a5a; } .cw-map .is-river { fill: none; stroke: #8fbfd2; stroke-width: 2.4; }
+.cw-map .is-wall { fill: none; stroke: #4a4034; stroke-width: 2; } .cw-map .is-old { stroke-dasharray: 4 3; stroke-width: 1.3; }
+.cw-map .is-sight { fill: rgba(168, 50, 42, .28); } .cw-map .is-me { fill: var(--cinnabar); stroke: #fff; stroke-width: 1.2; }
+.cw-map .is-names { display: none; }
+.cw-map text { fill: var(--ink); stroke: #fbf5e4; stroke-width: 110; paint-order: stroke; font-size: 430px; text-anchor: middle; dominant-baseline: central; }
+.cw-map.is-big { inset: 50% auto auto 50%; right: auto; bottom: auto; z-index: 3; width: min(92vw, 78vh, 46rem); transform: translate(-50%, -50%); }
+.cw-map.is-big .is-names { display: block; }
+.cw-map.is-big .cw-map-note { font-size: 0; }
+.cw-map.is-big .cw-map-note::before { content: '点一处，直接过去'; font-size: 1rem; }
+.cw-hint { bottom: 1.2rem; left: 50%; margin: 0; padding: .45rem 1rem; color: var(--ink-soft); transform: translateX(-40%); white-space: nowrap; }
+.cw-hint b { margin-right: .3em; color: var(--cinnabar); font-weight: 400; }
+.cw-stick { position: absolute; bottom: 12.6rem; left: 1.4rem; display: none; width: 7.6rem; height: 7.6rem; border: 2px solid rgba(251, 246, 233, .85); border-radius: 50%; background: rgba(251, 246, 233, .34); touch-action: none; }
+.cw-stick i { position: absolute; inset: calc(50% - 1.6rem); border-radius: 50%; background: rgba(251, 246, 233, .95); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.cw-stick span { position: absolute; top: calc(100% + .2rem); width: 100%; color: #fff; font-size: .95rem; text-align: center; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+.cw.is-touch .cw-stick { display: block; }
+.cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border: 1px solid #cdbb90; background: rgba(251, 246, 233, .97); font-size: 1.15rem; transform: translate(-50%, -50%); }
+.cw-wait[hidden] { display: none; }
+@media (max-width: 1180px) { .cw-hint { display: none; } }
+/* 年代多的城，一行放不下就挪到第二行，不压着右边的按钮。 */
+@media (max-width: 1560px) { .cw.is-many .cw-years { top: 4.4rem; left: 1.2rem; transform: none; } }
+@media (max-width: 1020px) { .cw-years { top: 4.4rem; left: 1.2rem; transform: none; } }
+@media (max-width: 760px) {
+  .cw-leave { top: .6rem; left: .6rem; padding: 0 .7rem; }
+  .cw-modes { top: .6rem; right: .6rem; }
+  .cw-modes button { padding: 0 .55rem; font-size: .98rem; }
+  .cw-years, .cw.is-many .cw-years { top: 3.9rem; left: .6rem; flex-direction: column; }
+  .cw-years button { min-height: 2.75rem; padding: 0 .7rem; font-size: .95rem; text-align: left; }
+  .cw-years button + button { border-top: 1px solid #dccca3; border-left: 0; }
+  .cw-map { top: 3.9rem; right: .6rem; bottom: auto; width: 6.6rem; padding: .35rem .35rem .2rem; }
+  .cw-map.is-big { top: 50%; right: auto; padding: .6rem; }
+  .cw-card { right: 0; bottom: 0; left: 0; width: auto; min-height: 9.4rem; padding: .6rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-width: 3px 0 0; }
+  .cw-card h2 { font-size: 1.22rem; }
+  .cw-card p { font-size: .98rem; line-height: 1.6; }
+}
+@media (max-height: 480px) and (pointer: coarse) {
+  .cw-stick { bottom: 2rem; }
+  .cw-years, .cw.is-many .cw-years { top: .6rem; left: 7rem; flex-direction: column; transform: none; }
+  .cw-years button + button { border-top: 1px solid #dccca3; border-left: 0; }
+  .cw-card { right: 9.4rem; bottom: .5rem; left: 10.6rem; width: auto; min-height: 0; padding: .3rem .8rem .35rem; }
+  .cw-card h2 { display: inline; margin-right: .8rem; font-size: 1.1rem; }
+  .cw-card p { display: inline; font-size: .92rem; line-height: 1.5; }
+  .cw-card i { display: none; }
+  .cw-map:not(.is-big) { width: 7rem; }
+}
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  .cw-years:not(.is-open) button:not([aria-pressed="true"]) { display: none; }
+  .cw-years:not(.is-open) button { border: 0 !important; }
+  .cw-years:not(.is-open) button::after { content: ''; display: inline-block; width: .4em; height: .4em; margin-left: .6em; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-.15em) rotate(45deg); }
+}

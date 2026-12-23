@@ -1,0 +1,248 @@
+---
+/* 都城布局：/c/城名/。左边平面图或立体模型，右边是当前这一步；两种看法共用步骤和点选。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
+import CityPlan from '../../components/CityPlan.astro';
+import CityCompare from '../../components/CityCompare.astro';
+import '../../styles/event-page.css';
+import '../../styles/city.css';
+import '../../styles/city-walk.css';
+import { CITIES, cityPath, KIND_LABEL, type City, type CityKind } from '../../lib/timeline/cities';
+import { eventPagePath } from '../../lib/timeline/event-link';
+import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
+import { cityForPlace, riverPagePath } from '../../lib/timeline/rivers';
+import { siteEvents } from '../../lib/timeline/site-data';
+import { themePagePath } from '../../lib/timeline/themes';
+
+export function getStaticPaths() {
+  return CITIES.map((city) => ({ params: { name: city.name }, props: { city } }));
+}
+
+const { city } = Astro.props as { city: City };
+const records = siteEvents().payloads;
+const places = placeIndex(records);
+const topics = [...new Set(city.places.map((name) => cityForPlace(name)).filter((topic) => topic !== undefined))];
+const eventOf = (title?: string) => records.find((record) => record.title === title);
+const kinds = (Object.keys(KIND_LABEL) as CityKind[]).filter((kind) => city.zones.some((zone) => zone.kind === kind) || (kind === 'ward' && city.grids.length) || (kind === 'water' && city.rivers.length));
+// 图上的地方：同名同说明的只列一次。
+const spots = [
+  ...city.zones.map((zone, i) => ({ id: `z${i}`, name: zone.name, text: zone.text, kind: zone.kind, from: zone.from })),
+  ...city.rivers.map((river, i) => ({ id: `r${i}`, name: river.name, text: river.text, kind: 'water' as CityKind, from: river.from })),
+  ...city.grids.map((grid, i) => ({ id: `g${i}`, name: grid.name, text: grid.text, kind: 'ward' as CityKind, from: grid.from })),
+];
+const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name === spot.name && other.text === spot.text) === i);
+---
+
+<BaseLayout title={`${city.title} · 都城布局 · 山河岁时`} description={`${city.title}：${city.lead}`}>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '都城布局', href: '/c/' }, { name: city.title }]} />
+  <article class="ep cp" data-city={city.name}>
+    <header class="ep-head">
+      <h1>{city.title}</h1>
+      <p class="ep-lead">{city.lead}</p>
+    </header>
+    <nav class="cp-pick" aria-label="换一座城">
+      {CITIES.map((other) => <a href={cityPath(other.name)} aria-current={other === city ? 'page' : undefined}>{other.short}</a>)}
+    </nav>
+
+    <div class="cp-stage" data-city-stage>
+      <div class="cp-board">
+        <div class="cp-tools">
+          <div class="cp-views" role="group" aria-label="看法">
+            <button type="button" data-view="plan" aria-pressed="true">平面图</button>
+            <button type="button" data-view="model" aria-pressed="false">立体模型</button>
+          </div>
+          {city.today && <label class="cp-check"><input type="checkbox" data-today-toggle />{city.today.name}</label>}
+          {city.walk && <button type="button" class="cp-enter" data-walk>走进城里</button>}
+          <button type="button" class="cp-home" data-model-home hidden>回到全景</button>
+        </div>
+        <div class="cp-view">
+          <CityPlan city={city} />
+          <div class="cp-model" data-model hidden></div>
+        </div>
+        <p class="cp-key">{kinds.map((kind) => <span class={`is-${kind}`}>{KIND_LABEL[kind]}</span>)}<span class="is-new">红边：这一步新建</span></p>
+        <p class="cp-hint" data-model-hint hidden>拖动转方向，滚轮或双指放大。城墙、房屋的高度放大了许多，房屋样子只表示那里是什么地方，不是逐座复原。</p>
+      </div>
+
+      <aside class="cp-side">
+        <div class="cp-controls">
+          <button type="button" data-step-prev aria-label="上一步">‹ 上一步</button>
+          <p aria-live="polite"><b data-step-now>1</b> / {city.steps.length}</p>
+          <button type="button" data-step-next aria-label="下一步">下一步 ›</button>
+        </div>
+        <div class="cp-scroll">
+          {city.steps.map((step, i) => {
+            const event = eventOf(step.event);
+            return (
+              <section data-step={i} hidden={i !== 0}>
+                <p class="cp-time">{step.time}</p>
+                <h2>{step.title}</h2>
+                <p>{step.text}</p>
+                {event && <p class="cp-event"><a href={eventPagePath(event) ?? '/'}>史事：{event.title}</a></p>}
+              </section>
+            );
+          })}
+          <div class="cp-spot" data-spot-box aria-live="polite"><p>点图上的地方，看它是做什么的。</p></div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="ep-section">
+      <h2>图上的地方<span>点名字，回到图上看它在哪</span></h2>
+      <dl class="cp-places">
+        {listed.map((spot) => <div><dt><button type="button" class={`is-${spot.kind}`} data-find={spot.id} data-find-step={spot.from}>{spot.name}</button></dt><dd>{spot.text}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="ep-section">
+      <h2>同一把尺子比大小<span>各城最盛时的城墙，按同一比例画，每格两公里；红色是宫城</span></h2>
+      <CityCompare current={city.name} />
+    </section>
+
+    <section class="ep-section">
+      <h2>尺寸和依据</h2>
+      <dl class="cp-sizes">{city.sizes.map((size) => <div><dt>{size.what}</dt><dd>{size.value}<small>{size.basis}</small></dd></div>)}</dl>
+      <p class="bt-note">{city.note}</p>
+      <p class="bt-note">出处：{city.source}</p>
+      <p class="bt-note">接着看：<a href={themePagePath('都城与迁都')}>专题线「都城与迁都」</a>{city.places.filter((name) => hasPlacePage(places, name)).map((name) => <>、<a href={placePagePath(name)}>地点「{name}」</a></>)}{topics.map((topic) => <>、<a href={riverPagePath(topic.name)}>一地千年「{topic.name}」</a></>)}{city.dynasties.map((name) => <>、<a href={`/d/${name}/`}>朝代「{name}」</a></>)}</p>
+    </section>
+    <script is:inline type="application/json" data-city-json set:html={JSON.stringify(city).replace(/</g, '\\u003c')}></script>
+  </article>
+
+  <script>
+    import { isDownloadFailure } from '../../lib/timeline/load-failure';
+    import type { City3D } from '../../lib/timeline/city3d';
+    import type { City } from '../../lib/timeline/city-model';
+
+    const root = document.querySelector<HTMLElement>('[data-city]')!;
+    const city = JSON.parse(root.querySelector('[data-city-json]')!.textContent!) as City;
+    const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+    const map = root.querySelector<SVGSVGElement>('.cp-map')!;
+    const live = [...map.querySelectorAll<SVGElement>('[data-from]')];
+    const texts = [...root.querySelectorAll<HTMLElement>('[data-step]')];
+    const [prev, next] = [$<HTMLButtonElement>('[data-step-prev]'), $<HTMLButtonElement>('[data-step-next]')];
+    const box = $('[data-spot-box]');
+    const model = $('[data-model]');
+    const views = [...root.querySelectorAll<HTMLButtonElement>('[data-view]')];
+    const last = city.steps.length - 1;
+    let step = 0;
+    let spot = '';
+    let view: City3D | null = null;
+
+    const spotOf = (id: string) => ({ z: city.zones, g: city.grids, r: city.rivers })[id[0] as 'z' | 'g' | 'r'][Number(id.slice(1))];
+    const pick = (id: string, fly = false) => {
+      spot = id;
+      map.querySelectorAll('g.is-on').forEach((node) => node.classList.remove('is-on'));
+      box.replaceChildren();
+      const text = document.createElement('p');
+      if (id) {
+        map.querySelector(`g[data-spot="${id}"]`)?.classList.add('is-on');
+        const name = document.createElement('b');
+        name.textContent = spotOf(id).name;
+        text.append(name, spotOf(id).text);
+      } else text.textContent = '点图上的地方，看它是做什么的。';
+      box.append(text);
+      box.classList.toggle('is-on', Boolean(id));
+      if (id && matchMedia('(max-width: 760px)').matches) box.scrollIntoView({ block: 'nearest' });
+      view?.select(id, fly);
+    };
+    const go = (index: number, record = true) => {
+      step = Math.max(0, Math.min(last, index));
+      live.forEach((node) => {
+        const from = Number(node.dataset.from);
+        node.toggleAttribute('hidden', step < from || step > Number(node.dataset.to));
+        node.classList.toggle('is-new', step > 0 && from === step && node.dataset.keep === undefined);
+      });
+      texts.forEach((text, i) => { text.hidden = i !== step; });
+      $('[data-step-now]').textContent = String(step + 1);
+      $('.cp-scroll').scrollTop = 0;
+      prev.disabled = step === 0;
+      next.disabled = step === last;
+      view?.setStep(step);
+      const at = spot && spotOf(spot);
+      if (at && (step < at.from || step > (at.to ?? last))) pick('');
+      if (record) history.replaceState(null, '', `#${step + 1}`);
+    };
+    const fromHash = () => { const n = Number(location.hash.replace(/^#(walk-)?/, '')); return Number.isInteger(n) && n >= 1 ? n - 1 : 0; };
+
+    prev.addEventListener('click', () => go(step - 1));
+    next.addEventListener('click', () => go(step + 1));
+    document.addEventListener('keydown', (event) => {
+      if ((event.target as HTMLElement).closest('input, textarea, [data-model], dialog')) return;
+      if (event.key === 'ArrowRight') go(step + 1);
+      if (event.key === 'ArrowLeft') go(step - 1);
+    });
+    map.addEventListener('click', (event) => pick((event.target as Element).closest<SVGElement>('[data-spot]')?.dataset.spot ?? ''));
+    map.addEventListener('keydown', (event) => {
+      const id = (event.target as Element).closest<SVGElement>('[data-spot]')?.dataset.spot;
+      if (id && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); pick(id); }
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-find]').forEach((button) => button.addEventListener('click', () => {
+      const at = spotOf(button.dataset.find!);
+      if (step < at.from || step > (at.to ?? last)) go(at.from);
+      pick(button.dataset.find!, true);
+      $('[data-city-stage]').scrollIntoView();
+    }));
+
+    // 今天的城墙：两种看法都能叠。
+    const today = root.querySelector<HTMLInputElement>('[data-today-toggle]');
+    today?.addEventListener('change', () => {
+      map.querySelectorAll('[data-today]').forEach((node) => node.toggleAttribute('hidden', !today.checked));
+      view?.setToday(today.checked);
+    });
+
+    // 立体模型：点了才下载三维库；这台设备打不开就说明原因，留在平面图。
+    const show = (name: string) => {
+      views.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === name)));
+      const on = name === 'model';
+      map.classList.toggle('is-behind', on);
+      model.hidden = !on;
+      $('[data-model-hint]').hidden = !on;
+      $('[data-model-home]').hidden = !on;
+    };
+    views.forEach((button) => button.addEventListener('click', async () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      if (button.dataset.view === 'plan') { view?.dispose(); view = null; show('plan'); return; }
+      button.disabled = true;
+      button.textContent = '载入中…';
+      try {
+        const { createCity3D } = await import('../../lib/timeline/city3d');
+        show('model');
+        view = createCity3D(model, city, { onPick: (id) => pick(id) });
+        view.setStep(step);
+        view.setToday(Boolean(today?.checked));
+        if (spot) view.select(spot, false);
+        button.textContent = '立体模型';
+        button.disabled = false;
+      } catch (error) {
+        console.error(error);
+        show('plan');
+        button.disabled = false;
+        button.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开立体';
+      }
+    }));
+    $('[data-model-home]').addEventListener('click', () => view?.home());
+
+    // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
+    const enter = root.querySelector<HTMLButtonElement>('[data-walk]');
+    enter?.addEventListener('click', async () => {
+      enter.disabled = true;
+      enter.textContent = '载入中…';
+      try {
+        const { openCityWalk } = await import('../../lib/timeline/city-walk');
+        const walk = openCityWalk(city, step, (at) => { go(at); enter.focus(); });
+        if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
+        enter.textContent = '走进城里';
+      } catch (error) {
+        console.error(error);
+        enter.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开街景';
+      }
+      enter.disabled = false;
+    });
+
+    window.addEventListener('hashchange', () => go(fromHash(), false));
+    const direct = () => { if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) enter?.click(); };
+    window.addEventListener('hashchange', direct);
+    go(fromHash(), false);
+    direct();
+  </script>
+</BaseLayout>

@@ -13,6 +13,7 @@ import type { EventRecord } from '../../lib/timeline/payload';
 import { battlesAtPlace } from '../../lib/timeline/battle-sites';
 import { battlePagePath } from '../../lib/timeline/battles';
 import { cityForPlace, riverPagePath, riversAtPlace, riverTile } from '../../lib/timeline/rivers';
+import { CITIES, cityPath } from '../../lib/timeline/cities';
 import { siteEvents } from '../../lib/timeline/site-data';
 
 export function getStaticPaths() {
@@ -42,6 +43,7 @@ const here = peopleAt(events);
 // 做过专题的城：名称沿革照专题的写，不再从事件里归纳；并给出分期城址图的入口。
 const city = cityForPlace(name);
 const fights = battlesAtPlace(name, places);
+const capitals = CITIES.filter((item) => item.places.some((place) => place === name || aliases.includes(place)));
 const rivers = place ? riversAtPlace(place) : [];
 const description = `${name}${place ? `（今${place.modern}）` : ''}：山河岁时收录这里发生的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}，跨${dynastiesOf(events).join('、')}。`;
 const pageTitle = `${name} · 地点 · 山河岁时`;
@@ -74,6 +76,13 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
             ))}
           </ol>
         )}
+      </section>
+    )}
+
+    {capitals.length > 0 && (
+      <section class="ep-section">
+        <h2>都城布局<span>宫殿、衙署、街坊怎样摆，一步步看</span></h2>
+        <ul class="ep-related">{capitals.map((item) => <li><a href={cityPath(item.name)}><small>平面图 · 立体模型</small>{item.title}</a></li>)}</ul>
       </section>
     )}
 
