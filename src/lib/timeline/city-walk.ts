@@ -33,8 +33,10 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   const dialog = node('dialog', city.steps.length > 4 ? 'cw is-many' : 'cw'); dialog.setAttribute('aria-label', `走进${city.title}`); dialog.tabIndex = -1;
   const stage = node('div', 'cw-stage'); const tags = node('div', 'cw-tags'); tags.setAttribute('aria-hidden', 'true');
   const leave = button('‹ 离开', 'cw-leave'); leave.setAttribute('aria-label', '离开，回到都城页面');
+  // 小屏上年代平时只露出当前这个，点开才列全。
+  const compact = matchMedia('(max-width: 760px), (max-height: 480px) and (pointer: coarse)');
   const years = node('div', 'cw-years'); years.setAttribute('role', 'group'); years.setAttribute('aria-label', '换一个年代');
-  const yearButtons = city.steps.map((item, i) => { const one = button('', ''); one.append(node('b', '', item.time.match(/^前? ?\d+/)?.[0] ?? ''), walk.steps[i]); one.addEventListener('click', () => setStep(i)); years.append(one); return one; });
+  const yearButtons = city.steps.map((item, i) => { const one = button('', ''); one.append(node('b', '', item.time.match(/^前? ?\d+/)?.[0] ?? ''), walk.steps[i]); one.addEventListener('click', () => { if (compact.matches && !years.classList.contains('is-open')) { years.classList.add('is-open'); return; } years.classList.remove('is-open'); if (i !== step) setStep(i); }); years.append(one); return one; });
   const modes = node('div', 'cw-modes'); modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', '怎么看');
   const modeButtons = MODES.map(([key, text]) => { const one = button(text); one.addEventListener('click', () => setMode(key)); modes.append(one); return one; });
   const card = node('section', 'cw-card'); card.setAttribute('aria-live', 'polite'); const [title, kind, words] = [node('strong'), node('small'), node('p')]; const head = node('h2'); head.append(title, kind); card.append(head, words, node('i', '', '房屋样子是示意，不是逐座复原'));

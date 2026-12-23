@@ -62,11 +62,16 @@
 }
 @media (max-height: 480px) and (pointer: coarse) {
   .cw-stick { bottom: 2rem; }
-  .cw.is-many .cw-years { top: .6rem; left: 6rem; flex-direction: row; max-width: calc(100% - 25rem); overflow-x: auto; }
-  .cw.is-many .cw-years button + button { border-top: 0; border-left: 1px solid #dccca3; }
+  .cw-years, .cw.is-many .cw-years { top: .6rem; left: 7rem; flex-direction: column; transform: none; }
+  .cw-years button + button { border-top: 1px solid #dccca3; border-left: 0; }
   .cw-card { right: 9.4rem; bottom: .5rem; left: 10.6rem; width: auto; min-height: 0; padding: .3rem .8rem .35rem; }
   .cw-card h2 { display: inline; margin-right: .8rem; font-size: 1.1rem; }
   .cw-card p { display: inline; font-size: .92rem; line-height: 1.5; }
   .cw-card i { display: none; }
   .cw-map:not(.is-big) { width: 7rem; }
+}
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  .cw-years:not(.is-open) button:not([aria-pressed="true"]) { display: none; }
+  .cw-years:not(.is-open) button { border: 0 !important; }
+  .cw-years:not(.is-open) button::after { content: ''; display: inline-block; width: .4em; height: .4em; margin-left: .6em; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-.15em) rotate(45deg); }
 }

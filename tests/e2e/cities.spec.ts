@@ -63,6 +63,8 @@ test.describe('都城布局', () => {
     await expect(page).toHaveURL(/#2$/);
     await walk.getByRole('button', { name: '第一视角' }).click();
     await expect(walk.getByRole('button', { name: '第一视角' })).toHaveAttribute('aria-pressed', 'true');
+    // 小屏上年代平时只露出当前这个，先点开。
+    if (!(await walk.getByRole('button', { name: /三处宫/ }).isVisible())) await walk.getByRole('button', { name: /改名长安/ }).click();
     await walk.getByRole('button', { name: /三处宫/ }).click();
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();

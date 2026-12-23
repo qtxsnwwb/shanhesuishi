@@ -76,9 +76,25 @@ function open(runs: Run[], point: Point, opening: Omit<Opening, 'at'>, reach = 9
   const passes = passSpan(opening) + 5 > best.length ? 1 : opening.passes;
   const full = gateWidth({ ...opening, passes }); const wide = heavy && full > best.length - 2 ? best.length - 2 : undefined;
   const half = (wide ?? full) / 2;
+  // 门正好在墙的拐点上（拐得不急）：两边各削掉一截，中间补一小段直墙，门开在正中。
+  if (opening.kind === 'city' && (best.along < half + 1 || best.along > best.length - half - 1)) {
+    const cut = half + 1.5; const corner = best.along < best.length / 2 ? best.run.a : best.run.b; const same = (q: Point) => Math.hypot(q[0] - corner[0], q[1] - corner[1]) < .5;
+    const side = runs.find((run) => run !== best.run && run.kind === best.run.kind && (same(run.a) || same(run.b)));
+    const away = (run: Run): Point => { const other = same(run.a) ? run.b : run.a; const length = runLength(run); return [(other[0] - corner[0]) / length, (other[1] - corner[1]) / length]; };
+    const roomy = (run: Run) => runLength(run) > cut + 6 && run.openings.every((item) => (same(run.a) ? item.at : runLength(run) - item.at) > cut + gateWidth(item) / 2 + 1);
+    if (side && Math.hypot(corner[0] - point[0], corner[1] - point[1]) < half + 4 && roomy(best.run) && roomy(side)) {
+      const [u, v] = [away(best.run), away(side)];
+      if (u[0] * v[0] + u[1] * v[1] < -.75) {
+        const at = ([x, y]: Point): Point => [corner[0] + x * cut, corner[1] + y * cut]; const [p, q] = [at(u), at(v)]; const kind = best.run.kind;
+        [[best.run, p], [side, q]].forEach(([run, end]) => { const one = run as Run; if (same(one.a)) { one.openings.forEach((item) => { item.at -= cut; }); one.a = end as Point; } else one.b = end as Point; });
+        const piece: Run = { a: p, b: q, kind, openings: [] }; const length = runLength(piece); piece.openings.push({ ...opening, passes, at: length / 2, ...(full > length - 2 ? { wide: length - 2 } : {}) }); runs.push(piece); return;
+      }
+    }
+  }
   const seat = Math.max(half + 1, Math.min(best.length - half - 1, best.along));
-  // 正好压在河上的（水门），人走的门挪到河边。
-  const dry = (spot: number) => { const t = spot / best.length; const [x, y] = [best.run.a[0] + (best.run.b[0] - best.run.a[0]) * t, best.run.a[1] + (best.run.b[1] - best.run.a[1]) * t]; return rivers.every((river) => { const gap = lineGap(river.line, x, y); return gap > river.half + half + 1 || gap > 24; }); };
+  // 正好压在河上的（水门），人走的门挪到河边；墙外的护城河不算。
+  const under = (spot: number) => { const t = spot / best.length; const [x, y] = [best.run.a[0] + (best.run.b[0] - best.run.a[0]) * t, best.run.a[1] + (best.run.b[1] - best.run.a[1]) * t]; return rivers.some((river) => lineGap(river.line, x, y) < river.half); };
+  const dry = (spot: number) => { for (let k = -half - 1; k <= half + 1; k += 1) if (under(spot + k)) return false; return true; };
   const at = [0, 5, -5, 10, -10, 15, -15, 20, -20, 26, -26, 32, -32].map((move) => seat + move).find((spot) => spot >= half + .5 && spot <= best.length - half - .5 && dry(spot)) ?? seat;
   const clash = best.run.openings.find((other) => Math.abs(other.at - at) < half + gateWidth(other) / 2);
   if (clash) { clash.name ??= opening.name; return; }
