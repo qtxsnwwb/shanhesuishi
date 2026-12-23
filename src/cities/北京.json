@@ -2096,6 +2096,26 @@
      }
     ]
    }
+  ],
+  "night": [
+   "yuan",
+   "ming",
+   "ming",
+   "ming"
+  ],
+  "skyline": [
+   {
+    "name": "西山",
+    "from": 232,
+    "to": 318,
+    "high": 1.1
+   },
+   {
+    "name": "军都山",
+    "from": 322,
+    "to": 392,
+    "high": 1
+   }
   ]
  },
  "compare": {

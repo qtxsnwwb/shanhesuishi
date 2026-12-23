@@ -6,7 +6,7 @@ import { buildWorld } from '../../src/lib/timeline/walk-world';
 
 beforeAll(() => {
   // 贴图要画布，这里用不着画面，给个空壳。
-  const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
+  const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
 });
 

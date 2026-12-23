@@ -73,6 +73,28 @@ test.describe('都城布局', () => {
     await expect(enter).toBeFocused();
   });
 
+  test('走进城里：能换早晚，夜里说明当时的规矩；声音默认不响', async ({ page }) => {
+    test.slow();
+    await page.goto(`${CHANGAN}#2`);
+    await page.getByRole('button', { name: '走进城里' }).click();
+    const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
+    await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
+    await expect(walk.getByText(/入夜敲过街鼓/)).toBeHidden();
+    const hours = walk.getByRole('group', { name: '什么时候' });
+    // 小屏上早晚平时只露出当前这个，先点开。
+    if (!(await hours.getByRole('button', { name: '夜里' }).isVisible())) await hours.getByRole('button', { name: '白天' }).click();
+    await hours.getByRole('button', { name: '夜里' }).click();
+    await expect(hours.getByRole('button', { name: '夜里' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(walk.getByText(/入夜敲过街鼓/)).toBeVisible();
+    await walk.getByRole('button', { name: '打开声音' }).click();
+    await walk.getByRole('button', { name: '关掉声音' }).click();
+    await expect(walk.getByRole('button', { name: '打开声音' })).toBeVisible();
+    // 几组按钮不能叠在一起。
+    const boxes = await Promise.all(['.cw-leave', '.cw-years', '.cw-modes', '.cw-hours', '.cw-loud', '.cw-map', '.cw-card'].map(async (name) => ({ name, box: (await walk.locator(name).boundingBox())! })));
+    const hit = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).filter(({ box: b }) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1).map((other) => `${name} 压着 ${other.name}`));
+    expect(hit).toEqual([]);
+  });
+
   test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {
     test.slow();
     await page.goto('/');

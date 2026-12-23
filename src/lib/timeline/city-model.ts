@@ -84,6 +84,10 @@ export type City = {
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
+    /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
+    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming'>;
+    /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */
+    skyline?: Array<{ name: string; from: number; to: number; high: number }>;
     /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */
     plans?: PalacePlan[];
   };
@@ -115,6 +119,8 @@ export const zoneRing = (zone: Pick<CityZone, 'rect' | 'poly' | 'smooth'>): Poin
   if (zone.rect) { const [x, y, w, h] = zone.rect; return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; }
   return zone.smooth ? smoothRing(zone.poly!) : zone.poly!;
 };
+/** 折线上走了 s 远的地方：位置和去向。 */
+export const waterAt = (line: Point[], s: number) => { let i = 1; let left = s; let long = 0; for (; i < line.length; i += 1) { long = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); if (left <= long || i === line.length - 1) break; left -= long; } const [p, q] = [line[i - 1], line[i]]; const t = Math.max(0, Math.min(1, left / (long || 1))); return { x: p[0] + (q[0] - p[0]) * t, z: p[1] + (q[1] - p[1]) * t, way: Math.atan2(q[1] - p[1], q[0] - p[0]) }; };
 export const ringCenter = (ring: Point[]): Point => {
   const xs = ring.map(([x]) => x); const ys = ring.map(([, y]) => y);
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
@@ -161,6 +167,8 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
     if (!city.steps[city.walk.show]) bad.push('走进城里：show 不在步数内');
     if (!city.steps.every((_, i) => inside(walkStart(city, i))) || ![...gates, ...bridges].every((gate) => inside(gate.at))) bad.push('走进城里：起点、宫门或桥超出画面');
     [outer, palace, court, dress, streets].forEach((item) => { if (Array.isArray(item) && item.length !== city.steps.length) bad.push('走进城里：分步写的样子要和步数一样多'); });
+    if (city.walk.night.length !== city.steps.length) bad.push('走进城里：夜里的规矩要一步一条');
+    (city.walk.skyline ?? []).forEach((range) => { if (range.to <= range.from || range.to - range.from > 200 || range.high > 2) bad.push(`远山「${range.name}」的方位或高度不对`); });
     (city.walk.plans ?? []).forEach((plan) => { const zone = city.zones.find((item) => item.name === plan.zone); if (!zone) bad.push(`走进城里：没有「${plan.zone}」这座宫`); plan.halls.forEach((hall) => { if (!inside(hall.at)) bad.push(`${hall.name ?? '殿'}超出画面`); if (hall.name && (!hall.text || hall.text.length < 15 || hall.text.length > 90)) bad.push(`${hall.name}的说明要 15 到 90 字：${hall.text?.length ?? 0}`); }); });
     Object.keys(notes).filter((name) => !['街上', '城外', '旧城里', city.axis?.name, ...city.gates.map((gate) => gate.name)].includes(name)).forEach((name) => bad.push(`走进城里：没有「${name}」这个地方`));
     [...(city.axis ? [city.axis.name] : []), '街上', '城外', ...(city.walls.some((wall) => wall.old && wall.closed) ? ['旧城里'] : [])].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));

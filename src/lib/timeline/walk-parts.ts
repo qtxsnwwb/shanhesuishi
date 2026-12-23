@@ -67,6 +67,12 @@ const ground = (pen: Pen, w: number, h: number) => {
   pen.fillStyle = '#cdb289'; pen.fillRect(0, 0, w, h);
   grain(pen, w, h, 26000, ['#a98b62', '#e6d2ab', '#b89a70', '#8f7550'], 3, .22);
 };
+/** 土路上的车辙：两道压实的轮印，中间一溜蹄印，边上慢慢淡掉。 */
+const track = (pen: Pen, w: number, h: number) => {
+  pen.clearRect(0, 0, w, h); const bend = (y: number, k: number) => Math.sin((y / h) * Math.PI * 2 + k) * 7 + Math.sin((y / h) * Math.PI * 6 + k * 3) * 2.5;
+  for (const [at, k, ink] of [[.27, 0, .3], [.73, 0, .3], [.36, 2, .13], [.8, 2, .13]]) for (let y = 0; y < h; y += 2) { const x = w * at + bend(y, k); for (const [wide, dark] of [[17, .35], [10, .45], [4, .5]]) { pen.fillStyle = `rgba(112,84,50,${ink * dark * (.75 + rand() * .5)})`; pen.fillRect(x - wide / 2, y, wide, 2); } pen.fillStyle = `rgba(240,222,182,${ink * .5})`; pen.fillRect(x + 9, y, 2.4, 2); }
+  for (let y = 8; y < h; y += 26 + rand() * 20) { pen.fillStyle = 'rgba(104,78,48,.2)'; pen.beginPath(); pen.ellipse(w * .5 + (rand() - .5) * 46, y, 5, 7, 0, 0, 7); pen.fill(); }
+};
 const grass = (pen: Pen, w: number, h: number) => { pen.fillStyle = '#a9a873'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#7d8a50', '#c7bd86', '#8f9a5c', '#b5a472'], 3, .4); };
 /** 一间屋面：两边是柱，上面横枋，中间窗、门或敞开的铺面。grand 是殿堂，不是就是民房、铺子。 */
 type Bay = 'window' | 'door' | 'open';
@@ -126,17 +132,40 @@ const facade = (era: Era, grand: boolean) => paint(1024, 256, (pen) => {
   else { rects(pen, look.plaster, [[0, 0, 256, 256]]); grain(pen, 256, 256, 2200, era === 'ming' ? ['#7f2f22', '#c0604a'] : ['#c9b78f', '#fffaf0', '#a98e62'], 2.5, .3); rects(pen, grand ? look.wood : look.plain, [[0, 26, 256, 14], [0, 242, 256, 14]]); }
   pen.restore();
 });
+/** 夜里窗纸和铺面透出来的灯光，和立面贴图一格对一格。 */
+const glow = (era: Era, grand: boolean) => paint(512, 128, (pen) => {
+  rects(pen, '#000', [[0, 0, 512, 128]]); const leaves = era === 'song' || era === 'ming';
+  const warm = (x: number, y: number, w: number, h: number, hot: string) => { const shade = pen.createRadialGradient(x + w / 2, y + h * .6, 2, x + w / 2, y + h * .6, Math.max(w, h) * .7); shade.addColorStop(0, hot); shade.addColorStop(1, '#3a1604'); pen.fillStyle = shade; pen.fillRect(x, y, w, h); };
+  if (leaves) { if (grand) warm(11, 30, 106, 60, '#d9822f'); else warm(32, 44, 64, 36, '#d9822f'); } else warm(era === 'han' ? 36 : 28, era === 'han' ? 35 : 41, era === 'han' ? 56 : 72, era === 'han' ? 20 : 45, '#a85a1c');
+  if (leaves && grand) warm(139, 30, 106, 56, '#d9822f'); warm(266, 24, 108, 104, '#ffa545');
+  pen.fillStyle = 'rgba(0,0,0,.55)'; for (let x = 4; x < 256; x += 7) pen.fillRect(x, 20, 2, 80);
+});
+/** 水面的细浪：按世界坐标推两三道波，不用贴图。time 由画面每帧往前拨。 */
+export const WATER_TIME = { value: 0 };
+const ripple = (material: THREE.MeshStandardMaterial) => {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = WATER_TIME;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = (modelMatrix * vec4(position, 1.0)).xz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFlow;\nuniform float uTime;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 q = vFlow; float t = uTime; float far = smoothstep(120.0, 20.0, length(vViewPosition));
+        vec2 slope = vec2(.10, .05) * cos(dot(q, vec2(1.7, .8)) + t * 1.3) + vec2(-.05, .09) * cos(dot(q, vec2(-.9, 2.1)) + t * 1.7) + vec2(.06, .06) * cos(dot(q, vec2(3.3, 3.9)) - t * 2.3) + vec2(.05, -.05) * cos(dot(q, vec2(5.1, -4.3)) + t * 2.9);
+        normal = normalize(normal + (viewMatrix * vec4(slope.x, 0.0, slope.y, 0.0)).xyz * (.5 + 1.1 * far)); vec3 glance = normalize(vViewPosition); vec3 upward = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float skim = pow(1.0 - clamp(dot(glance, normal), 0.0, 1.0), 3.0); float crest = smoothstep(.985, .93, dot(normal, upward)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .73, .74), clamp(skim * .7 + crest * .22 * far, 0.0, .8));`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .94 + .06 * sin(dot(vFlow, vec2(.21, .33)) + sin(vFlow.x * .13) * 2.0);');
+  };
+  return material;
+};
 const BAY_AT: Record<Bay | 'plain', number> = { window: 0, door: 1, open: 2, plain: 3 };
 
-export type Paint = 'earth' | 'brick' | 'redwall' | 'white' | 'glaze' | 'thatch' | 'gold' | 'hill' | 'tile' | 'stone' | 'red' | 'shop' | 'wood' | 'dark' | 'ridge' | 'under' | 'tint' | 'water' | 'ground' | 'grass' | 'dou';
+export type Paint = 'earth' | 'brick' | 'redwall' | 'white' | 'glaze' | 'thatch' | 'gold' | 'hill' | 'tile' | 'stone' | 'red' | 'shop' | 'wood' | 'dark' | 'ridge' | 'under' | 'tint' | 'water' | 'ground' | 'grass' | 'dou' | 'track';
 export function makePaints(era: Era): Record<Paint, THREE.Material> {
   const mat = (extra: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .95, ...extra });
   return {
     earth: mat({ map: paint(512, 512, earth) }), tile: mat({ map: paint(256, 256, tile(['#363d40', '#4a5255', '#8b9596', '#4d5558', '#343b3e'])), side: THREE.DoubleSide }), gold: mat({ map: paint(256, 256, tile(['#8a5a12', '#b9801f', '#eebb4a', '#bd8420', '#865710'])), side: THREE.DoubleSide, roughness: .55 }),
     brick: mat({ map: paint(512, 512, brick) }), redwall: mat({ map: paint(256, 256, plaster('#a5412f', ['#7f2f22', '#c0604a', '#8e3a2b'])) }), white: mat({ map: paint(256, 256, plaster('#ece6d6', ['#cfc6b0', '#ffffff', '#b9ae94'])) }), glaze: mat({ map: paint(256, 256, plaster('#7b4a2a', ['#4f2d18', '#a06a3c', '#5f6f3c'])), roughness: .5, flatShading: true }), thatch: mat({ map: paint(256, 256, plaster('#b59a62', ['#8a7242', '#d6bd84', '#6f5a34'])), side: THREE.DoubleSide }), hill: mat({ map: paint(512, 512, (pen, w, h) => { pen.fillStyle = '#7f8a55'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#5f6f3f', '#9aa06c', '#6d7a48', '#a3966a'], 4, .45); }) }), stone: mat({ map: paint(512, 256, stone(era)) }),
-    red: mat({ map: facade(era, true) }), shop: mat({ map: facade(era, false) }), dou: mat({ color: era === 'ming' ? 0x3c7480 : ERAS[era].wood }),
+    red: mat({ map: facade(era, true), emissiveMap: glow(era, true), emissive: 0xffffff, emissiveIntensity: 0 }), shop: mat({ map: facade(era, false), emissiveMap: glow(era, false), emissive: 0xffffff, emissiveIntensity: 0 }), dou: mat({ color: era === 'ming' ? 0x3c7480 : ERAS[era].wood }),
     wood: mat({ color: ERAS[era].wood }), dark: mat({ color: 0x5b3b28 }), ridge: mat({ color: 0x4d5557 }), under: mat({ color: 0x6b3426, side: THREE.DoubleSide }),
-    tint: mat({ color: 0xffffff, side: THREE.DoubleSide }), water: mat({ color: 0x6f9aa3, roughness: .22, metalness: .1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ground: mat({ map: paint(1024, 1024, ground) }), grass: mat({ map: paint(512, 512, grass) }),
+    tint: mat({ color: 0xffffff, side: THREE.DoubleSide }), water: ripple(mat({ color: 0x5d8288, roughness: .2, metalness: .05, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), ground: mat({ map: paint(1024, 1024, ground) }), track: mat({ map: paint(256, 1024, track), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), grass: mat({ map: paint(512, 512, grass) }),
   };
 }
 
@@ -200,14 +229,14 @@ export class Chunk {
   }
   build(paints: Record<Paint, THREE.Material>) {
     const group = new THREE.Group(); const color = new THREE.Color();
-    this.many.forEach(({ geometry, paint: name, items }) => {
+    this.many.forEach(({ geometry, paint: name, items }, key) => {
       const mesh = new THREE.InstancedMesh(geometry, paints[name], items.length);
       items.forEach(([matrix, tint], i) => { mesh.setMatrixAt(i, matrix); if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
-      group.add(mesh);
+      mesh.userData.flat = key === 'tuft'; group.add(mesh);
     });
     this.solid.forEach((list, name) => { const mesh = new THREE.Mesh(mergeGeometries(list)!, paints[name]); mesh.userData.own = true; group.add(mesh); });
-    group.children.forEach((mesh) => { mesh.castShadow = mesh.receiveShadow = true; });
+    group.children.forEach((mesh) => { mesh.castShadow = !mesh.userData.flat; mesh.receiveShadow = true; });
     const ball = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
     return { group, ball };
   }
@@ -416,30 +445,31 @@ const DRESS: Record<Dress, { robe: number; trim: number; sash: number; sleeve: n
   yuan: { robe: 0x9a6a34, trim: 0x4a2f1c, sash: 0x4a2f1c, sleeve: .075, hem: .36, hat: 'brim' },
   ming: { robe: 0x44608a, trim: 0xece4d2, sash: 0x2b2a33, sleeve: .16, hem: .33, hat: 'square' },
 };
-export function makePerson(dress: Dress = 'tang') {
+export function makePerson(dress: Dress = 'tang', fine = 1) {
   const look = DRESS[dress];
   const group = new THREE.Group(); const mat = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: .85 });
   const [robe, skin, black, belt, cuff] = [mat(look.robe), mat(0xe0b48c), mat(0x231d1a), mat(look.sash), mat(look.trim)];
   const add = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
-  const lathe = (points: number[][]) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 16).scale(1, 1, .74);
+  const seg = (n: number) => Math.max(5, Math.round(n * fine));
+  const lathe = (points: number[][]) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg(16)).scale(1, 1, .74);
   const body = new THREE.Group(); group.add(body);
   add(body, lathe([[look.hem, look.sleeve > .12 ? .16 : .34], [look.hem * .94, .5], [.235, .86], [.225, .98], [.25, 1.14], [.262, 1.3], [.2, 1.42], [.085, 1.47], [0, 1.48]]), robe);
-  add(body, new THREE.TorusGeometry(.228, .024, 6, 18).rotateX(Math.PI / 2).scale(1, 1, .76), belt, 0, .97);
-  add(body, new THREE.TorusGeometry(.088, .02, 6, 14).rotateX(Math.PI / 2), cuff, 0, 1.465, 0);
+  add(body, new THREE.TorusGeometry(.228, .024, fine < 1 ? 3 : 6, seg(18)).rotateX(Math.PI / 2).scale(1, 1, .76), belt, 0, .97);
+  add(body, new THREE.TorusGeometry(.088, .02, fine < 1 ? 3 : 6, seg(14)).rotateX(Math.PI / 2), cuff, 0, 1.465, 0);
   const head = new THREE.Group(); head.position.y = 1.6; body.add(head);
-  add(head, new THREE.SphereGeometry(.115, 16, 12).scale(.92, 1.12, 1), skin);
-  const [box, ball] = [(w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d), (r: number) => new THREE.SphereGeometry(r, 14, 10)];
+  add(head, new THREE.SphereGeometry(.115, seg(16), seg(12)).scale(.92, 1.12, 1), skin);
+  const [box, ball] = [(w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d), (r: number) => new THREE.SphereGeometry(r, seg(14), seg(10))];
   // 头发，再按朝代戴帽子。
-  add(head, new THREE.SphereGeometry(.124, 16, 10, 0, Math.PI * 2, 0, Math.PI * .52).scale(.98, 1, 1.06), black, 0, .025, -.006);
+  add(head, new THREE.SphereGeometry(.124, seg(16), seg(10), 0, Math.PI * 2, 0, Math.PI * .52).scale(.98, 1, 1.06), black, 0, .025, -.006);
   if (look.hat === 'futou') { add(head, ball(.078).scale(1.1, 1, .8), black, 0, .15, -.045); for (const s of [1, -1]) { const tail = add(head, box(.035, .2, .012), black, s * .045, -.06, -.135); tail.rotation.set(.25, 0, s * .18); } }
   if (look.hat === 'cap') { add(head, new THREE.CylinderGeometry(.1, .128, .11, 14), cuff, 0, .1, 0); add(head, box(.05, .05, .24), black, 0, .17, 0); }
   if (look.hat === 'crown') { add(head, ball(.052), black, 0, .15, -.03); add(head, box(.075, .075, .1), belt, 0, .19, -.03); add(head, new THREE.CylinderGeometry(.007, .007, .24, 6).rotateZ(Math.PI / 2), belt, 0, .18, -.03); }
   if (look.hat === 'scarf') { add(head, box(.2, .2, .2), black, 0, .16, -.01); add(head, box(.225, .11, .225), black, 0, .11, -.01); }
   if (look.hat === 'brim') { add(head, new THREE.CylinderGeometry(.09, .25, .05, 20), cuff, 0, .09, 0); add(head, ball(.1).scale(1, .8, 1), cuff, 0, .12, 0); add(head, ball(.022), belt, 0, .21, 0); }
   if (look.hat === 'square') { add(head, new THREE.CylinderGeometry(.165, .145, .19, 4).rotateY(Math.PI / 4), black, 0, .16, 0); }
-  const limb = (x: number, y: number) => { const pivot = new THREE.Group(); pivot.position.set(x, y, 0); body.add(pivot); return pivot; };
-  const arms = [1, -1].map((s) => { const pivot = limb(s * .245, 1.36); pivot.rotation.z = s * .1; add(pivot, new THREE.CylinderGeometry(.062, look.sleeve, .56, 10).translate(0, -.27, 0), robe); add(pivot, new THREE.SphereGeometry(.048, 8, 8), skin, 0, -.58, 0); return pivot; });
-  const legs = [1, -1].map((s) => { const pivot = limb(s * .1, .66); add(pivot, new THREE.CylinderGeometry(.078, .066, .58, 9).translate(0, -.29, 0), black); add(pivot, new THREE.BoxGeometry(.115, .09, .27), black, 0, -.61, .055); return pivot; });
+  const limb = (x: number, y: number) => { const pivot = new THREE.Group(); pivot.position.set(x, y, 0); pivot.userData.swing = (y > 1 ? -1 : 1) * Math.sign(x); body.add(pivot); return pivot; };
+  const arms = [1, -1].map((s) => { const pivot = limb(s * .245, 1.36); pivot.rotation.z = s * .1; add(pivot, new THREE.CylinderGeometry(.062, look.sleeve, .56, seg(10)).translate(0, -.27, 0), robe); add(pivot, new THREE.SphereGeometry(.048, seg(8), seg(8)), skin, 0, -.58, 0); return pivot; });
+  const legs = [1, -1].map((s) => { const pivot = limb(s * .1, .66); add(pivot, new THREE.CylinderGeometry(.078, .066, .58, seg(9)).translate(0, -.29, 0), black); add(pivot, new THREE.BoxGeometry(.115, .09, .27), black, 0, -.61, .055); return pivot; });
   const shade = add(group, new THREE.CircleGeometry(.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .34, depthWrite: false }), 0, .03);
   shade.renderOrder = 1;
   const step = (walked: number, pace: number) => {
@@ -448,5 +478,5 @@ export function makePerson(dress: Dress = 'tang') {
     body.position.y = Math.abs(Math.cos(walked * 2.1)) * .035 * Math.min(1, pace); body.rotation.x = .05 * Math.max(0, pace - 1);
   };
   const dispose = () => { group.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); (part.material as THREE.Material).dispose(); } }); group.removeFromParent(); };
-  return { group, step, dispose };
+  return { group, body, robe, step, dispose };
 }
