@@ -84,7 +84,7 @@ test.describe('专题与目录', () => {
     await toggle.click();
     await expect(panel).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const links: Array<[string, string]> = [['军事', '/military/'], ['人物', '/gallery/'], ['朝代', '/catalog/#dynasties'], ['山河变迁', '/r/'], ['专题', '/catalog/#themes'], ['地点', '/catalog/#places'], ['人物对比', '/compare/'], ['舆图小试', '/quiz/']];
+    const links: Array<[string, string]> = [['军事', '/military/'], ['人物', '/gallery/'], ['朝代', '/catalog/#dynasties'], ['山河变迁', '/r/'], ['制度图解', '/z/'], ['专题', '/catalog/#themes'], ['地点', '/catalog/#places'], ['人物对比', '/compare/'], ['舆图小试', '/quiz/']];
     for (const [name, href] of links) await expect(panel.locator('li a').filter({ has: page.getByText(name, { exact: true }) })).toHaveAttribute('href', href);
     // 按 Esc 收起，焦点回到按钮；开别的面板时目录让开
     await page.keyboard.press('Escape');
@@ -381,7 +381,7 @@ test.describe('内页顶栏', () => {
     const catalog = bar.getByRole('navigation', { name: '目录' });
     const search = bar.getByRole('search');
     await bar.getByRole('button', { name: '目录' }).click();
-    await expect(catalog.getByRole('listitem')).toHaveCount(8);
+    await expect(catalog.getByRole('listitem')).toHaveCount(9);
     await bar.getByRole('button', { name: '搜索' }).click();
     await expect(catalog).toBeHidden();
     await expect(search.getByRole('searchbox')).toBeFocused();
@@ -404,6 +404,17 @@ test.describe('内页顶栏', () => {
     expect(await page.locator('.ep-chain').evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   });
 
+  test('battles, places and changing-land topics link to each other', async ({ page }) => {
+    await page.goto(path('b', '潼关之战'));
+    expect(await decodedHref(page.getByRole('link', { name: /函谷关与潼关/ }))).toBe('/r/函谷关与潼关/#4');
+    await page.locator('.bt-sites summary').click();
+    expect(await decodedHref(page.locator('.bt-sites').getByRole('link', { name: '潼关', exact: true }))).toBe('/l/潼关/');
+    await page.goto(path('l', '潼关'));
+    expect(await decodedHref(page.locator('.ep-related').getByRole('link', { name: /潼关之战/ }))).toContain('/b/潼关之战/#');
+    await page.goto(`${path('r', '函谷关与潼关')}#4`);
+    expect(await decodedHref(page.locator('.rv-battles:visible').getByRole('link', { name: '潼关之战' }))).toBe('/b/潼关之战/');
+  });
+
   test('on a phone the step buttons sit right under the map', async ({ page, isMobile }) => {
     test.skip(!isMobile, '只有窄屏上下排');
     for (const address of [path('b', '赤壁之战'), path('r', '黄河改道')]) {
@@ -415,10 +426,24 @@ test.describe('内页顶栏', () => {
     }
   });
 
-  test('the battle list jumps by dynasty; the comparison and quiz pages open with an example', async ({ page }) => {
+  test('the battle list jumps by dynasty; the comparison and quiz pages open with an example', async ({ page, isMobile }) => {
     await page.goto('/b/');
-    await page.getByRole('navigation', { name: '战役沙盘：按朝代跳转' }).getByRole('link', { name: /^唐/ }).click();
-    await expect(page.locator(`[id="battles-唐"]`)).toBeInViewport();
+    const tang = page.locator('[id="battles-唐"]');
+    if (isMobile) {
+      // 手机上先按朝代收起，点开才列出每一场
+      await expect(page.locator('.bt-list li:visible')).toHaveCount(0);
+      await tang.locator('summary').click();
+    } else {
+      await page.getByRole('navigation', { name: '战役沙盘：按朝代跳转' }).getByRole('link', { name: /^唐/ }).click();
+    }
+    await expect(tang).toBeInViewport();
+    await expect(tang.getByRole('link', { name: /虎牢之战/ })).toBeVisible();
+    // 按统帅查找，清空后恢复
+    await page.locator('[data-battle-find]').fill('岳飞');
+    await expect(page.locator('[data-battle-found]')).toHaveText('找到 2 场');
+    await expect(page.locator('.bt-list li:visible')).toHaveCount(2);
+    await page.locator('[data-battle-find]').fill('');
+    await expect(page.locator('[data-battle-found]')).toBeHidden();
     await page.goto('/compare/');
     await expect(page.locator('[data-compare-message]')).toContainText('先看一组例子：曹操与刘备');
     await expect(page.locator('.cmp-name')).toHaveText(['曹操', '刘备']);

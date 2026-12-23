@@ -1,13 +1,18 @@
 ---
 /* 山河变迁：/r/专题名/。以地图为主：分期大图、十幅小图并排、历代总图、关键地点放大。 */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import '../../styles/river.css';
 import mapRelief from '../../lib/timeline/battle-relief.json';
+import { distanceKm } from '../../lib/timeline/event-page';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { serializeForScript } from '../../lib/timeline/payload';
-import { RIVER_TOPICS, capitalOutlines, overlayOf, type RiverTopic } from '../../lib/timeline/rivers';
+import { battlePagePath } from '../../lib/timeline/battles';
+import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
+import { RIVER_TOPICS, battlesOfStage, capitalOutlines, overlayOf, type RiverTopic } from '../../lib/timeline/rivers';
 import { wholeShares, type RiverShare } from '../../lib/timeline/river-model';
 import { siteEvents } from '../../lib/timeline/site-data';
 
@@ -20,6 +25,11 @@ const records = siteEvents().payloads;
 const eventsOf = (titles: string[]) => titles.map((title) => records.find((record) => record.title === title)).filter((record): record is NonNullable<typeof record> => Boolean(record));
 const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
 const overlay = overlayOf(topic);
+// 图上的地方：有地点页、而且坐标对得上的，列成链接。
+const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { lon: number; lat: number }>;
+const placeEvents = placeIndex(records);
+const stops = [...new Map(topic.stages.flatMap((stage) => [...stage.places, ...stage.marks.map((mark) => ({ ...mark, name: mark.text }))]).map((point) => [point.name, point])).values()]
+  .filter((point) => places[point.name] && hasPlacePage(placeEvents, point.name) && distanceKm(point, places[point.name]) <= 15);
 // 南北横条：每段一色，整数百分比合计 100
 const shareParts = (row: RiverShare, mid: string) => {
   const whole = wholeShares([row.north, row.mid, row.south]);
@@ -136,6 +146,9 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
                 <ul class="rv-events">
                   {eventsOf(stage.events).map((record) => <li><a href={eventPagePath(record) ?? '/'}><b>{yearText(record.year)}</b>{record.title}</a></li>)}
                 </ul>
+              )}
+              {battlesOfStage(topic, i + 1).length > 0 && (
+                <p class="rv-battles"><b>战役</b>{battlesOfStage(topic, i + 1).map((name) => <a href={battlePagePath(name)}>{name}</a>)}</p>
               )}
               <p class="rv-source">据{stage.source}</p>
             </section>
@@ -292,6 +305,13 @@ const layerTops = topic.layers?.items.reduce<number[]>((tops, item) => [...tops,
             </li>
           ))}
         </ol>
+      </section>
+    )}
+
+    {stops.length > 0 && (
+      <section class="ep-section">
+        <h2>图上的地方<span>点进去看这里历代发生过的事</span></h2>
+        <ul class="pp-people">{stops.map((point) => <li><a href={placePagePath(point.name)}>{point.name}</a></li>)}</ul>
       </section>
     )}
 

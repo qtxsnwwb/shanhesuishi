@@ -10,7 +10,9 @@ import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { dynastiesOf, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
 import { areaEvents, byDynasty, nameHistory, hasPlacePage, nearbyPlaces, peopleAt, placeIndex, placePagePath, sameArea } from '../../lib/timeline/place-page';
 import type { EventRecord } from '../../lib/timeline/payload';
-import { cityForPlace, riverPagePath, riverTile } from '../../lib/timeline/rivers';
+import { battlesAtPlace } from '../../lib/timeline/battle-sites';
+import { battlePagePath } from '../../lib/timeline/battles';
+import { cityForPlace, riverPagePath, riversAtPlace, riverTile } from '../../lib/timeline/rivers';
 import { siteEvents } from '../../lib/timeline/site-data';
 
 export function getStaticPaths() {
@@ -39,6 +41,8 @@ const nearby = nearbyPlaces(name, places, index);
 const here = peopleAt(events);
 // 做过专题的城：名称沿革照专题的写，不再从事件里归纳；并给出分期城址图的入口。
 const city = cityForPlace(name);
+const fights = battlesAtPlace(name, places);
+const rivers = place ? riversAtPlace(place) : [];
 const description = `${name}${place ? `（今${place.modern}）` : ''}：山河岁时收录这里发生的 ${events.length} 件事，从${first.dateLabel}${first.title}到${last.dateLabel}${last.title}，跨${dynastiesOf(events).join('、')}。`;
 const pageTitle = `${name} · 地点 · 山河岁时`;
 ---
@@ -117,6 +121,24 @@ const pageTitle = `${name} · 地点 · 山河岁时`;
         </>
       ))}
     </section>
+
+    {fights.length > 0 && (
+      <section class="ep-section">
+        <h2>在这里打过的仗<span>点进去直接看推演到这里的那一步</span></h2>
+        <ul class="ep-related">
+          {fights.map(({ battle, step, war }) => <li><a href={`${battlePagePath(battle.name)}#${step}`}><small>{shortYear(battle.year)}{battle.endYear ? `—${shortYear(battle.endYear)}` : ''} · {war ? '战争推演' : '战役沙盘'}</small>{battle.name}</a></li>)}
+        </ul>
+      </section>
+    )}
+
+    {rivers.length > 0 && (
+      <section class="ep-section">
+        <h2>这里的山河变迁<span>图上画到这里的专题</span></h2>
+        <ul class="ep-related">
+          {rivers.map(({ topic, step }) => <li><a href={`${riverPagePath(topic.name)}#${step}`}><small>{topic.stages[step - 1].time}</small>{topic.name}</a></li>)}
+        </ul>
+      </section>
+    )}
 
     <div class="ep-pair">
       {place && (

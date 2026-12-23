@@ -1,0 +1,150 @@
+---
+/* 制度图解：/z/专题名/。分几个时期，每期一张图；下面是历代对照表和名词。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
+import SystemFigure from '../../components/SystemFigure.astro';
+import '../../styles/event-page.css';
+import '../../styles/system.css';
+import { eventPagePath } from '../../lib/timeline/event-link';
+import { siteEvents } from '../../lib/timeline/site-data';
+import { SYSTEM_TOPICS, systemPagePath, type SystemTopic } from '../../lib/timeline/systems';
+import { themePagePath } from '../../lib/timeline/themes';
+
+export function getStaticPaths() {
+  return SYSTEM_TOPICS.map((topic) => ({ params: { name: topic.name }, props: { topic } }));
+}
+
+const { topic } = Astro.props as { topic: SystemTopic };
+const records = siteEvents().payloads;
+const yearText = (year: number) => (year < 0 ? `前${-year}` : String(year));
+// 同名史事取落在这一期里的那件。
+const eventsOf = (titles: string[], [from, to]: [number, number]) => titles
+  .map((title) => records.filter((record) => record.title === title).sort((a, b) => Number(b.year >= from && b.year <= to) - Number(a.year >= from && a.year <= to))[0])
+  .filter((record): record is NonNullable<typeof record> => Boolean(record))
+  .sort((a, b) => a.year - b.year);
+const figureType = topic.stages[0].figure.type;
+const legend = { org: '红边：这一期新设的机构', flow: '红框：这一期新出现的；红底白字：过了这一步得到什么', ledger: '颜色分粮、布、钱、银、出力；红框：这一期新出现的', force: JSON.stringify(topic.stages).includes('"fresh":true') ? '红边：这一期新出现的' : '' }[figureType];
+const top = topic.chart ? Math.max(...topic.chart.bars.map((bar) => bar.value)) : 1;
+---
+
+<BaseLayout title={`${topic.name} · 制度图解 · 山河岁时`} description={`${topic.name}：${topic.lead}`}>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '制度图解', href: '/z/' }, { name: topic.name }]} />
+  <article class="ep sy" data-system={topic.name}>
+    <header class="ep-head">
+      <h1>{topic.name}</h1>
+      <p class="ep-lead">{topic.lead}</p>
+    </header>
+
+    <div class="sy-stage" data-system-stage>
+      <div class="sy-controls">
+        <button type="button" data-step-prev aria-label="上一个时期">‹ 上一期</button>
+        <p aria-live="polite"><b data-step-now>1</b> / {topic.stages.length}　<span data-step-title>{topic.stages[0].title}</span></p>
+        <button type="button" data-step-next aria-label="下一个时期">下一期 ›</button>
+      </div>
+      <ol class="sy-picker" aria-label="选一个时期">
+        {topic.stages.map((stage, i) => (
+          <li><button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}><small>{stage.time}</small><strong>{stage.title}</strong><span>{stage.short}</span></button></li>
+        ))}
+      </ol>
+      {topic.stages.map((stage, i) => (
+        <section class="sy-phase" data-phase={i} hidden={i !== 0}>
+          <div class="sy-board">
+            <SystemFigure figure={stage.figure} label={`${stage.title}：${stage.short}`} />
+            {legend && <p class="sy-legend">{legend}</p>}
+          </div>
+          <div class="sy-text">
+            <p class="bt-phase-kicker">{stage.time}</p>
+            <h2>{stage.title}</h2>
+            <p>{stage.text}</p>
+            <h3>{i === 0 ? '这一套的特点' : '和上一期比'}</h3>
+            <ul>{stage.changes.map((text) => <li>{text}</li>)}</ul>
+            {eventsOf(stage.events, stage.years).length > 0 && (
+              <>
+                <h3>相关史事</h3>
+                <ul class="sy-events">{eventsOf(stage.events, stage.years).map((record) => <li><a href={eventPagePath(record) ?? '/'}><b>{yearText(record.year)}</b>{record.title}</a></li>)}</ul>
+              </>
+            )}
+            <p class="sy-source">据{stage.source}</p>
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <section class="ep-section">
+      <h2>{topic.matrix.title}<span>{topic.matrix.note}</span></h2>
+      <div class="sy-matrix">
+        <table>
+          <thead><tr><th scope="col">时期</th>{topic.matrix.columns.map((name) => <th scope="col">{name}</th>)}</tr></thead>
+          <tbody>
+            {topic.matrix.rows.map((row, i) => (
+              <tr><th scope="row"><a href={`#${i + 1}`} data-jump={i}>{topic.stages[i].title}</a></th>{row.map((cell, k) => <td class:list={[{ 'is-same': i > 0 && topic.matrix.rows[i - 1][k] === cell }]}>{cell}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {topic.chart && (
+      <section class="ep-section">
+        <h2>{topic.chart.title}<span>单位：{topic.chart.unit}</span></h2>
+        <ol class="sy-bars">
+          {topic.chart.bars.map((bar) => <li><span><strong>{bar.name}</strong><small>{bar.time}</small></span><span class="sy-bar"><i style={`--w:${(bar.value / top).toFixed(3)}`}></i><b>{bar.text ?? bar.value}</b></span></li>)}
+        </ol>
+        <p class="bt-note">{topic.chart.note}（据{topic.chart.source}）</p>
+      </section>
+    )}
+
+    <section class="ep-section">
+      <h2>常见的词</h2>
+      <dl class="sy-terms">{topic.terms.map((term) => <div><dt>{term.name}</dt><dd>{term.text}</dd></div>)}</dl>
+    </section>
+
+    <section class="ep-section">
+      <h2>说明</h2>
+      <p class="bt-note">{topic.note}</p>
+      <p class="bt-note">出处：{topic.source}</p>
+      <p class="bt-note">接着看：<a href={themePagePath(topic.theme)}>专题线「{topic.theme}」</a>{topic.name === '兵制' && <>、<a href="/military/">军事</a></>}{SYSTEM_TOPICS.filter((other) => other.name !== topic.name).map((other) => <>、<a href={systemPagePath(other.name)}>{other.name}</a></>)}</p>
+    </section>
+  </article>
+
+  <script>
+    const root = document.querySelector<HTMLElement>('[data-system]')!;
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const phases = [...root.querySelectorAll<HTMLElement>('[data-phase]')];
+    const prev = root.querySelector<HTMLButtonElement>('[data-step-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-step-next]')!;
+    const now = root.querySelector<HTMLElement>('[data-step-now]')!;
+    const title = root.querySelector<HTMLElement>('[data-step-title]')!;
+    let current = 0;
+    const go = (index: number, record = true) => {
+      current = Math.max(0, Math.min(steps.length - 1, index));
+      steps.forEach((step, i) => (i === current ? step.setAttribute('aria-current', 'step') : step.removeAttribute('aria-current')));
+      phases.forEach((phase, i) => { phase.hidden = i !== current; });
+      now.textContent = String(current + 1);
+      title.textContent = steps[current].querySelector('strong')!.textContent;
+      prev.disabled = current === 0;
+      next.disabled = current === steps.length - 1;
+      if (record) history.replaceState(null, '', `#${current + 1}`);
+    };
+    const fromHash = () => {
+      const step = Number(location.hash.slice(1));
+      return Number.isInteger(step) && step >= 1 ? step - 1 : 0;
+    };
+    steps.forEach((step, i) => step.addEventListener('click', () => go(i)));
+    prev.addEventListener('click', () => go(current - 1));
+    next.addEventListener('click', () => go(current + 1));
+    document.addEventListener('keydown', (event) => {
+      if ((event.target as HTMLElement).closest('input, textarea')) return;
+      if (event.key === 'ArrowRight') go(current + 1);
+      if (event.key === 'ArrowLeft') go(current - 1);
+    });
+    // 对照表里点一期，回到上面看那一期的图。
+    root.querySelectorAll<HTMLAnchorElement>('[data-jump]').forEach((link) => link.addEventListener('click', (event) => {
+      event.preventDefault();
+      go(Number(link.dataset.jump));
+      root.querySelector('[data-system-stage]')!.scrollIntoView();
+    }));
+    window.addEventListener('hashchange', () => go(fromHash(), false));
+    go(fromHash(), false);
+  </script>
+</BaseLayout>

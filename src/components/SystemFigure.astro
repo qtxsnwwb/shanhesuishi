@@ -1,0 +1,88 @@
+---
+/* 制度图解的一张图：机构图、流程图、账单、军队三栏。全部在构建时画好，窄屏自动改成上下排。 */
+import type { LedgerKind, SystemFigure } from '../lib/timeline/system-model';
+
+interface Props { figure: SystemFigure; label: string }
+const { figure, label } = Astro.props;
+const KIND_TEXT: Record<LedgerKind, string> = { grain: '粮', cloth: '布', coin: '钱', silver: '银', labor: '役', other: '杂' };
+---
+
+<figure class={`sy-figure is-${figure.type}`} aria-label={label}>
+  {figure.type === 'org' && (
+    <>
+      <div class="sy-top"><strong>{figure.top.name}</strong>{figure.top.note && <small>{figure.top.note}</small>}</div>
+      <ul class="sy-branches" style={`--n:${figure.branches.length}`}>
+        {figure.branches.map((branch) => (
+          <li>
+            <div class:list={['sy-head', { 'is-fresh': branch.fresh }]}><i>{branch.role}</i><strong>{branch.name}</strong>{branch.note && <small>{branch.note}</small>}</div>
+            {branch.children.length > 0 && (
+              <ul class="sy-children">
+                {branch.children.map((child) => <li class:list={[{ 'is-fresh': child.fresh }]}><b>{child.name}</b>{child.note && <small>{child.note}</small>}</li>)}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      {figure.chain && (
+        <div class="sy-chain">
+          <span>{figure.chain.title}</span>
+          <ol>{figure.chain.steps.map((step) => <li class:list={[{ 'is-fresh': step.fresh }]}><b>{step.name}</b>{step.note && <small>{step.note}</small>}</li>)}</ol>
+        </div>
+      )}
+      {(figure.gone?.length ?? 0) > 0 && <p class="sy-gone">不再有或只剩空名：{figure.gone!.map((name) => <s>{name}</s>)}</p>}
+    </>
+  )}
+
+  {figure.type === 'flow' && figure.lanes.map((lane) => (
+    <section class="sy-lane">
+      <h4>{lane.name}{lane.note && <small>{lane.note}</small>}</h4>
+      <ol style={`--n:${lane.steps.length}`}>
+        {lane.steps.map((step) => (
+          <li class:list={[{ 'is-fresh': step.fresh }]}>
+            <strong>{step.name}</strong>
+            {step.where && <span><i>在哪</i>{step.where}</span>}
+            {step.who && <span><i>谁定</i>{step.who}</span>}
+            {step.note && <small>{step.note}</small>}
+            {step.gain && <em>{step.gain}</em>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+
+  {figure.type === 'ledger' && (
+    <>
+      <p class="sy-payer"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 19 L24 4 L45 19 M9 16 V36 H39 V16 M20 36 V25 H28 V36" /></svg><span>{figure.payer}，要交：</span></p>
+      <ul class="sy-bills">
+        {figure.items.map((item) => (
+          <li class:list={[`is-${item.kind}`, { 'is-fresh': item.fresh }]}>
+            <i aria-hidden="true">{KIND_TEXT[item.kind]}</i>
+            <strong>{item.name}</strong>
+            <b>{item.amount}</b>
+            <span>{item.by}</span>
+            {item.note && <small>{item.note}</small>}
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {figure.type === 'force' && (
+    <div class="sy-force">
+      {([['兵从哪来', figure.sources, 'sources'], ['编成什么军', figure.units, 'units'], ['谁来调、谁来带', figure.command, 'command']] as const).map(([title, list, id]) => (
+        <section class={`is-${id}`}>
+          <h4>{title}</h4>
+          <ul>
+            {list.map((item) => (
+              <li class:list={[{ 'is-fresh': item.fresh }]}>
+                <strong>{item.name}</strong>
+                {'place' in item && <span>{item.place as string}</span>}
+                {item.note && <small>{item.note}</small>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )}
+</figure>

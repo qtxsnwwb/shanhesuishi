@@ -559,7 +559,10 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-tile-map circle { fill: var(--cinnabar); opacity: .7; }
 .cat-seals { display: flex; gap: .3rem; margin-top: auto; }
 .cat-seals b, .cat-theme-seal { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 2px solid var(--cinnabar); border-radius: 3px; background: #fbf6e9; color: var(--cinnabar); font-size: 1.2rem; font-weight: 600; }
+.cat-tile.is-system .cat-seals b { background: var(--cinnabar); color: #fdf1dc; }
 .cat-tile.is-quiz { background: #fdf1dc; }
+.ep-more { margin: .6rem 0 0; }
+.ep-more a { margin-right: .8rem; color: var(--cinnabar); text-underline-offset: .2em; }
 .cat-quiz-title { margin-top: auto; color: var(--cinnabar) !important; font-size: 1.35rem !important; letter-spacing: .4em; }
 .cat-vs { margin-top: auto; color: var(--ink) !important; font-size: 1.15rem !important; letter-spacing: .15em; }
 .cat-vs i { margin: 0 .5rem; color: var(--cinnabar); font-style: normal; font-size: .9rem; }
@@ -601,7 +604,8 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-all-places .cat-places { margin-top: .7rem; }
 @media (max-width: 900px) {
   .cat-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 9.5rem; }
-  .cat-tile:is(.is-dynasty, .is-quiz) { grid-column: auto; }
+  .cat-tile.is-dynasty { grid-column: auto; }
+  .cat-tile.is-quiz { grid-column: span 2; }
   .cat-tile.is-military { grid-column: span 2; grid-row: span 2; }
   .cat-place-layout { grid-template-columns: 1fr; }
 }
@@ -659,3 +663,36 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .quiz-mode small { color: var(--ink-faint); font-size: .85rem; }
 .quiz-mode em { margin-top: .2rem; color: var(--cinnabar); font-style: normal; letter-spacing: .1em; }
 @media (max-width: 360px) { .bt-controls button { padding: .45rem .1rem; font-size: .9rem; } }
+
+/* 战役页「战场今地」 */
+.bt-sites > summary { padding: .6rem .9rem; border: 1px solid var(--line-soft); background: rgba(255, 252, 243, .85); color: var(--cinnabar); letter-spacing: .08em; cursor: pointer; }
+.bt-sites[open] > summary { margin-bottom: .4rem; }
+.bt-sites ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 0 2rem; margin: 0; padding: 0; list-style: none; }
+.bt-sites li { display: grid; grid-template-columns: 8.5rem 1fr; gap: .1rem .8rem; align-content: start; padding: .55rem 0; border-bottom: 1px dashed var(--line-soft); line-height: 1.6; }
+.bt-site-name { grid-row: span 2; }
+.bt-site-name a { color: var(--cinnabar); }
+.bt-site-name em { display: block; color: var(--ink-faint); font-size: .8rem; font-style: normal; }
+.bt-site-name em.is-site { color: #3c6b45; }
+.bt-sites li small { grid-column: 2; color: var(--ink-soft); font-size: .84rem; }
+
+/* 战役列表：查找框，按朝代折叠 */
+.bt-find { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem 1.6rem; margin-top: 1rem; }
+.bt-find .mil-jump { margin: 0; }
+.bt-find label { display: flex; flex: 1 1 18rem; align-items: center; gap: .6rem; max-width: 30rem; color: var(--ink-soft); }
+.bt-find input { flex: 1; min-width: 0; min-height: 2.6rem; box-sizing: border-box; padding: .3rem .8rem; border: 1px solid var(--line); background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; }
+.bt-find p { flex-basis: 100%; margin: 0; color: var(--cinnabar); }
+.bt-find p[hidden], .bt-index .ep-section[hidden], .bt-dynasty[hidden], .bt-list li[hidden], .is-finding .bt-dynasties { display: none; }
+.bt-dynasty { margin-top: .7rem; scroll-margin-top: 1rem; }
+.bt-dynasty > summary { display: flex; align-items: baseline; gap: .7rem; padding: .5rem .2rem; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.bt-dynasty > summary::before { content: '▸'; color: var(--cinnabar); }
+.bt-dynasty[open] > summary::before { content: '▾'; }
+.bt-dynasty > summary::-webkit-details-marker { display: none; }
+.bt-dynasty > summary strong { flex: none; font-size: 1.15rem; letter-spacing: .1em; }
+.bt-dynasty > summary small { flex: none; color: var(--ink-faint); }
+.bt-dynasty > summary span { overflow: hidden; color: var(--ink-soft); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.bt-dynasty[open] > summary span { visibility: hidden; }
+@media (max-width: 760px) {
+  .bt-index .bt-dynasties { display: none; }
+  .bt-dynasty { margin-top: 0; }
+  .bt-dynasty > summary { padding: .85rem .2rem; }
+}
