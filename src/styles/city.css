@@ -22,7 +22,7 @@
 .cp-map [hidden] { display: none; }
 .cp-map path { vector-effect: non-scaling-stroke; }
 .cp-zone { cursor: pointer; }
-.cp-zone path { stroke-width: 1.5; }
+.cp-zone:not(.is-river) path { stroke-width: 1.5; }
 .cp-zone.is-ward path { fill: #f1e4c3; stroke: #c9b489; stroke-width: 1; }
 .cp-zone.is-palace path { fill: #e2b3a0; stroke: #a8322a; }
 .cp-zone.is-court path { fill: #ecd3a0; stroke: #8a6116; }

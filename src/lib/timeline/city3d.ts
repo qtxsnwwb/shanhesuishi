@@ -147,6 +147,8 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   const [bx, by, bw, bh] = city.box.map((value) => value / M) as [number, number, number, number];
   const center = new THREE.Vector3(bx + bw / 2, 0, by + bh / 2);
   const size = Math.max(bw, bh);
+  /** 城墙和城门的放大倍数随城的大小走：小城里照样放大会显得城门比坊还大。 */
+  const bulk = Math.min(1, Math.max(.5, size / 115));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 1, size * 8);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -373,7 +375,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
         });
         return;
       }
-      wallAlong(kit, wall.points, wall.closed ?? false, wall.inner ? 1.15 : 1.75, wall.inner ? .42 : .7, city.roof === 'yellow' && wall.from > 0 ? COLOR.brickWall : COLOR.earthWall);
+      wallAlong(kit, wall.points, wall.closed ?? false, (wall.inner ? 1.15 : 1.75) * bulk, (wall.inner ? .42 : .7) * bulk, city.roof === 'yellow' && wall.from > 0 ? COLOR.brickWall : COLOR.earthWall);
       if (wall.closed && !wall.inner) group.add(plate(wall.points, .02, COLOR.street));
     }, !wall.keep);
   });
@@ -441,16 +443,17 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   city.gates.forEach((gate) => {
     const item = addItem(gate, undefined, (_, kit) => {
       const [x, z] = [gate.at[0] / M, gate.at[1] / M]; const turn = gate.side === 'e' || gate.side === 'w' ? Math.PI / 2 : 0;
+      const put = (shape: Shape, y: number, w: number, h: number, d: number, color: number, angle = 0) => kit.add(shape, x, y * bulk, z, w * bulk, h * bulk, d * bulk, color, angle);
       const [w, d] = turn ? [1.5, 3] : [3, 1.5];
-      kit.add('box', x, 0, z, w, 2.2, d, city.roof === 'yellow' ? COLOR.brickWall : COLOR.earthWall);
-      kit.add('box', x, 0, z, turn ? 1.56 : .8, 1.25, turn ? .8 : 1.56, COLOR.gate);
-      kit.add('box', x, 2.2, z, 2.3, .5, 1, COLOR.red, turn);
-      kit.add('hip', x, 2.62, z, 3, .5, 1.75, COLOR.greyRoof, turn);
-      kit.add('box', x, 2.9, z, 1.8, .4, .75, COLOR.red, turn);
-      kit.add('hip', x, 3.24, z, 2.5, .85, 1.5, COLOR.greyRoof, turn);
-      kit.add('box', x, 4.04, z, 1.35, .08, .1, COLOR.ridge, turn);
+      put('box', 0, w, 2.2, d, city.roof === 'yellow' ? COLOR.brickWall : COLOR.earthWall);
+      put('box', 0, turn ? 1.56 : .8, 1.25, turn ? .8 : 1.56, COLOR.gate);
+      put('box', 2.2, 2.3, .5, 1, COLOR.red, turn);
+      put('hip', 2.62, 3, .5, 1.75, COLOR.greyRoof, turn);
+      put('box', 2.9, 1.8, .4, .75, COLOR.red, turn);
+      put('hip', 3.24, 2.5, .85, 1.5, COLOR.greyRoof, turn);
+      put('box', 4.04, 1.35, .08, .1, COLOR.ridge, turn);
     });
-    tag(item, gate.name, gate.at, 4.6, 6);
+    tag(item, gate.name, gate.at, 4.6 * bulk, 6);
   });
   if (city.axis) {
     const [[ax, ay], [cx, cy]] = city.axis.points;
