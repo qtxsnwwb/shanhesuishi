@@ -41,13 +41,7 @@ const description = `${theme.name}：${theme.intro.slice(0, 80)}……山河岁�
 const pageTitle = `${theme.name} · 专题 · 山河岁时`;
 ---
 
-<BaseLayout title={pageTitle} description={description}>
-  <Fragment slot="head">
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
-  </Fragment>
+<BaseLayout type="article" title={pageTitle} description={description}>
   <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '专题', href: '/catalog/#themes' }, { name: theme.name }]} />
   <article class="ep">
     <header class="ep-head">

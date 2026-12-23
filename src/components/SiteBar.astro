@@ -3,6 +3,7 @@
    crumbs 从大到小排，最后一项是当前页，不带链接。 */
 import '../styles/site-bar.css';
 import { SECTIONS } from '../lib/timeline/sections';
+import { breadcrumbData, jsonLd } from '../lib/timeline/seo';
 
 interface Props { crumbs?: Array<{ name: string; href?: string }>; width?: 'read' | 'list' | 'map' }
 const { crumbs = [], width = 'read' } = Astro.props;
@@ -31,6 +32,7 @@ const { crumbs = [], width = 'read' } = Astro.props;
     <ol>{crumbs.map((crumb) => <li>{crumb.href ? <a href={crumb.href}>{crumb.name}</a> : <span aria-current="page">{crumb.name}</span>}</li>)}</ol>
   </nav>
 )}
+{crumbs.length > 0 && Astro.site && <script is:inline type="application/ld+json" set:html={jsonLd(breadcrumbData(crumbs, Astro.site.href))}></script>}
 
 <script>
   // 目录、搜索两个面板同时只开一个；再点按钮、点别处、按 Esc 都能收起。

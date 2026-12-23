@@ -49,13 +49,7 @@ const description = `${name}${place ? `（今${place.modern}）` : ''}：山河�
 const pageTitle = `${name} · 地点 · 山河岁时`;
 ---
 
-<BaseLayout title={pageTitle} description={description}>
-  <Fragment slot="head">
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
-  </Fragment>
+<BaseLayout type="article" title={pageTitle} description={description}>
   <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '地点', href: '/catalog/#places' }, { name: name }]} />
   <article class="ep">
     <header class="ep-head">
