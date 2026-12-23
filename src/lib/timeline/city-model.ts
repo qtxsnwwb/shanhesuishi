@@ -1,6 +1,6 @@
 /** 都城布局：一座城一份数据，平面图和立体模型共用。单位是米，x 向东、y 向南，原点一般取外郭西北角。 */
 export type Point = [x: number, y: number];
-export type CityKind = 'palace' | 'court' | 'market' | 'temple' | 'garden' | 'ward' | 'water' | 'hill';
+export type CityKind = 'palace' | 'court' | 'market' | 'temple' | 'garden' | 'ward' | 'water' | 'hill' | 'bridge';
 /** 立体模型里盖成什么样；不写就按类别来（宫殿是殿堂，衙署是院落，市场是店铺，坊是民居）。 */
 export type CityBuild = 'halls' | 'offices' | 'shops' | 'houses' | 'pagoda' | 'altar' | 'round-altar' | 'tower' | 'trees' | 'none';
 /** 出现在第几步到第几步（从 0 数起，都含；不写 to 就是一直在）。 */
@@ -60,7 +60,7 @@ export type City = {
   source: string;
 };
 
-export const KIND_LABEL: Record<CityKind, string> = { palace: '宫殿', court: '衙署', market: '市场', ward: '居民区', temple: '寺庙、祭坛', garden: '园林', water: '水面', hill: '山' };
+export const KIND_LABEL: Record<CityKind, string> = { palace: '宫殿', court: '衙署', market: '市场', ward: '居民区', temple: '寺庙、祭坛', garden: '园林', water: '水面', hill: '山', bridge: '桥' };
 export const isLive = (item: Span, step: number) => item.from <= step && (item.to === undefined || step <= item.to);
 
 /** 把顶点连成圆滑的闭合边，返回加密后的顶点（平面、立体都用它，两边形状才一致）。 */

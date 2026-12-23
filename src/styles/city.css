@@ -29,6 +29,7 @@
 .cp-zone.is-market path { fill: #b9cfcb; stroke: #3f6468; }
 .cp-zone.is-temple path { fill: #ddd9b8; stroke: #7b7a45; }
 .cp-zone.is-garden path { fill: #c6d3a8; stroke: #6c7f45; }
+.cp-zone.is-bridge path { fill: #b98a5a; stroke: #6b4526; }
 .cp-zone.is-hill path { fill: #cdc79a; stroke: #8f8a5c; stroke-width: 1; stroke-dasharray: 3 3; }
 .cp-zone.is-water path { fill: #b5d2dc; stroke: #6f9cab; stroke-width: 1; }
 .cp-zone.is-river path { fill: none; stroke: #a5c8d4; vector-effect: none; stroke-linejoin: round; }
@@ -56,12 +57,13 @@
 .cp-map .cp-today-name { fill: #2f5559; }
 .cp-scale { pointer-events: none; }
 .cp-scale path { fill: none; stroke: #4a4034; stroke-width: 2; }
+.cp-scale circle { fill: rgba(251, 245, 228, .88); }
 .cp-scale .is-arrow { fill: #4a4034; stroke: none; }
 .cp-map .cp-scale text { font-size: calc(var(--fs) * .84); fill: #4a4034; }
 .cp-key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: .8rem 0 0; color: var(--ink-soft); font-size: .9rem; }
 .cp-key span::before { content: ''; display: inline-block; width: 1rem; height: .8rem; margin-right: .35rem; border: 1px solid var(--d); background: var(--c); vertical-align: -1px; }
 .is-palace { --c: #e2b3a0; --d: #a8322a; } .is-court { --c: #ecd3a0; --d: #8a6116; } .is-market { --c: #b9cfcb; --d: #3f6468; } .is-ward { --c: #f1e4c3; --d: #c9b489; }
-.is-temple { --c: #ddd9b8; --d: #7b7a45; } .is-garden { --c: #c6d3a8; --d: #6c7f45; } .is-water { --c: #b5d2dc; --d: #6f9cab; } .is-hill { --c: #cdc79a; --d: #8f8a5c; }
+.is-temple { --c: #ddd9b8; --d: #7b7a45; } .is-garden { --c: #c6d3a8; --d: #6c7f45; } .is-water { --c: #b5d2dc; --d: #6f9cab; } .is-hill { --c: #cdc79a; --d: #8f8a5c; } .is-bridge { --c: #b98a5a; --d: #6b4526; }
 .cp-key .is-new { --c: #fff; --d: #a8322a; }
 .cp-hint { margin: .5rem 0 0; color: var(--ink-faint); font-size: .88rem; line-height: 1.7; }
 

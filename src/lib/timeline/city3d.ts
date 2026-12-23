@@ -13,8 +13,8 @@ const COLOR = {
   earthWall: 0xb8a37c, brickWall: 0x8f8d84, ruin: 0xb7a67d, plaster: 0xe9dcc0, mud: 0xcdb487, red: 0xa9493a, wood: 0x7d4a33, stone: 0xefe8d6,
   greyRoof: 0x6d7a80, houseRoof: 0x97978d, thatch: 0xb39c6c, yellowRoof: 0xdba63a, blueRoof: 0x44719c, ridge: 0xd9d3c0, tree: 0x6f8a4b, darkTree: 0x536f41, gate: 0x3a2f26, new: 0xa8322a,
 };
-const KIND_GROUND: Record<CityKind, number> = { palace: COLOR.palace, court: COLOR.court, market: COLOR.market, temple: COLOR.temple, garden: COLOR.garden, ward: COLOR.ward, water: COLOR.water, hill: COLOR.hill };
-const KIND_BUILD: Record<CityKind, CityBuild> = { palace: 'halls', court: 'offices', market: 'shops', temple: 'altar', garden: 'trees', ward: 'houses', water: 'none', hill: 'none' };
+const KIND_GROUND: Record<CityKind, number> = { palace: COLOR.palace, court: COLOR.court, market: COLOR.market, temple: COLOR.temple, garden: COLOR.garden, ward: COLOR.ward, water: COLOR.water, hill: COLOR.hill, bridge: COLOR.wood };
+const KIND_BUILD: Record<CityKind, CityBuild> = { palace: 'halls', court: 'offices', market: 'shops', temple: 'altar', garden: 'trees', ward: 'houses', water: 'none', hill: 'none', bridge: 'none' };
 
 /** 固定的伪随机：同一座城每次打开都一样。 */
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -434,7 +434,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   zones.forEach(({ zone, id, ring }, i) => {
     const item = addItem(zone, id, (group, kit) => {
       if (zone.kind === 'hill') { group.add(mound(hills.find((hill) => hill.zone === zone)!, seeded(5000 + i), kit)); return; }
-      group.add(plate(ring, zone.kind === 'water' ? .1 : zone.back ? .06 : .08, KIND_GROUND[zone.kind], zone.kind === 'water' ? water : {}));
+      group.add(plate(ring, zone.kind === 'bridge' ? .3 : zone.kind === 'water' ? .1 : zone.back ? .06 : .08, KIND_GROUND[zone.kind], zone.kind === 'water' ? water : {}));
       buildZone(kit, zone, ring, seeded(5000 + i));
     });
     const rank = zone.kind === 'palace' ? 0 : zone.back ? 4 : zone.kind === 'temple' || zone.kind === 'court' ? 1 : 2;
