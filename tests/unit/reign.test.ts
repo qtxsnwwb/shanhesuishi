@@ -14,6 +14,7 @@ describe('帝王与年号', () => {
     expect(reignAt('西汉', -121)?.text).toBe('元狩二年');
     expect(reignAt('三国', 208)).toBeNull(); // 曹魏立国前，三国段用的是东汉建安，不在这一段
     expect(reignAt('东汉', 208)?.text).toBe('建安十三年');
+    expect(reignAt('唐', 906)?.label).toBe('唐哀帝 · 天祐三年'); // 沿用昭宗年号，年数接着算
     expect(reignAt('中华民国', 1928)?.text).toBe('民国十七年');
   });
 

@@ -5,7 +5,7 @@ import { PLACE_PAGE_MIN_EVENTS, placePagePath } from './place-page';
 import type { SystemIndex } from './systems';
 import { themePagePath } from './themes';
 
-export type PageHit = { kind: '朝代' | '战役' | '制度' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
+export type PageHit = { kind: '朝代' | '战役' | '制度' | '世系' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
 
 const PERSON_LIMIT = 6;
 const PLACE_LIMIT = 4;
@@ -56,10 +56,12 @@ export function matchPages(
 
   // 制度图解：检索词是专题名，或是图里的机构、考试、税目、军队名，直接跳到那一期。
   const systemHits = systems.flatMap((system): PageHit[] => {
-    if (system.name.includes(q)) return [{ kind: '制度', name: system.name, href: system.href, note: '制度图解' }];
+    const kind = system.kind ?? '制度';
+    const label = kind === '制度' ? '制度图解' : '帝王世系';
+    if (system.name.includes(q)) return [{ kind, name: system.name, href: system.href, note: label }];
     // 先找同名的，再找包含检索词的（搜「庶吉士」也能到「选庶吉士」）。
     const found = system.words[q] ?? (q.length >= 2 ? Object.entries(system.words).find(([word]) => word.includes(q))?.[1] : undefined);
-    return found ? [{ kind: '制度', name: system.name, href: `${system.href}#${found[0]}`, note: `制度图解 · ${found[1]}` }] : [];
+    return found ? [{ kind, name: system.name, href: `${system.href}#${found[0]}`, note: `${label} · ${found[1]}` }] : [];
   });
 
   return [...dynastyHits, ...systemHits, ...battleHits, ...personHits, ...placeHits, ...themeHits];

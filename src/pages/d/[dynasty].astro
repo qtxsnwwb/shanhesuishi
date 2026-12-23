@@ -7,6 +7,7 @@ import { dynastyCatalog, dynastyStartYears, type DynastyName } from '../../lib/t
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
 import type { EventRecord } from '../../lib/timeline/payload';
+import { lineagePath, lineagesForDynasty } from '../../lib/timeline/lineages';
 import { siteEvents } from '../../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../../lib/timeline/themes';
 
@@ -55,6 +56,7 @@ const themeCounts = THEMES.map((theme) => ({ name: theme.name, count: resolveThe
   .filter((theme) => theme.count > 0)
   .sort((a, b) => b.count - a.count);
 const span = end ? `${shortYear(start)}—${shortYear(end)} 年` : `${shortYear(start)} 年起`;
+const lineages = lineagesForDynasty(dynasty);
 const description = `${dynasty}（${span}）。山河岁时收录${dynasty}史事 ${events.length} 件，其中大事 ${major.length} 件，含版图变迁、主要人物与常见地点。`;
 const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
 ---
@@ -84,6 +86,15 @@ const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
       </div>
       <div class="dp-bin-axis"><span>{shortYear(start)}</span><span>{shortYear(lastYear)}</span></div>
     </section>
+
+    {lineages.length > 0 && (
+      <section class="ep-section">
+        <h2>帝王世系<span>谁传给谁、怎样即位、怎样下台</span></h2>
+        <ul class="pp-people">
+          {lineages.map((lineage) => <li><a href={lineagePath(lineage.name)}>{lineage.title}</a><small>{lineage.people.filter((person) => !person.link).length} 位</small></li>)}
+        </ul>
+      </section>
+    )}
 
     {mapYears.length > 0 && (
       <section class="ep-section">

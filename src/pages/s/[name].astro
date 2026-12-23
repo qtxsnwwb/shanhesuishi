@@ -1,0 +1,267 @@
+---
+/* 帝王世系：/s/政权名/。一行一代的世系图，按即位先后一位一位看：和前一位什么关系、怎样即位、怎样结束。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
+import '../../styles/event-page.css';
+import '../../styles/lineage.css';
+import { eventPagePath } from '../../lib/timeline/event-link';
+import { END_LABELS, LINEAGES, layoutLineage, lineagePath, reignLength, reignSpan, siteNameOf, yearLabel, type Lineage } from '../../lib/timeline/lineages';
+import { canonicalPerson } from '../../lib/timeline/people';
+import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
+import { portraitOf } from '../../lib/timeline/portrait';
+import { siteEvents } from '../../lib/timeline/site-data';
+
+export function getStaticPaths() {
+  return LINEAGES.map((lineage, i) => ({ params: { name: lineage.name }, props: { lineage, i } }));
+}
+
+const { lineage, i } = Astro.props as { lineage: Lineage; i: number };
+const { cards, columns, rows, edges } = layoutLineage(lineage);
+const people = personIndex(siteEvents().payloads);
+const byId = new Map(lineage.people.map((person) => [person.id, person]));
+const stepsOf = (id: string) => lineage.reigns.flatMap((reign, k) => (reign.id === id ? [k + 1] : []));
+const ROW = 108;
+const CARD = 76;
+const TOP = 14;
+const height = TOP + (rows - 1) * ROW + CARD;
+const left = (x: number) => ((x + 0.5) / columns) * 100;
+const num = (n: number) => { const d = '零一二三四五六七八九'; return n < 10 ? d[n] : `${n < 20 ? '' : d[Math.floor(n / 10)]}十${n % 10 ? d[n % 10] : ''}`; };
+const known = lineage.reigns.filter((reign) => reign.from !== null);
+const hasYears = known.length === lineage.reigns.length;
+const first = known[0]?.from ?? null;
+const last = known.length ? Math.max(...known.map((reign) => reign.to!)) : null;
+const start = lineage.start - 1;
+const kinds = (Object.keys(END_LABELS) as Array<keyof typeof END_LABELS>).filter((kind) => lineage.people.some((person) => person.kind === kind));
+
+const details = lineage.reigns.map((reign, k) => {
+  const person = byId.get(reign.id)!;
+  const siteName = siteNameOf(lineage, person, people);
+  const events = siteName ? people.get(siteName)! : [];
+  // 和即位、下台同年的史事，最多三件。
+  const near = events.filter((event) => event.year === reign.from || event.year === reign.to).sort((a, b) => a.importance - b.importance).slice(0, 3).sort((a, b) => a.year - b.year);
+  const inSite = reign.from !== null && lineage.dynasties.length > 0;
+  return {
+    reign, person, near, siteName,
+    before: k > 0 ? byId.get(lineage.reigns[k - 1].id)!.title : '',
+    page: siteName && events.length >= PERSON_PAGE_MIN_EVENTS ? personPagePath(siteName) : null,
+    portrait: siteName ? portraitOf(canonicalPerson(siteName)) : null,
+    column: inSite ? `/?year=${reign.from}` : null,
+  };
+});
+const prev = LINEAGES[i - 1];
+const next = LINEAGES[i + 1];
+const spanText = first !== null && last !== null ? `${yearLabel(first)}—${yearLabel(last)} 年` : '';
+---
+
+<BaseLayout title={`${lineage.title} · 帝王世系 · 山河岁时`} description={`${lineage.title}：${lineage.lead}`}>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '帝王世系', href: '/s/' }, { name: lineage.name }]} />
+  <article class="ep ln" data-lineage data-start={start}>
+    <header class="ep-head">
+      <h1>{lineage.title}</h1>
+      <p class="ep-lead">{lineage.lead}</p>
+      <nav class="ln-dynasties" aria-label="同时期的其他政权">
+        <span>{lineage.group}</span>
+        {LINEAGES.filter((other) => other.group === lineage.group).map((other) => <a href={lineagePath(other.name)} aria-current={other === lineage ? 'page' : undefined}>{other.name}</a>)}
+      </nav>
+    </header>
+
+    {hasYears && lineage.reigns.length > 1 && (
+      <div class="ln-years">
+        <ol>
+          {lineage.reigns.map((reign, k) => (
+            <li style={`flex-grow:${Math.max(reignLength(reign)!, 0.4)}`}><button type="button" data-go={k} title={`${byId.get(reign.id)!.title} ${reignSpan(reign)}`} aria-label={`${byId.get(reign.id)!.title}，${reignSpan(reign)}`}><span>{byId.get(reign.id)!.title}</span></button></li>
+          ))}
+        </ol>
+        <p><span>{yearLabel(first!)} 年</span><span>一格一次在位，越长在位越久</span><span>{yearLabel(last!)} 年</span></p>
+      </div>
+    )}
+
+    <div class="ln-stage">
+      <div class="ln-board">
+        <div class="ln-scroll" data-scroll tabindex="0" role="group" aria-label={`${lineage.title}图`}>
+          <div class="ln-tree" data-tree style={`--cols:${columns};height:${height}px`}>
+            <svg class="ln-edges" viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true">
+              {edges.map(({ from, to, dashed }) => {
+                const y = TOP + from.row * ROW + CARD + 11;
+                return <path class={dashed ? 'is-dashed' : ''} d={`M${left(from.x) * 10} ${TOP + from.row * ROW + CARD}V${y}H${left(to.x) * 10}V${TOP + to.row * ROW}`} />;
+              })}
+              {cards.filter(({ person }) => person.spouse).map((card) => {
+                const mate = cards.find(({ person }) => person.id === card.person.spouse)!;
+                const y = TOP + card.row * ROW + CARD / 2;
+                return <><path d={`M${left(mate.x) * 10} ${y - 2}H${left(card.x) * 10}`} /><path d={`M${left(mate.x) * 10} ${y + 2}H${left(card.x) * 10}`} /></>;
+              })}
+            </svg>
+            {Array.from({ length: rows }, (_, row) => <span class="ln-row" style={`top:${TOP + row * ROW + CARD / 2}px`}>第{num(row + 1)}代</span>)}
+            {edges.filter((edge) => edge.text).map(({ to, text }) => <span class="ln-via" style={`left:${left(to.x)}%;top:${TOP + to.row * ROW - 15}px`}>{text}</span>)}
+            {cards.map(({ person, x, row }) => {
+              const style = `left:${left(x)}%;top:${TOP + row * ROW}px`;
+              if (person.link) return <div class="ln-card is-link" style={style} data-x={x} data-row={row}><strong>{person.title}</strong>{person.name && <small>{person.name}</small>}<small>未即位</small></div>;
+              const steps = stepsOf(person.id);
+              const own = lineage.reigns[steps[0] - 1];
+              return (
+                <button type="button" class:list={['ln-card', `is-${person.kind}`, { 'is-off': person.off }]} style={style} data-x={x} data-row={row} data-go={steps[steps.length - 1] - 1} data-steps={steps.map((step) => step - 1).join(',')}>
+                  <i>{steps.join('·')}</i>
+                  <strong>{person.title}</strong>
+                  <small>{steps.length > 1 ? `${num(steps.length)}次在位`.replace('二次', '两次') : reignSpan(own)}</small>
+                  <em>{person.end}</em>
+                </button>
+              );
+            })}
+            <svg class="ln-arrow" data-arrow aria-hidden="true"></svg>
+          </div>
+        </div>
+        <p class="ln-key">
+          {kinds.map((kind) => <span class={`is-${kind}`}>{END_LABELS[kind]}</span>)}
+          <span class="is-arrow">皇位从谁传来</span>
+          {edges.some((edge) => edge.dashed) && <span class="is-via">过继或隔代</span>}
+          {lineage.people.some((person) => person.off) && <span class="is-offkey">不列入正统</span>}
+        </p>
+      </div>
+
+      <aside class="ln-side" data-side aria-label="这一位的情况">
+        <div class="ln-controls">
+          <button type="button" data-prev>‹ 上一位</button>
+          <p aria-live="polite"><b data-now>{start + 1}</b> / {lineage.reigns.length}</p>
+          <button type="button" data-next>下一位 ›</button>
+          <button type="button" class="ln-fold" data-fold aria-expanded="true">收起</button>
+        </div>
+        {details.map(({ reign, person, near, page, before, portrait, column }, k) => (
+          <section data-detail={k} hidden={k !== start}>
+            <div class="ln-who">
+              {portrait && <img src={portrait.src} alt="" loading="lazy" width="56" height="70" />}
+              <div>
+                <p class="ln-by">{reign.by}</p>
+                <h2>{person.title}{person.name && person.name !== person.title && <small>{person.name}</small>}</h2>
+              </div>
+            </div>
+            <dl>
+              <dt>在位</dt><dd>{reignSpan(reign)}{reign.from !== null && ' 年'}{reignLength(reign) !== null && (reignLength(reign) === 0 ? '，不到一年' : `，约 ${reignLength(reign)} 年`)}</dd>
+              {before && <><dt class="ln-before">前一位</dt><dd class="ln-before">{before}</dd></>}
+              <dt>怎样即位</dt><dd>{reign.how}</dd>
+              <dt>怎样结束</dt><dd>{reign.out}</dd>
+              {near.length > 0 && <><dt>相关史事</dt><dd><ul>{near.map((event) => <li><a href={eventPagePath(event) ?? '/'}><b>{yearLabel(event.year)}</b>{event.title}</a></li>)}</ul></dd></>}
+            </dl>
+            {(page || column) && <p class="ln-links">{page && <a href={page}>{person.title}的一生</a>}{column && <a href={column}>到时空柱看{yearLabel(reign.from!)}年</a>}</p>}
+          </section>
+        ))}
+      </aside>
+    </div>
+
+    <section class="ep-section">
+      <h2>说明</h2>
+      {lineage.note && <p class="bt-note">{lineage.note}</p>}
+      <p class="bt-note">一行是一代人，实线连父子；左上角的数字是第几次即位，做过两次皇帝的有两个数字。年份按即位和下台的年份写，在位年数是两者相减。</p>
+      <p class="bt-note">出处：{lineage.source}{lineage.dynasties.length > 0 && <>　接着看：{lineage.dynasties.map((dynasty, k) => <>{k > 0 && '、'}<a href={`/d/${dynasty}/`}>{dynasty}总览</a></>)}</>}</p>
+    </section>
+
+    <footer class="ep-foot">
+      {prev ? <a href={lineagePath(prev.name)}>‹ {prev.title}</a> : <span></span>}
+      {next ? <a href={lineagePath(next.name)}>{next.title} ›</a> : <span></span>}
+    </footer>
+  </article>
+
+  <script>
+    const root = document.querySelector<HTMLElement>('[data-lineage]')!;
+    const tree = root.querySelector<HTMLElement>('[data-tree]')!;
+    const scroller = root.querySelector<HTMLElement>('[data-scroll]')!;
+    const side = root.querySelector<HTMLElement>('[data-side]')!;
+    const arrow = root.querySelector<SVGSVGElement>('[data-arrow]')!;
+    const cards = [...tree.querySelectorAll<HTMLElement>('.ln-card')];
+    const cardOf = (step: number) => cards.find((card) => card.dataset.steps?.split(',').includes(String(step)))!;
+    const details = [...root.querySelectorAll<HTMLElement>('[data-detail]')];
+    const goers = [...root.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    const prev = root.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+    const now = root.querySelector<HTMLElement>('[data-now]')!;
+    let current = Number(root.dataset.start);
+
+    /** 皇位从前一位传到这一位：线只走两行卡片之间的空档和没有卡片的竖缝，不压字。 */
+    const drawArrow = () => {
+      arrow.replaceChildren();
+      if (current === 0) return;
+      const from = cardOf(current - 1);
+      const to = cardOf(current);
+      if (from === to) return;
+      const box = (el: HTMLElement) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, row: Number(el.dataset.row) });
+      const a = box(from);
+      const b = box(to);
+      const [ax, bx] = [a.x, b.x]; // 卡片用 translateX(-50%) 居中，offsetLeft 就是中线
+      const dir = Math.sign(bx - ax);
+      const o = dir * Math.min(14, a.w / 5);
+      let d = '';
+      if (a.row === b.row) {
+        const between = cards.some((card) => Number(card.dataset.row) === a.row && (card.offsetLeft - ax) * dir > 1 && (bx - card.offsetLeft) * dir > 1);
+        d = between ? `M${ax + o} ${a.y}V${a.y - 9}H${bx - o}V${b.y - 4}` : `M${ax + dir * a.w / 2} ${a.y + a.h * 0.62}H${bx - dir * (b.w / 2 + 5)}`;
+      } else {
+        const down = b.row > a.row;
+        const y1 = down ? a.y + a.h : a.y;
+        const lane1 = down ? y1 + 20 : y1 - 10;
+        const y2 = down ? b.y - 5 : b.y + b.h + 5;
+        const lane2 = down ? b.y - 12 : b.y + b.h + 22;
+        if (Math.abs(a.row - b.row) === 1) d = `M${ax + o} ${y1}V${down ? lane2 : lane1}H${bx - o}V${y2}`;
+        else {
+          const [top, bottom] = [Math.min(a.row, b.row), Math.max(a.row, b.row)];
+          const walls = cards.filter((card) => Number(card.dataset.row) > top && Number(card.dataset.row) < bottom).map((card) => card.offsetLeft);
+          const free = (x: number) => walls.every((wall) => Math.abs(wall - x) > a.w / 2 + 3);
+          const middle = (ax + bx) / 2;
+          const lanes = Array.from({ length: Math.ceil(tree.clientWidth / 4) }, (_, k) => k * 4).filter(free).sort((p, q) => Math.abs(p - middle) - Math.abs(q - middle));
+          const x = lanes[0] ?? middle;
+          d = dir === 0 && free(ax) ? `M${ax} ${y1}V${y2}` : `M${ax + o} ${y1}V${lane1}H${x}V${lane2}H${bx - o}V${y2}`;
+        }
+      }
+      arrow.setAttribute('viewBox', `0 0 ${tree.clientWidth} ${tree.clientHeight}`);
+      arrow.innerHTML = `<defs><marker id="ln-tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs><path class="ln-flow" d="${d}" marker-end="url(#ln-tip)"/>`;
+    };
+    /** 图太宽或太长时，把当前这位移到看得见的地方。 */
+    const reveal = () => {
+      const card = cardOf(current);
+      if (scroller.scrollWidth > scroller.clientWidth) scroller.scrollTo({ left: card.offsetLeft - scroller.clientWidth / 2, behavior: 'smooth' });
+      const rect = card.getBoundingClientRect();
+      const floor = getComputedStyle(side).position === 'sticky' && side.getBoundingClientRect().top > innerHeight / 3 && innerWidth <= 900 ? side.getBoundingClientRect().top : innerHeight;
+      if (rect.top < 90 || rect.bottom > floor - 10) scrollBy({ top: rect.top - (floor - rect.height) / 2, behavior: 'smooth' });
+    };
+    const go = (index: number, { record = true, show = false } = {}) => {
+      current = Math.max(0, Math.min(details.length - 1, index));
+      details.forEach((detail, i) => { detail.hidden = i !== current; });
+      const card = cardOf(current);
+      goers.forEach((item) => {
+        const on = item === card || (!item.classList.contains('ln-card') && Number(item.dataset.go) === current);
+        if (on) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+      });
+      now.textContent = String(current + 1);
+      prev.disabled = current === 0;
+      next.disabled = current === details.length - 1;
+      side.scrollTop = 0;
+      drawArrow();
+      if (show) reveal();
+      if (record) history.replaceState(null, '', `#${current + 1}`);
+    };
+    const fromHash = () => {
+      const step = Number(location.hash.slice(1));
+      return Number.isInteger(step) && step >= 1 ? step - 1 : null;
+    };
+    goers.forEach((item) => item.addEventListener('click', () => {
+      // 做过两次皇帝的，再点一下看另一次。
+      const steps = (item.dataset.steps ?? item.dataset.go!).split(',').map(Number);
+      const at = steps.indexOf(current);
+      go(at >= 0 ? steps[(at + 1) % steps.length] : steps[0], { show: !item.classList.contains('ln-card') });
+    }));
+    prev.addEventListener('click', () => go(current - 1, { show: true }));
+    next.addEventListener('click', () => go(current + 1, { show: true }));
+    document.addEventListener('keydown', (event) => {
+      if ((event.target as HTMLElement).closest('input, textarea')) return;
+      if (event.key === 'ArrowRight') go(current + 1, { show: true });
+      if (event.key === 'ArrowLeft') go(current - 1, { show: true });
+    });
+    const fold = root.querySelector<HTMLButtonElement>('[data-fold]')!;
+    fold.addEventListener('click', () => {
+      const open = side.classList.toggle('is-folded') === false;
+      fold.setAttribute('aria-expanded', String(open));
+      fold.textContent = open ? '收起' : '展开';
+    });
+    addEventListener('hashchange', () => { const step = fromHash(); if (step !== null) go(step, { record: false, show: true }); });
+    new ResizeObserver(drawArrow).observe(tree);
+    const asked = fromHash();
+    go(asked ?? current, { record: false, show: asked !== null });
+  </script>
+</BaseLayout>

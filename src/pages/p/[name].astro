@@ -6,6 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
+import { lineagePath, lineagesForPerson } from '../../lib/timeline/lineages';
 import { otherNamesOf } from '../../lib/timeline/people';
 import { companions, dynastiesOf, footprints, PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath, relationGraph } from '../../lib/timeline/person-page';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
@@ -24,6 +25,7 @@ const index = personIndex(siteEvents().payloads);
 const events = index.get(name) ?? [];
 const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { lon: number; lat: number }>;
 const others = otherNamesOf(name);
+const thrones = lineagesForPerson(name);
 const first = events[0];
 const last = events[events.length - 1];
 const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
@@ -73,7 +75,7 @@ const pageTitle = `${name} · 人物 · 山河岁时`;
         <h1>{name}</h1>
         <p class="ep-lead">共 {events.length} 件事，从{first.dateLabel}「{first.title}」到{last.dateLabel}「{last.title}」。</p>
         {others.length > 0 && <p class="ep-meta"><span>又作：{others.join('、')}</span></p>}
-        <p class="ep-actions"><a class="ep-primary" href={`/?person=${encodeURIComponent(name)}`}>在时空柱上只看此人 →</a></p>
+        <p class="ep-actions"><a class="ep-primary" href={`/?person=${encodeURIComponent(name)}`}>在时空柱上只看此人 →</a>{thrones.map(({ lineage, step }) => <a href={lineagePath(lineage.name, step)}>看{lineage.title} →</a>)}</p>
       </div>
     </header>
 
