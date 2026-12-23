@@ -6,6 +6,9 @@
 .rv-events { margin: .7rem 0 0; padding: .6rem 0 0; border-top: 1px dashed var(--line-soft); list-style: none; font-size: .86rem; line-height: 1.75; }
 .rv-events a { color: var(--ink-soft); text-decoration: none; }
 .rv-events a:hover { color: var(--cinnabar); }
+.rv-battles { display: flex; flex-wrap: wrap; gap: .1rem .8rem; margin: .5rem 0 0; font-size: .86rem; }
+.rv .bt-phase .rv-battles b { color: var(--ink-faint); font-weight: 400; }
+.rv-battles a { color: var(--cinnabar); text-underline-offset: .2em; }
 .rv-events b { display: inline-block; min-width: 3.4em; color: var(--cinnabar); font-weight: 400; font-variant-numeric: tabular-nums; }
 .rv .bt-phase .rv-source { margin-top: .5rem; color: var(--ink-faint); font-size: .76rem; }
 .rv-legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: .3rem .8rem; margin: 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: .78rem; }

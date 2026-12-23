@@ -1,4 +1,6 @@
 /** 山河变迁专题：数据在 src/rivers/名称.json。这个文件带着全部数据，只在构建时和测试里用。 */
+import { distanceKm } from './event-page';
+import battleLinks from './river-battles.json';
 import { overlayOf, type RiverTopic } from './river-model';
 
 export * from './river-model';
@@ -10,6 +12,19 @@ export const riverPagePath = (name: string) => `/r/${name}/`;
 export const riversForEvent = (title: string): Array<{ topic: RiverTopic; step: number }> => RIVER_TOPICS.flatMap((topic) => {
   const index = topic.stages.findIndex((stage) => stage.events.includes(title));
   return index >= 0 ? [{ topic, step: index + 1 }] : [];
+});
+/** 每个专题的第几步（从 1 数起）和哪些战役讲的是同一件事；人工挑过，只是京城出现在图上的不算。 */
+const BATTLES_BY_STEP = battleLinks as Record<string, Record<string, string[]>>;
+export const battlesOfStage = (topic: RiverTopic, step: number): string[] => BATTLES_BY_STEP[topic.name]?.[step] ?? [];
+/** 这场战役能在哪些专题的第几步看到当时的河道、道路、城墙。 */
+export const riversForBattle = (battle: string): Array<{ topic: RiverTopic; step: number }> => RIVER_TOPICS.flatMap((topic) => {
+  const step = topic.stages.findIndex((_, i) => battlesOfStage(topic, i + 1).includes(battle)) + 1;
+  return step > 0 ? [{ topic, step }] : [];
+});
+/** 哪些专题的图上画了这个地方（城市自己的城址专题另有入口，不算）：按坐标认，免得同名异地。 */
+export const riversAtPlace = (here: { lon: number; lat: number }, km = 8): Array<{ topic: RiverTopic; step: number }> => RIVER_TOPICS.filter((topic) => topic.kind !== 'city' && topic.kind !== 'people').flatMap((topic) => {
+  const step = topic.stages.findIndex((stage) => [...stage.places, ...stage.marks.filter((mark) => mark.kind === 'pass')].some((point) => distanceKm(here, point) <= km)) + 1;
+  return step > 0 ? [{ topic, step }] : [];
 });
 /** 这个地名属于哪座城的「一地千年」专题。 */
 export const cityForPlace = (name: string) => RIVER_TOPICS.find((topic) => topic.kind === 'city' && topic.placeNames?.includes(name));

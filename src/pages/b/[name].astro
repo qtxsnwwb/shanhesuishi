@@ -1,10 +1,15 @@
 ---
 /* 战役沙盘：/b/战役名/。按史料把战役分成几步，在舆图上逐步推演；每一步的叙述构建时就写进页面。 */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteBar from '../../components/SiteBar.astro';
 import '../../styles/event-page.css';
 import battleRelief from '../../lib/timeline/battle-relief.json';
 import { BATTLES, battleEvents, isWar, type Battle } from '../../lib/timeline/battles';
+import { battleSites, SURE_TEXT } from '../../lib/timeline/battle-sites';
+import { placeIndex } from '../../lib/timeline/place-page';
+import { riverPagePath, riversForBattle } from '../../lib/timeline/rivers';
 import { serializeForScript } from '../../lib/timeline/payload';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from '../../lib/timeline/person-page';
@@ -41,6 +46,11 @@ const leader = (name: string) => {
   };
 };
 const war = isWar(battle);
+const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { modern: string; lon: number; lat: number }>;
+const sites = battleSites(battle, places, placeIndex(records));
+const checked = sites.some((site) => site.sure);
+// 当时的河道、道路、城墙：链到山河变迁专题的那一期。
+const rivers = riversForBattle(battle.name);
 // 浏览器端只要这一场的数据和它的地形图，随页面带上，不打包全部战役。
 const dataJson = serializeForScript({ battle, relief: (battleRelief as Record<string, Record<string, string>>)[battle.name] ?? {} });
 const MOVE_LEGEND = [['advance', '进军'], ['naval', '水军'], ['raid', '奔袭'], ['retreat', '撤退'], ['envoy', '使者往来'], ['fire', '火攻']] as const;
@@ -115,6 +125,32 @@ const pageTitle = `${battle.name}${war ? '' : '沙盘'}推演 · 山河岁时`;
     <section class="ep-section">
       <h2>胜负关键</h2>
       <ul class="bt-keys">{battle.keys.map((key) => <li>{key}</li>)}</ul>
+    </section>
+
+    {rivers.length > 0 && (
+      <section class="ep-section">
+        <h2>当时的山河<span>同一时期的道路、河道和城墙</span></h2>
+        <ul class="ep-related">
+          {rivers.map(({ topic, step }) => <li><a href={`${riverPagePath(topic.name)}#${step}`}><small>{topic.stages[step - 1].time}</small>{topic.name}：{topic.stages[step - 1].title}</a></li>)}
+        </ul>
+      </section>
+    )}
+
+    <section class="ep-section">
+      <h2>战场今地<span>推演里的地名，今天在哪里</span></h2>
+      <details class="bt-sites">
+        <summary>{sites.length} 个地名</summary>
+        <ol>
+          {sites.map((site) => (
+            <li>
+              <span class="bt-site-name">{site.href ? <a href={site.href}>{site.name}</a> : <strong>{site.name}</strong>}{site.sure && <em class={`is-${site.sure}`}>{SURE_TEXT[site.sure]}</em>}</span>
+              <span>{site.modern}</span>
+              {site.basis && <small>{site.basis}</small>}
+            </li>
+          ))}
+        </ol>
+        {checked && <p class="bt-note">「位置可考」指有遗址、城址，或者史书、地志写明了方位里数；「大致方位」指只能定到县或一带；「示意」指史书没有写在哪里，按战况摆在图上。</p>}
+      </details>
     </section>
 
     <section class="ep-section">

@@ -22,28 +22,81 @@ const groups = [
       <h1>战役沙盘</h1>
       <p class="ep-lead">按史书记载把一场战役、一场战争分成几步，在地图上看双方怎么进军、在哪里对峙、怎样决出胜负。路线和营地只作示意，每场都注明出处。</p>
     </header>
-    <nav class="mil-jump" aria-label="本页栏目">
-      {groups.map((group) => <a href={`#${group.id}`}>{group.title}<small>{group.list.length}</small></a>)}
-    </nav>
+    <div class="bt-find">
+      <nav class="mil-jump" aria-label="本页栏目">
+        {groups.map((group) => <a href={`#${group.id}`}>{group.title}<small>{group.list.length}</small></a>)}
+      </nav>
+      <label>查找<input type="search" data-battle-find placeholder="战役、统帅或交战方，如：岳飞" autocomplete="off" /></label>
+      <p data-battle-found aria-live="polite" hidden></p>
+    </div>
     {groups.map((group) => (
-    <section class="ep-section" id={group.id}>
+    <section class="ep-section" id={group.id} data-battle-group>
     <h2>{group.title}<span>{group.note}</span></h2>
     <nav class="bt-dynasties" aria-label={`${group.title}：按朝代跳转`}>
       {group.dynasties.map((part) => <a href={`#${part.id}`}>{part.dynasty}<small>{part.list.length}</small></a>)}
     </nav>
-    <ol class="bt-list">
-      {group.dynasties.flatMap((part) => part.list.map((battle, i) => (
-        <li id={i === 0 ? part.id : undefined}>
-          <a href={battlePagePath(battle.name)}>
-            <span class="bt-list-year">{yearText(battle.year)}{battle.endYear ? `—${yearText(battle.endYear)}` : ''}<small>{part.dynasty}</small></span>
-            <strong>{battle.name}</strong>
-            <span class="bt-list-sides">{battle.sides.map((side, i) => <>{i > 0 && <em>对</em>}<span style={`--side:${side.color}`}>{side.name}</span></>)}</span>
-            <small>{battle.lead}</small>
-          </a>
-        </li>
-      )))}
-    </ol>
+    {group.dynasties.map((part) => (
+      <details class="bt-dynasty" id={part.id} open>
+        <summary><strong>{part.dynasty}</strong><small>{part.list.length} 场</small><span>{part.list.map((battle) => battle.name).join('、')}</span></summary>
+        <ol class="bt-list">
+          {part.list.map((battle) => (
+            <li data-find={[battle.name, part.dynasty, ...battle.sides.flatMap((side) => [side.name, ...side.leaders])].join(' ')}>
+              <a href={battlePagePath(battle.name)}>
+                <span class="bt-list-year">{yearText(battle.year)}{battle.endYear ? `—${yearText(battle.endYear)}` : ''}<small>{part.dynasty}</small></span>
+                <strong>{battle.name}</strong>
+                <span class="bt-list-sides">{battle.sides.map((side, i) => <>{i > 0 && <em>对</em>}<span style={`--side:${side.color}`}>{side.name}</span></>)}</span>
+                <small>{battle.lead}</small>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))}
     </section>
     ))}
   </article>
+  <script>
+    const parts = [...document.querySelectorAll<HTMLDetailsElement>('.bt-dynasty')];
+    const input = document.querySelector<HTMLInputElement>('[data-battle-find]')!;
+    const found = document.querySelector<HTMLElement>('[data-battle-found]')!;
+    // 手机上先按朝代收起，标题里能看到有哪几场；电脑上全部展开。
+    const narrow = matchMedia('(max-width: 760px)').matches;
+    const rest = () => parts.forEach((part) => { part.open = !narrow; });
+    const target = () => parts.find((part) => part.id === decodeURIComponent(location.hash.slice(1)));
+    const reveal = () => {
+      const part = target();
+      if (!part) return;
+      part.open = true;
+      part.scrollIntoView();
+    };
+    rest();
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    // 同一个朝代再点一次，地址不变，也要展开。
+    document.querySelectorAll('.bt-dynasties a').forEach((link) => link.addEventListener('click', () => {
+      if (input.value) { input.value = ''; find(); }
+      setTimeout(reveal);
+    }));
+    function find() {
+      const words = input.value.trim().split(/\s+/).filter(Boolean);
+      let count = 0;
+      parts.forEach((part) => {
+        const items = [...part.querySelectorAll<HTMLElement>('[data-find]')];
+        const hits = items.filter((item) => {
+          item.hidden = !words.every((word) => item.dataset.find!.includes(word));
+          return !item.hidden;
+        }).length;
+        part.hidden = hits === 0;
+        part.querySelector('summary small')!.textContent = `${hits} 场`;
+        count += hits;
+      });
+      document.querySelectorAll<HTMLElement>('[data-battle-group]').forEach((group) => { group.hidden = !group.querySelector('.bt-dynasty:not([hidden])'); });
+      if (words.length) parts.forEach((part) => { part.open = true; });
+      else rest();
+      document.querySelector('.bt-index')!.classList.toggle('is-finding', words.length > 0);
+      found.hidden = words.length === 0;
+      found.textContent = count > 0 ? `找到 ${count} 场` : '没有找到，换个名字试试';
+    }
+    input.addEventListener('input', find);
+  </script>
 </BaseLayout>
