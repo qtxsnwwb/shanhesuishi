@@ -29,7 +29,7 @@ export function battleSites(battle: Battle, places: Record<string, Place>, index
     const own = battle.places[name];
     const place = own ?? places[name];
     if (!place || own?.label === 'none') return [];
-    const same = places[name] && distanceKm(place, places[name]) <= 15 && hasPlacePage(index, name);
+    const same = places[name] && distanceKm(place, places[name]) <= 25 && hasPlacePage(index, name);
     return [{ name, step, modern: place.modern, href: same ? placePagePath(name) : null, ...(BATTLE_SITES[battle.name]?.[name] ?? { sure: null, basis: '' }) }];
   });
 }
