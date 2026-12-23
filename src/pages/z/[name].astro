@@ -23,7 +23,7 @@ const eventsOf = (titles: string[], [from, to]: [number, number]) => titles
   .filter((record): record is NonNullable<typeof record> => Boolean(record))
   .sort((a, b) => a.year - b.year);
 const figureType = topic.stages[0].figure.type;
-const legend = { org: '红边：这一期新设的机构', flow: '红框：这一期新出现的；红底白字：过了这一步得到什么', ledger: '颜色分粮、布、钱、银、出力；红框：这一期新出现的', force: '红边：这一期新出现的' }[figureType];
+const legend = { org: '红边：这一期新设的机构', flow: '红框：这一期新出现的；红底白字：过了这一步得到什么', ledger: '颜色分粮、布、钱、银、出力；红框：这一期新出现的', force: JSON.stringify(topic.stages).includes('"fresh":true') ? '红边：这一期新出现的' : '' }[figureType];
 const top = topic.chart ? Math.max(...topic.chart.bars.map((bar) => bar.value)) : 1;
 ---
 
@@ -50,7 +50,7 @@ const top = topic.chart ? Math.max(...topic.chart.bars.map((bar) => bar.value)) 
         <section class="sy-phase" data-phase={i} hidden={i !== 0}>
           <div class="sy-board">
             <SystemFigure figure={stage.figure} label={`${stage.title}：${stage.short}`} />
-            <p class="sy-legend">{legend}</p>
+            {legend && <p class="sy-legend">{legend}</p>}
           </div>
           <div class="sy-text">
             <p class="bt-phase-kicker">{stage.time}</p>
