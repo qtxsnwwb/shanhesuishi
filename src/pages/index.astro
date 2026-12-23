@@ -2049,7 +2049,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     shareButton?.addEventListener('click', async () => {
       const data = readingData;
       const text = data ? `${data.title}（${data.dynasty}，${data.dateLabel}）` : SITE_TITLE;
-      showShareStatus(await shareOrCopy({ title: data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE, text, url: readingUrl() }));
+      showShareStatus(await shareOrCopy({ title: data ? `${data.title} · 山河岁时` : SITE_TITLE, text, url: readingUrl() }));
     });
     document.querySelector<HTMLButtonElement>('[data-reading-cite]')?.addEventListener('click', async () => {
       if (!readingData) return;
