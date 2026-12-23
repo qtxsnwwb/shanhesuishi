@@ -9,6 +9,7 @@ export const SECTIONS: Section[] = [
   { name: '朝代', note: '每朝大事、版图、人物', href: '/catalog/#dynasties' },
   { name: '山河变迁', note: '河道、道路、古都', href: '/r/' },
   { name: '制度图解', note: '官制、科举、赋税、兵制、货币、礼制', href: '/z/' },
+  { name: '都城布局', note: '长安、洛阳、北京等，平面和立体', href: '/c/' },
   { name: '帝王世系', note: '皇位传给谁、怎样下台', href: '/s/' },
   { name: '专题', note: `${THEMES.length} 条线贯穿历代`, href: '/catalog/#themes' },
   { name: '地点', note: '古今地名对照', href: '/catalog/#places' },

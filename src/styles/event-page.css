@@ -560,9 +560,13 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-seals { display: flex; gap: .3rem; margin-top: auto; }
 .cat-seals b, .cat-theme-seal { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 2px solid var(--cinnabar); border-radius: 3px; background: #fbf6e9; color: var(--cinnabar); font-size: 1.2rem; font-weight: 600; }
 .cat-tile.is-system .cat-seals b { background: var(--cinnabar); color: #fdf1dc; }
+.cat-tile.is-capital { grid-column: span 2; }
+.cat-tile.is-capital svg { width: 100%; height: 5rem; margin-top: auto; }
+.cat-tile.is-capital path { fill: #efe0bb; stroke: #7d6742; stroke-width: 2; }
+.cat-tile.is-capital .is-street { fill: none; stroke: #c9b489; stroke-width: 1.5; }
+.cat-tile.is-capital .is-hall { fill: var(--cinnabar); stroke: none; }
 .cat-tile.is-lineage svg { width: 100%; height: 5rem; margin-top: auto; }
 .cat-tile.is-lineage { grid-column: span 2; }
-.cat-tile.is-compare, .cat-tile.is-quiz { grid-column: span 2; }
 .cat-tile.is-lineage path { fill: none; stroke: #a88f66; stroke-width: 2; }
 .cat-tile.is-lineage .is-flow { stroke: var(--cinnabar); stroke-dasharray: 5 3; }
 .cat-tile.is-lineage rect { fill: #fffdf6; stroke: #a88f66; stroke-width: 1.5; }
@@ -612,7 +616,8 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 @media (max-width: 900px) {
   .cat-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 9.5rem; }
   .cat-tile.is-dynasty { grid-column: auto; }
-  .cat-tile.is-compare { grid-column: auto; }
+  .cat-tile.is-capital { grid-column: auto; }
+  .cat-tile.is-military svg { left: auto; width: min(60%, 24rem); }
   .cat-tile.is-military { grid-column: span 2; grid-row: span 2; }
   .cat-place-layout { grid-template-columns: 1fr; }
 }

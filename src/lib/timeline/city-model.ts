@@ -1,0 +1,117 @@
+/** 都城布局：一座城一份数据，平面图和立体模型共用。单位是米，x 向东、y 向南，原点一般取外郭西北角。 */
+export type Point = [x: number, y: number];
+export type CityKind = 'palace' | 'court' | 'market' | 'temple' | 'garden' | 'ward' | 'water';
+/** 立体模型里盖成什么样；不写就按类别来（宫殿是殿堂，衙署是院落，市场是店铺，坊是民居）。 */
+export type CityBuild = 'halls' | 'offices' | 'shops' | 'houses' | 'pagoda' | 'altar' | 'round-altar' | 'tower' | 'trees' | 'none';
+/** 出现在第几步到第几步（从 0 数起，都含；不写 to 就是一直在）。 */
+type Span = { from: number; to?: number };
+export type CityZone = Span & {
+  kind: CityKind;
+  name: string;
+  text: string;
+  rect?: [x: number, y: number, w: number, h: number];
+  /** 不是方的就写顶点；smooth 表示顶点连成圆滑的边（水面）。 */
+  poly?: Point[];
+  smooth?: boolean;
+  /** 名字写在哪；不写就在正中。 */
+  label?: Point;
+  build?: CityBuild;
+  /** 里面还套着别的地方（如皇城套着宫城）：垫在底下，立体模型里只画围墙和地面。 */
+  back?: boolean;
+  /** 位置或形状只是示意。 */
+  rough?: boolean;
+};
+/** 整齐的坊：列、行各给起点和宽度，skip 写「列,行」表示那一格不是坊。 */
+export type CityGrid = Span & { name: string; text: string; cols: Point[]; rows: Point[]; skip?: string[]; rough?: boolean };
+export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
+export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' | 'w' };
+/** 穿城的河渠。 */
+export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
+export type CityStep = { time: string; title: string; text: string; event?: string };
+export type City = {
+  name: string;
+  order: number;
+  /** 挑城按钮上的短名。 */
+  short: string;
+  title: string;
+  dynasties: string[];
+  /** 站内地点页用的地名。 */
+  places: string[];
+  lead: string;
+  box: [x: number, y: number, w: number, h: number];
+  zones: CityZone[];
+  grids: CityGrid[];
+  walls: CityWall[];
+  /** 城里的地面：外墙不是一整圈（分几段写）时才要，立体模型用。 */
+  grounds?: Array<Span & { points: Point[] }>;
+  rivers: CityRiver[];
+  gates: CityGate[];
+  axis?: Span & { name: string; points: [Point, Point]; label: Point };
+  today?: { name: string; label: string; points: Point[]; at: Point };
+  steps: CityStep[];
+  /** 比大小那一栏用：最盛时的外墙和宫城。 */
+  compare: { outline: Point[]; palace: [number, number, number, number]; size: string; step: number };
+  sizes: Array<{ what: string; value: string; basis: '实测' | '文献' | '约数' }>;
+  /** 屋顶颜色：青灰瓦或黄琉璃。 */
+  roof?: 'grey' | 'yellow';
+  note: string;
+  source: string;
+};
+
+export const KIND_LABEL: Record<CityKind, string> = { palace: '宫殿', court: '衙署', market: '市场', ward: '居民区', temple: '寺庙、祭坛', garden: '园林', water: '水面' };
+export const isLive = (item: Span, step: number) => item.from <= step && (item.to === undefined || step <= item.to);
+
+/** 把顶点连成圆滑的闭合边，返回加密后的顶点（平面、立体都用它，两边形状才一致）。 */
+export function smoothRing(points: Point[], per = 8): Point[] {
+  const at = (i: number) => points[(i + points.length) % points.length];
+  return points.flatMap((_, i) => Array.from({ length: per }, (__, k): Point => {
+    const t = k / per;
+    const mix = (axis: 0 | 1) => {
+      const [a, b, c, d] = [at(i - 1)[axis], at(i)[axis], at(i + 1)[axis], at(i + 2)[axis]];
+      return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
+    };
+    return [Math.round(mix(0)), Math.round(mix(1))];
+  }));
+}
+export const zoneRing = (zone: Pick<CityZone, 'rect' | 'poly' | 'smooth'>): Point[] => {
+  if (zone.rect) { const [x, y, w, h] = zone.rect; return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; }
+  return zone.smooth ? smoothRing(zone.poly!) : zone.poly!;
+};
+export const ringCenter = (ring: Point[]): Point => {
+  const xs = ring.map(([x]) => x); const ys = ring.map(([, y]) => y);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+};
+export const ringArea = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [nx, ny] = ring[(i + 1) % ring.length]; return sum + x * ny - nx * y; }, 0)) / 2;
+export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => grid.rows.flatMap(([y, h], r) => (grid.skip?.includes(`${c},${r}`) ? [] : [{ x, y, w, h }])));
+
+/** 数据检查：返回问题清单，空的才算过。 */
+export function checkCity(city: City, titles: Set<string>, places: Set<string>): string[] {
+  const bad: string[] = [];
+  const last = city.steps.length - 1;
+  const [bx, by, bw, bh] = city.box;
+  const inside = ([x, y]: Point) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
+  if (city.steps.length < 3 || city.steps.length > 6) bad.push('步数要 3 到 6 步');
+  if (!city.sizes.length || !city.source || !city.note) bad.push('缺尺寸、出处或说明');
+  city.places.filter((name) => !places.has(name)).forEach((name) => bad.push(`地点不在站内：${name}`));
+  city.steps.forEach((step, i) => {
+    if (step.event && !titles.has(step.event)) bad.push(`第 ${i + 1} 步的史事不在站内：${step.event}`);
+    if (step.text.length < 45 || step.text.length > 170) bad.push(`第 ${i + 1} 步的说明要 45 到 170 字：${step.text.length}`);
+    if (step.title.length > 16) bad.push(`第 ${i + 1} 步标题太长`);
+  });
+  const all: Array<[string, Span]> = [...city.zones, ...city.grids, ...city.gates, ...city.rivers].map((item): [string, Span] => [item.name, item]).concat(city.walls.map((wall, i): [string, Span] => [`第 ${i + 1} 段墙`, wall]));
+  all.forEach(([name, item]) => { if (item.from < 0 || item.from > last || (item.to !== undefined && (item.to < item.from || item.to > last))) bad.push(`${name}的起止步不对`); });
+  city.zones.forEach((zone) => {
+    if (Boolean(zone.rect) === Boolean(zone.poly)) bad.push(`${zone.name}要么写 rect 要么写 poly`);
+    else if (!zoneRing(zone).every(inside)) bad.push(`${zone.name}超出画面`);
+    if (zone.text.length < 15 || zone.text.length > 80) bad.push(`${zone.name}的说明要 15 到 80 字：${zone.text.length}`);
+  });
+  city.walls.forEach((wall, i) => { if (!wall.points.every(inside)) bad.push(`第 ${i + 1} 段墙超出画面`); });
+  city.gates.forEach((gate) => { if (!inside(gate.at)) bad.push(`${gate.name}超出画面`); });
+  city.steps.forEach((_, i) => {
+    const names = city.zones.filter((zone) => isLive(zone, i)).map((zone) => zone.name);
+    if (new Set(names).size !== names.length) bad.push(`第 ${i + 1} 步有重名的地方`);
+    if (!city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
+  });
+  if (/[“”]/.test(JSON.stringify(city))) bad.push('引号用「」');
+  return bad;
+}

@@ -166,6 +166,7 @@ const pageTitle = `${battle.name}${war ? '' : '沙盘'}推演 · 山河岁时`;
 
   <script>
     import type { FeatureCollection } from 'geojson';
+    import { isDownloadFailure } from '../../lib/timeline/load-failure';
     import { renderBattleMap } from '../../lib/timeline/battle-map';
     import type { Battle, Coord } from '../../lib/timeline/battle-model';
 
@@ -207,10 +208,10 @@ const pageTitle = `${battle.name}${war ? '' : '沙盘'}推演 · 山河岁时`;
         hint3d.hidden = false;
         toggle3d.setAttribute('aria-pressed', 'true');
         toggle3d.textContent = '回到平面';
-      } catch {
+      } catch (error) {
         stage3d.hidden = true;
         svg.classList.remove('is-behind-3d');
-        toggle3d.textContent = '这台设备打不开立体';
+        toggle3d.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开立体';
       }
     });
 

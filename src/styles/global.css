@@ -518,6 +518,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .tool-group { border-right: 1px solid rgba(214, 180, 110, .28); }
 .tool-group button + button { border-left: 1px solid rgba(214, 180, 110, .28); }
 .bottom-tools button[aria-pressed="true"] { background: rgba(214, 180, 110, .18); box-shadow: inset 0 -2px 0 var(--gold); color: #fff3d6; }
+.tool-notice { position: absolute; bottom: calc(100% + .7rem); left: 50%; display: flex; align-items: center; gap: .6rem; width: max-content; max-width: min(34rem, 92vw); box-sizing: border-box; margin: 0; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--cinnabar); background: #fffaf0; box-shadow: 0 6px 20px rgba(60, 40, 10, .25); color: var(--ink); font-family: var(--font-kai); font-size: .98rem; line-height: 1.6; transform: translateX(-50%); }
+.tool-notice[hidden], .tool-notice button[hidden] { display: none; }
+.bottom-tools .tool-notice button { flex: none; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid var(--cinnabar); color: var(--cinnabar); letter-spacing: .05em; }
+.bottom-tools .tool-notice button:hover, .bottom-tools .tool-notice [data-reload] { background: var(--cinnabar); color: #fdf1dc; }
+.bottom-tools [aria-busy="true"] { opacity: .7; cursor: progress; }
 .bottom-tools .has-panel { display: flex; align-items: center; justify-content: center; gap: .35em; }
 .bottom-tools .has-panel::after { transform: translateY(.12em) rotate(225deg); }
 .bottom-tools .has-panel[aria-expanded="true"] { background: rgba(214, 180, 110, .18); color: #fff3d6; }
