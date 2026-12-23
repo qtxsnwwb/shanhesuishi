@@ -116,6 +116,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .site-nav button:hover { background: rgba(168, 50, 42, .08); color: var(--cinnabar-deep); }
 .site-nav .has-panel { color: var(--ink); font-weight: 700; }
 .site-nav .has-panel[aria-expanded="true"] { background: rgba(90, 65, 35, .1); }
+/* 走进都城：全站的招牌，朱红实底；手机上挪到顶栏下面单独一条，带图 */
+.site-nav .walk-open { margin-right: .35rem; background: var(--cinnabar); color: #fdf1dc; font-weight: 400; }
+.site-nav .walk-open:hover, .site-nav .walk-open[aria-expanded="true"] { background: #8e2820; color: #fff; }
+.walk-open img, .walk-open small { display: none; }
 /* 会弹出面板的按钮带一个小箭头，指向面板弹出的方向；打开后反过来 */
 .has-panel::after { content: ""; flex: none; width: .4em; height: .4em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-.12em) rotate(45deg); }
 .has-panel[aria-expanded="true"]::after { transform: translateY(.12em) rotate(225deg); }
@@ -146,6 +150,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .catalog-panel a:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: -2px; }
 .catalog-panel-all { display: block; padding: .65rem .75rem .35rem; color: var(--cinnabar); font-family: var(--font-kai); font-size: .95rem; letter-spacing: .08em; text-align: center; text-decoration: none; }
 .catalog-panel-all:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+.site-header .walk-panel p { position: static; margin: 0; padding: .3rem .4rem .6rem; background: none; color: var(--ink-soft); font-size: .95rem; letter-spacing: .02em; white-space: normal; }
+.walk-panel ul { grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.walk-panel li, .walk-panel li:nth-child(odd):not(:last-child) { border: 1px solid var(--line-soft); }
+.walk-panel li:last-child:nth-child(odd) { grid-column: auto; }
+.walk-panel li a { gap: 0; padding: 0 0 .35rem; }
+.walk-panel li img { display: block; width: 100%; height: auto; margin-bottom: .3rem; }
+.walk-panel li strong, .walk-panel li small { padding: 0 .5rem; }
 
 /* ---------- 便笺 · 探索提示 ---------- */
 .explore-hint {
@@ -892,7 +904,7 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
 @media (max-width: 600px) {
   .plaque-3d-wrap, .plaque-shadow-3d { width: 6.6rem; }
   .plaque-3d { padding: .4rem .5rem; font-size: .8rem; }
-  .scene-3d-year { top: 5.2rem; left: .75rem; font-size: .95rem; }
+  .scene-3d-year { top: 9rem; left: .75rem; font-size: .95rem; }
   .scene-3d-hint { display: none; }
 }
 .dynasty-label-3d {
@@ -1179,7 +1191,15 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
   .site-nav { margin-left: auto; padding-left: .2rem; }
   .site-nav button { height: 2.6rem; padding: 0 .5rem; font-size: .98rem; letter-spacing: .04em; }
   .catalog-panel li a { padding: .7rem .6rem; }
-  .explore-hint { top: 5rem; right: .75rem; gap: .1rem; max-width: 9.5rem; padding: .5rem .65rem .45rem .8rem; font-size: .66rem; }
+  .site-nav .walk-open { position: absolute; top: calc(100% + .45rem); right: -1px; left: -1px; height: 3.5rem; margin: 0; padding: 0 1rem 0 0; box-shadow: .1rem .2rem .7rem rgba(60, 40, 20, .25); font-size: 1.15rem; }
+  .walk-open img { display: block; width: 5.6rem; height: 100%; margin-right: .4rem; object-fit: cover; object-position: 50% 40%; }
+  .walk-open span { display: grid; margin-right: auto; line-height: 1.3; text-align: left; }
+  .walk-open small { display: block; font-size: .88rem; letter-spacing: .02em; opacity: .92; }
+  .walk-panel { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); z-index: 1; }
+  .walk-panel ul { gap: .35rem; }
+  .walk-panel li a { padding: 0 0 .3rem; }
+  .walk-panel li strong, .walk-panel li small { padding: 0 .35rem; }
+  .explore-hint { top: 8.9rem; right: .75rem; gap: .1rem; max-width: 9.5rem; padding: .5rem .65rem .45rem .8rem; font-size: .66rem; }
   .explore-hint strong { font-size: .85rem; letter-spacing: .06em; }
   .explore-hint button { margin-top: .1rem; font-size: .78rem; }
 

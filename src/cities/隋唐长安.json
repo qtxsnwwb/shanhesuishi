@@ -603,7 +603,8 @@
   "avenue": {
    "half": 15
   },
-  "dress": "tang"
+  "dress": "tang",
+  "show": 1
  },
  "steps": [
   {

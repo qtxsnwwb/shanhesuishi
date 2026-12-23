@@ -9,7 +9,7 @@ import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { SECTIONS } from '../lib/timeline/sections';
 import { lineageIndex } from '../lib/timeline/lineages';
-import { cityIndex } from '../lib/timeline/cities';
+import { CITIES, cityIndex, walkCover, walkPath } from '../lib/timeline/cities';
 import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, siteData } from '../lib/timeline/seo';
 import { systemIndex } from '../lib/timeline/systems';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
@@ -43,6 +43,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
       <div class="site-nav">
+        <button type="button" class="walk-open has-panel" aria-expanded="false" aria-controls="walk-panel" data-walk-toggle><img src={walkCover(CITIES.find((city) => city.name === '北京')!)} alt="" width="640" height="400" loading="lazy" /><span>走进都城<small>在长安、北京的街上自由走</small></span></button>
         <button type="button" class="has-panel" aria-expanded="false" aria-controls="catalog-panel" data-catalog-toggle>目录</button>
         <button type="button" aria-label="搜索历史" data-search-toggle>搜索</button>
         <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随机</button>
@@ -52,6 +53,13 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
           {SECTIONS.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}
         </ul>
         <a class="catalog-panel-all" href="/catalog/">查看完整目录 →</a>
+      </nav>
+      <nav class="catalog-panel walk-panel" id="walk-panel" aria-label="走进都城" data-walk-panel hidden>
+        <p>挑一座城，按方向键在街上走，也能飞起来看全城。</p>
+        <ul>
+          {CITIES.filter((city) => city.walk).map((city) => <li><a href={walkPath(city)}><img src={walkCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.short}</strong><small>{city.walk!.steps[city.walk!.show]}</small></a></li>)}
+        </ul>
+        <a class="catalog-panel-all" href="/c/">看平面图和立体模型 →</a>
       </nav>
     </header>
     <a class="embed-open" data-embed-open href="/" target="_blank" rel="noopener">在山河岁时中打开 ↗</a>
@@ -1136,7 +1144,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
 
     /* ---------- 工具栏 ---------- */
     // 目录、选朝代、选类型三个面板：同时只开一个；再点按钮、点别处、按 Esc 都能收起。
-    const panels = ([['[data-catalog-toggle]', document.querySelector<HTMLElement>('[data-catalog-panel]')], ['[data-dynasty-toggle]', dynastyIndex], ['[data-filter-toggle]', filter]] as const)
+    const panels = ([['[data-walk-toggle]', document.querySelector<HTMLElement>('[data-walk-panel]')], ['[data-catalog-toggle]', document.querySelector<HTMLElement>('[data-catalog-panel]')], ['[data-dynasty-toggle]', dynastyIndex], ['[data-filter-toggle]', filter]] as const)
       .flatMap(([selector, panel]) => { const button = document.querySelector<HTMLButtonElement>(selector); return button && panel ? [{ button, panel }] : []; });
     const openPanel = (target: HTMLElement | null) => panels.forEach(({ button, panel }) => {
       panel.hidden = panel !== target;

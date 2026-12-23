@@ -57,6 +57,8 @@ export type City = {
   steps: CityStep[];
   /** 能走进去的城才有：从哪进城、每一步的短名、城门和街道的说明。 */
   walk?: {
+    /** 从首页、目录直接走进去时，先看哪一步；封面图也是这一步（public/cities/城名.jpg）。 */
+    show: number;
     /** 从哪进城；每一步不一样就写数组。 */
     start: Point | Point[];
     steps: string[];
@@ -115,6 +117,9 @@ export const ringCenter = (ring: Point[]): Point => {
 export const ringArea = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [nx, ny] = ring[(i + 1) % ring.length]; return sum + x * ny - nx * y; }, 0)) / 2;
 export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => grid.rows.flatMap(([y, h], r) => (grid.skip?.includes(`${c},${r}`) ? [] : [{ x, y, w, h }])));
 
+/** 直接走进城里的地址：打开城的页面就进街景。 */
+export const walkPath = (city: City) => `/c/${city.name}/#walk-${city.walk!.show + 1}`;
+export const walkCover = (city: City) => `/cities/${city.name}.jpg`;
 /** 走进城里时从哪开始。 */
 export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };
 /** 数据检查：返回问题清单，空的才算过。 */
@@ -148,6 +153,7 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   if (city.walk) {
     const { steps, notes, gates = [], bridges = [], outer, palace, court, dress, streets } = city.walk;
     if (steps.length !== city.steps.length) bad.push('走进城里：每一步都要有短名');
+    if (!city.steps[city.walk.show]) bad.push('走进城里：show 不在步数内');
     if (!city.steps.every((_, i) => inside(walkStart(city, i))) || ![...gates, ...bridges].every((gate) => inside(gate.at))) bad.push('走进城里：起点、宫门或桥超出画面');
     [outer, palace, court, dress, streets].forEach((item) => { if (Array.isArray(item) && item.length !== city.steps.length) bad.push('走进城里：分步写的样子要和步数一样多'); });
     Object.keys(notes).filter((name) => !['街上', '城外', '旧城里', city.axis?.name, ...city.gates.map((gate) => gate.name)].includes(name)).forEach((name) => bad.push(`走进城里：没有「${name}」这个地方`));

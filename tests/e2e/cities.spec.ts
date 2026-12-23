@@ -71,6 +71,28 @@ test.describe('都城布局', () => {
     await expect(enter).toBeFocused();
   });
 
+  test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {
+    test.slow();
+    await page.goto('/');
+    const toggle = page.locator('[data-walk-toggle]');
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+    const panel = page.getByRole('navigation', { name: '走进都城' });
+    await expect(panel.locator('li a')).toHaveCount(9);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await toggle.click();
+    await panel.getByRole('link', { name: /北京/ }).click();
+    const walk = page.getByRole('dialog', { name: /^走进.*北京/ });
+    await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
+    await expect(walk.getByRole('button', { name: /加筑外城/ })).toHaveAttribute('aria-pressed', 'true');
+    // 年代按钮和视角按钮不能叠在一起。
+    const [years, modes] = [await walk.locator('.cw-years').boundingBox(), await walk.locator('.cw-modes').boundingBox()];
+    expect(years!.x + years!.width <= modes!.x || years!.y >= modes!.y + modes!.height).toBe(true);
+    await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
+    await expect(page).toHaveURL(/#4$/);
+  });
+
   test('街景没下载成功要说明白', async ({ page }) => {
     await page.route(/city-walk\.ts/, (route) => route.abort());
     await page.goto(CHANGAN);
