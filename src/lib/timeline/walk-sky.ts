@@ -10,7 +10,7 @@ type Look = { top: number; mid: number; low: number; sun: number; power: number;
 export const LOOKS: Record<Hour, Look> = {
   dawn: { top: 0x86a9c4, mid: 0xd9d3c6, low: 0xf4dcbc, sun: 0xffcf9a, power: 2.9, from: [168, 74, 44], air: 0xdce4ec, soil: 0xb39a78, fill: 1.35, cloud: 0xfff0de, thick: .75, hill: 0x7f90a0, bright: 1.02, lamps: false, glow: 0 },
   day: { top: 0x5f97c0, mid: 0xb4d0da, low: 0xe9dfc6, sun: 0xffe3b4, power: 3.3, from: [-124, 170, 96], air: 0xdfeaf0, soil: 0xb89b6c, fill: 1.55, cloud: 0xffffff, thick: .85, hill: 0x748c92, bright: 1.02, lamps: false, glow: 0 },
-  dusk: { top: 0x5b7391, mid: 0xcf9f86, low: 0xf0b582, sun: 0xffb27c, power: 2.5, from: [-170, 58, 40], air: 0xc9bccb, soil: 0xa27f62, fill: 1.12, cloud: 0xf7b48c, thick: .9, hill: 0x7d6f80, bright: 1, lamps: true, glow: .45 },
+  dusk: { top: 0x5b7391, mid: 0xcf9f86, low: 0xf0b582, sun: 0xffb27c, power: 2.4, from: [-170, 58, 40], air: 0xc9bccb, soil: 0xc09a78, fill: 1.55, cloud: 0xf7b48c, thick: .9, hill: 0x7d6f80, bright: 1, lamps: true, glow: .45 },
   night: { top: 0x0a1222, mid: 0x18243a, low: 0x26324a, sun: 0x9db4e0, power: .75, from: [-70, 160, 96], air: 0x7f95c2, soil: 0x3a3230, fill: .62, cloud: 0x3a4660, thick: .5, hill: 0x131c2d, bright: 1.12, lamps: true, glow: 1 },
 };
 /** 夜里街上的规矩。market 是有夜市，别的都禁行。 */

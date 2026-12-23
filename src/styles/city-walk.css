@@ -7,17 +7,30 @@
 .cw-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .cw-tags span { position: absolute; top: 0; left: 0; padding: .1rem .6rem; border: 1px solid rgba(138, 97, 22, .55); background: rgba(255, 250, 238, .9); font-size: 1.05rem; line-height: 1.5; white-space: nowrap; }
 .cw-tags [hidden] { display: none; }
-.cw-leave, .cw-years, .cw-modes, .cw-hours, .cw-loud, .cw-card, .cw-map, .cw-hint { position: absolute; border: 1px solid #cdbb90; background: rgba(251, 246, 233, .95); box-shadow: 0 3px 14px rgba(40, 28, 12, .2); }
+.cw-bar, .cw-menu, .cw-card, .cw-map, .cw-hint { position: absolute; border: 1px solid #cdbb90; background: rgba(251, 246, 233, .95); box-shadow: 0 3px 14px rgba(40, 28, 12, .2); }
 .cw button { font-family: var(--font-kai); font-size: 1.02rem; color: var(--cinnabar); cursor: pointer; }
-.cw-leave { top: 1rem; left: 1.2rem; min-height: 2.75rem; padding: 0 1.1rem; }
-.cw-years { top: 1rem; left: 50%; display: flex; transform: translateX(-50%); }
-.cw-modes { top: 1rem; right: 1.2rem; display: flex; }
-.cw-hours { top: 4.4rem; right: 1.2rem; display: flex; }
-.cw-loud { top: 7.8rem; right: 1.2rem; min-height: 2.75rem; padding: 0 .95rem; }
-.cw-years button, .cw-modes button, .cw-hours button { min-height: 2.75rem; padding: 0 .95rem; border: 0; background: none; white-space: nowrap; }
-.cw-years button + button, .cw-modes button + button, .cw-hours button + button { border-left: 1px solid #dccca3; }
-.cw-years b { margin-right: .4em; font-weight: 400; }
-.cw button[aria-pressed="true"] { background: var(--cinnabar); color: #fdf1dc; }
+/* 顶上一条横栏：离开、年代 | 视角、天色、声音。 */
+.cw-bar { top: 0; right: 0; left: 0; z-index: 2; display: flex; align-items: stretch; height: 3.5rem; border-width: 0 0 1px; }
+.cw-gap { flex: 1; align-self: center; overflow: hidden; color: var(--ink-soft); font-size: 1.15rem; letter-spacing: .12em; text-align: center; white-space: nowrap; }
+.cw-open b span { margin-right: .5em; }
+.cw-bar button { border: 0; background: none; white-space: nowrap; }
+.cw-leave { padding: 0 1.4rem; }
+.cw-pick { position: relative; display: flex; }
+.cw-open { display: grid; align-content: center; gap: .1rem; min-width: 5.4rem; padding: 0 1.1rem; border-left: 1px solid #dccca3 !important; text-align: left; line-height: 1.25; }
+.cw-years .cw-open { border-right: 1px solid #dccca3 !important; }
+.cw-open small { color: var(--ink-soft); font-size: .82rem; }
+.cw-open b { color: var(--ink); font-size: 1.08rem; font-weight: 400; }
+.cw-pick .cw-open b::after { content: ''; display: inline-block; width: .38em; height: .38em; margin-left: .55em; border-right: 1.5px solid var(--cinnabar); border-bottom: 1.5px solid var(--cinnabar); transform: translateY(-.2em) rotate(45deg); }
+.cw-pick.is-open .cw-open, .cw-open:hover { background: #f3e8cb; }
+.cw-menu { top: 100%; left: 0; display: none; min-width: 100%; }
+.cw-modes .cw-menu, .cw-hours .cw-menu { right: 0; left: auto; }
+.cw-pick.is-open .cw-menu { display: grid; }
+.cw-menu button { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1.1rem; text-align: left; }
+.cw-menu button + button { border-top: 1px solid #e6d8b4; }
+.cw-menu button:not([aria-pressed="true"]):hover { background: #f3e8cb; }
+.cw-menu span { min-width: 2.9em; margin-right: .5em; color: var(--ink-soft); }
+.cw-menu [aria-pressed="true"] { background: var(--cinnabar); color: #fdf1dc; }
+.cw-menu [aria-pressed="true"] span { color: inherit; }
 .cw-card { left: 1.2rem; bottom: 1.2rem; width: min(24rem, calc(100% - 20rem)); box-sizing: border-box; padding: .8rem 1.1rem .85rem; border-left: 4px solid var(--cinnabar); }
 .cw-card h2 { margin: 0 0 .3rem; font-size: 1.4rem; letter-spacing: .05em; }
 .cw-card small { margin-left: .7rem; color: var(--cinnabar); font-size: .92rem; font-weight: 400; letter-spacing: 0; }
@@ -47,22 +60,15 @@
 .cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border: 1px solid #cdbb90; background: rgba(251, 246, 233, .97); font-size: 1.15rem; transform: translate(-50%, -50%); }
 .cw-wait[hidden] { display: none; }
 @media (max-width: 1180px) { .cw-hint { display: none; } }
-/* 年代多的城，一行放不下就挪到第二行，不压着右边的按钮。 */
-@media (max-width: 1560px) { .cw.is-many .cw-years { top: 4.4rem; left: 1.2rem; transform: none; } }
-@media (max-width: 1020px) { .cw-years { top: 4.4rem; left: 1.2rem; transform: none; } .cw-hours { top: 7.8rem; } .cw-loud { top: 11.2rem; } }
-@media (max-width: 1400px) { .cw.is-many .cw-hours { top: 7.8rem; } .cw.is-many .cw-loud { top: 11.2rem; } }
 @media (max-width: 760px) {
-  .cw-leave { top: .6rem; left: .6rem; padding: 0 .7rem; }
-  .cw-modes { top: .6rem; right: .6rem; }
-  .cw-modes button { padding: 0 .55rem; font-size: .98rem; }
-  .cw-years, .cw.is-many .cw-years { top: 3.9rem; left: .6rem; flex-direction: column; }
-  .cw-years button { min-height: 2.75rem; padding: 0 .7rem; font-size: .95rem; text-align: left; }
-  .cw-years button + button { border-top: 1px solid #dccca3; border-left: 0; }
-  .cw-hours, .cw.is-many .cw-hours { top: 7.1rem; right: auto; left: .6rem; flex-direction: column; }
-  .cw-hours button { padding: 0 .7rem; font-size: .95rem; text-align: left; }
-  .cw-hours button + button { border-top: 1px solid #dccca3; border-left: 0; }
-  .cw-loud, .cw.is-many .cw-loud { top: 10.3rem; right: auto; left: .6rem; padding: 0 .7rem; font-size: .95rem; }
-  .cw-years.is-open, .cw-hours.is-open { z-index: 2; }
+  .cw-bar { height: 3.3rem; }
+  .cw-leave { padding: 0 .6rem; }
+  .cw-open { min-width: 0; padding: 0 .5rem; }
+  .cw-gap { font-size: 0; }
+  .cw-open b span { display: none; }
+  .cw-open small { font-size: .78rem; }
+  .cw-open b { font-size: .98rem; }
+  .cw-pick .cw-open b::after { width: .32em; height: .32em; margin-left: .3em; }
   .cw-map { top: 3.9rem; right: .6rem; bottom: auto; width: 6.6rem; padding: .35rem .35rem .2rem; }
   .cw-map.is-big { top: 50%; right: auto; padding: .6rem; }
   .cw-card { right: 0; bottom: 0; left: 0; width: auto; min-height: 9.4rem; padding: .6rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-width: 3px 0 0; }
@@ -70,22 +76,13 @@
   .cw-card p { font-size: .98rem; line-height: 1.6; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
+  .cw-bar { height: 3rem; }
+  .cw-menu { max-height: calc(100vh - 3.4rem); overflow-y: auto; }
   .cw-stick { bottom: 2rem; }
-  .cw-years, .cw.is-many .cw-years { top: .6rem; left: 7rem; flex-direction: column; transform: none; }
-  .cw-years button + button { border-top: 1px solid #dccca3; border-left: 0; }
-  .cw-hours, .cw.is-many .cw-hours { top: 3.7rem; right: auto; left: 7rem; flex-direction: column; }
-  .cw-hours button + button { border-top: 1px solid #dccca3; border-left: 0; }
-  .cw-loud, .cw.is-many .cw-loud { top: 3.7rem; right: auto; left: 13.2rem; }
-  .cw-years.is-open, .cw-hours.is-open { z-index: 2; }
   .cw-card { right: 9.4rem; bottom: .5rem; left: 10.6rem; width: auto; min-height: 0; padding: .3rem .8rem .35rem; }
   .cw-card h2 { display: inline; margin-right: .8rem; font-size: 1.1rem; }
   .cw-card p { display: inline; font-size: .92rem; line-height: 1.5; }
   .cw-card i { display: none; }
   .cw-card .cw-night { margin: 0; padding: 0; border: 0; }
   .cw-map:not(.is-big) { width: 7rem; }
-}
-@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
-  :is(.cw-years, .cw-hours):not(.is-open) button:not([aria-pressed="true"]) { display: none; }
-  :is(.cw-years, .cw-hours):not(.is-open) button { border: 0 !important; }
-  :is(.cw-years, .cw-hours):not(.is-open) button::after { content: ''; display: inline-block; width: .4em; height: .4em; margin-left: .6em; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-.15em) rotate(45deg); }
 }

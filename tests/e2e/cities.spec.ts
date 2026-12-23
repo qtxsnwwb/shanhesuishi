@@ -1,8 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 const CHANGAN = `/c/${encodeURIComponent('隋唐长安')}/`;
 // 立体模型要 WebGL，无头浏览器默认不开软件渲染。
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } });
+
+/** 街景顶栏：点开一格，选一项。 */
+const choose = async (walk: Locator, name: string, option: string | RegExp) => {
+  await walk.getByRole('button', { name: new RegExp(`^${name}：`) }).click();
+  await walk.getByRole('group', { name }).getByRole('button', { name: option }).click();
+};
 
 test.describe('都城布局', () => {
   test('从目录进长安，逐步看，点地方出说明，叠今天的城墙', async ({ page }) => {
@@ -61,11 +67,13 @@ test.describe('都城布局', () => {
     // 方向键在城里是走路，不能把外面的页面翻到下一步。
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/#2$/);
-    await walk.getByRole('button', { name: '第一视角' }).click();
-    await expect(walk.getByRole('button', { name: '第一视角' })).toHaveAttribute('aria-pressed', 'true');
-    // 小屏上年代平时只露出当前这个，先点开。
-    if (!(await walk.getByRole('button', { name: /三处宫/ }).isVisible())) await walk.getByRole('button', { name: /改名长安/ }).click();
-    await walk.getByRole('button', { name: /三处宫/ }).click();
+    await choose(walk, '视角', '第一视角');
+    await expect(walk.getByRole('button', { name: '视角：第一视角' })).toBeVisible();
+    // 点开的菜单按 Esc 只收菜单，不离开街景。
+    await walk.getByRole('button', { name: /^年代：/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(walk.getByRole('group', { name: '年代' })).toBeHidden();
+    await choose(walk, '年代', /三处宫/);
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
     await expect(walk).toHaveCount(0);
@@ -80,19 +88,19 @@ test.describe('都城布局', () => {
     const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await expect(walk.getByText(/入夜敲过街鼓/)).toBeHidden();
-    const hours = walk.getByRole('group', { name: '什么时候' });
-    // 小屏上早晚平时只露出当前这个，先点开。
-    if (!(await hours.getByRole('button', { name: '夜里' }).isVisible())) await hours.getByRole('button', { name: '白天' }).click();
-    await hours.getByRole('button', { name: '夜里' }).click();
-    await expect(hours.getByRole('button', { name: '夜里' })).toHaveAttribute('aria-pressed', 'true');
+    await choose(walk, '天色', '夜里');
+    await expect(walk.getByRole('button', { name: '天色：夜里' })).toBeVisible();
     await expect(walk.getByText(/入夜敲过街鼓/)).toBeVisible();
-    await walk.getByRole('button', { name: '打开声音' }).click();
-    await walk.getByRole('button', { name: '关掉声音' }).click();
-    await expect(walk.getByRole('button', { name: '打开声音' })).toBeVisible();
-    // 几组按钮不能叠在一起。
+    const sound = walk.getByRole('button', { name: '声音' });
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'true');
+    await sound.click();
+    // 顶栏一行放得下，和地图、说明不叠在一起。
     const boxes = await Promise.all(['.cw-leave', '.cw-years', '.cw-modes', '.cw-hours', '.cw-loud', '.cw-map', '.cw-card'].map(async (name) => ({ name, box: (await walk.locator(name).boundingBox())! })));
     const hit = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).filter(({ box: b }) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1).map((other) => `${name} 压着 ${other.name}`));
     expect(hit).toEqual([]);
+    expect(boxes.filter(({ box }) => box.x < 0 || box.x + box.width > page.viewportSize()!.width + 1).map(({ name }) => name)).toEqual([]);
   });
 
   test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {
@@ -109,10 +117,7 @@ test.describe('都城布局', () => {
     await panel.getByRole('link', { name: /北京/ }).click();
     const walk = page.getByRole('dialog', { name: /^走进.*北京/ });
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
-    await expect(walk.getByRole('button', { name: /加筑外城/ })).toHaveAttribute('aria-pressed', 'true');
-    // 年代按钮和视角按钮不能叠在一起。
-    const [years, modes] = [await walk.locator('.cw-years').boundingBox(), await walk.locator('.cw-modes').boundingBox()];
-    expect(years!.x + years!.width <= modes!.x || years!.y >= modes!.y + modes!.height).toBe(true);
+    await expect(walk.getByRole('button', { name: /^年代：.*加筑外城/ })).toBeVisible();
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
     await expect(page).toHaveURL(/#4$/);
   });
