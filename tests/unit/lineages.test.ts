@@ -52,7 +52,10 @@ describe('帝王世系数据', () => {
   it('搜帝王名字能到世系图，人物也能反查', () => {
     const index = lineageIndex();
     expect(matchPages('唐宣宗', [], [], [], [], index)).toContainEqual(expect.objectContaining({ kind: '世系', name: '唐朝世系' }));
-    expect(lineagesForPerson('唐太宗')).toEqual([expect.objectContaining({ step: 2 })]);
-    expect(lineagesForPerson('武则天')).toEqual([expect.objectContaining({ step: 6 })]);
+    const known = personIndex(siteEvents().payloads);
+    expect(lineagesForPerson('李恒', known)).toEqual([]); // 站内的李恒是元军将领，不是唐穆宗
+    expect(lineagesForPerson('孝武帝', known).map(({ lineage }) => lineage.name)).toEqual(['北魏', '东魏西魏']);
+    expect(lineagesForPerson('唐太宗', known)).toEqual([expect.objectContaining({ step: 2 })]);
+    expect(lineagesForPerson('武则天', known)).toEqual([expect.objectContaining({ step: 6 })]);
   });
 });

@@ -25,7 +25,7 @@ const index = personIndex(siteEvents().payloads);
 const events = index.get(name) ?? [];
 const places = JSON.parse(readFileSync(join(process.cwd(), 'public/data/places.json'), 'utf8')) as Record<string, { lon: number; lat: number }>;
 const others = otherNamesOf(name);
-const thrones = lineagesForPerson(name);
+const thrones = lineagesForPerson(name, index);
 const first = events[0];
 const last = events[events.length - 1];
 const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));

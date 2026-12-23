@@ -15,10 +15,10 @@ export function siteNameOf(lineage: Lineage, person: LineagePerson, known: { has
   const tries = [person.person, lineage.prefix + person.title, person.name, person.title.length > 2 ? person.title : undefined];
   return tries.flatMap((name) => (name ? [canonicalPerson(name)] : [])).find((name) => known.has(name)) ?? null;
 }
-/** 这个人（站内规范名）在哪几张世系图里、第几次即位。 */
-export function lineagesForPerson(name: string): Array<{ lineage: Lineage; step: number }> {
+/** 这个人（站内规范名）在哪几张世系图里、第几次即位。known 是站内全部人物：同名不同人（元将李恒与唐穆宗李恒）要靠它分清。 */
+export function lineagesForPerson(name: string, known: { has(name: string): boolean }): Array<{ lineage: Lineage; step: number }> {
   return LINEAGES.flatMap((lineage) => {
-    const person = lineage.people.find((item) => !item.link && siteNameOf(lineage, item, { has: (tried) => tried === name }));
+    const person = lineage.people.find((item) => !item.link && siteNameOf(lineage, item, known) === name);
     return person ? [{ lineage, step: lineage.reigns.findIndex((reign) => reign.id === person.id) + 1 }] : [];
   });
 }
