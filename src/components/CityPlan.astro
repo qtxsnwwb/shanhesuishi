@@ -17,13 +17,13 @@ const scaleY = by + bh - bh * .02;
   {city.grids.map((grid, i) => (
     <g class="cp-zone is-ward" data-spot={`g${i}`} {...span(grid)}><path d={gridCells(grid).map(({ x, y, w, h }) => `M${x} ${y}h${w}v${h}h${-w}z`).join('')} /></g>
   ))}
-  {zones.filter(({ zone }) => zone.back).map(({ zone, i, ring }) => (
+  {zones.filter(({ zone }) => zone.back || zone.kind === 'hill').map(({ zone, i, ring }) => (
     <g class:list={['cp-zone', `is-${zone.kind}`]} data-spot={`z${i}`} {...span(zone)}><path d={path(ring)} /></g>
   ))}
   {city.rivers.map((river, i) => (
     <g class="cp-zone is-river" data-spot={`r${i}`} {...span(river)}><path d={path(river.points, false)} stroke-width={river.width} /></g>
   ))}
-  {zones.filter(({ zone }) => !zone.back).map(({ zone, i, ring }) => (
+  {zones.filter(({ zone }) => !zone.back && zone.kind !== 'hill').map(({ zone, i, ring }) => (
     <g class:list={['cp-zone', `is-${zone.kind}`]} data-spot={`z${i}`} {...span(zone)}><path d={path(ring)} /></g>
   ))}
   {city.walls.map((wall) => <path class:list={['cp-wall', { 'is-old': wall.old, 'is-inner': wall.inner }]} data-keep={wall.keep || wall.old ? '' : undefined} d={path(wall.points, wall.closed ?? false)} {...span(wall)} />)}

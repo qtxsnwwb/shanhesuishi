@@ -9,12 +9,12 @@ const M = 100; // 100 米 = 场景里 1 个单位
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const COLOR = {
-  ground: 0xc3c595, street: 0xe9e0c8, ward: 0xd6c9a2, court: 0xdccb9f, palace: 0xdcc4ae, market: 0xc3d0c4, temple: 0xd3d2aa, garden: 0xaebf86, water: 0x86b3c1,
+  ground: 0xc3c595, street: 0xe9e0c8, ward: 0xd6c9a2, court: 0xdccb9f, palace: 0xdcc4ae, market: 0xc3d0c4, temple: 0xd3d2aa, garden: 0xaebf86, water: 0x86b3c1, hill: 0xa3ad72,
   earthWall: 0xb8a37c, brickWall: 0x8f8d84, ruin: 0xb7a67d, plaster: 0xe9dcc0, mud: 0xcdb487, red: 0xa9493a, wood: 0x7d4a33, stone: 0xefe8d6,
   greyRoof: 0x6d7a80, houseRoof: 0x97978d, thatch: 0xb39c6c, yellowRoof: 0xdba63a, blueRoof: 0x44719c, ridge: 0xd9d3c0, tree: 0x6f8a4b, darkTree: 0x536f41, gate: 0x3a2f26, new: 0xa8322a,
 };
-const KIND_GROUND: Record<CityKind, number> = { palace: COLOR.palace, court: COLOR.court, market: COLOR.market, temple: COLOR.temple, garden: COLOR.garden, ward: COLOR.ward, water: COLOR.water };
-const KIND_BUILD: Record<CityKind, CityBuild> = { palace: 'halls', court: 'offices', market: 'shops', temple: 'altar', garden: 'trees', ward: 'houses', water: 'none' };
+const KIND_GROUND: Record<CityKind, number> = { palace: COLOR.palace, court: COLOR.court, market: COLOR.market, temple: COLOR.temple, garden: COLOR.garden, ward: COLOR.ward, water: COLOR.water, hill: COLOR.hill };
+const KIND_BUILD: Record<CityKind, CityBuild> = { palace: 'halls', court: 'offices', market: 'shops', temple: 'altar', garden: 'trees', ward: 'houses', water: 'none', hill: 'none' };
 
 /** 固定的伪随机：同一座城每次打开都一样。 */
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -53,9 +53,9 @@ type Shape = keyof typeof SHAPES;
 /** 同一种形状的零件攒在一起一次画完。 */
 class Kit {
   private parts = new Map<Shape, Array<{ matrix: THREE.Matrix4; color: number }>>();
-  constructor(private shapes: Map<Shape, THREE.BufferGeometry>, private material: THREE.Material) {}
+  constructor(private shapes: Map<Shape, THREE.BufferGeometry>, private material: THREE.Material, readonly lift: (x: number, z: number) => number = () => 0) {}
   add(shape: Shape, x: number, y: number, z: number, w: number, h: number, d: number, color: number, turn = 0) {
-    const matrix = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(w, h, d));
+    const matrix = new THREE.Matrix4().compose(new THREE.Vector3(x, y + this.lift(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(w, h, d));
     this.parts.set(shape, [...(this.parts.get(shape) ?? []), { matrix, color }]);
   }
   build(group: THREE.Group) {
@@ -111,12 +111,18 @@ function wallAlong(kit: Kit, points: Point[], closed: boolean, height: number, t
   const ring = closed ? [...points, points[0]] : points;
   ring.slice(1).forEach(([bx, by], i) => {
     const [ax, ay] = ring[i];
-    const length = Math.hypot(bx - ax, by - ay) / M;
+    const whole = Math.hypot(bx - ax, by - ay) / M;
     const turn = -Math.atan2(by - ay, bx - ax);
-    const [mx, mz] = [(ax + bx) / 2 / M, (ay + by) / 2 / M];
-    kit.add('box', mx, 0, mz, length + thick, height, thick, color, turn);
-    // 墙顶女墙：略窄的一道，颜色浅些，远看有层次。
-    if (height > .8) kit.add('box', mx, height, mz, length + thick, height * .12, thick * .55, COLOR.plaster, turn);
+    // 有山坡的地方切成短段，跟着地势走；平地一整段。
+    const probes = Array.from({ length: 9 }, (_, k) => kit.lift((ax + ((bx - ax) * k) / 8) / M, (ay + ((by - ay) * k) / 8) / M));
+    const pieces = probes.some((value) => value > .05) ? Math.max(1, Math.ceil(whole / .9)) : 1;
+    for (let k = 0; k < pieces; k += 1) {
+      const t = (k + .5) / pieces; const length = whole / pieces;
+      const [mx, mz] = [(ax + (bx - ax) * t) / M, (ay + (by - ay) * t) / M];
+      kit.add('box', mx, 0, mz, length + thick, height, thick, color, turn);
+      // 墙顶女墙：略窄的一道，颜色浅些，远看有层次。
+      if (height > .8) kit.add('box', mx, height, mz, length + thick, height * .12, thick * .55, COLOR.plaster, turn);
+    }
   });
 }
 
@@ -183,13 +189,33 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   /** 这块地是不是让别的地方占了（河、水面、宫殿等），占了就不盖房。 */
   const taken = (x: number, y: number, self: { from: number; to?: number }, except?: CityZone) => {
     const overlaps = (item: { from: number; to?: number }) => item.from <= self.from && self.from <= (item.to ?? 99);
-    return zones.some(({ zone, ring }) => zone !== except && !zone.back && overlaps(zone) && inRing(ring, x, y))
+    return zones.some(({ zone, ring }) => zone !== except && !zone.back && !(except && zone.kind === 'hill') && overlaps(zone) && inRing(ring, x, y))
       || city.rivers.some((river) => overlaps(river) && river.points.slice(1).some((point, i) => toSegment(x, y, river.points[i], point) < river.width / 2 + 40));
   };
   /** 这块地后来（第几步）才盖上别的：在那之前是民房，到时候拆掉。没有就返回 undefined。 */
   const clearedAt = (x: number, y: number, self: { from: number; to?: number }) => zones
     .filter(({ zone, ring }) => !zone.back && zone.from > self.from && zone.from <= (self.to ?? 99) && inRing(ring, x, y))
     .reduce<number | undefined>((soonest, { zone }) => Math.min(soonest ?? 99, zone.from), undefined);
+  /** 山有多高：从山脚到山心慢慢抬起。山形按「从中心往外看得见每一段山脚」算。 */
+  const hills = zones.filter(({ zone }) => zone.kind === 'hill').map(({ zone, ring }) => {
+    const points = ring.map(([x, z]) => [x / M, z / M] as Point);
+    const [cx, cz] = ringCenter(points);
+    const peak = zone.height ?? Math.min(6, 1.2 + Math.sqrt(ringArea(points)) * .22);
+    const rise = (t: number) => peak * Math.sin((Math.min(1, Math.max(0, t)) * Math.PI) / 2) ** 1.3;
+    const lift = (x: number, z: number) => {
+      const [dx, dz] = [x - cx, z - cz];
+      for (let i = 0; i < points.length; i += 1) {
+        const [ax, az] = [points[i][0] - cx, points[i][1] - cz]; const next = points[(i + 1) % points.length]; const [ex, ez] = [next[0] - cx - ax, next[1] - cz - az];
+        const cross = dx * ez - dz * ex;
+        if (Math.abs(cross) < 1e-9) continue;
+        const far = (ax * ez - az * ex) / cross; const along = (ax * dz - az * dx) / cross;
+        if (far > 0 && along >= -.001 && along <= 1.001) return rise(1 - 1 / far);
+      }
+      return Math.hypot(dx, dz) < .01 ? peak : 0;
+    };
+    return { zone, points, center: [cx, cz] as Point, rise, lift };
+  });
+  const lift = (x: number, z: number) => hills.reduce((high, hill) => Math.max(high, hill.lift(x, z)), 0);
   const palaceRoof = city.roof === 'yellow' ? COLOR.yellowRoof : COLOR.greyRoof;
 
   /** 一片民房。kitFor 按「拆掉的那一步」给零件箱，一直在的给 undefined。 */
@@ -315,7 +341,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   const last = city.steps.length - 1;
   const addItem = (span: { from: number; to?: number }, id: string | undefined, fill: (group: THREE.Group, kit: Kit) => void, fresh = true): Item => {
     const group = new THREE.Group();
-    const kit = new Kit(shapes, material);
+    const kit = new Kit(shapes, material, lift);
     fill(group, kit);
     kit.build(group);
     group.visible = false;
@@ -331,7 +357,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
     if (id) { (node as HTMLButtonElement).type = 'button'; node.addEventListener('click', () => { onPick(id); select(id, true); }); }
     node.hidden = true;
     tags.append(node);
-    item.label = { at: new THREE.Vector3(x / M, height, z / M), node, rank };
+    item.label = { at: new THREE.Vector3(x / M, height + lift(x / M, z / M), z / M), node, rank };
   };
 
   city.walls.forEach((wall: CityWall) => {
@@ -361,13 +387,35 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
       if (!grid.rough || grid.name.includes('坊')) wallAlong(kit, [[cell.x, cell.y], [cell.x + cell.w, cell.y], [cell.x + cell.w, cell.y + cell.h], [cell.x, cell.y + cell.h]], true, .24, .1, COLOR.mud);
       houses((step) => {
         if (step === undefined) return kit;
-        if (!doomed.has(step)) doomed.set(step, new Kit(shapes, material));
+        if (!doomed.has(step)) doomed.set(step, new Kit(shapes, material, lift));
         return doomed.get(step)!;
       }, cell, random, grid);
     });
     });
     doomed.forEach((kit, step) => addItem({ from: grid.from, to: step - 1 }, `g${i}`, (group) => kit.build(group)));
   });
+  /** 堆山：一圈圈往里收、往上抬；坡上长树，盖了房子的地方不长。 */
+  const mound = ({ zone, points, center: [cx, cz], rise }: (typeof hills)[number], random: () => number, kit: Kit) => {
+    const layers = 8;
+    const at = (layer: number, i: number) => {
+      const t = layer / layers; const [x, z] = points[i % points.length];
+      return [cx + (x - cx) * (1 - t), rise(t), cz + (z - cz) * (1 - t)];
+    };
+    const faces: number[][][] = [];
+    for (let layer = 0; layer < layers; layer += 1) for (let i = 0; i < points.length; i += 1) faces.push(layer === layers - 1 ? [at(layer, i), at(layers, 0), at(layer, i + 1)] : [at(layer, i), at(layer + 1, i), at(layer + 1, i + 1), at(layer, i + 1)]);
+    const clockwise = points.reduce((sum, [x, z], i) => { const [nx, nz] = points[(i + 1) % points.length]; return sum + x * nz - nx * z; }, 0) > 0;
+    const mesh = new THREE.Mesh(solid(clockwise ? faces : faces.map((face) => [...face].reverse())), flat(COLOR.hill, { flatShading: true }));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    for (let i = 0; i < Math.min(220, ringArea(points) * .8); i += 1) {
+      const [ex, ez] = points[Math.floor(random() * points.length)]; const k = Math.sqrt(random()) * .95;
+      const [x, z] = [cx + (ex - cx) * k, cz + (ez - cz) * k];
+      if (zones.some((other) => other.zone !== zone && other.zone.kind !== 'hill' && inRing(other.ring, x * M, z * M))) continue;
+      const tall = .5 + random() * .5;
+      kit.add('tree', x, -.08, z, tall, tall * 1.2, tall, random() > .5 ? COLOR.tree : COLOR.darkTree);
+    }
+    return mesh;
+  };
   const water = { roughness: .25, metalness: .1 };
   city.rivers.forEach((river, i) => {
     const item = addItem(river, `r${i}`, (group) => {
@@ -383,6 +431,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   });
   zones.forEach(({ zone, id, ring }, i) => {
     const item = addItem(zone, id, (group, kit) => {
+      if (zone.kind === 'hill') { group.add(mound(hills.find((hill) => hill.zone === zone)!, seeded(5000 + i), kit)); return; }
       group.add(plate(ring, zone.kind === 'water' ? .1 : zone.back ? .06 : .08, KIND_GROUND[zone.kind], zone.kind === 'water' ? water : {}));
       buildZone(kit, zone, ring, seeded(5000 + i));
     });
@@ -414,7 +463,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   {
     const everything = city.walls.filter((wall) => wall.points.length > 2).map((wall) => wall.points);
     const grove = new THREE.Group();
-    const kit = new Kit(shapes, material);
+    const kit = new Kit(shapes, material, lift);
     const random = seeded(42);
     for (let i = 0; i < size * 1.5; i += 1) {
       const [gx, gz] = [bx + random() * bw, by + random() * bh];
@@ -434,10 +483,11 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
   /** 一圈红线：标出点中的地方；今天的城墙也用它，颜色不同。 */
   const outline = (ring: Point[], y: number, color: number, width: number) => {
     const group = new THREE.Group();
-    const kit = new Kit(shapes, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const kit = new Kit(shapes, new THREE.MeshBasicMaterial({ color: 0xffffff }), lift);
     [...ring, ring[0]].slice(1).forEach(([x, z], i) => {
       const [ax, az] = ring[i];
-      kit.add('box', (ax + x) / 2 / M, y, (az + z) / 2 / M, Math.hypot(x - ax, z - az) / M + width, width * .5, width, color, -Math.atan2(z - az, x - ax));
+      const pieces = hills.length ? Math.ceil(Math.hypot(x - ax, z - az) / M / .9) : 1;
+      for (let k = 0; k < pieces; k += 1) { const t = (k + .5) / pieces; kit.add('box', (ax + (x - ax) * t) / M, y, (az + (z - az) * t) / M, Math.hypot(x - ax, z - az) / M / pieces + width, width * .5, width, color, -Math.atan2(z - az, x - ax)); }
     });
     kit.build(group);
     group.children.forEach((child) => { child.castShadow = false; });
