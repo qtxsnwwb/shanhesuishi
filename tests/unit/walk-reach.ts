@@ -12,7 +12,9 @@ beforeAll(() => {
 
 /** 分三个文件跑，能同时进行。 */
 export const reach = (names: string[]) => describe.each(CITIES.filter((city) => names.includes(city.name)).map((city) => [city.name, city] as const))('走进%s', (_, city) => {
-  it.each(city.steps.map((step, i) => [i + 1, step.title, i] as const))('第 %i 步「%s」处处走得到', (_n, _t, step) => {
+  it.each(city.steps.map((step, i) => [i + 1, step.title, i] as const))('第 %i 步「%s」处处走得到', async (_n, _t, step) => {
+    // 每步先让一下：算得太久不歇，测试工具在慢机器上会报「超时」。
+    await new Promise((done) => { setTimeout(done, 5); });
     const world = buildWorld(city, step); const { blocks, runs, bridges } = world;
     const [bx, by, bw, bh] = city.box.map((value) => value / SHRINK); const [x0, z0] = [Math.floor(bx) - 10, Math.floor(by) - 10]; const [W, H] = [Math.ceil(bw) + 20, Math.ceil(bh) + 20];
     const seen = new Uint8Array(W * H); const shut = new Uint8Array(W * H); const queue = new Int32Array(W * H); let top = 0;
