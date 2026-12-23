@@ -635,7 +635,7 @@ test.describe('每件事一个链接', () => {
     await page.getByRole('button', { name: '关闭事件详情' }).click();
     await expect(page.getByRole('dialog', { name: '事件详情' })).toBeHidden();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page).toHaveTitle('山河岁时');
+    await expect(page).toHaveTitle('山河岁时 · 中国历史时间轴与历史地图');
 
     // 从时空柱上再打开它，地址又带上事件 id。
     await page.locator('[data-event-id="1911-1"] [data-event-action]').click();

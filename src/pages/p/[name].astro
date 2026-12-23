@@ -54,13 +54,7 @@ const description = `${name}${others.length ? `（又作${others.join('、')}）
 const pageTitle = `${name} · 人物 · 山河岁时`;
 ---
 
-<BaseLayout title={pageTitle} description={description} image={`/og/p/${name}.jpg`}>
-  <Fragment slot="head">
-    <meta property="og:type" content="profile" />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
-  </Fragment>
+<BaseLayout type="profile" title={pageTitle} description={description} image={`/og/p/${name}.jpg`}>
   <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '人物', href: '/gallery/' }, { name: name }]} />
   <article class="ep">
     <header class="ep-head pp-head">
