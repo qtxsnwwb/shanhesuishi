@@ -23,7 +23,18 @@ const stepsOf = (id: string) => lineage.reigns.flatMap((reign, k) => (reign.id =
 const ROW = 108;
 const CARD = 76;
 const TOP = 14;
-const height = TOP + (rows - 1) * ROW + CARD;
+// 连着两行以上没有人的（隔了好几代），并成一行，免得中间空一大段。
+const filled = new Set(cards.map((card) => card.row));
+const slots: number[] = [];
+const labels: Array<{ slot: number; from: number; to: number }> = [];
+for (let row = 0; row < rows; row += 1) {
+  const lastLabel = labels[labels.length - 1];
+  if (lastLabel && !filled.has(row) && !filled.has(row - 1)) lastLabel.to = row;
+  else labels.push({ slot: labels.length, from: row, to: row });
+  slots.push(labels.length - 1);
+}
+const topOf = (row: number) => TOP + slots[row] * ROW;
+const height = topOf(rows - 1) + CARD;
 const left = (x: number) => ((x + 0.5) / columns) * 100;
 const num = (n: number) => { const d = '零一二三四五六七八九'; return n < 10 ? d[n] : `${n < 20 ? '' : d[Math.floor(n / 10)]}十${n % 10 ? d[n % 10] : ''}`; };
 const known = lineage.reigns.filter((reign) => reign.from !== null);
@@ -31,6 +42,8 @@ const hasYears = known.length === lineage.reigns.length;
 const first = known[0]?.from ?? null;
 const last = known.length ? Math.max(...known.map((reign) => reign.to!)) : null;
 const start = lineage.start - 1;
+const throne = lineage.group === '夏商周' ? '王位' : '皇位';
+const twice = new Set(lineage.reigns.map((reign) => reign.id)).size < lineage.reigns.length;
 const kinds = (Object.keys(END_LABELS) as Array<keyof typeof END_LABELS>).filter((kind) => lineage.people.some((person) => person.kind === kind));
 
 const details = lineage.reigns.map((reign, k) => {
@@ -83,19 +96,19 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
           <div class:list={["ln-tree", { "is-bc": lineage.reigns.some((reign) => (reign.from ?? -1) < 0) }]} data-tree style={`--cols:${columns};height:${height}px`}>
             <svg class="ln-edges" viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true">
               {edges.map(({ from, to, dashed }) => {
-                const y = TOP + from.row * ROW + CARD + 11;
-                return <path class={dashed ? 'is-dashed' : ''} d={`M${left(from.x) * 10} ${TOP + from.row * ROW + CARD}V${y}H${left(to.x) * 10}V${TOP + to.row * ROW}`} />;
+                const y = topOf(from.row) + CARD + 11;
+                return <path class={dashed ? 'is-dashed' : ''} d={`M${left(from.x) * 10} ${topOf(from.row) + CARD}V${y}H${left(to.x) * 10}V${topOf(to.row)}`} />;
               })}
               {cards.filter(({ person }) => person.spouse).map((card) => {
                 const mate = cards.find(({ person }) => person.id === card.person.spouse)!;
-                const y = TOP + card.row * ROW + CARD / 2;
+                const y = topOf(card.row) + CARD / 2;
                 return <><path d={`M${left(mate.x) * 10} ${y - 2}H${left(card.x) * 10}`} /><path d={`M${left(mate.x) * 10} ${y + 2}H${left(card.x) * 10}`} /></>;
               })}
             </svg>
-            {Array.from({ length: rows }, (_, row) => <span class="ln-row" style={`top:${TOP + row * ROW + CARD / 2}px`}>第{num(row + 1)}代</span>)}
-            {edges.filter((edge) => edge.text).map(({ to, text }) => <span class="ln-via" style={`left:${left(to.x)}%;top:${TOP + to.row * ROW - 15}px`}>{text}</span>)}
+            {labels.map(({ slot, from, to }) => <span class="ln-row" style={`top:${TOP + slot * ROW + CARD / 2}px`}>第{num(from + 1)}{to > from && `至${num(to + 1)}`}代</span>)}
+            {edges.filter((edge) => edge.text).map(({ to, text }) => <span class="ln-via" style={`left:${left(to.x)}%;top:${topOf(to.row) - 15}px`}>{text}</span>)}
             {cards.map(({ person, x, row }) => {
-              const style = `left:${left(x)}%;top:${TOP + row * ROW}px`;
+              const style = `left:${left(x)}%;top:${topOf(row)}px`;
               if (person.link) return <div class="ln-card is-link" style={style} data-x={x} data-row={row}><strong>{person.title}</strong>{person.name && <small>{person.name}</small>}<small>{person.role ?? '未即位'}</small></div>;
               const steps = stepsOf(person.id);
               const own = lineage.reigns[steps[0] - 1];
@@ -103,7 +116,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
                 <button type="button" class:list={['ln-card', `is-${person.kind}`, { 'is-off': person.off }]} style={style} data-x={x} data-row={row} data-go={steps[steps.length - 1] - 1} data-steps={steps.map((step) => step - 1).join(',')}>
                   <i>{steps.join('·')}</i>
                   <strong>{person.title}</strong>
-                  <small>{steps.length > 1 ? `${num(steps.length)}次在位`.replace('二次', '两次') : reignSpan(own)}</small>
+                  {known.length > 0 && <small>{steps.length > 1 ? `${num(steps.length)}次在位`.replace('二次', '两次') : reignSpan(own)}</small>}
                   <em>{person.end}</em>
                 </button>
               );
@@ -113,7 +126,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
         </div>
         <p class="ln-key">
           {kinds.map((kind) => <span class={`is-${kind}`}>{END_LABELS[kind]}</span>)}
-          <span class="is-arrow">皇位从谁传来</span>
+          <span class="is-arrow">{throne}从谁传来</span>
           {edges.some((edge) => edge.dashed) && <span class="is-via">过继或隔代</span>}
           {lineage.people.some((person) => person.off) && <span class="is-offkey">不列入正统</span>}
         </p>
@@ -151,7 +164,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
     <section class="ep-section">
       <h2>说明</h2>
       {lineage.note && <p class="bt-note">{lineage.note}</p>}
-      <p class="bt-note">一行是一代人，实线连父子；左上角的数字是第几次即位，做过两次皇帝的有两个数字。年份按即位和下台的年份写，在位年数是两者相减。</p>
+      <p class="bt-note">一行是一代人，实线连父子；左上角的数字是第几次即位{twice && '，两次在位的有两个数字'}。{known.length > 0 && '年份按即位和下台的年份写，在位年数是两者相减。'}</p>
       <p class="bt-note">出处：{lineage.source}{lineage.dynasties.length > 0 && <>　接着看：{lineage.dynasties.map((dynasty, k) => <>{k > 0 && '、'}<a href={`/d/${dynasty}/`}>{dynasty}总览</a></>)}</>}</p>
     </section>
 
