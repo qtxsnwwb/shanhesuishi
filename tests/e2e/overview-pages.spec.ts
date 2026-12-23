@@ -84,7 +84,7 @@ test.describe('专题与目录', () => {
     await toggle.click();
     await expect(panel).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const links: Array<[string, string]> = [['军事', '/military/'], ['人物', '/gallery/'], ['朝代', '/catalog/#dynasties'], ['山河变迁', '/r/'], ['专题', '/catalog/#themes'], ['地点', '/catalog/#places'], ['人物对比', '/compare/'], ['舆图小试', '/quiz/']];
+    const links: Array<[string, string]> = [['军事', '/military/'], ['人物', '/gallery/'], ['朝代', '/catalog/#dynasties'], ['山河变迁', '/r/'], ['制度图解', '/z/'], ['专题', '/catalog/#themes'], ['地点', '/catalog/#places'], ['人物对比', '/compare/'], ['舆图小试', '/quiz/']];
     for (const [name, href] of links) await expect(panel.locator('li a').filter({ has: page.getByText(name, { exact: true }) })).toHaveAttribute('href', href);
     // 按 Esc 收起，焦点回到按钮；开别的面板时目录让开
     await page.keyboard.press('Escape');
@@ -381,7 +381,7 @@ test.describe('内页顶栏', () => {
     const catalog = bar.getByRole('navigation', { name: '目录' });
     const search = bar.getByRole('search');
     await bar.getByRole('button', { name: '目录' }).click();
-    await expect(catalog.getByRole('listitem')).toHaveCount(8);
+    await expect(catalog.getByRole('listitem')).toHaveCount(9);
     await bar.getByRole('button', { name: '搜索' }).click();
     await expect(catalog).toBeHidden();
     await expect(search.getByRole('searchbox')).toBeFocused();

@@ -2,9 +2,10 @@
 import { canonicalPerson, otherNamesOf } from './people';
 import { PERSON_PAGE_MIN_EVENTS, personPagePath } from './person-page';
 import { PLACE_PAGE_MIN_EVENTS, placePagePath } from './place-page';
+import type { SystemIndex } from './systems';
 import { themePagePath } from './themes';
 
-export type PageHit = { kind: '朝代' | '战役' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
+export type PageHit = { kind: '朝代' | '战役' | '制度' | '人物' | '地点' | '专题'; name: string; href: string; note: string };
 
 const PERSON_LIMIT = 6;
 const PLACE_LIMIT = 4;
@@ -15,6 +16,7 @@ export function matchPages(
   themes: ReadonlyArray<{ name: string }>,
   dynasties: readonly string[],
   battles: ReadonlyArray<{ name: string; href: string; note: string }> = [],
+  systems: SystemIndex = [],
 ): PageHit[] {
   const q = query.trim();
   if (!q) return [];
@@ -52,5 +54,13 @@ export function matchPages(
   const battleHits = battles.filter((battle) => battle.name.includes(q) || q.includes(battle.name.replace(/之战$/, '')))
     .map((battle): PageHit => ({ kind: '战役', name: battle.name, href: battle.href, note: battle.note }));
 
-  return [...dynastyHits, ...battleHits, ...personHits, ...placeHits, ...themeHits];
+  // 制度图解：检索词是专题名，或是图里的机构、考试、税目、军队名，直接跳到那一期。
+  const systemHits = systems.flatMap((system): PageHit[] => {
+    if (system.name.includes(q)) return [{ kind: '制度', name: system.name, href: system.href, note: '制度图解' }];
+    // 先找同名的，再找包含检索词的（搜「庶吉士」也能到「选庶吉士」）。
+    const found = system.words[q] ?? (q.length >= 2 ? Object.entries(system.words).find(([word]) => word.includes(q))?.[1] : undefined);
+    return found ? [{ kind: '制度', name: system.name, href: `${system.href}#${found[0]}`, note: `制度图解 · ${found[1]}` }] : [];
+  });
+
+  return [...dynastyHits, ...systemHits, ...battleHits, ...personHits, ...placeHits, ...themeHits];
 }

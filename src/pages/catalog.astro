@@ -13,6 +13,7 @@ import { hasPlacePage, placeIndex, placePagePath } from '../lib/timeline/place-p
 import { portraitOf, sealSvg } from '../lib/timeline/portrait';
 import { siteEvents } from '../lib/timeline/site-data';
 import { resolveTheme, THEMES, themePagePath } from '../lib/timeline/themes';
+import { SYSTEM_TOPICS } from '../lib/timeline/systems';
 import { RIVER_TOPICS, riverTile } from '../lib/timeline/rivers';
 
 const records = siteEvents().payloads;
@@ -109,7 +110,7 @@ const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((na
     </header>
 
     <section class="cat-section" aria-labelledby="cat-entry">
-      <h2 id="cat-entry">入口<span>八个栏目，一眼看全</span></h2>
+      <h2 id="cat-entry">入口<span>九个栏目，一眼看全</span></h2>
       <div class="cat-bento">
         <a class="cat-tile is-military" href="/military/">
           <strong>军事</strong>
@@ -150,6 +151,11 @@ const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((na
           <span>{THEMES.length} 条线穿越朝代</span>
           <span class="cat-seals">{themes.slice(0, 4).map((theme) => <b>{theme.seal}</b>)}</span>
         </a>
+        <a class="cat-tile is-system" href="/z/">
+          <strong>制度图解</strong>
+          <span>怎样设官、选人、收税、养兵</span>
+          <span class="cat-seals">{SYSTEM_TOPICS.map((topic) => <b>{topic.seal}</b>)}</span>
+        </a>
         <a class="cat-tile" href="#places">
           <strong>地点</strong>
           <span>古今地名 · 历代名称</span>
@@ -163,7 +169,7 @@ const riverTiles = ['黄河改道', '大运河', '蜀道', '北京'].flatMap((na
           <span>两人的一生并排看</span>
           <span class="cat-vs">曹操<i>对</i>刘备</span>
         </a>
-        <a class="cat-tile is-wide is-quiz" href="/quiz/">
+        <a class="cat-tile is-quiz" href="/quiz/">
           <strong>舆图小试</strong>
           <span>寻址 · 断代 · 得称号</span>
           <span class="cat-quiz-title">舆地大家</span>

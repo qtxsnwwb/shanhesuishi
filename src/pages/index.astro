@@ -8,6 +8,7 @@ import { reignAt } from '../lib/timeline/reign';
 import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../lib/timeline/battles';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { SECTIONS } from '../lib/timeline/sections';
+import { systemIndex } from '../lib/timeline/systems';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
 // 首屏只内嵌全景级就会出现的事件，其余事件按朝代分包（/data/era-N.json），缩放、滚动到时再拉取。
@@ -26,6 +27,7 @@ const initialEventsJson = serializeForScript(initialPayloads(payloads).map(toCar
 const battleLinksJson = serializeForScript({
   byEvent: Object.fromEntries(payloads.flatMap((record) => { const battle = battleForEvent(record) ?? warForEvent(record); return battle ? [[record.id, battlePagePath(battle.name)]] : []; })),
   list: BATTLES.map((battle) => ({ name: battle.name, href: battlePagePath(battle.name), note: `${battle.sides.map((side) => side.name).join(' 对 ')} · ${isWar(battle) ? '战争' : '沙盘'}推演` })),
+  systems: systemIndex(),
 });
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
@@ -211,6 +213,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     import { canonicalPerson, involvesPerson, otherNamesOf } from '../lib/timeline/people';
     import { PERSON_PAGE_MIN_EVENTS, personPagePath } from '../lib/timeline/person-page';
     import { matchPages } from '../lib/timeline/search-pages';
+    import type { SystemIndex } from '../lib/timeline/systems';
     import { portraitOf, sealKind, sealSvg } from '../lib/timeline/portrait';
     import { THEMES } from '../lib/timeline/themes';
     import { hasHan, isPinyinQuery, matchPinyin, SEARCH_PINYIN_PATH, SEARCH_T2S_PATH, toSimplified, type PinyinTerm, type T2SMap } from '../lib/timeline/search-normalize';
@@ -277,7 +280,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     const groupOf = (year: string) => groupsByYear.get(year);
 
     /** 有战役沙盘的事件：id → 沙盘地址；沙盘列表给检索用。 */
-    const battleLinks = JSON.parse(document.querySelector<HTMLScriptElement>('[data-battle-links]')?.textContent ?? '{"byEvent":{},"list":[]}') as { byEvent: Record<string, string>; list: Array<{ name: string; href: string; note: string }> };
+    const battleLinks = JSON.parse(document.querySelector<HTMLScriptElement>('[data-battle-links]')?.textContent ?? '{"byEvent":{},"list":[],"systems":[]}') as { systems: SystemIndex; byEvent: Record<string, string>; list: Array<{ name: string; href: string; note: string }> };
     const createEventNode = (event: EventPayload) => {
       const isPrimary = event.order === 1;
       const node = document.createElement('article');
@@ -1725,7 +1728,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       results.replaceChildren();
       if (query !== typed) results.append(searchNote(`已按简体「${query}」搜索`, 'search-note'));
       // 先列出相关的页面：朝代总览、人物页、专题线。
-      const pageHits = matchPages(query, cards, THEMES, dynastyCatalog, battleLinks.list);
+      const pageHits = matchPages(query, cards, THEMES, dynastyCatalog, battleLinks.list, battleLinks.systems);
       if (pageHits.length) {
         const pages = document.createElement('div');
         pages.className = 'search-pages';

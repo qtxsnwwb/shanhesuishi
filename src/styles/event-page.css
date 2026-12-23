@@ -559,7 +559,10 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-tile-map circle { fill: var(--cinnabar); opacity: .7; }
 .cat-seals { display: flex; gap: .3rem; margin-top: auto; }
 .cat-seals b, .cat-theme-seal { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 2px solid var(--cinnabar); border-radius: 3px; background: #fbf6e9; color: var(--cinnabar); font-size: 1.2rem; font-weight: 600; }
+.cat-tile.is-system .cat-seals b { background: var(--cinnabar); color: #fdf1dc; }
 .cat-tile.is-quiz { background: #fdf1dc; }
+.ep-more { margin: .6rem 0 0; }
+.ep-more a { margin-right: .8rem; color: var(--cinnabar); text-underline-offset: .2em; }
 .cat-quiz-title { margin-top: auto; color: var(--cinnabar) !important; font-size: 1.35rem !important; letter-spacing: .4em; }
 .cat-vs { margin-top: auto; color: var(--ink) !important; font-size: 1.15rem !important; letter-spacing: .15em; }
 .cat-vs i { margin: 0 .5rem; color: var(--cinnabar); font-style: normal; font-size: .9rem; }
@@ -601,7 +604,8 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-all-places .cat-places { margin-top: .7rem; }
 @media (max-width: 900px) {
   .cat-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 9.5rem; }
-  .cat-tile:is(.is-dynasty, .is-quiz) { grid-column: auto; }
+  .cat-tile.is-dynasty { grid-column: auto; }
+  .cat-tile.is-quiz { grid-column: span 2; }
   .cat-tile.is-military { grid-column: span 2; grid-row: span 2; }
   .cat-place-layout { grid-template-columns: 1fr; }
 }

@@ -136,7 +136,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 }
 .catalog-panel ul { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; list-style: none; }
 .catalog-panel li { display: grid; border-bottom: 1px solid var(--line-soft); }
-.catalog-panel li:nth-child(odd) { border-right: 1px solid var(--line-soft); }
+.catalog-panel li:nth-child(odd):not(:last-child) { border-right: 1px solid var(--line-soft); }
+.catalog-panel li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .catalog-panel li a { display: grid; align-content: start; gap: .12rem; padding: .6rem .75rem; color: var(--ink); text-decoration: none; }
 .catalog-panel strong { font-family: var(--font-kai); font-size: 1.12rem; letter-spacing: .1em; }
 .catalog-panel small { color: var(--ink-soft); font-size: .8rem; }

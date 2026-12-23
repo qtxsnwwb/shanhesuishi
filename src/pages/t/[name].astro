@@ -7,6 +7,7 @@ import { eventLinkKey, eventPagePath } from '../../lib/timeline/event-link';
 import { summaryOf } from '../../lib/timeline/event-page';
 import type { EventRecord } from '../../lib/timeline/payload';
 import { siteEvents } from '../../lib/timeline/site-data';
+import { systemForTheme, systemPagePath } from '../../lib/timeline/systems';
 import { resolveTheme, THEMES, themePagePath } from '../../lib/timeline/themes';
 
 export function getStaticPaths() {
@@ -15,6 +16,7 @@ export function getStaticPaths() {
 
 const { name } = Astro.params as { name: string };
 const theme = THEMES.find((item) => item.name === name)!;
+const systems = systemForTheme(name);
 const events = resolveTheme(theme, siteEvents().payloads);
 const shortYear = (year: number) => (year < 0 ? `前${-year}` : String(year));
 const hrefOf = (record: EventRecord) => eventPagePath(record) ?? `/#${eventLinkKey(record)}`;
@@ -52,6 +54,7 @@ const pageTitle = `${theme.name} · 专题 · 山河岁时`;
       <p class="ep-kicker">专题线 · {events.length} 件 · {shortYear(first.year)}—{shortYear(last.year)} 年</p>
       <h1>{theme.name}</h1>
       <p class="ep-lead">{theme.intro}</p>
+      {systems.length > 0 && <p class="ep-more">看制度图解：{systems.map((topic) => <a href={systemPagePath(topic.name)}>{topic.name}</a>)}</p>}
     </header>
 
     <section class="ep-section">
