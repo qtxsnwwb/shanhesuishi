@@ -64,5 +64,7 @@ export function matchPages(
     return found ? [{ kind, name: system.name, href: `${system.href}#${found[0]}`, note: `${label} · ${found[1]}` }] : [];
   });
 
-  return [...dynastyHits, ...systemHits, ...battleHits, ...personHits, ...placeHits, ...themeHits];
+  // 和检索词同名的地点（搜「洛阳」）排在都城、制度前面，名字只是沾边的排在后面。
+  const samePlace = placeHits.filter((hit) => hit.name === q);
+  return [...dynastyHits, ...samePlace, ...systemHits, ...battleHits, ...personHits, ...placeHits.filter((hit) => hit.name !== q), ...themeHits];
 }

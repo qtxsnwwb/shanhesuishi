@@ -381,7 +381,7 @@ test.describe('内页顶栏', () => {
     const catalog = bar.getByRole('navigation', { name: '目录' });
     const search = bar.getByRole('search');
     await bar.getByRole('button', { name: '目录' }).click();
-    await expect(catalog.getByRole('listitem')).toHaveCount(10);
+    await expect(catalog.getByRole('listitem')).toHaveCount(11);
     await bar.getByRole('button', { name: '搜索' }).click();
     await expect(catalog).toBeHidden();
     await expect(search.getByRole('searchbox')).toBeFocused();
