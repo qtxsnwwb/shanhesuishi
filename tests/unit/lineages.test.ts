@@ -13,7 +13,11 @@ describe('帝王世系数据', () => {
       expect(JSON.stringify(lineage)).not.toMatch(/TODO|待查/);
     });
     it(`${lineage.name}：卡片不重叠`, () => {
-      const { cards } = layoutLineage(lineage);
+      const { cards, edges } = layoutLineage(lineage);
+      // 隔代的虚线不从别人的卡片底下穿过
+      edges.forEach(({ from, to }) => cards.filter((card) => card.row > from.row && card.row < to.row).forEach((card) => {
+        expect(Math.abs(card.x - to.x), `${to.person.id} 的线压住 ${card.person.id}`).toBeGreaterThanOrEqual(0.5);
+      }));
       expect(cards.length).toBe(lineage.people.length);
       cards.forEach((a, i) => cards.slice(i + 1).forEach((b) => {
         if (a.row === b.row) expect(Math.abs(a.x - b.x), `${a.person.id} 与 ${b.person.id}`).toBeGreaterThanOrEqual(0.999);

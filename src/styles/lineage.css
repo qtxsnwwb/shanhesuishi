@@ -27,7 +27,7 @@
 .ln-arrow { z-index: 3; }
 .ln-flow { fill: none; stroke: var(--cinnabar); stroke-width: 2.5; stroke-dasharray: 6 4; }
 .ln-arrow marker path { fill: var(--cinnabar); }
-.ln-via { position: absolute; z-index: 1; padding: 0 .3rem; background: #fbf5e4; color: var(--ink-faint); font-size: .76rem; line-height: 1.1; white-space: nowrap; transform: translateX(-50%); }
+.ln-via { position: absolute; z-index: 1; padding: 0 .3rem; background: #fbf5e4; color: var(--ink-faint); font-size: .76rem; line-height: 1.1; white-space: nowrap; transform: translateX(1.15rem); }
 .ln-card { --c: var(--ink-faint); position: absolute; display: grid; align-content: center; justify-items: center; box-sizing: border-box; width: min(calc(100% / var(--cols) - .9rem), 9.4rem); height: 76px; padding: .1rem; border: 1px solid var(--line); border-top: 4px solid var(--c); background: #fffdf6; color: var(--ink); font-family: var(--font-kai); line-height: 1.3; text-align: center; transform: translateX(-50%); }
 button.ln-card { cursor: pointer; }
 .ln-card strong { font-size: 1.08rem; letter-spacing: .04em; white-space: nowrap; }

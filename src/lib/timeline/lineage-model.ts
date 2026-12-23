@@ -11,7 +11,9 @@ export type LineagePerson = {
   spouse?: string; // 配偶的 id（武则天这类）
   /** 与 father 不是亲父子：养子、过继写 1 代；隔几代的写几代，图上画虚线并注明。 */
   via?: { steps: number; text: string };
-  link?: true; // 没有即位，只为连起世系
+  link?: true; // 不算本图的君主，只为连起世系
+  role?: string; // 连接用的人写他是什么身份（前朝皇帝、藩王……），不写就是「未即位」
+  row?: number; // 外姓人不连父子线，写他和谁同辈就放第几代那一行
   off?: true; // 即位过但史书不列入正统
   kind?: EndKind;
   end?: string; // 卡片上的结局，六个字以内
@@ -21,6 +23,7 @@ export type LineageReign = {
   from: number | null; // 公元前为负数；年份不可考写 null
   to: number | null;
   about?: true; // 年份是推算的
+  after?: string; // 几位并立时，实际接的是谁的位子（id）；不写就是列在前面的那位
   by: string; // 与前一位的关系：父传子、兄传弟、侄传叔……
   how: string; // 怎样即位
   out: string; // 怎样结束
@@ -74,14 +77,21 @@ export function layoutLineage({ people }: Lineage): LineageLayout {
   }, { nodes: [], left: new Map(), right: new Map() });
   const grow = (person: LineagePerson, row: number): Shape => {
     const kids = (children.get(person.id) ?? []);
-    const below = join(kids.map((kid) => grow(kid, row + (kid.via?.steps ?? 1))));
+    const below = join(kids.map((kid) => {
+      const start = row + (kid.via?.steps ?? 1);
+      const shape = grow(kid, start);
+      // 隔代相连的，中间几行也占住这一列，免得虚线从别人的卡片底下穿过。
+      const own = shape.nodes[0].x;
+      for (let r = row + 1; r < start; r += 1) { shape.left.set(r, own); shape.right.set(r, own); }
+      return shape;
+    }));
     const own = below.nodes.filter((node) => kids.includes(node.person) && !node.person.spouse).map((node) => node.x);
     const x = own.length ? (Math.min(...own) + Math.max(...own)) / 2 : 0;
-    // 隔代相连的中间几行也占位，免得线从别人的卡片上穿过。
-    for (let r = row; r < row + 1 || (own.length && r < Math.min(...[...below.left.keys()])); r += 1) { below.left.set(r, x); below.right.set(r, x); }
+    below.left.set(row, x);
+    below.right.set(row, x);
     return { nodes: [{ person, x, row }, ...below.nodes], left: below.left, right: below.right };
   };
-  const roots = (children.get('') ?? []).map((root) => grow(root, 0));
+  const roots = (children.get('') ?? []).map((root) => grow(root, (root.row ?? 1) - 1));
   const all = join(roots);
   const min = Math.min(...all.nodes.map((node) => node.x));
   const cards = all.nodes.map((node) => ({ ...node, x: node.x - min }));
@@ -133,7 +143,8 @@ export function checkLineage(lineage: Lineage): string[] {
     if (!reign.by || [...reign.by].length > 8) issues.push(`${where}：与前一位的关系没写或超过八个字`);
     if ([...reign.how].length < 4 || [...reign.how].length > 90) issues.push(`${where}：怎样即位 ${[...reign.how].length} 字`);
     if ([...reign.out].length < 2 || [...reign.out].length > 90) issues.push(`${where}：怎样结束 ${[...reign.out].length} 字`);
-    const before = i > 0 ? byId.get(reigns[i - 1].id) : undefined;
+    if (reign.after && !reigns.slice(0, i).some((item) => item.id === reign.after)) issues.push(`${where}：after 写的「${reign.after}」不在前面`);
+    const before = i > 0 ? byId.get(reign.after ?? reigns[i - 1].id) : undefined;
     if (!before) return;
     const up = (id: string, n: number) => ancestor(byId, id, n);
     const rules: Record<string, () => boolean> = {

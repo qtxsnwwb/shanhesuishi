@@ -42,7 +42,8 @@ const details = lineage.reigns.map((reign, k) => {
   const inSite = reign.from !== null && lineage.dynasties.length > 0;
   return {
     reign, person, near, siteName,
-    before: k > 0 ? byId.get(lineage.reigns[k - 1].id)!.title : '',
+    before: k > 0 ? byId.get(reign.after ?? lineage.reigns[k - 1].id)!.title : '',
+    from: k > 0 ? lineage.reigns.findLastIndex((item, j) => j < k && item.id === (reign.after ?? lineage.reigns[k - 1].id)) : -1,
     page: siteName && events.length >= PERSON_PAGE_MIN_EVENTS ? personPagePath(siteName) : null,
     portrait: siteName ? portraitOf(canonicalPerson(siteName)) : null,
     column: inSite ? `/?year=${reign.from}` : null,
@@ -95,7 +96,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
             {edges.filter((edge) => edge.text).map(({ to, text }) => <span class="ln-via" style={`left:${left(to.x)}%;top:${TOP + to.row * ROW - 15}px`}>{text}</span>)}
             {cards.map(({ person, x, row }) => {
               const style = `left:${left(x)}%;top:${TOP + row * ROW}px`;
-              if (person.link) return <div class="ln-card is-link" style={style} data-x={x} data-row={row}><strong>{person.title}</strong>{person.name && <small>{person.name}</small>}<small>未即位</small></div>;
+              if (person.link) return <div class="ln-card is-link" style={style} data-x={x} data-row={row}><strong>{person.title}</strong>{person.name && <small>{person.name}</small>}<small>{person.role ?? '未即位'}</small></div>;
               const steps = stepsOf(person.id);
               const own = lineage.reigns[steps[0] - 1];
               return (
@@ -125,8 +126,8 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
           <button type="button" data-next>下一位 ›</button>
           <button type="button" class="ln-fold" data-fold aria-expanded="true">收起</button>
         </div>
-        {details.map(({ reign, person, near, page, before, portrait, column }, k) => (
-          <section data-detail={k} hidden={k !== start}>
+        {details.map(({ reign, person, near, page, before, from, portrait, column }, k) => (
+          <section data-detail={k} data-from={from} hidden={k !== start}>
             <div class="ln-who">
               {portrait && <img src={portrait.src} alt="" loading="lazy" width="56" height="70" />}
               <div>
@@ -179,7 +180,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
     const drawArrow = () => {
       arrow.replaceChildren();
       if (current === 0) return;
-      const from = cardOf(current - 1);
+      const from = cardOf(Number(details[current].dataset.from));
       const to = cardOf(current);
       if (from === to) return;
       const box = (el: HTMLElement) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, row: Number(el.dataset.row) });
@@ -191,7 +192,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
       let d = '';
       if (a.row === b.row) {
         const between = cards.some((card) => Number(card.dataset.row) === a.row && (card.offsetLeft - ax) * dir > 1 && (bx - card.offsetLeft) * dir > 1);
-        d = between ? `M${ax + o} ${a.y}V${a.y - 9}H${bx - o}V${b.y - 4}` : `M${ax + dir * a.w / 2} ${a.y + a.h * 0.62}H${bx - dir * (b.w / 2 + 5)}`;
+        d = between || Math.abs(bx - ax) - a.w < 40 ? `M${ax + o} ${a.y}V${a.y - 15}H${bx - o}V${b.y - 4}` : `M${ax + dir * a.w / 2} ${a.y + a.h * 0.62}H${bx - dir * (b.w / 2 + 5)}`;
       } else {
         const down = b.row > a.row;
         const y1 = down ? a.y + a.h : a.y;
