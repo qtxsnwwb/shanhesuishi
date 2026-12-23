@@ -32,6 +32,9 @@ export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' |
 /** 穿城的河渠。 */
 export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
 export type CityStep = { time: string; title: string; text: string; event?: string };
+/** at 是真实位置（米），size、high 是缩小后的尺寸（房屋按真人比例，比位置大，挤不下时左右挪开）。 */
+export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [w: number, d: number]; high?: number; tiers?: number; base?: number; /** 能穿过去的门殿。 */ gate?: boolean; /** 长廊、库房：不做斗拱。 */ plain?: boolean; /** 外面再围一圈小院墙，南面开口。 */ yard?: [w: number, d: number]; /** 绕竖轴转多少个直角。 */ quarter?: number };
+export type PalacePlan = Span & { zone: string; halls: PlanHall[]; /** 石台：几块拼成，levels 层；stairs 是南北台阶的位置（米）和朝向。 */ terraces?: Array<{ parts: Array<{ at: Point; size: [w: number, d: number] }>; levels: number; stairs: Array<{ at: Point; side: 'n' | 's'; wide: number }> }>; walls?: Array<[Point, Point]>; trees?: Array<{ at: Point; size: [w: number, d: number]; count: number }> };
 export type WallLook = 'earth' | 'brick' | 'red';
 export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
 export type City = {
@@ -81,6 +84,8 @@ export type City = {
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
+    /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */
+    plans?: PalacePlan[];
   };
   /** 比大小那一栏用：最盛时的外墙和宫城。 */
   compare: { outline: Point[]; palace: [number, number, number, number]; size: string; step: number };
@@ -156,6 +161,7 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
     if (!city.steps[city.walk.show]) bad.push('走进城里：show 不在步数内');
     if (!city.steps.every((_, i) => inside(walkStart(city, i))) || ![...gates, ...bridges].every((gate) => inside(gate.at))) bad.push('走进城里：起点、宫门或桥超出画面');
     [outer, palace, court, dress, streets].forEach((item) => { if (Array.isArray(item) && item.length !== city.steps.length) bad.push('走进城里：分步写的样子要和步数一样多'); });
+    (city.walk.plans ?? []).forEach((plan) => { const zone = city.zones.find((item) => item.name === plan.zone); if (!zone) bad.push(`走进城里：没有「${plan.zone}」这座宫`); plan.halls.forEach((hall) => { if (!inside(hall.at)) bad.push(`${hall.name ?? '殿'}超出画面`); if (hall.name && (!hall.text || hall.text.length < 15 || hall.text.length > 90)) bad.push(`${hall.name}的说明要 15 到 90 字：${hall.text?.length ?? 0}`); }); });
     Object.keys(notes).filter((name) => !['街上', '城外', '旧城里', city.axis?.name, ...city.gates.map((gate) => gate.name)].includes(name)).forEach((name) => bad.push(`走进城里：没有「${name}」这个地方`));
     [...(city.axis ? [city.axis.name] : []), '街上', '城外', ...(city.walls.some((wall) => wall.old && wall.closed) ? ['旧城里'] : [])].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));
   }

@@ -97,17 +97,24 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   }
 
   // ---- 地名牌 ----
-  let signs: Array<{ el: HTMLElement; at: THREE.Vector3; reach: number }> = [];
+  let signs: Array<{ el: HTMLElement; at: THREE.Vector3; reach: number; seen: boolean; checked: number }> = [];
   const makeTags = (runs: Run[]) => {
     tags.replaceChildren();
-    const put = (name: string, [x, z]: Point, y: number, reach: number) => { const el = node('span', '', name); el.hidden = true; tags.append(el); return { el, at: new THREE.Vector3(x, y, z), reach }; };
-    signs = [...runs.flatMap((run) => run.openings.filter((opening) => opening.name).map((opening) => put(opening.name!, gatePoint(run, opening), 21, 230))), ...city.zones.filter((zone) => isLive(zone, step) && !zone.back && zone.kind !== 'bridge').map((zone) => { const at = ringCenter(zoneRing(zone).map(toWalk)); const tower = Boolean(zone.tower) || zone.build === 'pagoda'; return put(zone.name, at, zone.kind === 'hill' ? world!.height(...at) + 9 : tower ? 52 : zone.kind === 'water' ? 6 : 22, tower || zone.kind === 'hill' ? 420 : 260); }), ...world!.bridges.filter((bridge) => bridge.name).map((bridge) => put(bridge.name!, [bridge.x, bridge.z], 7, 150))];
+    const put = (name: string, [x, z]: Point, y: number, reach: number) => { const el = node('span', '', name); el.hidden = true; tags.append(el); return { el, at: new THREE.Vector3(x, y, z), reach, seen: true, checked: -1e9 }; };
+    signs = [...runs.flatMap((run) => run.openings.filter((opening) => opening.name).map((opening) => put(opening.name!, gatePoint(run, opening), 21, 230))), ...city.zones.filter((zone) => isLive(zone, step) && !zone.back && zone.kind !== 'bridge').map((zone) => { const at = ringCenter(zoneRing(zone).map(toWalk)); const tower = Boolean(zone.tower) || zone.build === 'pagoda'; return put(zone.name, at, zone.kind === 'hill' ? world!.height(...at) + 9 : tower ? 52 : zone.kind === 'water' ? 6 : 22, tower || zone.kind === 'hill' ? 420 : 260); }), ...(walk.plans ?? []).filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step)).map((item) => put(item.name!, toWalk(item.at), world!.height(...toWalk(item.at)) + (item.high ?? 4) * (item.tiers === 2 ? 1.6 : 1) + 6, 90)), ...world!.bridges.filter((bridge) => bridge.name).map((bridge) => put(bridge.name!, [bridge.x, bridge.z], 7, 150))];
   };
   const ray = new THREE.Vector3();
+  /** 从眼睛到地名之间有没有墙挡着：走到离它十来米就算看得见（牌子挂在自己的房顶上）。隔一会儿才重查。 */
+  const inSight = (sign: (typeof signs)[number], d: number, now: number) => {
+    if (mode === 'fly') return true; if (now - sign.checked < 220) return sign.seen;
+    sign.checked = now; sign.seen = true; const { x, y, z } = camera.position; const reach = 1 - Math.min(.45, 15 / d);
+    for (let s = 1.5; s < d * reach; s += s < 30 ? 1 : 2.2) { const t = s / d; if (world!.blocks.hits(x + (sign.at.x - x) * t, y + (sign.at.y - y) * t, z + (sign.at.z - z) * t, 0)) { sign.seen = false; break; } }
+    return sign.seen;
+  };
   const placeTags = (w: number, h: number) => {
     const seen = signs.map((sign) => { const d = Math.hypot(sign.at.x - camera.position.x, sign.at.z - camera.position.z); ray.copy(sign.at).project(camera); return { sign, d, x: (ray.x * .5 + .5) * w, y: (-ray.y * .5 + .5) * h, ok: ray.z < 1 && d < (mode === 'fly' ? 900 : sign.reach) && d > 14 && (mode === 'fly' || sign.el.textContent !== spotNow) }; }).sort((p, q) => p.d - q.d);
-    const taken: Array<[number, number]> = [];
-    seen.forEach(({ sign, x, y, ok }) => { const show = ok && x > 40 && x < w - 40 && y > (city.steps.length > 4 && w > 760 ? 136 : 70) && y < h - 60 && taken.length < 7 && !taken.some(([tx, ty]) => Math.abs(tx - x) < 92 && Math.abs(ty - y) < 34); sign.el.hidden = !show; if (show) { taken.push([x, y]); sign.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`; } });
+    const taken: Array<[number, number]> = []; const now = performance.now();
+    seen.forEach(({ sign, d, x, y, ok }) => { const show = ok && x > 40 && x < w - 40 && y > (city.steps.length > 4 && w > 760 ? 136 : 70) && y < h - 60 && taken.length < 7 && !taken.some(([tx, ty]) => Math.abs(tx - x) < 92 && Math.abs(ty - y) < 34) && inSight(sign, d, now); sign.el.hidden = !show; if (show) { taken.push([x, y]); sign.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`; } });
   };
 
   // ---- 输入 ----
@@ -159,7 +166,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
       if (mode === 'fly') { const [x, y, w, h] = city.box.map((value) => value / SHRINK); me.x = clamp(me.x + dx, x - 250, x + w + 250); me.z = clamp(me.z + dz, y - 250, y + h + 250); }
       else {
         const parts = Math.ceil((speed * dt) / .3); // 切成小步，跑得再快也穿不过墙
-        for (let i = 0; i < parts; i += 1) { let [nx, nz] = world.blocks.push(me.x + dx / parts, me.z + dz / parts, BODY); if (!free(nx, nz)) { if (free(nx, me.z)) nz = me.z; else if (free(me.x, nz)) nx = me.x; else [nx, nz] = [me.x, me.z]; } me.x = nx; me.z = nz; }
+        for (let i = 0; i < parts; i += 1) { let [nx, nz] = world.blocks.push(me.x + dx / parts, me.z + dz / parts, BODY); const go = (tx: number, tz: number) => free(tx, tz) && world!.climb(me.x, me.z, tx, tz); if (!go(nx, nz)) { if (go(nx, me.z)) nz = me.z; else if (go(me.x, nz)) nx = me.x; else [nx, nz] = [me.x, me.z]; } me.x = nx; me.z = nz; }
         const [x, y, w, h] = city.box.map((value) => value / SHRINK); me.x = clamp(me.x, x - 120, x + w + 120); me.z = clamp(me.z, y - 120, y + h + 120);
       }
       me.walked += Math.hypot(me.x - ox, me.z - oz); me.face += turnTo(me.face, heading) * Math.min(1, dt * 11);

@@ -1,5 +1,6 @@
 /** 走进城里用的构件：贴图、屋顶、殿堂、城门、店铺、树、小人。尺寸都按真人比例，单位米。
- *  贴图现画，不下载图片。样子参照唐代建筑的通用做法（直棂窗、人字拱、庑殿顶），不对应具体哪一座。 */
+ *  贴图现画，不下载图片。样子按时代分五套，照现存实物和图像里的通用做法，不对应具体哪一座：
+ *  汉（一斗二升，檐口平直）、南北朝和隋唐（柱间人字拱、直棂窗、斗拱大、屋顶平缓）、宋元（格子门、斗拱变小变密、屋顶变陡）、明清（隔扇门、檐下一排小斗拱、青绿彩画）。 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CityZone, Dress } from './city-model';
@@ -8,6 +9,23 @@ import { PASS, type Blocks, type GateKind } from './walk-space';
 export const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const rand = seeded(4242);
 type Pen = CanvasRenderingContext2D;
+export type Era = 'han' | 'jin' | 'tang' | 'song' | 'ming';
+/** 房子跟着小人的时代走；元代的木构接着宋金的做法。 */
+export const eraOf = (dress: Dress): Era => (dress === 'yuan' ? 'song' : dress);
+type EraLook = {
+  /** 屋顶高占进深多少；檐角翘多少；屋面凹多少。佛光寺东大殿约 1/4.8，《营造法式》殿阁约 1/3。 */
+  rise: number; lift: number; dip: number;
+  /** 斗拱：大小、一根拱上托几个小斗、往外挑几层、两柱之间另加几朵。 */
+  set: { size: number; heads: number; out: number; between: number };
+  ridge: 'plain' | 'owl' | 'beast'; wood: string; plaster: string; plain: string; leaf: string;
+};
+export const ERAS: Record<Era, EraLook> = {
+  han: { rise: .23, lift: .12, dip: .06, set: { size: 1.05, heads: 2, out: 1, between: 0 }, ridge: 'plain', wood: '#74402f', plaster: '#e4d6b8', plain: '#64422f', leaf: '#5d3a28' },
+  jin: { rise: .24, lift: .6, dip: .22, set: { size: 1.05, heads: 3, out: 1, between: 0 }, ridge: 'owl', wood: '#8e3d2c', plaster: '#e9dcbf', plain: '#6f4630', leaf: '#743022' },
+  tang: { rise: .235, lift: .95, dip: .28, set: { size: 1.3, heads: 3, out: 2, between: 0 }, ridge: 'owl', wood: '#8e3d2c', plaster: '#ece1c6', plain: '#6f4630', leaf: '#743022' },
+  song: { rise: .33, lift: 1.35, dip: .42, set: { size: .85, heads: 3, out: 2, between: 2 }, ridge: 'beast', wood: '#7d3526', plaster: '#ded2b6', plain: '#5f4030', leaf: '#6d3a26' },
+  ming: { rise: .36, lift: .85, dip: .46, set: { size: .5, heads: 3, out: 2, between: 5 }, ridge: 'beast', wood: '#8f2c20', plaster: '#a5412f', plain: '#54483e', leaf: '#8f2c20' },
+};
 function paint(w: number, h: number, draw: (pen: Pen, w: number, h: number) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
@@ -33,15 +51,15 @@ const tile = (tones: string[]) => (pen: Pen, w: number, h: number) => {
   for (let y = 0; y < h; y += 32) { pen.fillStyle = 'rgba(25,29,31,.4)'; pen.fillRect(0, y, w, 3); pen.fillStyle = 'rgba(255,255,255,.08)'; pen.fillRect(0, y + 3, w, 3); }
   grain(pen, w, h, 1800, [tones[0], tones[2], '#6f6f58'], 3, .3);
 };
-const stone = (pen: Pen, w: number, h: number) => {
-  pen.fillStyle = '#d8cdb4'; pen.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 64) for (let x = (y / 64) % 2 ? -64 : 0; x < w; x += 128) { pen.fillStyle = `rgba(${rand() > .5 ? '170,155,125' : '236,226,203'},${rand() * .5})`; pen.fillRect(x + 2, y + 2, 124, 60); pen.strokeStyle = 'rgba(110,95,68,.5)'; pen.lineWidth = 2; pen.strokeRect(x + 1, y + 1, 126, 62); }
+const stone = (era: Era) => (pen: Pen, w: number, h: number) => {
+  pen.fillStyle = era === 'ming' ? '#e9e6dc' : '#d8cdb4'; pen.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 64) for (let x = (y / 64) % 2 ? -64 : 0; x < w; x += 128) { pen.fillStyle = `rgba(${rand() > .5 ? '170,155,125' : '236,226,203'},${rand() * (era === 'ming' ? .22 : .5)})`; pen.fillRect(x + 2, y + 2, 124, 60); pen.strokeStyle = 'rgba(110,95,68,.5)'; pen.lineWidth = 2; pen.strokeRect(x + 1, y + 1, 126, 62); }
   grain(pen, w, h, 3000, ['#8f8163', '#f3ead3'], 2);
 };
 /** 青砖墙：一层层错缝。 */
 const brick = (pen: Pen, w: number, h: number) => {
   pen.fillStyle = '#8d8a80'; pen.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -21 : 0; x < w; x += 42.67) { pen.fillStyle = `rgba(${rand() > .5 ? '112,108,100' : '172,168,156'},${.12 + rand() * .4})`; pen.fillRect(x + 1, y + 1, 40.6, 14); pen.fillStyle = 'rgba(70,66,58,.45)'; pen.fillRect(x, y, 1.4, 16); pen.fillRect(x, y, 42.67, 1.4); }
+  for (let y = 0; y < h; y += 10.667) for (let x = Math.round(y / 10.667) % 2 ? -14 : 0; x < w; x += 28.44) { pen.fillStyle = `rgba(${rand() > .5 ? '112,108,100' : '172,168,156'},${.12 + rand() * .4})`; pen.fillRect(x + 1, y + 1, 26.6, 9); pen.fillStyle = 'rgba(70,66,58,.4)'; pen.fillRect(x, y, 1.2, 10.7); pen.fillRect(x, y, 28.44, 1.2); }
   grain(pen, w, h, 5000, ['#6d6a60', '#b5b1a4', '#7e7a6c'], 2);
 };
 const plaster = (base: string, marks: string[]) => (pen: Pen, w: number, h: number) => { pen.fillStyle = base; pen.fillRect(0, 0, w, h); grain(pen, w, h, 5000, marks, 5, .2); };
@@ -50,16 +68,49 @@ const ground = (pen: Pen, w: number, h: number) => {
   grain(pen, w, h, 26000, ['#a98b62', '#e6d2ab', '#b89a70', '#8f7550'], 3, .22);
 };
 const grass = (pen: Pen, w: number, h: number) => { pen.fillStyle = '#a9a873'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#7d8a50', '#c7bd86', '#8f9a5c', '#b5a472'], 3, .4); };
-/** 一间屋面：两边是柱，上面额枋和人字拱，中间直棂窗、板门或敞开的铺面。 */
+/** 一间屋面：两边是柱，上面横枋，中间窗、门或敞开的铺面。grand 是殿堂，不是就是民房、铺子。 */
 type Bay = 'window' | 'door' | 'open';
-function bay(pen: Pen, x0: number, kind: Bay, wood: string, plaster: string) {
-  const [w, h] = [256, 256];
+const rects = (pen: Pen, color: string, list: number[][]) => { pen.fillStyle = color; list.forEach(([x, y, w, h]) => pen.fillRect(x, y, w, h)); };
+/** 一扇格子门（隔扇）：上面格心，下面裙板。slant 是斜格。 */
+function lattice(pen: Pen, x: number, y: number, w: number, h: number, frame: string, line: string, slant: boolean, panel = .34) {
+  rects(pen, frame, [[x, y, w, h]]); const heart = h * (1 - panel) - 10;
+  pen.save(); pen.beginPath(); pen.rect(x + 5, y + 6, w - 10, heart); pen.clip(); rects(pen, '#d9c79c', [[x, y, w, heart + 10]]);
+  pen.strokeStyle = line; pen.lineWidth = 2.6; pen.beginPath();
+  if (slant) for (let k = -h; k < w + h; k += 11) { pen.moveTo(x + k, y); pen.lineTo(x + k + h, y + h); pen.moveTo(x + k, y); pen.lineTo(x + k - h, y + h); }
+  else { for (let k = 6; k < w; k += 9) { pen.moveTo(x + k, y); pen.lineTo(x + k, y + h); } for (let k = 6; k < heart + 8; k += 13) { pen.moveTo(x, y + k); pen.lineTo(x + w, y + k); } }
+  pen.stroke(); pen.restore();
+  if (panel > .1) { pen.strokeStyle = line; pen.lineWidth = 2; pen.strokeRect(x + 7, y + heart + 14, w - 14, h * panel - 18); }
+}
+function bay(pen: Pen, x0: number, kind: Bay, era: Era, grand: boolean) {
+  const [w, h] = [256, 256]; const look = ERAS[era]; const wood = grand ? look.wood : look.plain; const gray = era === 'ming' && !grand;
   pen.save(); pen.translate(x0, 0); pen.beginPath(); pen.rect(0, 0, w, h); pen.clip();
-  pen.fillStyle = plaster; pen.fillRect(0, 0, w, h); grain(pen, w, h, 1600, ['#c9b78f', '#fffaf0'], 2, .3);
-  pen.fillStyle = wood; [[0, 0, 18, h], [w - 18, 0, 18, h], [0, 26, w, 18], [0, h - 14, w, 14]].forEach(([x, y, a, b]) => pen.fillRect(x, y, a, b));
-  pen.lineWidth = 9; pen.strokeStyle = wood; pen.beginPath(); pen.moveTo(w / 2 - 30, 26); pen.lineTo(w / 2, 2); pen.lineTo(w / 2 + 30, 26); pen.stroke();
-  if (kind === 'window') { pen.fillStyle = '#2d2119'; pen.fillRect(50, 78, w - 100, 96); pen.fillStyle = '#6f7f58'; for (let x = 58; x < w - 56; x += 15) pen.fillRect(x, 78, 8, 96); pen.strokeStyle = wood; pen.lineWidth = 10; pen.strokeRect(50, 78, w - 100, 96); pen.fillStyle = wood; pen.fillRect(18, 196, w - 36, 9); }
-  if (kind === 'door') { pen.fillStyle = '#743022'; pen.fillRect(48, 62, w - 96, h - 62); pen.fillStyle = '#421a12'; pen.fillRect(w / 2 - 2, 62, 4, h); pen.strokeStyle = '#4b1f16'; pen.lineWidth = 8; pen.strokeRect(48, 62, w - 96, h - 58); pen.fillStyle = '#d4a94c'; for (let y = 88; y < h - 20; y += 34) for (let x = 66; x < w - 60; x += 25) { pen.beginPath(); pen.arc(x, y, 4.4, 0, 7); pen.fill(); } }
+  if (gray) brick(pen, w, h); else { rects(pen, look.plaster, [[0, 0, w, h]]); grain(pen, w, h, 1600, era === 'ming' ? ['#7f2f22', '#c0604a'] : ['#c9b78f', '#fffaf0'], 2, .3); }
+  if (era === 'ming' && grand) { // 额枋上青绿彩画，描金
+    rects(pen, '#2f5f7c', [[0, 0, w, 50]]); rects(pen, '#3f7d62', [[0, 26, w, 7], [70, 2, 116, 22]]); rects(pen, '#2f5f7c', [[80, 6, 96, 14]]); rects(pen, '#cfa24a', [[0, 24, w, 2], [0, 33, w, 2], [68, 0, 2, 24], [186, 0, 2, 24], [98, 11, 60, 4], [0, 48, w, 3]]);
+  } else rects(pen, wood, era === 'han' && grand ? [[0, 20, w, 20], [0, 118, w, 9]] : [[0, 26, w, 18]]);
+  if (era === 'han' && grand) for (let x = 40; x < w; x += 58) rects(pen, '#c9a04c', [[x, 119, 16, 7]]); // 壁带上的金釭
+  rects(pen, wood, [[0, 0, 18, h], [w - 18, 0, 18, h], [0, h - 14, w, 14]]);
+  if ((era === 'jin' || era === 'tang') && grand) { // 两柱之间的人字拱
+    pen.lineWidth = 9; pen.strokeStyle = wood; pen.beginPath(); if (era === 'jin') { pen.moveTo(w / 2 - 38, 26); pen.lineTo(w / 2, 2); pen.lineTo(w / 2 + 38, 26); } else { pen.moveTo(w / 2 - 40, 26); pen.quadraticCurveTo(w / 2 - 12, 22, w / 2, 3); pen.quadraticCurveTo(w / 2 + 12, 22, w / 2 + 40, 26); } pen.stroke();
+  }
+  const leaves = era === 'song' || era === 'ming'; const line = era === 'ming' && grand ? '#c9973f' : '#5a3a26';
+  if (kind === 'window') {
+    if (!leaves) {
+      const [x, y, a, b] = era === 'han' ? [70, 68, w - 140, 44] : [50, 78, w - 100, 96];
+      rects(pen, '#2d2119', [[x, y, a, b]]); pen.fillStyle = grand && era !== 'han' ? '#6f7f58' : '#7a5a3c'; for (let k = x + 8; k < x + a - 6; k += 15) pen.fillRect(k, y, 8, b);
+      pen.strokeStyle = wood; pen.lineWidth = 10; pen.strokeRect(x, y, a, b); if (era !== 'han') rects(pen, wood, [[18, 196, w - 36, 9]]);
+    } else if (grand) { // 槛窗：下面一截矮墙，上面四扇
+      rects(pen, era === 'ming' ? '#6f7466' : '#b9a27a', [[18, 186, w - 36, 58]]); for (let k = 0; k < 4; k += 1) lattice(pen, 20 + k * 54, 54, 53, 130, era === 'ming' ? look.leaf : '#7a4630', line, era === 'ming', .02);
+    } else { rects(pen, wood, [[58, 82, w - 116, 84]]); for (let k = 0; k < 2; k += 1) lattice(pen, 64 + k * 65, 88, 63, 72, '#6b4a34', line, false, .02); }
+  }
+  if (kind === 'door') {
+    if (leaves && grand) for (let k = 0; k < 4; k += 1) lattice(pen, 20 + k * 54, 54, 53, h - 56, era === 'ming' ? look.leaf : '#7a4630', line, era === 'ming');
+    else {
+      rects(pen, look.leaf, [[48, 62, w - 96, h - 62]]); rects(pen, '#321810', [[w / 2 - 2, 62, 4, h]]); pen.strokeStyle = '#4b1f16'; pen.lineWidth = 8; pen.strokeRect(48, 62, w - 96, h - 58);
+      if (grand && era !== 'han') { pen.fillStyle = '#d4a94c'; for (let y = 88; y < h - 20; y += 34) for (let x = 66; x < w - 60; x += 25) { pen.beginPath(); pen.arc(x, y, 4.4, 0, 7); pen.fill(); } }
+      else { pen.strokeStyle = '#c9a04c'; pen.lineWidth = 3; for (const x of [w / 2 - 16, w / 2 + 16]) { pen.beginPath(); pen.arc(x, 156, 7, 0, 7); pen.stroke(); } }
+    }
+  }
   if (kind === 'open') {
     const dark = pen.createLinearGradient(0, 50, 0, h); dark.addColorStop(0, '#1d140e'); dark.addColorStop(1, '#4a3320'); pen.fillStyle = dark; pen.fillRect(18, 48, w - 36, h - 48);
     const goods = ['#a65a34', '#d3b06a', '#6d7f86', '#b9835a', '#8a4a3a', '#c8c0a0'];
@@ -67,18 +118,24 @@ function bay(pen: Pen, x0: number, kind: Bay, wood: string, plaster: string) {
   }
   pen.restore();
 }
-/** 四格一张：窗、门、敞铺、白墙。同一张贴图管一座房的四面，画起来省。 */
-const facade = (wood: string, plaster: string) => paint(1024, 256, (pen) => { bay(pen, 0, 'window', wood, plaster); bay(pen, 256, 'door', wood, plaster); bay(pen, 512, 'open', wood, plaster); pen.fillStyle = plaster; pen.fillRect(768, 0, 256, 256); pen.save(); pen.translate(768, 0); grain(pen, 256, 256, 2200, ['#c9b78f', '#fffaf0', '#a98e62'], 2.5, .3); pen.fillStyle = wood; pen.fillRect(0, 26, 256, 14); pen.fillRect(0, 242, 256, 14); pen.restore(); });
+/** 四格一张：窗、门、敞铺、光墙。同一张贴图管一座房的四面，画起来省。 */
+const facade = (era: Era, grand: boolean) => paint(1024, 256, (pen) => {
+  (['window', 'door', 'open'] as const).forEach((kind, i) => bay(pen, i * 256, kind, era, grand));
+  const look = ERAS[era]; pen.save(); pen.translate(768, 0); pen.beginPath(); pen.rect(0, 0, 256, 256); pen.clip();
+  if (era === 'ming' && !grand) brick(pen, 256, 256);
+  else { rects(pen, look.plaster, [[0, 0, 256, 256]]); grain(pen, 256, 256, 2200, era === 'ming' ? ['#7f2f22', '#c0604a'] : ['#c9b78f', '#fffaf0', '#a98e62'], 2.5, .3); rects(pen, grand ? look.wood : look.plain, [[0, 26, 256, 14], [0, 242, 256, 14]]); }
+  pen.restore();
+});
 const BAY_AT: Record<Bay | 'plain', number> = { window: 0, door: 1, open: 2, plain: 3 };
 
-export type Paint = 'earth' | 'brick' | 'redwall' | 'white' | 'glaze' | 'thatch' | 'gold' | 'hill' | 'tile' | 'stone' | 'red' | 'shop' | 'wood' | 'dark' | 'ridge' | 'under' | 'tint' | 'water' | 'ground' | 'grass';
-export function makePaints(): Record<Paint, THREE.Material> {
+export type Paint = 'earth' | 'brick' | 'redwall' | 'white' | 'glaze' | 'thatch' | 'gold' | 'hill' | 'tile' | 'stone' | 'red' | 'shop' | 'wood' | 'dark' | 'ridge' | 'under' | 'tint' | 'water' | 'ground' | 'grass' | 'dou';
+export function makePaints(era: Era): Record<Paint, THREE.Material> {
   const mat = (extra: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .95, ...extra });
   return {
     earth: mat({ map: paint(512, 512, earth) }), tile: mat({ map: paint(256, 256, tile(['#363d40', '#4a5255', '#8b9596', '#4d5558', '#343b3e'])), side: THREE.DoubleSide }), gold: mat({ map: paint(256, 256, tile(['#8a5a12', '#b9801f', '#eebb4a', '#bd8420', '#865710'])), side: THREE.DoubleSide, roughness: .55 }),
-    brick: mat({ map: paint(512, 512, brick) }), redwall: mat({ map: paint(256, 256, plaster('#a5412f', ['#7f2f22', '#c0604a', '#8e3a2b'])) }), white: mat({ map: paint(256, 256, plaster('#ece6d6', ['#cfc6b0', '#ffffff', '#b9ae94'])) }), glaze: mat({ map: paint(256, 256, plaster('#7b4a2a', ['#4f2d18', '#a06a3c', '#5f6f3c'])), roughness: .5, flatShading: true }), thatch: mat({ map: paint(256, 256, plaster('#b59a62', ['#8a7242', '#d6bd84', '#6f5a34'])), side: THREE.DoubleSide }), hill: mat({ map: paint(512, 512, (pen, w, h) => { pen.fillStyle = '#7f8a55'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#5f6f3f', '#9aa06c', '#6d7a48', '#a3966a'], 4, .45); }) }), stone: mat({ map: paint(512, 256, stone) }),
-    red: mat({ map: facade('#8e3d2c', '#e9dcbf') }), shop: mat({ map: facade('#6f4630', '#dccaa4') }),
-    wood: mat({ color: 0x7c3a2a }), dark: mat({ color: 0x5b3b28 }), ridge: mat({ color: 0x4d5557 }), under: mat({ color: 0x6b3426, side: THREE.DoubleSide }),
+    brick: mat({ map: paint(512, 512, brick) }), redwall: mat({ map: paint(256, 256, plaster('#a5412f', ['#7f2f22', '#c0604a', '#8e3a2b'])) }), white: mat({ map: paint(256, 256, plaster('#ece6d6', ['#cfc6b0', '#ffffff', '#b9ae94'])) }), glaze: mat({ map: paint(256, 256, plaster('#7b4a2a', ['#4f2d18', '#a06a3c', '#5f6f3c'])), roughness: .5, flatShading: true }), thatch: mat({ map: paint(256, 256, plaster('#b59a62', ['#8a7242', '#d6bd84', '#6f5a34'])), side: THREE.DoubleSide }), hill: mat({ map: paint(512, 512, (pen, w, h) => { pen.fillStyle = '#7f8a55'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#5f6f3f', '#9aa06c', '#6d7a48', '#a3966a'], 4, .45); }) }), stone: mat({ map: paint(512, 256, stone(era)) }),
+    red: mat({ map: facade(era, true) }), shop: mat({ map: facade(era, false) }), dou: mat({ color: era === 'ming' ? 0x3c7480 : ERAS[era].wood }),
+    wood: mat({ color: ERAS[era].wood }), dark: mat({ color: 0x5b3b28 }), ridge: mat({ color: 0x4d5557 }), under: mat({ color: 0x6b3426, side: THREE.DoubleSide }),
     tint: mat({ color: 0xffffff, side: THREE.DoubleSide }), water: mat({ color: 0x6f9aa3, roughness: .22, metalness: .1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), ground: mat({ map: paint(1024, 1024, ground) }), grass: mat({ map: paint(512, 512, grass) }),
   };
 }
@@ -113,18 +170,23 @@ const facadeUv = (kind: Bay | 'plain', lo = 0, hi = 1) => { const at = BAY_AT[ki
 /** 民房（长宽高都是 1，屋脊沿东西向，门朝 +z）：墙连山尖一块，屋面一块，成批摆。 */
 export function houseShapes(front: Bay[] = ['window', 'door', 'window'], back: Bay | 'plain' = 'plain', ribs = 4.2) {
   const walls: THREE.BufferGeometry[] = [];
-  front.forEach((kind, i) => { const [l, r] = [-.5 + i / front.length, -.5 + (i + 1) / front.length]; walls.push(flatQuad([[l, 0, .5], [r, 0, .5], [r, 1, .5], [l, 1, .5]], facadeUv(kind))); });
-  walls.push(flatQuad([[.5, 0, -.5], [-.5, 0, -.5], [-.5, 1, -.5], [.5, 1, -.5]], facadeUv(back)));
+  /** 屋面高度：墙顶、山尖都顶到屋面底下，不留缝。 */
+  const slope = (t: number) => .93 + .66 * (t * .7 + t * t * .3); const under = (z: number) => slope(1 - Math.abs(z) / .74) - .012; const eave = under(.5);
+  front.forEach((kind, i) => { const [l, r] = [-.5 + i / front.length, -.5 + (i + 1) / front.length]; walls.push(flatQuad([[l, 0, .5], [r, 0, .5], [r, eave, .5], [l, eave, .5]], facadeUv(kind))); });
+  walls.push(flatQuad([[.5, 0, -.5], [-.5, 0, -.5], [-.5, eave, -.5], [.5, eave, -.5]], facadeUv(back)));
   for (const s of [1, -1]) {
-    walls.push(flatQuad([[s * .5, 0, s * .5], [s * .5, 0, -s * .5], [s * .5, 1, -s * .5], [s * .5, 1, s * .5]], facadeUv('plain')));
-    walls.push(flatQuad([[s * .5, 1, s * .5], [s * .5, 1, -s * .5], [s * .5, 1.5, 0], [s * .5, 1.5, 0]], facadeUv('plain', .3, .7)));
+    walls.push(flatQuad([[s * .5, 0, s * .5], [s * .5, 0, -s * .5], [s * .5, eave, -s * .5], [s * .5, eave, s * .5]], facadeUv('plain')));
+    for (let i = 0; i < 4; i += 1) { const [p, q] = [s * (.5 - i * .25), s * (.25 - i * .25)]; walls.push(flatQuad([[s * .5, eave - .001, p], [s * .5, eave - .001, q], [s * .5, under(q), q], [s * .5, under(p), p]], facadeUv('plain', .3, .7))); }
   }
-  const roof = [1, -1].map((f) => sheet(1, 3, (u, t) => [(u - .5) * 1.13 * f, .93 + .66 * (t * .7 + t * t * .3), f * .74 * (1 - t), u * ribs, t * (ribs > 6 ? .4 : 1.7)]));
+  const roof = [1, -1].map((f) => sheet(1, 3, (u, t) => [(u - .5) * 1.13 * f, slope(t), f * .74 * (1 - t), u * ribs, t * (ribs > 6 ? .4 : 1.7)]));
+  // 屋面有厚度：檐口一条边，两头山面各一条边。
+  for (const f of [1, -1]) { roof.push(flatQuad([[-.565 * f, .85, f * .74], [.565 * f, .85, f * .74], [.565 * f, .93, f * .74], [-.565 * f, .93, f * .74]], [[0, .02], [ribs, .02], [ribs, .06], [0, .06]])); for (const s of [1, -1]) for (let i = 0; i < 3; i += 1) { const [a, b] = f * s > 0 ? [i / 3, (i + 1) / 3] : [(i + 1) / 3, i / 3]; roof.push(flatQuad([[s * .565, slope(a) - .08, f * .74 * (1 - a)], [s * .565, slope(b) - .08, f * .74 * (1 - b)], [s * .565, slope(b), f * .74 * (1 - b)], [s * .565, slope(a), f * .74 * (1 - a)]], [[0, .02], [.1, .02], [.1, .06], [0, .06]])); } }
   return { walls: mergeGeometries(walls)!, roof: mergeGeometries(roof)! };
 }
 
 /** 零件攒着：成批的按「形状 + 材料」合成一次画，大房子的零件焊成一块。一片地方一个，走远了整片不画。 */
 export class Chunk {
+  constructor(readonly era: Era = 'tang') {}
   private many = new Map<string, { geometry: THREE.BufferGeometry; paint: Paint; items: Array<[THREE.Matrix4, number?]> }>();
   private solid = new Map<Paint, THREE.BufferGeometry[]>();
   put(key: string, geometry: THREE.BufferGeometry, paintName: Paint, matrix: THREE.Matrix4, color?: number) {
@@ -151,50 +213,102 @@ export class Chunk {
   }
 }
 
-/** 屋顶：坡面往里凹、檐角微翘。hip 四面坡（庑殿），否则两面坡（悬山）。 */
+/** 屋顶：坡面往里凹、檐角翘多少看时代。hip 四面坡（庑殿），否则两面坡（悬山）。 */
 export function roof(chunk: Chunk, at: THREE.Matrix4, w: number, d: number, h: number, hip: boolean, tiles: Paint = 'tile') {
-  const trim: Paint = tiles === 'gold' ? 'gold' : 'ridge';
-  const ridge = hip ? Math.max(w * .1, w / 2 - (d / 2) * .86) : w / 2; const lift = hip ? Math.min(1.1, d * .055) : .1; const unit = 2.4;
-  const rise = (t: number, s: number) => h * (t * .62 + t * t * .38) + lift * Math.abs(s) ** 7 * (1 - t) ** 2;
-  const half = (t: number) => w / 2 + (ridge - w / 2) * t;
-  for (const f of [1, -1]) chunk.weld(tiles, sheet(hip ? 12 : 2, 4, (u, t) => { const s = (u * 2 - 1) * f; return [s * half(t), rise(t, s), (f * d * (1 - t)) / 2, (s * half(t)) / unit, (t * Math.hypot(d / 2, h)) / unit]; }), at);
-  if (hip) for (const f of [1, -1]) chunk.weld(tiles, sheet(8, 4, (u, t) => { const s = -(u * 2 - 1) * f; return [f * half(t), rise(t, s), (s * d * (1 - t)) / 2, (s * d * (1 - t)) / 2 / unit, (t * Math.hypot(w / 2 - ridge, h)) / unit]; }), at);
-  else for (const f of [1, -1]) chunk.weld('red', flatQuad([[f * (w / 2 - .6), .05, f * d * .36], [f * (w / 2 - .6), .05, -f * d * .36], [f * (w / 2 - .6), h * .86, 0], [f * (w / 2 - .6), h * .86, 0]], facadeUv('plain', .3, .7)), at);
-  chunk.weld('under', new THREE.PlaneGeometry(w * .985, d * .985).rotateX(Math.PI / 2).translate(0, .02, 0), at);
+  const look = ERAS[chunk.era]; const trim: Paint = tiles === 'gold' ? 'gold' : 'ridge'; const small = h < 1.2;
+  const ridge = hip ? Math.max(w * .04, w / 2 - (d / 2) * .86) : w / 2; const lift = hip ? Math.min(1.25, d * .058) * look.lift : .1 * look.lift; const unit = 2.4;
+  const rise = (t: number, s: number) => h * (t * (1 - look.dip) + t * t * look.dip) + lift * Math.abs(s) ** 6 * (1 - t) ** 2;
+  const half = (t: number) => w / 2 + (ridge - w / 2) * t; const edge = small ? .12 : .3;
+  for (const f of [1, -1]) chunk.weld(tiles, sheet(hip ? 12 : 2, small ? 2 : 4, (u, t) => { const s = (u * 2 - 1) * f; return [s * half(t), rise(t, s), (f * d * (1 - t)) / 2, (s * half(t)) / unit, (t * Math.hypot(d / 2, h)) / unit]; }), at);
+  // 檐口有厚度：瓦当和椽头那一条边。
+  for (const f of [1, -1]) chunk.weld(trim, sheet(hip ? 12 : 1, 1, (u, t) => { const s = (u * 2 - 1) * f; return [(s * w) / 2, rise(0, s) - edge * (1 - t), (f * d) / 2, u, t]; }), at);
+  if (hip) for (const f of [1, -1]) {
+    chunk.weld(tiles, sheet(8, 4, (u, t) => { const s = -(u * 2 - 1) * f; return [f * half(t), rise(t, s), (s * d * (1 - t)) / 2, (s * d * (1 - t)) / 2 / unit, (t * Math.hypot(w / 2 - ridge, h)) / unit]; }), at);
+    chunk.weld(trim, sheet(8, 1, (u, t) => { const s = -(u * 2 - 1) * f; return [(f * w) / 2, rise(0, s) - edge * (1 - t), (s * d) / 2, u, t]; }), at);
+  } else if (!small) for (const f of [1, -1]) { // 山面：墙一直砌到屋面底下，外面钉搏风板
+    const x = f * (w / 2 - .6); for (let i = 0; i < 4; i += 1) { const [p, q] = [f * (1 - i / 2), f * (.5 - i / 2)]; const top = (s: number) => rise(1 - Math.abs(s), 0) - .04; chunk.weld('red', flatQuad([[x, -.04, (p * d * .84) / 2], [x, -.04, (q * d * .84) / 2], [x, Math.max(-.03, top(q * .84)), (q * d * .84) / 2], [x, Math.max(-.03, top(p * .84)), (p * d * .84) / 2]], facadeUv('plain', .3, .7)), at); }
+    for (const g of [1, -1]) chunk.weld('wood', sheet(3, 1, (u, t) => { const k = f * g > 0 ? u : 1 - u; return [(f * w) / 2, rise(k, 0) - .34 * (1 - t), (g * d * (1 - k)) / 2, u, t]; }), at);
+  }
+  // 檐底跟着檐角一起翘。
+  chunk.weld('under', small ? new THREE.PlaneGeometry(w * .985, d * .985).rotateX(Math.PI / 2).translate(0, -.02, 0) : sheet(hip ? 10 : 1, hip ? 6 : 1, (u, v) => { const [s, t] = [u * 2 - 1, v * 2 - 1]; return [(s * w * .99) / 2, lift * Math.abs(s * t) ** 6 - edge * .8, (t * d * .99) / 2, u, v]; }), at);
   const k = Math.min(1, h / 3.2);
   chunk.weld(trim, boxOf(ridge * 2 + .2, .5 * k, .42 * k).translate(0, h - .1 * k, 0), at);
-  if (hip) for (const sx of [1, -1]) {
-    chunk.weld(trim, new THREE.TorusGeometry(.62 * k, .24 * k, 5, 8, Math.PI * .75).rotateY(sx > 0 ? Math.PI : 0).translate(sx * (ridge - .1), h + .42 * k, 0), at);
-    for (const sz of [1, -1]) chunk.weld(trim, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 6 }, (_, i) => V(sx * half(i / 5), rise(i / 5, 1) + .12 * k, (sz * d * (1 - i / 5)) / 2))), 8, .17 * k, 5), at);
+  if (!hip) return;
+  if (ridge < w * .08) chunk.weld('gold', bare(new THREE.SphereGeometry(.55 * Math.max(.6, k), 10, 8)).translate(0, h + .75 * k, 0), at); // 攒尖顶上的宝顶
+  for (const sx of [1, -1]) {
+    if (ridge >= w * .08) {
+      // 正脊两头：汉代只是略高的瓦头，南北朝到唐是往里卷的鸱尾，宋以后是张口咬脊的吻兽。
+      if (look.ridge === 'plain') chunk.weld(trim, boxOf(.5 * k, .85 * k, .5 * k).translate(sx * ridge, h - .1 * k, 0), at);
+      if (look.ridge === 'owl') chunk.weld(trim, new THREE.TorusGeometry(.62 * k, .24 * k, 5, 8, Math.PI * .75).rotateY(sx > 0 ? Math.PI : 0).translate(sx * (ridge - .1), h + .42 * k, 0), at);
+      if (look.ridge === 'beast') { chunk.weld(trim, boxOf(.95 * k, 1.25 * k, .4 * k).translate(sx * (ridge - .2), h, 0), at); chunk.weld(trim, new THREE.TorusGeometry(.28 * k, .2 * k, 5, 7, Math.PI * .8).rotateY(sx > 0 ? 0 : Math.PI).translate(sx * (ridge - .12), h + 1.12 * k, 0), at); }
+    }
+    for (const sz of [1, -1]) {
+      chunk.weld(trim, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 6 }, (_, i) => V(sx * half(i / 5), rise(i / 5, 1) + .12 * k, (sz * d * (1 - i / 5)) / 2))), 8, .17 * k, 5), at);
+      if (chunk.era === 'ming' && !small) for (let q = 1; q < 5; q += 1) { const t = q * .055; chunk.weld(trim, boxOf(.2, .42, .2).translate(sx * half(t), rise(t, 1) + .2 * k, (sz * d * (1 - t)) / 2), at); } // 檐角一排小兽
+    }
   }
 }
 
-type HallOption = { bays?: number; front?: (i: number, n: number) => Bay; hip?: boolean; base?: number; over?: number; tiers?: number; paint?: 'red' | 'shop'; columns?: boolean; tiles?: Paint };
-/** 一座殿：台基、按间分的墙面、檐柱、屋顶；tiers 是重檐层数。 */
-export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, z: number, w: number, d: number, h: number, turn = 0, { bays, front, hip = true, base = .6, over = 1.9, tiers = 1, paint: skin = 'red', columns = true, tiles = 'tile' }: HallOption = {}) {
-  const at = place(x, y, z, turn); const n = bays ?? Math.max(1, Math.round(w / 4.2)); const faceOf = front ?? ((i: number) => (Math.abs(i - (n - 1) / 2) < Math.max(.6, n * .18) ? 'door' : 'window'));
+/** 一朵斗拱：大斗、横拱、小斗，再往外挑。底面在 y=0，朝 +z 挑出，尺寸按 1 米算。 */
+function bracketShape({ heads, out }: EraLook['set']) {
+  const parts = [boxOf(.42, .26, .42)];
+  for (let level = 0; level < out; level += 1) { const [y, z, wide] = [.26 + level * .36, level * .34, 1.15 + level * .25]; parts.push(boxOf(wide, .2, .2).translate(0, y, z)); if (out > 1) parts.push(boxOf(.2, .2, .6 + level * .5).translate(0, y, z * .5 + .2)); for (let i = 0; i < heads; i += 1) parts.push(boxOf(.24, .16, .26).translate((i / (heads - 1) - .5) * (wide - .24), y + .2, z)); }
+  return mergeGeometries(parts)!;
+}
+const brackets = new Map<Era, THREE.BufferGeometry>();
+const bracket = (era: Era) => { if (!brackets.has(era)) brackets.set(era, bracketShape(ERAS[era].set)); return brackets.get(era)!; };
+
+type HallOption = { bays?: number; front?: (i: number, n: number) => Bay; hip?: boolean; base?: number; over?: number; tiers?: number; paint?: 'red' | 'shop'; columns?: boolean; tiles?: Paint; /** 前后两面一样（城楼）。 */ both?: boolean };
+/** 开间取单数，正中一间开门。 */
+const oddBays = (w: number) => 2 * Math.max(0, Math.round((w / 4.2 - 1) / 2)) + 1;
+/** 一座殿：台基、按间分的墙面、檐柱、斗拱、屋顶；tiers 是重檐层数。 */
+export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, z: number, w: number, d: number, h: number, turn = 0, { bays, front, hip = true, base = .6, over = 1.9, tiers = 1, paint: skin = 'red', columns = true, tiles = 'tile', both = false }: HallOption = {}) {
+  const at = place(x, y, z, turn); const n = bays ?? oddBays(w); const wide = Math.max(1, Math.round(n * .36) | 1); const faceOf = front ?? ((i: number) => (Math.abs(i - (n - 1) / 2) <= (wide - 1) / 2 ? 'door' : 'window'));
+  const look = ERAS[chunk.era]; const { size, out, between } = look.set; const deep = columns ? (.26 + out * .36) * size : .3;
   if (base) chunk.weld('stone', boxOf(w + over * 1.3, base, d + over * 1.3, 4), at);
-  let [top, ww, dd] = [base, w, d];
+  let [top, ww, dd] = [base, w, d]; let low = 0;
   for (let t = 0; t < tiers; t += 1) {
-    const tall = t ? h * .5 : h; const bw = ww / n; const sides = Math.max(1, Math.round(dd / 4.2));
+    const tall = t ? h * .5 : h; const bw = ww / n; const sides = Math.max(1, Math.round(dd / 4.2)); const sw = dd / sides;
     for (let i = 0; i < n; i += 1) {
       const [l, r] = [-ww / 2 + i * bw, -ww / 2 + (i + 1) * bw];
       chunk.weld(skin, flatQuad([[l, top, dd / 2], [r, top, dd / 2], [r, top + tall, dd / 2], [l, top + tall, dd / 2]], facadeUv(faceOf(i, n))), at);
-      chunk.weld(skin, flatQuad([[r, top, -dd / 2], [l, top, -dd / 2], [l, top + tall, -dd / 2], [r, top + tall, -dd / 2]], facadeUv(faceOf(i, n) === 'door' && base > 2 ? 'door' : 'window')), at);
+      chunk.weld(skin, flatQuad([[r, top, -dd / 2], [l, top, -dd / 2], [l, top + tall, -dd / 2], [r, top + tall, -dd / 2]], facadeUv(both ? faceOf(i, n) : faceOf(i, n) === 'door' && base > 2 ? 'door' : chunk.era === 'ming' ? 'plain' : 'window')), at);
     }
-    for (const f of [1, -1]) for (let i = 0; i < sides; i += 1) { const [p, q] = [f * (dd / 2 - (i * dd) / sides), f * (dd / 2 - ((i + 1) * dd) / sides)]; chunk.weld(skin, flatQuad([[(f * ww) / 2, top, p], [(f * ww) / 2, top, q], [(f * ww) / 2, top + tall, q], [(f * ww) / 2, top + tall, p]], facadeUv('window')), at); }
-    if (columns) for (let i = 0; i <= n; i += 1) for (const f of [1, -1]) {
-      const [cx, cz] = [-ww / 2 + i * bw, f * (dd / 2 + .05)];
-      chunk.weld('wood', new THREE.CylinderGeometry(.2, .23, tall, 7, 1, true).translate(cx, top + tall / 2, cz), at);
-      chunk.weld('wood', boxOf(1.1, .22, .34).translate(cx, top + tall + .1, f * (dd / 2 + .7)), at);
+    for (const f of [1, -1]) for (let i = 0; i < sides; i += 1) { const [p, q] = [f * (dd / 2 - i * sw), f * (dd / 2 - (i + 1) * sw)]; chunk.weld(skin, flatQuad([[(f * ww) / 2, top, p], [(f * ww) / 2, top, q], [(f * ww) / 2, top + tall, q], [(f * ww) / 2, top + tall, p]], facadeUv(chunk.era === 'song' || chunk.era === 'ming' ? 'plain' : 'window')), at); }
+    if (columns) {
+      const set = (px: number, pz: number, way: number, scale = size) => chunk.put(`dou-${chunk.era}`, bracket(chunk.era), 'dou', new THREE.Matrix4().multiplyMatrices(at, place(px, top + tall, pz, way, scale, scale, scale)));
+      for (const f of [1, -1]) for (let i = 0; i <= n; i += 1) {
+        const px = -ww / 2 + i * bw; chunk.weld('wood', new THREE.CylinderGeometry(.2, .23, tall, 7, 1, true).translate(px, top + tall / 2, f * (dd / 2 + .05)), at); set(px, f * (dd / 2 + .05), f > 0 ? 0 : Math.PI);
+        if (i < n) for (let q = 1; q <= between; q += 1) set(px + (q * bw) / (between + 1), f * (dd / 2 + .05), f > 0 ? 0 : Math.PI);
+      }
+      for (const f of [1, -1]) for (let i = 0; i <= sides; i += 1) { const pz = -dd / 2 + i * sw; if (i && i < sides) { chunk.weld('wood', new THREE.CylinderGeometry(.2, .23, tall, 7, 1, true).translate(f * (ww / 2 + .05), top + tall / 2, pz), at); } if (i && i < sides) set(f * (ww / 2 + .05), pz, (f * Math.PI) / 2); if (i < sides) for (let q = 1; q <= between; q += 1) set(f * (ww / 2 + .05), pz + (q * sw) / (between + 1), (f * Math.PI) / 2); }
+      // 斗拱后面的墙补到檐下。
+      chunk.weld(chunk.era === 'ming' ? 'dou' : 'white', boxOf(ww - .1, deep, dd - .1).translate(0, top + tall, 0), at);
     }
-    top += tall + .3;
-    const last = t === tiers - 1; const high = last ? (dd + over * 2) * .3 : dd * .17;
+    top += tall + deep; low ||= top - .3;
+    const last = t === tiers - 1; const high = last ? (dd + over * 2) * look.rise : dd * .17;
     roof(chunk, new THREE.Matrix4().multiplyMatrices(at, place(0, top, 0)), ww + over * 2, dd + over * 2, high, hip, tiles);
     top += high * (last ? 1 : .72); ww *= .82; dd *= .74;
   }
-  blocks?.add(x, z, w + over * 1.3, d + over * 1.3, y + top, turn, y);
+  if (blocks) { blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + low, turn); blocks.add(x, z, w + over * 2, d + over * 2, y + top, turn, y + low); }
   return y + top;
+}
+
+/** 门殿：两头砌墙，中间三间敞开能走过去。 */
+export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: number, d: number, h: number, tiles: Paint) {
+  const at = place(x, 0, z); const { size, out, between } = ERAS[chunk.era].set; const deep = (.26 + out * .36) * size; const clear = Math.min(w * .5, 12); const side = (w - clear) / 2;
+  for (const s of [1, -1]) {
+    chunk.weld('stone', boxOf(side + .8, .35, d + 1.4, 4).translate(s * (clear / 2 + side / 2 + .4), 0, 0), at);
+    for (const f of [1, -1]) chunk.weld('red', flatQuad([[-side / 2, .35, 0], [side / 2, .35, 0], [side / 2, h, 0], [-side / 2, h, 0]], facadeUv('window')).rotateY(f > 0 ? 0 : Math.PI).translate(s * (clear / 2 + side / 2), 0, f * d / 2), at);
+    for (const e of [0, 1]) for (const f of [1, -1]) chunk.weld('red', flatQuad([[-d / 2, .35, 0], [d / 2, .35, 0], [d / 2, h, 0], [-d / 2, h, 0]], facadeUv('plain')).rotateY((f * Math.PI) / 2).translate(s * (clear / 2 + e * side) + f * .02, 0, 0), at);
+    blocks.add(x + s * (clear / 2 + side / 2 + .2), z, side + .6, d + 1.2, h, 0);
+  }
+  const n = Math.max(3, Math.round(clear / 3)) | 1;
+  for (let i = 0; i <= n; i += 1) for (const f of [1, 0, -1]) { const px = -clear / 2 + (i * clear) / n; if (f === 0 && i && i < n) continue; chunk.weld('wood', new THREE.CylinderGeometry(.2, .23, h, 8).translate(px, h / 2, (f * d) / 2), at); blocks.add(x + px, z + (f * d) / 2, .4, .4, h); }
+  for (const f of [1, -1]) { chunk.weld('dou', boxOf(w, .55, .3).translate(0, h - .55, (f * d) / 2), at); const count = Math.round((w / 3) * (between + 1) * .6); for (let i = 0; i <= count; i += 1) chunk.put(`dou-${chunk.era}`, bracket(chunk.era), 'dou', new THREE.Matrix4().multiplyMatrices(at, place(-w / 2 + (i * w) / count, h, (f * d) / 2, f > 0 ? 0 : Math.PI, size, size, size))); }
+  chunk.weld('dou', boxOf(w - .1, deep, d - .1).translate(0, h, 0), at);
+  const over = 1.8; const high = (d + over * 2) * ERAS[chunk.era].rise; roof(chunk, new THREE.Matrix4().multiplyMatrices(at, place(0, h + deep, 0)), w + over * 2, d + over * 2, high, true, tiles);
+  blocks.add(x, z, w + over * 2, d + over * 2, h + deep + high, 0, h - .3);
 }
 
 export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean };
@@ -235,7 +349,7 @@ export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, tu
   const [lx, lz] = spot(0, 0); blocks.add(lx, lz, wide, deep, high + 12, turn, clear - .3);
   chunk.weld('stone', boxOf(wide + .4, .35, deep + .4, 4).translate(0, high, 0), at);
   for (const f of [1, -1]) { for (let px = -wide / 2 + .3; px <= wide / 2; px += 2.6) chunk.weld('wood', boxOf(.16, 1.1, .16).translate(px, high + .35, (f * deep) / 2), at); for (const up of [.8, 1.3]) chunk.weld('wood', boxOf(wide, .12, .12).translate(0, high + up, (f * deep) / 2), at); }
-  hall(chunk, null, x, high + .35, z, wide * .8, deep * .56, 4.2, turn, { base: .5, over: 2.4, tiers: city && !arch ? 1 : 2, tiles });
+  hall(chunk, null, x, high + .35, z, wide * .8, deep * .56, 4.2, turn, { base: .5, over: 2.4, tiers: city && !arch ? 1 : 2, tiles, both: true });
 }
 
 /** 一团叶子：球面鼓鼓囊囊的。 */

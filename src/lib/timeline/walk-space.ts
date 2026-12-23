@@ -184,7 +184,8 @@ export function wallRuns(city: City, step: number): Run[] {
   const order = ['palace', 'court', 'market', 'temple', 'garden'];
   city.zones.filter((zone) => isLive(zone, step) && hasWall(city, zone, step)).sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)).forEach((zone) => {
     const ring = zoneRing(zone).map(toWalk); const [cx, cy] = ringCenter(ring);
-    const kind: Run['kind'] = zone.kind === 'palace' || zone.kind === 'court' ? 'palace' : zone.kind === 'market' ? 'market' : 'fence';
+    const own0 = frameOf(ring); // 不大的宫院、衙署用矮墙和小门，盖不下宫城那样的大门楼
+    const kind: Run['kind'] = (zone.kind === 'palace' || zone.kind === 'court') && Math.min(own0.w, own0.d) > 42 ? 'palace' : zone.kind === 'market' ? 'market' : 'fence';
     const own = ringRuns(straighten(ring, true), kind);
     const kept = own.filter((run) => !along(run, 7, 9));
     runs.push(...kept);
@@ -194,11 +195,13 @@ export function wallRuns(city: City, step: number): Run[] {
     // 有名字的宫门先开，那一面就不再另开。
     const named = kind === 'palace' ? (city.walk?.gates ?? []).filter((gate) => isLive(gate, step) && lineGap(ring, ...toWalk(gate.at), true) < 12).map((gate) => { open(runs, toWalk(gate.at), { kind: 'palace', passes: gate.passes ?? 1, name: gate.name }, 12); return toWalk(gate.at); }) : [];
     const done = (point: Point) => named.some((at) => own.some((run) => project(run, point).off < 1 && project(run, at).off < 12 && project(run, at).along > -2 && project(run, at).along < runLength(run) + 2));
+    /** 城门名单里已经有的宫门（如临安和宁门）就在旁边，不再另开。 */
+    const held = (point: Point) => runs.some((run) => run.openings.some((opening) => { if (!opening.name) return false; const [x, y] = gatePoint(run, opening); return Math.hypot(x - point[0], y - point[1]) < 40 && lineGap(ring, x, y, true) < 9; }));
     const door = (point: Point, passes = 1) => open(runs, point, { kind: kind === 'palace' ? 'palace' : kind === 'market' ? 'market' : 'ward', passes });
-    if (kind === 'palace') { if (!done(s)) door(s, 3); if (!done(n)) door(n); if (zone.kind === 'court') { if (!done(e)) door(e); if (!done(w)) door(w); } }
+    if (kind === 'palace') { if (!done(s) && !held(s)) door(s, 3); if (!done(n) && !held(n)) door(n); if (zone.kind === 'court') { if (!done(e)) door(e); if (!done(w)) door(w); } }
     // 市场四面开门，对着里面的「井」字街或十字街。
     else if (kind === 'market') { const f = frameOf(ring); const { nx, nz } = marketParts(f.w, f.d, onAvenue(city, step, ring)); own.forEach((run) => { const level = Math.abs((run.b[0] - run.a[0]) * Math.cos(f.turn) - (run.b[1] - run.a[1]) * Math.sin(f.turn)) > runLength(run) / 2; const n = level ? nx : nz; for (let i = 1; i < Math.max(2, n); i += 1) { const t = i / Math.max(2, n); door([run.a[0] + (run.b[0] - run.a[0]) * t, run.a[1] + (run.b[1] - run.a[1]) * t]); } }); }
-    else door(s);
+    else { door(s); if (zone.kind === 'palace' || zone.kind === 'court') door(n); }
   });
   // 里圈的墙没有门的，南北各补一道，免得走不进去。
   inner.filter((ring) => ring.length > 2 && !ring.some((run) => run.openings.length)).forEach((ring) => { const mids = ring.map((run) => [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2] as Point).sort((p, q) => p[1] - q[1]); [mids[0], mids[mids.length - 1]].forEach((point) => open(ring, point, { kind: 'palace', passes: 1 })); });
@@ -239,6 +242,8 @@ export function spotAt(city: City, step: number, runs: Run[], x: number, z: numb
   const bridge = city.walk?.bridges?.find((item) => isLive(item, step) && Math.hypot(item.at[0] / SHRINK - x, item.at[1] / SHRINK - z) < 16);
   if (bridge) return { name: bridge.name, kind: '桥', text: bridge.text };
   const zone = city.zones.filter((item) => isLive(item, step) && inRing(zoneRing(item), rx, ry)).sort((p, q) => ringArea(zoneRing(p)) - ringArea(zoneRing(q)))[0];
+  const hall = city.walk?.plans?.filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step) && Math.abs(item.at[0] / SHRINK - x) < item.size[0] / 2 + 5 && Math.abs(item.at[1] / SHRINK - z) < item.size[1] / 2 + 6).sort((p, q) => Math.hypot(p.at[0] / SHRINK - x, p.at[1] / SHRINK - z) - Math.hypot(q.at[0] / SHRINK - x, q.at[1] / SHRINK - z))[0];
+  if (hall && zone?.kind === 'palace') return { name: hall.name!, kind: zone.name, text: hall.text ?? '' };
   if (zone) return { name: zone.name, kind: KIND_LABEL[zone.kind], text: zone.text };
   const river = city.rivers.find((item) => isLive(item, step) && lineGap(item.points, rx, ry) < item.width / 2 + 34);
   if (river) return { name: river.name, kind: '河渠', text: river.text };
