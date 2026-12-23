@@ -158,7 +158,7 @@ const themes = themesByEvent(records).get(event.id) ?? [];
               <circle class={`ep-era-dot importance-${item.importance}`} cx={x.toFixed(1)} cy={y.toFixed(1)} r={item.importance <= 2 ? 4.5 : 3.2} />
             </a>
           ))}
-          {eraTicks.map((year) => <text class="ep-era-tick" x={eraX(year).toFixed(1)} y={eraHeight - 2} text-anchor="middle">{shortYear(year)}</text>)}
+          {eraTicks.map((year) => <text class="ep-era-tick" x={(eraX(year) > ERA_W - 20 ? ERA_W : eraX(year)).toFixed(1)} y={eraHeight - 2} text-anchor={eraX(year) > ERA_W - 20 ? 'end' : 'middle'}>{shortYear(year)}</text>)}
         </svg></div>
         {eraMajor.length > 0 && (
           <p class="ep-era-list">这段时间的大事：{eraMajor.map((item, index) => <>{index > 0 && '、'}<a href={hrefOf(item)}>{item.title}（{shortYear(item.year)}）</a></>)}</p>

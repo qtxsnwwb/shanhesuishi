@@ -7,12 +7,12 @@ import '../../styles/system.css';
 import { SYSTEM_TOPICS, systemPagePath } from '../../lib/timeline/systems';
 ---
 
-<BaseLayout title="制度图解 · 山河岁时" description="山河岁时制度图解：官制、科举、赋税、兵制，一个时期一张图，看懂历代怎样设官、选人、收税、养兵。">
+<BaseLayout title="制度图解 · 山河岁时" description="山河岁时制度图解：官制、科举、赋税、兵制、货币、礼制，一个时期一张图，看懂历代怎样设官、选人、收税、养兵。">
   <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '制度图解' }]} />
   <article class="ep bt-index">
     <header class="ep-head">
       <h1>制度图解</h1>
-      <p class="ep-lead">谁来管事，怎样当官，一户人家要交多少税，兵从哪里来。每个时期画成一张图，一期一期往后翻，看制度怎样变。</p>
+      <p class="ep-lead">谁来管事，怎样当官，一户人家要交多少税，兵从哪里来，买东西用什么钱，见面行什么礼。每个时期画成一张图，一期一期往后翻，看制度怎样变。</p>
     </header>
     <ol class="sy-list">
       {SYSTEM_TOPICS.map((topic) => (
