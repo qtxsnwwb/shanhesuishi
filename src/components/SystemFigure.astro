@@ -1,9 +1,10 @@
 ---
 /* 制度图解的一张图：机构图、流程图、账单、军队三栏。全部在构建时画好，窄屏自动改成上下排。 */
 import type { LedgerKind, SystemFigure } from '../lib/timeline/system-model';
+import MoneyShape from './MoneyShape.astro';
 
-interface Props { figure: SystemFigure; label: string }
-const { figure, label } = Astro.props;
+interface Props { figure: SystemFigure; label: string; /** 流程图里「谁」一栏的叫法 */ who?: string }
+const { figure, label, who = '谁定' } = Astro.props;
 const KIND_TEXT: Record<LedgerKind, string> = { grain: '粮', cloth: '布', coin: '钱', silver: '银', labor: '役', other: '杂' };
 ---
 
@@ -41,7 +42,7 @@ const KIND_TEXT: Record<LedgerKind, string> = { grain: '粮', cloth: '布', coin
           <li class:list={[{ 'is-fresh': step.fresh }]}>
             <strong>{step.name}</strong>
             {step.where && <span><i>在哪</i>{step.where}</span>}
-            {step.who && <span><i>谁定</i>{step.who}</span>}
+            {step.who && <span><i>{who}</i>{step.who}</span>}
             {step.note && <small>{step.note}</small>}
             {step.gain && <em>{step.gain}</em>}
           </li>
@@ -64,6 +65,21 @@ const KIND_TEXT: Record<LedgerKind, string> = { grain: '粮', cloth: '布', coin
           </li>
         ))}
       </ul>
+    </>
+  )}
+
+  {figure.type === 'money' && (
+    <>
+      <section class="sy-issuer"><h4>谁发的</h4><ul>{figure.issuer.map((item) => <li class:list={[{ 'is-fresh': item.fresh }]}><strong>{item.name}</strong>{item.note && <small>{item.note}</small>}</li>)}</ul></section>
+      <ul class="sy-coins">
+        {figure.coins.map((coin) => (
+          <li class:list={[{ 'is-fresh': coin.fresh }]}>
+            <MoneyShape shape={coin.shape} mm={coin.mm} face={coin.face} metal={coin.metal} />
+            <div><strong>{coin.name}</strong><span>{coin.metal}{coin.mm && coin.shape !== 'note' ? ` · 约 ${coin.mm} 毫米` : ''}</span><b>{coin.worth}</b>{coin.note && <small>{coin.note}</small>}</div>
+          </li>
+        ))}
+      </ul>
+      <section class="sy-issuer is-use"><h4>怎么用</h4><ul>{figure.use.map((item) => <li class:list={[{ 'is-fresh': item.fresh }]}><strong>{item.name}</strong>{item.note && <small>{item.note}</small>}</li>)}</ul></section>
     </>
   )}
 

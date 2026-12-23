@@ -92,6 +92,33 @@
 .sy-bills .is-labor { --k: #a8322a; }
 .sy-bills .is-other { --k: #6d6248; }
 
+/* 钱币图：谁发的 → 钱长什么样 → 怎么用 */
+.sy-issuer h4 { margin: 0 0 .5rem; color: var(--cinnabar); font-size: 1rem; }
+.sy-issuer ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .6rem; }
+.sy-issuer li { padding: .6rem .8rem; border: 1px solid var(--line-soft); border-left: 4px solid #8a6116; background: #fffdf6; line-height: 1.5; }
+.sy-issuer.is-use li { border-left-color: #3f6468; }
+.sy-issuer strong { display: block; }
+.sy-coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .8rem; }
+.sy-issuer + .sy-coins, .sy-coins + .sy-issuer { margin-top: 1.1rem !important; }
+.sy-coins li { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); gap: .8rem; align-items: center; padding: .8rem; border: 1px solid var(--line-soft); background: #fffdf6; line-height: 1.5; }
+.sy-coins li > svg { justify-self: center; max-width: 100%; height: auto; }
+.sy-coins strong { display: block; font-size: 1.1rem; }
+.sy-coins span { display: block; color: var(--ink-faint); font-size: .86rem; }
+.sy-coins b { display: block; color: #7a4a2a; }
+.mo { --m: #b98b56; --d: #5e3d1c; }
+.mo.is-silver { --m: #cfd3d6; --d: #4d565e; }
+.mo.is-gold { --m: #dfb64d; --d: #6d4d0c; }
+.mo.is-iron { --m: #9a978f; --d: #3a3833; }
+.mo.is-paper { --m: #e6dcc0; --d: #4b4436; }
+.mo.is-shell { --m: #efe3c8; --d: #7b6440; }
+.mo.is-cloth { --m: #c9d6cf; --d: #3f6468; }
+.mo :is(circle, rect, path, ellipse) { fill: var(--m); stroke: var(--d); stroke-width: 2; }
+.mo .ln { fill: none; stroke-width: 1.3; }
+.mo .hole { fill: #fffdf6; }
+.mo .slit { fill: var(--d); stroke: none; }
+.mo text { fill: var(--d); font-size: 19px; text-anchor: middle; dominant-baseline: central; }
+.mo text.sm { font-size: 11px; }
+
 /* 军队：三栏，箭头从左到右 */
 .sy-force { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 2.4rem; }
 .sy-force section { position: relative; }

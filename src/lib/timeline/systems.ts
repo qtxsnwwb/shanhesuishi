@@ -20,6 +20,7 @@ export const systemIndex = (): SystemIndex => SYSTEM_TOPICS.map((topic) => {
     const names = figure.type === 'org' ? [figure.top, ...figure.branches, ...figure.branches.flatMap((branch) => branch.children)].map((item) => item.name)
       : figure.type === 'flow' ? figure.lanes.flatMap((lane) => [lane.name, ...lane.steps.map((step) => step.name)])
         : figure.type === 'ledger' ? figure.items.map((item) => item.name)
+          : figure.type === 'money' ? figure.coins.map((coin) => coin.name)
           : [...figure.sources, ...figure.units, ...figure.command].map((item) => item.name);
     // 「尚书、中书、门下」这样并写的拆开，括号里的不要。
     names.flatMap((name) => name.replace(/（.*?）/g, '').split(/[、与和·]/)).filter((name) => name.length >= 2 && name !== '皇帝').forEach((name) => { words[name] ??= [i + 1, stage.title]; });

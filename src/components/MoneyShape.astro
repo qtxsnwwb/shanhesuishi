@@ -1,0 +1,24 @@
+---
+/* 一枚钱的样子。圆形的钱都按真实直径画：1 毫米 = 2.2 像素；其余形状只示意。 */
+import type { MoneyShape } from '../lib/timeline/system-model';
+interface Props { shape: MoneyShape; mm?: number; face?: string; metal: string }
+const { shape, mm = 25, face = '', metal } = Astro.props;
+const round = shape === 'ring' || shape === 'coin' || shape === 'dollar';
+const px = round ? Math.round(mm * 2.2) : 84;
+const tone = /银/.test(metal) ? 'silver' : /金/.test(metal) && !/青|合/.test(metal) ? 'gold' : /铁|铅/.test(metal) ? 'iron' : /纸/.test(metal) ? 'paper' : /贝|骨|石/.test(metal) ? 'shell' : /绢|布|帛/.test(metal) ? 'cloth' : 'copper';
+const words = [...face];
+// 四个字：上、下、右、左；两个字：右、左。
+const spots = words.length > 2 ? [[50, 20], [50, 80], [80, 50], [20, 50]] : [[79, 50], [21, 50]];
+---
+
+<svg class={`mo is-${tone}`} viewBox="0 0 100 100" width={px} height={px} aria-hidden="true">
+  {shape === 'coin' && <><circle cx="50" cy="50" r="48" /><circle class="ln" cx="50" cy="50" r="43" /><rect class="hole" x="38" y="38" width="24" height="24" />{words.map((word, i) => <text x={spots[i][0]} y={spots[i][1]}>{word}</text>)}</>}
+  {shape === 'ring' && <><circle cx="50" cy="50" r="48" /><circle class="ln" cx="50" cy="50" r="43" /><circle class="hole" cx="50" cy="50" r="12" />{words.map((word, i) => <text x={spots[i][0]} y={spots[i][1]}>{word}</text>)}</>}
+  {shape === 'dollar' && <><circle cx="50" cy="50" r="48" /><circle class="ln" cx="50" cy="50" r="42" /><circle class="ln" cx="50" cy="50" r="38" />{words.map((word, i) => <text x={words.length > 2 ? (i % 2 ? 36 : 64) : 50} y={words.length > 2 ? (i < 2 ? 38 : 64) : (i ? 65 : 37)}>{word}</text>)}</>}
+  {shape === 'shell' && <><ellipse cx="50" cy="50" rx="33" ry="45" /><path class="slit" d="M53 12C43 34 43 64 52 88C58 64 58 34 53 12Z" /><path class="ln" d="M47 26h-7M45 36h-8M44 46h-8M44 56h-8M46 66h-8M48 76h-7M57 26h7M58 36h8M58 46h8M58 56h8M57 66h8M55 76h7" /></>}
+  {shape === 'spade' && <><path d="M42 4H58V28L78 34L82 92L60 84Q50 72 40 84L18 92L22 34L42 28Z" /><path class="ln" d="M50 30V74" />{words.slice(0, 2).map((word, i) => <text x={i ? 34 : 66} y="54">{word}</text>)}</>}
+  {shape === 'knife' && <><path d="M20 6L42 12Q74 34 72 70L60 72Q56 46 32 28Z" /><path d="M60 71H71V80H60Z" /><path fill-rule="evenodd" d="M65 79a9 9 0 1 0 .1 0ZM65 84a4 4 0 1 1-.1 0Z" /></>}
+  {shape === 'note' && <><rect x="22" y="3" width="56" height="94" /><path class="ln" d="M27 8H73V92H27ZM27 24H73M27 58H73M33 66H67M33 73H67M33 80H60" />{words.map((word, i) => <text x={words.length > 2 ? 34 + i * 11 : 42 + i * 16} y="16" class="sm">{word}</text>)}<circle class="ln" cx="42" cy="41" r="8" /><circle class="ln" cx="58" cy="41" r="8" /></>}
+  {shape === 'ingot' && <><path d="M6 34Q18 52 34 44Q50 34 66 44Q82 52 94 34Q92 74 74 80H26Q8 74 6 34Z" /><path class="ln" d="M34 44Q50 60 66 44" />{words.map((word, i) => <text x={50 + (i - (words.length - 1) / 2) * 15} y="68" class="sm">{word}</text>)}</>}
+  {shape === 'cloth' && <><rect x="10" y="30" width="72" height="42" /><ellipse cx="82" cy="51" rx="10" ry="21" /><path class="ln" d="M82 40q6 11 0 22q-5 -11 0 -22M10 42H72M10 60H72" /></>}
+</svg>

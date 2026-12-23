@@ -28,7 +28,15 @@ export type ForceFigure = {
   units: Array<SystemItem & { place: string }>;
   command: SystemItem[];
 };
-export type SystemFigure = OrgFigure | FlowFigure | LedgerFigure | ForceFigure;
+/** 钱币：谁发的 → 长什么样、值多少 → 日常怎么用。shape 定画法，mm 是真实的最大尺寸（毫米），图上按同一比例画。 */
+export type MoneyShape = 'shell' | 'spade' | 'knife' | 'ring' | 'coin' | 'note' | 'ingot' | 'dollar' | 'cloth';
+export type MoneyFigure = {
+  type: 'money';
+  issuer: SystemItem[];
+  coins: Array<SystemItem & { shape: MoneyShape; mm?: number; /** 钱面上的字，最多四个，按上、下、右、左或自右向左写。 */ face?: string; metal: string; worth: string }>;
+  use: SystemItem[];
+};
+export type SystemFigure = OrgFigure | FlowFigure | LedgerFigure | ForceFigure | MoneyFigure;
 export type SystemStage = {
   title: string;
   time: string;
@@ -97,6 +105,10 @@ export function checkSystem(topic: SystemTopic, titles: ReadonlySet<string>, the
       if (figure.items.length < 2 || figure.items.length > 7) problems.push(`${where}：应有 2—7 项`);
       items(figure.items, where, 48);
       figure.items.forEach((item) => { size(item.amount, 24, `${where}「${item.name}」数额`); size(item.by, 10, `${where}「${item.name}」计征依据`); });
+    } else if (figure.type === 'money') {
+      items(figure.issuer, where, 44); items(figure.coins, where, 48); items(figure.use, where, 44);
+      if (!figure.issuer.length || figure.issuer.length > 3 || !figure.coins.length || figure.coins.length > 6 || !figure.use.length || figure.use.length > 4) problems.push(`${where}：谁发 1—3、钱 1—6、用法 1—4`);
+      figure.coins.forEach((coin) => { size(coin.metal, 10, `${where}「${coin.name}」材质`); size(coin.worth, 24, `${where}「${coin.name}」价值`); if ((coin.face ?? '').length > 4) problems.push(`${where}「${coin.name}」：钱面文字超过四个`); if (coin.mm !== undefined && (coin.mm < 10 || coin.mm > 400)) problems.push(`${where}「${coin.name}」：尺寸 ${coin.mm} 毫米不合理`); });
     } else {
       items(figure.sources, where, 44); items(figure.units, where, 44); items(figure.command, where, 44);
       figure.units.forEach((unit) => size(unit.place, 14, `${where}「${unit.name}」驻地`));
