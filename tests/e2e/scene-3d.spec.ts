@@ -147,17 +147,20 @@ test.describe('立体时空柱', () => {
     // 找一张显示着「+N」的正面碑片。
     const badge = page.locator('.fold-badge-3d:not([hidden])').filter({ visible: true }).first();
     await expect(badge).toBeVisible();
-    const before = Number((await badge.textContent())?.slice(1));
+    // 角标的说明里写着收起了哪几件。
+    const foldedTitles = (label: string | null) => (label?.match(/件事件：(.*)。放大查看$/)?.[1] ?? '').split('、').filter(Boolean);
+    const before = foldedTitles(await badge.getAttribute('aria-label'));
+    expect(before.length).toBeGreaterThan(0);
     const id = await badge.evaluate((node) => node.parentElement?.querySelector<HTMLElement>('.plaque-3d')?.dataset.eventId ?? '');
     const status = await zoomStatus(page).textContent();
     await badge.click();
     await expect(zoomStatus(page)).not.toHaveText(status ?? '');
-    // 放大后那张碑片上的「+N」消失或变少。
-    const after = await page.locator(`.plaque-3d[data-event-id="${id}"]`).evaluate((node) => {
+    // 放大后原来收起的那几件都展开了；更细的档位会有新的次要史事出现、再收进来，所以不比「+N」的数目。
+    const after = foldedTitles(await page.locator(`.plaque-3d[data-event-id="${id}"]`).evaluate((node) => {
       const sibling = node.parentElement?.querySelector<HTMLElement>('.fold-badge-3d');
-      return sibling && !sibling.hidden ? Number(sibling.textContent?.slice(1)) : 0;
-    });
-    expect(after).toBeLessThan(before);
+      return sibling && !sibling.hidden ? sibling.getAttribute('aria-label') : null;
+    }));
+    expect(after.filter((title) => before.includes(title))).toEqual([]);
   });
 
   test('layers same-year events of one face like a deck of cards, each floating with a shadow', async ({ page }) => {

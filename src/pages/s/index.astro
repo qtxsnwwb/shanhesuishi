@@ -1,0 +1,35 @@
+---
+/* 帝王世系目录：/s/。按时期分组，每个政权一张图。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
+import '../../styles/event-page.css';
+import '../../styles/lineage.css';
+import { LINEAGES, lineagePath, yearLabel, type Lineage } from '../../lib/timeline/lineages';
+
+const groups = [...new Set(LINEAGES.map((lineage) => lineage.group))].map((name) => ({ name, items: LINEAGES.filter((lineage) => lineage.group === name) }));
+const span = (lineage: Lineage) => {
+  const years = lineage.reigns.filter((reign) => reign.from !== null);
+  return years.length ? `${yearLabel(years[0].from!)}–${yearLabel(Math.max(...years.map((reign) => reign.to!)))}` : '年份不详';
+};
+const rulers = (lineage: Lineage) => lineage.people.filter((person) => !person.link).length;
+---
+
+<BaseLayout title="帝王世系 · 山河岁时" description={`山河岁时帝王世系：${LINEAGES.length} 个政权各一张图，谁传给谁、是父子还是兄弟、怎样即位、怎样下台，一位一位看清楚。`}>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '帝王世系' }]} />
+  <article class="ep bt-index">
+    <header class="ep-head">
+      <h1>帝王世系</h1>
+      <p class="ep-lead">皇位从谁传到谁，是父子、兄弟还是叔侄，是病逝、被废还是被杀。每个政权一张图，按即位先后一位一位往下看。</p>
+    </header>
+    {groups.map((group) => (
+      <section class="ep-section ln-group">
+        <h2>{group.name}<span>{group.items.length} 张图</span></h2>
+        <ol class="ln-list">
+          {group.items.map((lineage) => (
+            <li><a href={lineagePath(lineage.name)}><strong>{lineage.name}</strong><span>{span(lineage)} · {rulers(lineage)} 位</span><small>{lineage.lead}</small></a></li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </article>
+</BaseLayout>

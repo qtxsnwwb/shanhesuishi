@@ -1,6 +1,7 @@
 // 帝王与年号对照表：src/lib/timeline/reigns.json。
 // 来源：中文维基百科「中国年号列表」（据李崇智《中国历代年号考》整理），只取时空柱上各朝代的正统一系；
 // 分裂时期按《资治通鉴》的纪年取主线：三国用曹魏，南北朝用南朝，五代用梁唐晋汉周。
+// 注意：reigns.json 里新君沿用旧年号的几处（唐中宗神龙、唐哀帝天祐，五代的乾化、天福、乾祐、显德）是人工订正的，重新生成后要补回来；单元测试会查。
 // 用法：node scripts/eras/build-reigns.mjs   （需要联网；结果提交进仓库，构建时不联网）
 import { writeFileSync } from 'node:fs';
 import * as OpenCC from 'opencc-js';

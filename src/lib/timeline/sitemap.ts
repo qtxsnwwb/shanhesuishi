@@ -5,6 +5,7 @@ import { eventPagePath } from './event-link';
 import type { EventRecord } from './payload';
 import { PERSON_PAGE_MIN_EVENTS, personIndex, personPagePath } from './person-page';
 import { hasPlacePage, placeIndex, placePagePath } from './place-page';
+import { LINEAGES, lineagePath } from './lineages';
 import { RIVER_TOPICS, riverPagePath } from './rivers';
 import { SYSTEM_TOPICS, systemPagePath } from './systems';
 import { THEMES, themePagePath } from './themes';
@@ -23,6 +24,8 @@ export function sitePaths(records: EventRecord[]): string[] {
     ...RIVER_TOPICS.map((topic) => riverPagePath(topic.name)),
     '/z/',
     ...SYSTEM_TOPICS.map((topic) => systemPagePath(topic.name)),
+    '/s/',
+    ...LINEAGES.map((lineage) => lineagePath(lineage.name)),
     ...BATTLES.map((battle) => battlePagePath(battle.name)),
     ...dynastyCatalog.filter((dynasty) => present.has(dynasty)).map((dynasty) => `/d/${dynasty}/`),
     ...THEMES.map((theme) => themePagePath(theme.name)),

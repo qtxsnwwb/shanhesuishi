@@ -12,7 +12,7 @@
 .ep-meta { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .6rem 0 0; color: var(--ink-faint); font-size: .85rem; letter-spacing: .05em; }
 
 .ep-share { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .8rem; }
-.ep-actions { margin: 1rem 0 0; }
+.ep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; margin: 1rem 0 0; }
 .ep .ep-primary, .ep-share button { display: inline-flex; align-items: center; min-height: 2.3rem; box-sizing: border-box; padding: .3rem 1rem; border: 1px solid var(--line); border-radius: 2px; background: #fffaf0; color: var(--ink-soft); font-family: var(--font-kai); font-size: .95rem; letter-spacing: .08em; text-decoration: none; transition: color .2s, border-color .2s, background .2s; }
 .ep .ep-primary { border-color: var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; }
 .ep .ep-primary:hover { background: #8e2820; }
@@ -560,6 +560,13 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cat-seals { display: flex; gap: .3rem; margin-top: auto; }
 .cat-seals b, .cat-theme-seal { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 2px solid var(--cinnabar); border-radius: 3px; background: #fbf6e9; color: var(--cinnabar); font-size: 1.2rem; font-weight: 600; }
 .cat-tile.is-system .cat-seals b { background: var(--cinnabar); color: #fdf1dc; }
+.cat-tile.is-lineage svg { width: 100%; height: 5rem; margin-top: auto; }
+.cat-tile.is-lineage { grid-column: span 2; }
+.cat-tile.is-compare, .cat-tile.is-quiz { grid-column: span 2; }
+.cat-tile.is-lineage path { fill: none; stroke: #a88f66; stroke-width: 2; }
+.cat-tile.is-lineage .is-flow { stroke: var(--cinnabar); stroke-dasharray: 5 3; }
+.cat-tile.is-lineage rect { fill: #fffdf6; stroke: #a88f66; stroke-width: 1.5; }
+.cat-tile.is-lineage .is-now { fill: var(--cinnabar); stroke: var(--cinnabar); }
 .cat-tile.is-quiz { background: #fdf1dc; }
 .ep-more { margin: .6rem 0 0; }
 .ep-more a { margin-right: .8rem; color: var(--cinnabar); text-underline-offset: .2em; }
@@ -605,7 +612,7 @@ a.ep-chain-node:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 @media (max-width: 900px) {
   .cat-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 9.5rem; }
   .cat-tile.is-dynasty { grid-column: auto; }
-  .cat-tile.is-quiz { grid-column: span 2; }
+  .cat-tile.is-compare { grid-column: auto; }
   .cat-tile.is-military { grid-column: span 2; grid-row: span 2; }
   .cat-place-layout { grid-template-columns: 1fr; }
 }

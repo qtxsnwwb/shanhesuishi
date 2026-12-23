@@ -12,6 +12,12 @@ export const hasEventPage = (event: { dynasty: string }) => EVENT_PAGE_DYNASTIES
 /** 事件页的地址；还没有页面的事件返回 null。 */
 export const eventPagePath = (event: { dynasty: string; year: number; title: string }) => (hasEventPage(event) ? `/e/${eventLinkKey(event)}/` : null);
 
+/** 年份后来订正过的事件：标题只有一件对得上时，旧链接仍能找到。 */
+function moved<T extends Linkable>(title: string, events: readonly T[]): T | undefined {
+  const same = events.filter((event) => event.title === title);
+  return same.length === 1 ? same[0] : undefined;
+}
+
 /** 按地址里的标记找事件：新格式「年份-标题」；也认旧格式「年份-序号」（即事件 id）。 */
 export function findLinkedEvent<T extends Linkable>(key: string, events: readonly T[]): T | undefined {
   const match = key.match(/^(-?\d+)-(.+)$/);
@@ -19,5 +25,6 @@ export function findLinkedEvent<T extends Linkable>(key: string, events: readonl
   const year = Number(match[1]);
   const rest = match[2];
   return events.find((event) => event.year === year && event.title === rest)
-    ?? (/^\d+$/.test(rest) ? events.find((event) => event.id === key) : undefined);
+    ?? (/^\d+$/.test(rest) ? events.find((event) => event.id === key) : undefined)
+    ?? moved(rest, events);
 }

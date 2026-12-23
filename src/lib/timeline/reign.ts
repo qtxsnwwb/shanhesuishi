@@ -4,7 +4,7 @@
 import reigns from './reigns.json';
 
 export type Reign = { ruler?: string; era: string; ordinal: number; text: string; label: string };
-type Row = { dynasty: string; ruler: string; era: string; start: number; end: number };
+type Row = { dynasty: string; ruler: string; era: string; start: number; end: number; since?: number };
 
 const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 /** 年号的第几年：1 → 元，2 → 二，10 → 十，14 → 十四，23 → 二十三，61 → 六十一。 */
@@ -31,7 +31,8 @@ export function reignAt(dynasty: string, year: number): Reign | null {
     if (!found || row.start >= found.start) found = row;
   }
   if (!found) return null;
-  const ordinal = year - found.start + 1;
+  // 新君沿用旧年号的（唐哀帝用昭宗的天祐），since 写这个年号的元年，年数接着算。
+  const ordinal = year - (found.since ?? found.start) + 1;
   const text = `${found.era}${eraOrdinal(ordinal)}${unit(found.era, ordinal)}`;
   return { ruler: found.ruler, era: found.era, ordinal, text, label: `${found.ruler} · ${text}` };
 }
