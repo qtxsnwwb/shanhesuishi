@@ -3,7 +3,7 @@
  *    拿到后填进来、上线，再回平台点「验证」。没填的不输出。
  *  - INDEXNOW_KEY：IndexNow 协议的密钥（公开的，不是密码）；public/<密钥>.txt 里放同样内容，
  *    部署后由 scripts/seo/indexnow.mjs 把网站地图里的全部网址推送给必应等搜索引擎。 */
-export const SITE_VERIFICATION: { google: string; baidu: string } = { google: '', baidu: '' };
+export const SITE_VERIFICATION: { google: string; baidu: string } = { google: '-Ntusp83803l6uYbJvmxnUPkD47al9oiu4ywL174x9w', baidu: '' };
 export const INDEXNOW_KEY = 'defa7568832a1926a6d6807d36a20328';
 
 /** 首页的标题和描述：搜索结果里显示的就是这两句，要让没听过站名的人也看得懂是什么。 */
