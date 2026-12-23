@@ -1,6 +1,6 @@
 /** 走进城里：不涉及画面的部分。缩放比例、墙和门怎么排、哪里走不过去、现在站在什么地方。
  *  房子按真人大小盖，城的长宽缩成七分之一，几分钟能横穿全城。 */
-import { gridCells, isLive, ringArea, ringCenter, zoneRing, type City, type CityZone, type Point } from './city-model';
+import { type CityGrid, KIND_LABEL, gridCells, isLive, ringArea, ringCenter, zoneRing, type City, type CityZone, type Point } from './city-model';
 
 export const SHRINK = 7;
 export const toWalk = ([x, y]: Point): Point => [x / SHRINK, y / SHRINK];
@@ -54,78 +54,144 @@ export class Blocks {
 }
 
 export type GateKind = 'city' | 'palace' | 'ward' | 'market';
-export type Opening = { at: number; kind: GateKind; passes: number; name?: string };
+export type Opening = { at: number; kind: GateKind; passes: number; name?: string; /** 墙太短时，门连墩子收窄到多宽。 */ wide?: number };
 /** 一段直墙，at 是门离起点多远。单位都是缩小后的米。 */
 export type Run = { a: Point; b: Point; kind: 'outer' | 'palace' | 'ward' | 'market' | 'fence'; openings: Opening[] };
 export const PASS = { city: 4.6, palace: 4.4, ward: 5, market: 5 } as const;
 /** 门连两边的墩子一共多宽。 */
-export const gateWidth = ({ kind, passes }: Pick<Opening, 'kind' | 'passes'>) => (kind === 'city' || kind === 'palace' ? passes * PASS[kind] + (passes - 1) * 2.6 + 13 : PASS[kind]);
+export const passSpan = ({ kind, passes }: Pick<Opening, 'kind' | 'passes'>) => passes * PASS[kind] + (passes - 1) * 2.6;
+export const gateWidth = (opening: Pick<Opening, 'kind' | 'passes' | 'wide'>) => opening.wide ?? (opening.kind === 'city' || opening.kind === 'palace' ? passSpan(opening) + 13 : PASS[opening.kind]);
 export const runLength = ({ a, b }: Pick<Run, 'a' | 'b'>) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 const project = (run: Run, [x, y]: Point) => {
   const length = runLength(run); const [ux, uy] = [(run.b[0] - run.a[0]) / length, (run.b[1] - run.a[1]) / length]; const [dx, dy] = [x - run.a[0], y - run.a[1]];
   return { along: dx * ux + dy * uy, off: Math.abs(dx * uy - dy * ux), length };
 };
-/** 在离这一点最近的墙上开一道门；和已有的门挤在一起就不再开。 */
-function open(runs: Run[], point: Point, opening: Omit<Opening, 'at'>, reach = 9) {
-  const best = runs.map((run) => ({ run, ...project(run, point) })).filter(({ along, off, length }) => off < reach && along > -1 && along < length + 1).sort((p, q) => p.off - q.off)[0];
+/** 在离这一点最近、又容得下的墙上开一道门；和已有的门挤在一起就不再开。 */
+function open(runs: Run[], point: Point, opening: Omit<Opening, 'at'>, reach = 9, rivers: Array<{ line: Point[]; half: number }> = []) {
+  const heavy = opening.kind === 'city' || opening.kind === 'palace';
+  const best = runs.map((run) => { const spot = project(run, point); return { run, ...spot, gap: Math.hypot(spot.off, Math.max(0, -spot.along, spot.along - spot.length)) }; })
+    .filter(({ gap, length }) => gap < reach && length > passSpan({ ...opening, passes: 1 }) + (heavy ? 5 : 1)).sort((p, q) => p.gap - q.gap)[0];
   if (!best) return;
-  const half = gateWidth(opening) / 2;
-  const at = Math.max(half + 1, Math.min(best.length - half - 1, best.along));
+  const passes = passSpan(opening) + 5 > best.length ? 1 : opening.passes;
+  const full = gateWidth({ ...opening, passes }); const wide = heavy && full > best.length - 2 ? best.length - 2 : undefined;
+  const half = (wide ?? full) / 2;
+  const seat = Math.max(half + 1, Math.min(best.length - half - 1, best.along));
+  // 正好压在河上的（水门），人走的门挪到河边。
+  const dry = (spot: number) => { const t = spot / best.length; const [x, y] = [best.run.a[0] + (best.run.b[0] - best.run.a[0]) * t, best.run.a[1] + (best.run.b[1] - best.run.a[1]) * t]; return rivers.every((river) => { const gap = lineGap(river.line, x, y); return gap > river.half + half + 1 || gap > 24; }); };
+  const at = [0, 5, -5, 10, -10, 15, -15, 20, -20, 26, -26, 32, -32].map((move) => seat + move).find((spot) => spot >= half + .5 && spot <= best.length - half - .5 && dry(spot)) ?? seat;
   const clash = best.run.openings.find((other) => Math.abs(other.at - at) < half + gateWidth(other) / 2);
   if (clash) { clash.name ??= opening.name; return; }
-  best.run.openings.push({ ...opening, at });
+  best.run.openings.push({ ...opening, passes, at, ...(wide ? { wide } : {}) });
 }
+/** 弯弯曲曲的墙拉直一点：偏差不到 slack 米的拐点去掉，门才放得下。 */
+export function straighten(points: Point[], closed: boolean, slack = 2.6): Point[] {
+  const thin = (list: Point[]): Point[] => {
+    if (list.length < 3) return list;
+    const [a, b] = [list[0], list[list.length - 1]]; const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let [far, at] = [0, 0];
+    list.forEach(([x, y], i) => { const off = Math.abs((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) / length; if (off > far) { far = off; at = i; } });
+    return far <= slack ? [a, b] : [...thin(list.slice(0, at + 1)).slice(0, -1), ...thin(list.slice(at))];
+  };
+  if (!closed) return thin(points);
+  const far = points.reduce((best, [x, y], i) => (Math.hypot(x - points[0][0], y - points[0][1]) > Math.hypot(points[best][0] - points[0][0], points[best][1] - points[0][1]) ? i : best), 0);
+  return [...thin(points.slice(0, far + 1)).slice(0, -1), ...thin([...points.slice(far), points[0]]).slice(0, -1)];
+}
+/** 点到折线（或闭合的边）最近多远。 */
+export const lineGap = (points: Point[], x: number, y: number, closed = false) => {
+  let gap = Infinity;
+  for (let i = closed ? 0 : 1; i < points.length; i += 1) { const [a, b] = [points[(i + points.length - 1) % points.length], points[i]]; const [dx, dy] = [b[0] - a[0], b[1] - a[1]]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); gap = Math.min(gap, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); }
+  return gap;
+};
+export const openStreets = (city: City, step: number) => { const streets = city.walk?.streets; return (Array.isArray(streets) ? streets[step] : streets) === 'open'; };
+/** 大街离中线多远以内不盖房。 */
+export const avenueHalf = (city: City) => city.walk?.avenue?.half ?? 13;
+/** 市场怎么分块：大的「井」字街分九块，小的十字街分四块；有大街穿过的，街要对着大街。 */
+export const marketParts = (w: number, d: number, middle: boolean) => ({ nx: middle ? 2 : w > 80 ? 3 : w > 34 ? 2 : 1, nz: d > 80 ? 3 : d > 34 ? 2 : 1 });
+/** 斜着的宫城也按正的算：找出它的朝向、中心和宽深。turn 是绕竖轴转多少。 */
+export function frameOf(ring: Point[]) {
+  const edges = ring.map((a, i) => { const b = ring[(i + 1) % ring.length]; const angle = Math.atan2(b[1] - a[1], b[0] - a[0]); const lean = angle - Math.round(angle / (Math.PI / 2)) * (Math.PI / 2); return { length: Math.hypot(b[0] - a[0], b[1] - a[1]), lean }; });
+  const around = edges.reduce((sum, edge) => sum + edge.length, 0); const straight = edges.filter((edge) => Math.abs(edge.lean) < .06).reduce((sum, edge) => sum + edge.length, 0);
+  const lean = straight > around * .35 ? 0 : edges.reduce((best, edge) => (edge.length > best.length ? edge : best)).lean;
+  const [c, s] = [Math.cos(lean), Math.sin(lean)]; const us = ring.map(([x, y]) => x * c + y * s); const vs = ring.map(([x, y]) => y * c - x * s);
+  const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)]; const [u, v] = [(u0 + u1) / 2, (v0 + v1) / 2];
+  const x = u * c - v * s; const z = u * s + v * c;
+  return { x, z, turn: -lean, w: u1 - u0, d: v1 - v0, at: (lx: number, lz: number): Point => [x + lx * c - lz * s, z + lx * s + lz * c] };
+}
+export type Frame = ReturnType<typeof frameOf>;
 const ringRuns = (ring: Point[], kind: Run['kind'], closed = true): Run[] => (closed ? ring : ring.slice(0, -1)).map((a, i) => ({ a, b: ring[(i + 1) % ring.length], kind, openings: [] }));
 
-export type Cell = { x: number; y: number; w: number; h: number; sides: 'all' | 'ew' };
+export type Cell = { x: number; y: number; w: number; h: number; sides: 'all' | 'ew' | 'none'; grid: CityGrid };
 /** 这一步有哪些坊：让开后来盖的宫殿；大街两边各退一点，中轴大街才显得宽。 */
 export function wards(city: City, step: number): Cell[] {
-  const axis = city.axis && isLive(city.axis, step) ? city.axis.points[0][0] : undefined;
+  const line = city.axis && isLive(city.axis, step) ? city.axis.points : undefined; const axis = line && line[0][0] === line[1][0] ? line[0][0] : undefined;
   const south = Math.max(0, ...city.zones.filter((zone) => zone.kind === 'court' && zone.rect).map((zone) => zone.rect![1] + zone.rect![3]));
   const zones = city.zones.filter((zone) => isLive(zone, step) && zone.rect && zone.kind !== 'temple' && zone.kind !== 'ward');
+  // 河、城墙、不方正的宫苑从坊里穿过去的，不砌坊墙。
+  const lines: Array<[Point[], boolean]> = [...city.rivers.filter((river) => isLive(river, step)).map((river): [Point[], boolean] => [river.points, false]), ...city.walls.filter((wall) => isLive(wall, step) && !wall.old).map((wall): [Point[], boolean] => [wall.points, Boolean(wall.closed)]), ...city.zones.filter((zone) => isLive(zone, step) && !zone.rect).map((zone): [Point[], boolean] => [zoneRing(zone), true])];
+  const crossed = (x: number, y: number, w: number, h: number) => lines.some(([points, closed]) => { for (let i = 0; i <= 4; i += 1) for (let k = 0; k <= 4; k += 1) if (lineGap(points, x + (w * i) / 4, y + (h * k) / 4, closed) < Math.max(w, h) / 8 + 12) return true; return false; });
   return city.grids.filter((grid) => isLive(grid, step)).flatMap((grid) => gridCells(grid).flatMap((cell): Cell[] => {
     let { x, y, w, h } = cell;
-    if (axis !== undefined && x + w < axis && axis - x - w < 120) w -= 30;
-    if (axis !== undefined && x > axis && x - axis < 120) { x += 30; w -= 30; }
+    if (axis !== undefined && y + h > line![0][1] && y < line![1][1]) {
+      if (x + w < axis && axis - x - w < 120) w -= 30;
+      if (x > axis && x - axis < 120) { x += 30; w -= 30; }
+    }
     for (const zone of zones) {
       const [zx, zy, zw, zh] = zone.rect!; const [ow, oh] = [Math.min(x + w, zx + zw) - Math.max(x, zx), Math.min(y + h, zy + zh) - Math.max(y, zy)];
       if (ow <= 0 || oh <= 0) continue;
       if ((ow * oh) / (w * h) > .6) return [];
       if (ow > w * .8) { if (zy > y) h = zy - 90 - y; else { h = y + h - (zy + zh + 90); y = zy + zh + 90; } }
     }
+    if (h < 110 || w < 90) return [];
     // 皇城正南的坊窄，只开东西两门；别处四面开门。
-    return h < 200 ? [] : [{ x, y, w, h, sides: cell.w < 800 && cell.y >= south ? 'ew' : 'all' }];
+    return [{ x, y, w, h, grid, sides: openStreets(city, step) || crossed(x, y, w, h) ? 'none' : cell.w < 800 && cell.y >= south ? 'ew' : 'all' }];
   }));
 }
 
 const WALLED = new Set<CityZone['kind']>(['palace', 'court', 'market', 'temple', 'garden']);
+/** 哪些地方有围墙：塔台、宫里套着的小殿没有；街巷敞开的城，市场也不围。 */
+function hasWall(city: City, zone: CityZone, step: number) {
+  if (!WALLED.has(zone.kind) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
+  const ring = zoneRing(zone); const f = frameOf(ring); if (Math.min(f.w, f.d) < 112) return false;
+  return !city.zones.some((other) => other !== zone && other.back && other.kind === 'palace' && isLive(other, step) && inRing(zoneRing(other), f.x, f.z));
+}
+/** 大街是不是从这块地方穿过。 */
+export const onAvenue = (city: City, step: number, ring: Point[]) => { const axis = city.axis; if (!axis || !isLive(axis, step)) return false; const [a, b] = axis.points.map(toWalk); const f = frameOf(ring); return Math.abs(f.w) > 20 && Array.from({ length: 41 }, (_, i) => i / 40).some((t) => inRing(ring, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); };
 /** 这一步所有的墙和门。和已有的墙贴在一起的（宫墙就是北城墙），共用一道，只在上面开门。 */
 export function wallRuns(city: City, step: number): Run[] {
-  const runs: Run[] = city.walls.filter((wall) => isLive(wall, step) && !wall.old).flatMap((wall) => ringRuns(wall.points.map(toWalk), wall.inner ? 'palace' : 'outer', wall.closed ?? false));
-  city.gates.filter((gate) => isLive(gate, step)).forEach((gate) => open(runs, toWalk(gate.at), { kind: 'city', passes: city.walk?.passes?.[gate.name] ?? 3, name: gate.name }));
+  const runs: Run[] = []; const inner: Run[][] = []; const rivers = city.rivers.filter((river) => isLive(river, step)).map((river) => ({ line: river.points.map(toWalk), half: river.width / SHRINK / 2 }));
+  const along = (run: Run, near: number, slack: number) => runs.some((old) => { const [p, q] = [project(old, run.a), project(old, run.b)]; return p.off < near && q.off < near && Math.min(p.along, q.along) > -slack && Math.max(p.along, q.along) < p.length + slack; });
+  city.walls.filter((wall) => isLive(wall, step) && !wall.old).sort((p, q) => Number(Boolean(p.inner)) - Number(Boolean(q.inner))).forEach((wall) => {
+    const ring = ringRuns(straighten(wall.points.map(toWalk), wall.closed ?? false), wall.inner ? 'palace' : 'outer', wall.closed ?? false).filter((run) => !along(run, 2, 3));
+    runs.push(...ring); if (wall.inner && wall.closed) inner.push(ring);
+  });
+  city.gates.filter((gate) => isLive(gate, step)).forEach((gate) => open(runs, toWalk(gate.at), { kind: 'city', passes: city.walk?.passes?.[gate.name] ?? city.walk?.door ?? 3, name: gate.name }, 16, rivers));
   const order = ['palace', 'court', 'market', 'temple', 'garden'];
-  city.zones.filter((zone) => isLive(zone, step) && WALLED.has(zone.kind)).sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)).forEach((zone) => {
+  city.zones.filter((zone) => isLive(zone, step) && hasWall(city, zone, step)).sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)).forEach((zone) => {
     const ring = zoneRing(zone).map(toWalk); const [cx, cy] = ringCenter(ring);
     const kind: Run['kind'] = zone.kind === 'palace' || zone.kind === 'court' ? 'palace' : zone.kind === 'market' ? 'market' : 'fence';
-    const own = ringRuns(ring, kind);
-    const kept = own.filter((run) => !runs.some((old) => { const [p, q] = [project(old, run.a), project(old, run.b)]; return p.off < 7 && q.off < 7 && Math.min(p.along, q.along) > -9 && Math.max(p.along, q.along) < p.length + 9; }));
+    const own = ringRuns(straighten(ring, true), kind);
+    const kept = own.filter((run) => !along(run, 7, 9));
     runs.push(...kept);
     const around = [...own].map((run) => ({ run, mid: [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2] as Point }));
     const side = (score: (mid: Point) => number) => around.reduce((best, item) => (score(item.mid) > score(best.mid) ? item : best)).mid;
     const [n, s, e, w] = [side(([, y]) => cy - y), side(([, y]) => y - cy), side(([x]) => x - cx), side(([x]) => cx - x)];
+    // 有名字的宫门先开，那一面就不再另开。
+    const named = kind === 'palace' ? (city.walk?.gates ?? []).filter((gate) => isLive(gate, step) && lineGap(ring, ...toWalk(gate.at), true) < 12).map((gate) => { open(runs, toWalk(gate.at), { kind: 'palace', passes: gate.passes ?? 1, name: gate.name }, 12); return toWalk(gate.at); }) : [];
+    const done = (point: Point) => named.some((at) => own.some((run) => project(run, point).off < 1 && project(run, at).off < 12 && project(run, at).along > -2 && project(run, at).along < runLength(run) + 2));
     const door = (point: Point, passes = 1) => open(runs, point, { kind: kind === 'palace' ? 'palace' : kind === 'market' ? 'market' : 'ward', passes });
-    if (kind === 'palace') { door(s, 3); door(n); if (zone.kind === 'court') { door(e); door(w); } }
-    // 市场四面各开两门，街道成「井」字。
-    else if (kind === 'market') own.forEach((run) => [1 / 3, 2 / 3].forEach((t) => door([run.a[0] + (run.b[0] - run.a[0]) * t, run.a[1] + (run.b[1] - run.a[1]) * t])));
+    if (kind === 'palace') { if (!done(s)) door(s, 3); if (!done(n)) door(n); if (zone.kind === 'court') { if (!done(e)) door(e); if (!done(w)) door(w); } }
+    // 市场四面开门，对着里面的「井」字街或十字街。
+    else if (kind === 'market') { const f = frameOf(ring); const { nx, nz } = marketParts(f.w, f.d, onAvenue(city, step, ring)); own.forEach((run) => { const level = Math.abs((run.b[0] - run.a[0]) * Math.cos(f.turn) - (run.b[1] - run.a[1]) * Math.sin(f.turn)) > runLength(run) / 2; const n = level ? nx : nz; for (let i = 1; i < Math.max(2, n); i += 1) { const t = i / Math.max(2, n); door([run.a[0] + (run.b[0] - run.a[0]) * t, run.a[1] + (run.b[1] - run.a[1]) * t]); } }); }
     else door(s);
   });
+  // 里圈的墙没有门的，南北各补一道，免得走不进去。
+  inner.filter((ring) => ring.length > 2 && !ring.some((run) => run.openings.length)).forEach((ring) => { const mids = ring.map((run) => [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2] as Point).sort((p, q) => p[1] - q[1]); [mids[0], mids[mids.length - 1]].forEach((point) => open(ring, point, { kind: 'palace', passes: 1 })); });
   city.walk?.gates?.filter((gate) => isLive(gate, step)).forEach((gate) => {
     const at = toWalk(gate.at);
     const hit = runs.flatMap((run) => run.openings.map((opening) => { const t = opening.at / runLength(run); return { opening, d: Math.hypot(run.a[0] + (run.b[0] - run.a[0]) * t - at[0], run.a[1] + (run.b[1] - run.a[1]) * t - at[1]) }; })).sort((p, q) => p.d - q.d)[0];
-    if (hit && hit.d < 14) { hit.opening.name = gate.name; if (gate.passes) hit.opening.passes = gate.passes; }
+    if (hit && hit.d < 26 && !hit.opening.name) { hit.opening.name = gate.name; if (gate.passes && !hit.opening.wide) hit.opening.passes = gate.passes; }
   });
-  wards(city, step).forEach((cell) => {
+  wards(city, step).filter((cell) => cell.sides !== 'none').forEach((cell) => {
     const [x, y, w, h] = [cell.x, cell.y, cell.w, cell.h].map((value) => value / SHRINK);
     const own = ringRuns([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], 'ward');
     own.forEach((run, i) => { if (cell.sides === 'all' || i % 2) run.openings.push({ at: runLength(run) / 2, kind: 'ward', passes: 1 }); });
@@ -145,22 +211,30 @@ export const inRing = (ring: Point[], x: number, y: number) => {
 };
 
 export type Spot = { name: string; kind: string; text: string };
+/** 没有单独写说明的城门，照实说它在哪一面。 */
+const gateNote = (city: City, name: string) => { const side = city.gates.find((gate) => gate.name === name)?.side; return side ? `${{ n: '北', s: '南', e: '东', w: '西' }[side]}面的城门。穿过门洞就进城，城门的样子是示意。` : ''; };
 /** 站在这里，左下角该写什么：先看门，再看宫殿市场，再看大街和坊。 */
 export function spotAt(city: City, step: number, runs: Run[], x: number, z: number): Spot {
   const gate = runs.flatMap((run) => run.openings.filter((opening) => opening.name).map((opening) => ({ name: opening.name!, d: Math.hypot(gatePoint(run, opening)[0] - x, gatePoint(run, opening)[1] - z) }))).sort((p, q) => p.d - q.d)[0];
   // 门落在某座宫的边上，就叫宫门。
   const palaceGate = (name: string) => { const at = city.walk?.gates?.find((item) => item.name === name)?.at; return at && city.zones.some((item) => { if (item.kind !== 'palace' || !isLive(item, step)) return false; const ring = zoneRing(item); return [40, -40].some((off) => inRing(ring, at[0], at[1] + off)); }); };
-  if (gate && gate.d < 24) return { name: gate.name, kind: palaceGate(gate.name) ? '宫门' : '城门', text: city.walk?.gates?.find((item) => item.name === gate.name)?.text ?? city.walk?.notes[gate.name] ?? '' };
+  if (gate && gate.d < 24) return { name: gate.name, kind: palaceGate(gate.name) ? '宫门' : '城门', text: city.walk?.gates?.find((item) => item.name === gate.name)?.text ?? city.walk?.notes[gate.name] ?? gateNote(city, gate.name) };
   const [rx, ry] = [x * SHRINK, z * SHRINK];
+  const bridge = city.walk?.bridges?.find((item) => isLive(item, step) && Math.hypot(item.at[0] / SHRINK - x, item.at[1] / SHRINK - z) < 16);
+  if (bridge) return { name: bridge.name, kind: '桥', text: bridge.text };
   const zone = city.zones.filter((item) => isLive(item, step) && inRing(zoneRing(item), rx, ry)).sort((p, q) => ringArea(zoneRing(p)) - ringArea(zoneRing(q)))[0];
-  if (zone) return { name: zone.name, kind: '', text: zone.text };
-  const water = city.zones.find((item) => item.kind === 'water' && isLive(item, step) && Math.hypot(ringCenter(zoneRing(item))[0] - rx, ringCenter(zoneRing(item))[1] - ry) < Math.sqrt(ringArea(zoneRing(item))) * .9);
-  if (water) return { name: water.name, kind: '', text: water.text };
+  if (zone) return { name: zone.name, kind: KIND_LABEL[zone.kind], text: zone.text };
+  const river = city.rivers.find((item) => isLive(item, step) && lineGap(item.points, rx, ry) < item.width / 2 + 34);
+  if (river) return { name: river.name, kind: '河渠', text: river.text };
+  const water = city.zones.find((item) => item.kind === 'water' && isLive(item, step) && lineGap(zoneRing(item), rx, ry, true) < 90);
+  if (water) return { name: water.name, kind: KIND_LABEL.water, text: water.text };
   const axis = city.axis;
-  if (axis && isLive(axis, step) && Math.abs(rx - axis.points[0][0]) < 110 && ry > axis.points[0][1] && ry < axis.points[1][1]) return { name: axis.name, kind: '大街', text: city.walk?.notes[axis.name] ?? '' };
-  if (wards(city, step).some((cell) => rx > cell.x && rx < cell.x + cell.w && ry > cell.y && ry < cell.y + cell.h)) return { name: city.grids[0].name, kind: '居民区', text: city.grids[0].text };
+  if (axis && isLive(axis, step) && lineGap(axis.points, rx, ry) < Math.max(60, avenueHalf(city) * SHRINK)) return { name: axis.name, kind: '大街', text: city.walk?.notes[axis.name] ?? '' };
+  const cell = wards(city, step).find((item) => rx > item.x && rx < item.x + item.w && ry > item.y && ry < item.y + item.h);
+  if (cell) return { name: cell.grid.name, kind: '居民区', text: cell.grid.text };
   const walls = city.walls.filter((wall) => isLive(wall, step) && wall.closed);
-  if (walls.some((wall) => !wall.old && inRing(wall.points, rx, ry))) return { name: '街上', kind: '', text: city.walk?.notes.街上 ?? '' };
+  // 城墙有时分几段画，围成的一圈记在 grounds 里。
+  if ([...walls.filter((wall) => !wall.old), ...(city.grounds ?? []).filter((item) => isLive(item, step))].some((item) => inRing(item.points, rx, ry))) return { name: '街上', kind: '', text: city.walk?.notes.街上 ?? '' };
   if (walls.some((wall) => wall.old && inRing(wall.points, rx, ry))) return { name: '旧城里', kind: '', text: city.walk?.notes.旧城里 ?? '' };
   return { name: '城外', kind: '', text: city.walk?.notes.城外 ?? '' };
 }

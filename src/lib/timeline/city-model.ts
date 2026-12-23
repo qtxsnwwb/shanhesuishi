@@ -20,6 +20,8 @@ export type CityZone = Span & {
   back?: boolean;
   /** 位置或形状只是示意。 */
   rough?: boolean;
+  /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
+  tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang' };
   /** 山：立体模型里堆多高（示意，1 约等于一座城墙的一半多一点），不写按大小算。 */
   height?: number;
 };
@@ -30,6 +32,8 @@ export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' |
 /** 穿城的河渠。 */
 export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
 export type CityStep = { time: string; title: string; text: string; event?: string };
+export type WallLook = 'earth' | 'brick' | 'red';
+export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
 export type City = {
   name: string;
   order: number;
@@ -53,10 +57,25 @@ export type City = {
   steps: CityStep[];
   /** 能走进去的城才有：从哪进城、每一步的短名、城门和街道的说明。 */
   walk?: {
-    start: Point;
+    /** 从哪进城；每一步不一样就写数组。 */
+    start: Point | Point[];
     steps: string[];
-    /** 城门几个门洞，不写按三个。 */
+    /** 城门几个门洞，不写按 door（再不写按三个）。 */
     passes?: Record<string, number>;
+    door?: number;
+    /** 坊四面有墙（walled，默认），还是街巷敞开（open）；shops 是街面上店铺占几成。 */
+    streets?: 'walled' | 'open' | Array<'walled' | 'open'>;
+    shops?: number;
+    /** 墙的用料：夯土、青砖、红墙；写数组就是每一步一个。 */
+    outer?: WallLook | WallLook[];
+    palace?: WallLook | WallLook[];
+    court?: WallLook | WallLook[];
+    /** 大街：半宽（缩小后的米），种不种树、挖不挖沟、铺不铺砖石。 */
+    avenue?: { half?: number; trees?: boolean; ditch?: boolean; paved?: boolean };
+    /** 小人穿哪个时代的衣服。 */
+    dress?: Dress | Dress[];
+    /** 有名字的桥，保证在这里架一座。 */
+    bridges?: Array<Span & { name: string; at: Point; text: string }>;
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
@@ -96,6 +115,8 @@ export const ringCenter = (ring: Point[]): Point => {
 export const ringArea = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [nx, ny] = ring[(i + 1) % ring.length]; return sum + x * ny - nx * y; }, 0)) / 2;
 export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => grid.rows.flatMap(([y, h], r) => (grid.skip?.includes(`${c},${r}`) ? [] : [{ x, y, w, h }])));
 
+/** 走进城里时从哪开始。 */
+export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };
 /** 数据检查：返回问题清单，空的才算过。 */
 export function checkCity(city: City, titles: Set<string>, places: Set<string>): string[] {
   const bad: string[] = [];
@@ -125,10 +146,12 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
     if (!city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
   });
   if (city.walk) {
-    const { steps, start, notes, gates = [] } = city.walk;
+    const { steps, notes, gates = [], bridges = [], outer, palace, court, dress, streets } = city.walk;
     if (steps.length !== city.steps.length) bad.push('走进城里：每一步都要有短名');
-    if (!inside(start) || !gates.every((gate) => inside(gate.at))) bad.push('走进城里：起点或宫门超出画面');
-    [...city.gates.map((gate) => gate.name), ...(city.axis ? [city.axis.name] : []), '街上', '城外'].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));
+    if (!city.steps.every((_, i) => inside(walkStart(city, i))) || ![...gates, ...bridges].every((gate) => inside(gate.at))) bad.push('走进城里：起点、宫门或桥超出画面');
+    [outer, palace, court, dress, streets].forEach((item) => { if (Array.isArray(item) && item.length !== city.steps.length) bad.push('走进城里：分步写的样子要和步数一样多'); });
+    Object.keys(notes).filter((name) => !['街上', '城外', '旧城里', city.axis?.name, ...city.gates.map((gate) => gate.name)].includes(name)).forEach((name) => bad.push(`走进城里：没有「${name}」这个地方`));
+    [...(city.axis ? [city.axis.name] : []), '街上', '城外', ...(city.walls.some((wall) => wall.old && wall.closed) ? ['旧城里'] : [])].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));
   }
   if (/[“”]/.test(JSON.stringify(city))) bad.push('引号用「」');
   return bad;

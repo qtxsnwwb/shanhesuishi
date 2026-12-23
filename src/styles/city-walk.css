@@ -26,6 +26,7 @@
 .cw-map-note { color: var(--ink-soft); font-size: .88rem; }
 .cw-map path, .cw-map rect { vector-effect: non-scaling-stroke; }
 .cw-map .is-land { fill: #f6ecd2; } .cw-map .is-ward { fill: #e6d5ab; } .cw-map .is-palace { fill: #d99b8c; } .cw-map .is-court { fill: #e2bd7c; } .cw-map .is-market { fill: #8fb7b2; } .cw-map .is-water { fill: #8fbfd2; } .cw-map .is-temple { fill: #c9c48e; } .cw-map .is-garden { fill: #b6c78f; }
+.cw-map .is-hill { fill: #a9ab7c; } .cw-map .is-bridge { fill: #b98a5a; } .cw-map .is-river { fill: none; stroke: #8fbfd2; stroke-width: 2.4; }
 .cw-map .is-wall { fill: none; stroke: #4a4034; stroke-width: 2; } .cw-map .is-old { stroke-dasharray: 4 3; stroke-width: 1.3; }
 .cw-map .is-sight { fill: rgba(168, 50, 42, .28); } .cw-map .is-me { fill: var(--cinnabar); stroke: #fff; stroke-width: 1.2; }
 .cw-map .is-names { display: none; }
@@ -43,12 +44,14 @@
 .cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border: 1px solid #cdbb90; background: rgba(251, 246, 233, .97); font-size: 1.15rem; transform: translate(-50%, -50%); }
 .cw-wait[hidden] { display: none; }
 @media (max-width: 1180px) { .cw-hint { display: none; } }
+/* 年代多的城，一行放不下就挪到第二行，不压着右边的按钮。 */
+@media (max-width: 1560px) { .cw.is-many .cw-years { top: 4.4rem; left: 1.2rem; transform: none; } }
 @media (max-width: 1020px) { .cw-years { top: 4.4rem; left: 1.2rem; transform: none; } }
 @media (max-width: 760px) {
   .cw-leave { top: .6rem; left: .6rem; padding: 0 .7rem; }
   .cw-modes { top: .6rem; right: .6rem; }
   .cw-modes button { padding: 0 .55rem; font-size: .98rem; }
-  .cw-years { top: 3.9rem; left: .6rem; flex-direction: column; }
+  .cw-years, .cw.is-many .cw-years { top: 3.9rem; left: .6rem; flex-direction: column; }
   .cw-years button { min-height: 2.75rem; padding: 0 .7rem; font-size: .95rem; text-align: left; }
   .cw-years button + button { border-top: 1px solid #dccca3; border-left: 0; }
   .cw-map { top: 3.9rem; right: .6rem; bottom: auto; width: 6.6rem; padding: .35rem .35rem .2rem; }
@@ -59,6 +62,8 @@
 }
 @media (max-height: 480px) and (pointer: coarse) {
   .cw-stick { bottom: 2rem; }
+  .cw.is-many .cw-years { top: .6rem; left: 6rem; flex-direction: row; max-width: calc(100% - 25rem); overflow-x: auto; }
+  .cw.is-many .cw-years button + button { border-top: 0; border-left: 1px solid #dccca3; }
   .cw-card { right: 9.4rem; bottom: .5rem; left: 10.6rem; width: auto; min-height: 0; padding: .3rem .8rem .35rem; }
   .cw-card h2 { display: inline; margin-right: .8rem; font-size: 1.1rem; }
   .cw-card p { display: inline; font-size: .92rem; line-height: 1.5; }
