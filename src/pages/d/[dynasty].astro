@@ -61,13 +61,7 @@ const description = `${dynasty}（${span}）。山河岁时收录${dynasty}史�
 const pageTitle = `${dynasty} · 朝代 · 山河岁时`;
 ---
 
-<BaseLayout title={pageTitle} description={description}>
-  <Fragment slot="head">
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:site_name" content="山河岁时" />
-  </Fragment>
+<BaseLayout type="article" title={pageTitle} description={description}>
   <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '朝代', href: '/catalog/#dynasties' }, { name: dynasty }]} />
   <article class="ep">
     <header class="ep-head">

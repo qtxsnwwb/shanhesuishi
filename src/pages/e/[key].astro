@@ -81,7 +81,9 @@ const { prev, next } = neighbors(records, event);
 const source = event.source ? sourceUrl(event.source) : null;
 const paragraphs = (text: string) => text.split(/\n\s*\n/).map((part) => part.replace(/\s*\n\s*/g, ''));
 const textLength = (event.background + event.narrative + event.impact).replace(/\s+/g, '').length;
-const pageTitle = `${event.title} · 山河岁时`;
+// 同名的事（如两次玉壁之战）标题里带上年份，搜索结果里才分得清。
+const sameName = records.some((record) => record.id !== event.id && record.title === event.title);
+const pageTitle = `${event.title}${sameName ? `（${event.dateLabel}）` : ''} · 山河岁时`;
 // 和这件事有关的推演、专题地图，排成一行小卡片。
 const TOPIC_KINDS = { river: '河道地图', canal: '运河地图', lake: '湖泊地图', coast: '海岸地图', road: '道路地图', city: '古城地图', people: '人口地图' };
 const related = [
@@ -93,13 +95,7 @@ const related = [
 const themes = themesByEvent(records).get(event.id) ?? [];
 ---
 
-<BaseLayout title={pageTitle} description={summary} image={`/og/e/${eventLinkKey(event)}.jpg`}>
-  <Fragment slot="head">
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={summary} />
-    <meta property="og:site_name" content="山河岁时" />
-  </Fragment>
+<BaseLayout type="article" title={pageTitle} description={summary} image={`/og/e/${eventLinkKey(event)}.jpg`}>
   <SiteBar crumbs={[{ name: '目录', href: '/catalog/' }, { name: '朝代', href: '/catalog/#dynasties' }, { name: event.dynasty, href: `/d/${event.dynasty}/` }, { name: event.title }]} />
   <article class="ep">
     <header class="ep-head">

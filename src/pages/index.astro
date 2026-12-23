@@ -9,6 +9,7 @@ import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { SECTIONS } from '../lib/timeline/sections';
 import { lineageIndex } from '../lib/timeline/lineages';
+import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, siteData } from '../lib/timeline/seo';
 import { systemIndex } from '../lib/timeline/systems';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
 
@@ -33,7 +34,8 @@ const battleLinksJson = serializeForScript({
 const placePagesJson = serializeForScript((() => { const index = placeIndex(payloads); return [...index.keys()].filter((name) => hasPlacePage(index, name)); })());
 ---
 
-<BaseLayout title="山河岁时">
+<BaseLayout title={HOME_TITLE} description={HOME_DESCRIPTION}>
+  {Astro.site && <script is:inline slot="head" type="application/ld+json" set:html={jsonLd(siteData(Astro.site.href))}></script>}
   <main class="spacetime-app" data-level="overview">
     <header class="site-header">
       <p>中国历史时空探索</p>
@@ -921,7 +923,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         if (replaceAddress) history.replaceState(history.state, '', target);
         else history.pushState(null, '', target);
       }
-      document.title = data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE;
+      document.title = data ? `${data.title} · 山河岁时` : SITE_TITLE;
     };
     /** 从一件事跳到另一件事：先关上阅读卷再打开新的。 */
     let switchingEvent = false;
@@ -2047,7 +2049,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     shareButton?.addEventListener('click', async () => {
       const data = readingData;
       const text = data ? `${data.title}（${data.dynasty}，${data.dateLabel}）` : SITE_TITLE;
-      showShareStatus(await shareOrCopy({ title: data ? `${data.title} · ${SITE_TITLE}` : SITE_TITLE, text, url: readingUrl() }));
+      showShareStatus(await shareOrCopy({ title: data ? `${data.title} · 山河岁时` : SITE_TITLE, text, url: readingUrl() }));
     });
     document.querySelector<HTMLButtonElement>('[data-reading-cite]')?.addEventListener('click', async () => {
       if (!readingData) return;
