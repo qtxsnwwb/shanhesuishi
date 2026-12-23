@@ -45,6 +45,39 @@ test.describe('都城布局', () => {
     await expect(page.getByRole('group', { name: '隋唐长安城平面图' })).toBeVisible();
   });
 
+  test('走进城里：方向键能走，换视角、换年代，离开后回到页面', async ({ page }) => {
+    test.slow();
+    await page.goto(`${CHANGAN}#2`);
+    const enter = page.getByRole('button', { name: '走进城里' });
+    await enter.click();
+    const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
+    await expect(walk.getByRole('heading', { level: 2 })).toContainText('城外', { timeout: 40_000 });
+    await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
+    const me = walk.locator('[data-me]');
+    const before = await me.getAttribute('transform');
+    await page.keyboard.down('ArrowUp');
+    await expect(me).not.toHaveAttribute('transform', before!, { timeout: 20_000 });
+    await page.keyboard.up('ArrowUp');
+    // 方向键在城里是走路，不能把外面的页面翻到下一步。
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/#2$/);
+    await walk.getByRole('button', { name: '第一视角' }).click();
+    await expect(walk.getByRole('button', { name: '第一视角' })).toHaveAttribute('aria-pressed', 'true');
+    await walk.getByRole('button', { name: /三处宫/ }).click();
+    await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
+    await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
+    await expect(walk).toHaveCount(0);
+    await expect(page).toHaveURL(/#3$/);
+    await expect(enter).toBeFocused();
+  });
+
+  test('街景没下载成功要说明白', async ({ page }) => {
+    await page.route(/city-walk\.ts/, (route) => route.abort());
+    await page.goto(CHANGAN);
+    await page.getByRole('button', { name: '走进城里' }).click();
+    await expect(page.getByRole('button', { name: '没下载成功，刷新页面再试' })).toBeVisible();
+  });
+
   test('窄屏不横向溢出，带步数的网址直接打开那一步', async ({ page }) => {
     await page.goto(`${CHANGAN}#4`);
     await expect(page.getByRole('heading', { level: 2, name: /朱温拆城/ })).toBeVisible();

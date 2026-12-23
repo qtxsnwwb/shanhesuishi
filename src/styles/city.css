@@ -11,6 +11,8 @@
 .cp-views button, .cp-home { min-height: 2.5rem; padding: 0 1rem; border: 0; background: #fffaf0; color: var(--cinnabar); font-family: var(--font-kai); font-size: 1rem; cursor: pointer; }
 .cp-views button[aria-pressed="true"] { background: var(--cinnabar); color: #fdf1dc; }
 .cp-views button:disabled { cursor: default; opacity: .7; }
+.cp-enter { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--cinnabar); background: var(--cinnabar); color: #fdf1dc; font-family: var(--font-kai); font-size: 1rem; cursor: pointer; }
+.cp-enter:hover { background: var(--cinnabar-deep); }
 .cp-home { border: 1px solid var(--line-soft); color: var(--ink-soft); }
 .cp-home:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
 .cp-check { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.5rem; padding: 0 .8rem; border: 1px solid var(--line-soft); background: #fffaf0; cursor: pointer; }
@@ -132,7 +134,7 @@
   .cp-stage { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
   .cp-board { padding: .45rem; }
   .cp-map { --fs: calc(var(--uw) * 3.5); max-height: none; }
-  .cp-views button, .cp-check, .cp-home { padding: 0 .7rem; font-size: .95rem; }
+  .cp-views button, .cp-check, .cp-home, .cp-enter { padding: 0 .7rem; font-size: .95rem; }
   .cp-tags button { font-size: .84rem; }
   /* 说明钉在屏幕底部，换步时图和字同时看得见 */
   .cp-side { top: auto; bottom: 0; z-index: 5; display: flex; flex-direction: column; height: 15.5rem; box-sizing: border-box; margin: 0 calc(var(--page-pad) * -1); padding: .6rem 1rem 0; border-top: 3px solid var(--cinnabar); border-left: 0; background: #fffaf0; box-shadow: 0 -6px 16px rgba(60, 40, 10, .18); }

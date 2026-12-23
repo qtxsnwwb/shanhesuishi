@@ -51,6 +51,16 @@ export type City = {
   axis?: Span & { name: string; points: [Point, Point]; label: Point };
   today?: { name: string; label: string; points: Point[]; at: Point };
   steps: CityStep[];
+  /** 能走进去的城才有：从哪进城、每一步的短名、城门和街道的说明。 */
+  walk?: {
+    start: Point;
+    steps: string[];
+    /** 城门几个门洞，不写按三个。 */
+    passes?: Record<string, number>;
+    /** 平面图上没标的宫门。 */
+    gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
+    notes: Record<string, string>;
+  };
   /** 比大小那一栏用：最盛时的外墙和宫城。 */
   compare: { outline: Point[]; palace: [number, number, number, number]; size: string; step: number };
   sizes: Array<{ what: string; value: string; basis: '实测' | '文献' | '约数' }>;
@@ -114,6 +124,12 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
     if (new Set(names).size !== names.length) bad.push(`第 ${i + 1} 步有重名的地方`);
     if (!city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
   });
+  if (city.walk) {
+    const { steps, start, notes, gates = [] } = city.walk;
+    if (steps.length !== city.steps.length) bad.push('走进城里：每一步都要有短名');
+    if (!inside(start) || !gates.every((gate) => inside(gate.at))) bad.push('走进城里：起点或宫门超出画面');
+    [...city.gates.map((gate) => gate.name), ...(city.axis ? [city.axis.name] : []), '街上', '城外'].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));
+  }
   if (/[“”]/.test(JSON.stringify(city))) bad.push('引号用「」');
   return bad;
 }

@@ -6,6 +6,7 @@ import CityPlan from '../../components/CityPlan.astro';
 import CityCompare from '../../components/CityCompare.astro';
 import '../../styles/event-page.css';
 import '../../styles/city.css';
+import '../../styles/city-walk.css';
 import { CITIES, cityPath, KIND_LABEL, type City, type CityKind } from '../../lib/timeline/cities';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
@@ -51,6 +52,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
             <button type="button" data-view="model" aria-pressed="false">立体模型</button>
           </div>
           {city.today && <label class="cp-check"><input type="checkbox" data-today-toggle />{city.today.name}</label>}
+          {city.walk && <button type="button" class="cp-enter" data-walk>走进城里</button>}
           <button type="button" class="cp-home" data-model-home hidden>回到全景</button>
         </div>
         <div class="cp-view">
@@ -165,7 +167,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
     prev.addEventListener('click', () => go(step - 1));
     next.addEventListener('click', () => go(step + 1));
     document.addEventListener('keydown', (event) => {
-      if ((event.target as HTMLElement).closest('input, textarea, [data-model]')) return;
+      if ((event.target as HTMLElement).closest('input, textarea, [data-model], dialog')) return;
       if (event.key === 'ArrowRight') go(step + 1);
       if (event.key === 'ArrowLeft') go(step - 1);
     });
@@ -219,6 +221,23 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
       }
     }));
     $('[data-model-home]').addEventListener('click', () => view?.home());
+
+    // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
+    const enter = root.querySelector<HTMLButtonElement>('[data-walk]');
+    enter?.addEventListener('click', async () => {
+      enter.disabled = true;
+      enter.textContent = '载入中…';
+      try {
+        const { openCityWalk } = await import('../../lib/timeline/city-walk');
+        const walk = openCityWalk(city, step, (at) => { go(at); enter.focus(); });
+        if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
+        enter.textContent = '走进城里';
+      } catch (error) {
+        console.error(error);
+        enter.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开街景';
+      }
+      enter.disabled = false;
+    });
 
     window.addEventListener('hashchange', () => go(fromHash(), false));
     go(fromHash(), false);
