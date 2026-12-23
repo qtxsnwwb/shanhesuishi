@@ -86,6 +86,7 @@ button.ln-card { cursor: pointer; }
   .ln-scroll { padding: .9rem .4rem .6rem; }
   .ln-row { display: none; }
   .ln-tree { min-width: calc(var(--cols) * 4.7rem); }
+  .ln-tree.is-bc { min-width: calc(var(--cols) * 5.6rem); }
   .ln-card { width: min(calc(100% / var(--cols) - .45rem), 9.4rem); }
   .ln-card strong { font-size: .98rem; letter-spacing: 0; }
   .ln-card small { font-size: .72rem; }

@@ -80,7 +80,7 @@ const spanText = first !== null && last !== null ? `${yearLabel(first)}—${year
     <div class="ln-stage">
       <div class="ln-board">
         <div class="ln-scroll" data-scroll tabindex="0" role="group" aria-label={`${lineage.title}图`}>
-          <div class="ln-tree" data-tree style={`--cols:${columns};height:${height}px`}>
+          <div class:list={["ln-tree", { "is-bc": lineage.reigns.some((reign) => (reign.from ?? -1) < 0) }]} data-tree style={`--cols:${columns};height:${height}px`}>
             <svg class="ln-edges" viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true">
               {edges.map(({ from, to, dashed }) => {
                 const y = TOP + from.row * ROW + CARD + 11;
