@@ -66,7 +66,7 @@
 .cw-map-note { color: var(--ink-soft); font-size: .88rem; }
 .cw-map path, .cw-map rect { vector-effect: non-scaling-stroke; }
 .cw-map .is-land { fill: #f6ecd2; } .cw-map .is-ward { fill: #e6d5ab; } .cw-map .is-palace { fill: #d99b8c; } .cw-map .is-court { fill: #e2bd7c; } .cw-map .is-market { fill: #8fb7b2; } .cw-map .is-water { fill: #8fbfd2; } .cw-map .is-temple { fill: #c9c48e; } .cw-map .is-garden { fill: #b6c78f; }
-.cw-map .is-hill { fill: #a9ab7c; } .cw-map .is-bridge { fill: #b98a5a; } .cw-map .is-river { fill: none; stroke: #8fbfd2; stroke-width: 2.4; }
+.cw-map .is-road { fill: none; stroke: #d9c394; } .cw-map .is-hill { fill: #a9ab7c; } .cw-map .is-bridge { fill: #b98a5a; } .cw-map .is-river { fill: none; stroke: #8fbfd2; stroke-width: 2.4; }
 .cw-map .is-wall { fill: none; stroke: #4a4034; stroke-width: 2; } .cw-map .is-old { stroke-dasharray: 4 3; stroke-width: 1.3; }
 .cw-map .is-sight { fill: rgba(168, 50, 42, .28); } .cw-map .is-me { fill: var(--cinnabar); stroke: #fff; stroke-width: 1.2; }
 .cw-map .is-names { display: none; }

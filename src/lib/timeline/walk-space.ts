@@ -34,7 +34,7 @@ const cellAt = (i: number, k: number) => (i + 5000) * 20000 + k + 5000;
 const NONE: Block[] = [];
 export class Blocks {
   private cells = new Map<number, Block[]>();
-  count = 0; doors: Door[] = [];
+  count = 0; doors: Door[] = []; /** 地面最低到哪；河面比岸低的地方是负的。 */ deep = 0;
   add(x: number, z: number, w: number, d: number, top: number, turn = 0, low = 0, ramp = false) {
     const block: Block = { x, z, cos: Math.cos(turn), sin: Math.sin(turn), hw: w / 2, hd: d / 2, low, top, ...(ramp ? { ramp } : {}) };
     const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd];
@@ -83,7 +83,7 @@ export class Blocks {
   free(x: number, z: number, r: number) { const [nx, nz] = this.push(x, z, r); return Math.hypot(nx - x, nz - z) < 1e-6; }
   /** 脚在 feet 这么高，这里能踩到的最高一层：台基、台阶、桌面。没有就是 0。 */
   floor(x: number, z: number, feet: number) {
-    let best = 0;
+    let best = this.deep;
     for (const b of this.near(x, z)) { if (b.off || b.crowd) continue; const [dx, dz] = [x - b.x, z - b.z]; const [lx, lz] = [dx * b.cos - dz * b.sin, dx * b.sin + dz * b.cos]; if (Math.abs(lx) > b.hw || Math.abs(lz) > b.hd) continue; const top = b.pitch && !b.pitch.round ? topAt(b, uphill(lx), uphill(lz)) : topAt(b, lx, lz); if (top <= feet + STEP && top > best) best = top; }
     return best;
   }

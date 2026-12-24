@@ -60,7 +60,7 @@ const shapeInfo = ({ kit }: Figure) => { const { arm, slim } = kit.extra as { ar
 /** 颜色图里，能染色的地方画成浅灰；第二张图的蓝色格记着哪里能染（1）、哪里是皮肤（一半）。 */
 const DYE = `#include <map_fragment>
   { float mark = texture2D(normalMap, vNormalMapUv).b; vec3 dye = uDye;
-  #ifdef USE_INSTANCING_COLOR
+  #ifdef USE_COLOR
     dye = vColor;
   #endif
   diffuseColor.rgb *= mix(vec3(1.0), dye * 1.25, smoothstep(.68, .92, mark)); diffuseColor.rgb *= mix(vec3(1.0), uSkin, (1.0 - smoothstep(.10, .22, abs(mark - .5))) * uSkinOn); }`;

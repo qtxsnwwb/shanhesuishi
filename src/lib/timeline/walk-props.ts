@@ -13,7 +13,7 @@ const shelf: { now: Props | null; placed: Placed[] } = { now: null, placed: [] }
 /** 唐以前坐席、用矮家具；宋以后用高桌椅。 */
 export const sitsLow = (era: Era) => era !== 'song' && era !== 'ming';
 export async function loadProps(era: Era): Promise<Props | null> {
-  const low = sitsLow(era); const kits = await Promise.all(['trees', 'trees2', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals'].map((name) => loadKit(`props/${name}`))); if (kits.some((kit) => !kit)) return null;
+  const low = sitsLow(era); const kits = await Promise.all(['trees', 'trees2', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', ...(era === 'song' ? ['song'] : [])].map((name) => loadKit(`props/${name}`))); if (kits.some((kit) => !kit)) return null;
   const props: Props = { fine: new Map(), far: new Map(), kits: kits as Kit[], low };
   (kits as Kit[]).forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
   return props;

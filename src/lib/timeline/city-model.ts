@@ -37,6 +37,8 @@ export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [
 export type PalacePlan = Span & { zone: string; halls: PlanHall[]; /** 石台：几块拼成，levels 层；stairs 是南北台阶的位置（米）和朝向。 */ terraces?: Array<{ parts: Array<{ at: Point; size: [w: number, d: number] }>; levels: number; stairs: Array<{ at: Point; side: 'n' | 's'; wide: number }> }>; walls?: Array<[Point, Point]>; trees?: Array<{ at: Point; size: [w: number, d: number]; count: number }> };
 export type WallLook = 'earth' | 'brick' | 'red';
 export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
+/** 街上有名字的店。at 是大概位置（米），挂在最近的一间铺子门口；exact 是就立在这里。faces 是店门朝哪（弧度，0 朝南）。 */
+export type Sign = Span & { name: string; /** 牌子上写的字，不写就用名字。 */ board?: string; kind?: string; at: Point; text: string; faces?: number; bower?: 'high' | 'low'; /** 灯箱上的字。 */ lamps?: string[]; /** 列进名胜。 */ sight?: true; exact?: true };
 export type City = {
   name: string;
   order: number;
@@ -84,6 +86,9 @@ export type City = {
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
+    signs?: Sign[];
+    /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
+    unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
     night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming'>;
     /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */

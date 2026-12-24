@@ -10,14 +10,15 @@ export function makeWake(scene: THREE.Scene, isWater: (x: number, z: number) => 
   const rings = Array.from({ length: RINGS }, () => { const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: 0xe4f1f0, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); mesh.visible = false; mesh.renderOrder = 2; group.add(mesh); return { mesh, age: 9, life: 1, from: .3, to: 2 }; });
   const spots = new Float32Array(DROPS * 3); const speeds = Array.from({ length: DROPS }, () => [0, 0, 0]);
   const spray = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spots, 3)), new THREE.PointsMaterial({ color: 0xf2fafa, size: .09, transparent: true, opacity: .9, depthWrite: false })); spray.visible = false; spray.frustumCulled = false; group.add(spray);
-  let [next, wait, flying] = [0, 0, false];
+  let level = LEVEL; let [next, wait, flying] = [0, 0, false];
   const room = (x: number, z: number) => { for (let r = .5; r < 4; r += .3) for (let a = 0; a < 8; a += 1) if (!isWater(x + Math.cos(a * .785) * r, z + Math.sin(a * .785) * r)) return r - .15; return 4; };
-  const ring = (x: number, z: number, from: number, far: number, life: number) => { const to = Math.min(far, room(x, z)); if (to <= from) return; const one = rings[next]; next = (next + 1) % RINGS; Object.assign(one, { age: 0, life, from, to }); one.mesh.position.set(x, LEVEL, z); one.mesh.visible = true; };
+  const ring = (x: number, z: number, from: number, far: number, life: number) => { const to = Math.min(far, room(x, z)); if (to <= from) return; const one = rings[next]; next = (next + 1) % RINGS; Object.assign(one, { age: 0, life, from, to }); one.mesh.position.set(x, level, z); one.mesh.visible = true; };
   return {
+    /** 水面多高。 */ tide: (y: number) => { level = LEVEL + y; },
     /** 下水：两圈大波纹，一把水花。hard 是砸下来多重，0 到 1。 */
     splash: (x: number, z: number, hard: number) => {
       ring(x, z, .3, 2 + hard * 1.6, 1.5); ring(x, z, .15, 1.2 + hard, 1.1); flying = true; spray.visible = true;
-      speeds.forEach((speed, i) => { const a = i * 2.4; const out = (.5 + (i % 5) * .28) * (.6 + hard); speed[0] = Math.cos(a) * out; speed[1] = (1.3 + (i % 7) * .3) * (.6 + hard); speed[2] = Math.sin(a) * out; spots.set([x + Math.cos(a) * .25, LEVEL, z + Math.sin(a) * .25], i * 3); });
+      speeds.forEach((speed, i) => { const a = i * 2.4; const out = (.5 + (i % 5) * .28) * (.6 + hard); speed[0] = Math.cos(a) * out; speed[1] = (1.3 + (i % 7) * .3) * (.6 + hard); speed[2] = Math.sin(a) * out; spots.set([x + Math.cos(a) * .25, level, z + Math.sin(a) * .25], i * 3); });
     },
     /** 返回还有没有在动的，好知道要不要接着画。 */
     update: (dt: number, x: number, z: number, afloat: boolean, moving: boolean) => {
