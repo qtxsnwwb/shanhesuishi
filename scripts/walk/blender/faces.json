@@ -51,7 +51,22 @@
   "lip": 11886418,
   "hairs": 760,
   "fill": 0.5,
-  "lipw": 28
+  "lipw": 28,
+  "fix": {
+   "jaw": 0.1,
+   "chin": 0.16,
+   "eye": 0.12,
+   "long": 0.05,
+   "lips": 1,
+   "mouth": 0.06,
+   "thin": 0.3,
+   "short": 0.06,
+   "nose": 0.05,
+   "tilt": 0.6,
+   "brow": 0.03,
+   "trough": 0.35
+  },
+  "iris": 7.01
  },
  "ranger": {
   "female": 0,
@@ -106,7 +121,22 @@
   "hairs": 900,
   "fill": 0.5,
   "stubble": 0.12,
-  "lipw": 28
+  "lipw": 28,
+  "fix": {
+   "jaw": 0.05,
+   "chin": 0.12,
+   "eye": 0.07,
+   "long": 0.09,
+   "lips": 1,
+   "mouth": 0.02,
+   "thin": 0.36,
+   "short": 0.03,
+   "nose": 0.02,
+   "tilt": 1.2,
+   "brow": 0.02,
+   "trough": 0.35
+  },
+  "iris": 6.76
  },
  "noble": {
   "female": 0,
@@ -160,7 +190,22 @@
   "lip": 12738650,
   "hairs": 700,
   "fill": 0.5,
-  "lipw": 28
+  "lipw": 28,
+  "fix": {
+   "jaw": 0.13,
+   "chin": 0.24,
+   "eye": 0.12,
+   "long": 0.1,
+   "lips": 1,
+   "mouth": 0.08,
+   "thin": 0.32,
+   "short": 0.05,
+   "nose": 0.08,
+   "tilt": 1.6,
+   "brow": 0.03,
+   "trough": 0.35
+  },
+  "iris": 7.01
  },
  "lady": {
   "female": 1,
@@ -179,7 +224,7 @@
    "weight": -0.1
   },
   "sliders": {
-   "eyes/*-eye-scale-incr": 0.9,
+   "eyes/*-eye-scale-incr": 0.54,
    "eyes/*-eye-height2-incr": 0.45,
    "eyes/*-eye-corner2-up": 0.45,
    "eyes/*-eye-eyefold-up": 0.2,
@@ -211,7 +256,28 @@
   "hairs": 620,
   "fill": 0.55,
   "lipw": 24,
-  "lipk": 0.75
+  "lipk": 0.75,
+  "fix": {
+   "jaw": 0.13,
+   "chin": 0.2,
+   "eye": 0.2,
+   "long": 0.05,
+   "lips": 1,
+   "mouth": 0.12,
+   "thin": 0.28,
+   "short": 0.07,
+   "nose": 0.07,
+   "tilt": 0.6,
+   "brow": 0.03,
+   "trough": 0.85
+  },
+  "iris": 7.27,
+  "browk": 0.78,
+  "shadow": [
+   0.86,
+   0.64,
+   0.58
+  ]
  },
  "swords": {
   "female": 1,
@@ -231,7 +297,7 @@
    "muscle": 0.2
   },
   "sliders": {
-   "eyes/*-eye-scale-incr": 0.8,
+   "eyes/*-eye-scale-incr": 0.48,
    "eyes/*-eye-height2-incr": 0.2,
    "eyes/*-eye-corner2-up": 0.7,
    "eyes/*-eye-eyefold-up": 0.2,
@@ -264,7 +330,28 @@
   "hairs": 640,
   "fill": 0.58,
   "lipw": 24,
-  "lipk": 0.75
+  "lipk": 0.75,
+  "fix": {
+   "jaw": 0.14,
+   "chin": 0.26,
+   "eye": 0.17,
+   "long": 0.09,
+   "lips": 1,
+   "mouth": 0.1,
+   "thin": 0.32,
+   "short": 0.05,
+   "nose": 0.07,
+   "tilt": 1.8,
+   "brow": 0.03,
+   "trough": 0.85
+  },
+  "iris": 7.12,
+  "browk": 0.78,
+  "shadow": [
+   0.86,
+   0.64,
+   0.58
+  ]
  },
  "girl": {
   "female": 1,
@@ -283,7 +370,7 @@
    "weight": 0.1
   },
   "sliders": {
-   "eyes/*-eye-scale-incr": 1.05,
+   "eyes/*-eye-scale-incr": 0.63,
    "eyes/*-eye-height2-incr": 0.35,
    "eyes/*-eye-corner2-up": 0.2,
    "eyes/*-eye-eyefold-up": 0.2,
@@ -318,7 +405,28 @@
   "hairs": 620,
   "fill": 0.5,
   "lipw": 24,
-  "lipk": 0.75
+  "lipk": 0.75,
+  "fix": {
+   "jaw": 0.09,
+   "chin": 0.22,
+   "eye": 0.27,
+   "long": 0.0,
+   "lips": 1,
+   "mouth": 0.18,
+   "thin": 0.26,
+   "short": 0.1,
+   "nose": 0.07,
+   "tilt": 0.0,
+   "brow": 0.02,
+   "trough": 0.85
+  },
+  "iris": 7.63,
+  "browk": 0.78,
+  "shadow": [
+   0.86,
+   0.64,
+   0.58
+  ]
  },
  "porter": {
   "female": 0,

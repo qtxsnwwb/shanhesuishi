@@ -13,7 +13,7 @@ export const HEROES: Hero[] = [
   { id: 'scholar', name: '书生', note: '戴当朝的冠帽', female: false, skin: 0xe8bb98, dye: 0x5f7d86, hat: true },
   { id: 'ranger', name: '侠客', note: '高束马尾', female: false, skin: 0xd9aa84, dye: 0x3d4a52, hat: false },
   { id: 'noble', name: '公子', note: '玉簪束发', female: false, skin: 0xf0c3a0, dye: 0xb9c4c0, hat: false },
-  { id: 'lady', name: '仕女', note: '低挽云髻', female: true, skin: 0xf4cbab, dye: 0xd9b98a, hat: false },
+  { id: 'lady', name: '仕女', note: '高挽云髻', female: true, skin: 0xf4cbab, dye: 0xd9b98a, hat: false },
   { id: 'swords', name: '侠女', note: '利落长马尾', female: true, skin: 0xeab98f, dye: 0x6f8fa0, hat: false },
   { id: 'girl', name: '少女', note: '双髻垂辫', female: true, skin: 0xf8d2b6, dye: 0xe0a59a, hat: false },
 ];
@@ -78,24 +78,37 @@ const INK = 0x65594f; const WET: [string, string] = ['#include <roughnessmap_fra
 type Extra = { head?: string; vertex?: Array<[string, string]>; tone?: boolean };
 const toned = (extra: Extra): Array<[string, string]> => (extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= mix(1.0, vTone, .6);']] : []); const pixel = (extra: Extra) => (extra.tone ? 'varying float vTone;' : '');
 const faceOf = (head: Figure, name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.relief, roughness: .52, vertexColors: true }), `face-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [WET, ['#include <normal_fragment_maps>', RELIEF], ...toned(extra)] });
-/** 头发：一片片贴着发丝的薄片，空的地方不画。 */
-const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, alphaTest: .34, side: THREE.DoubleSide }), `mane-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [] });
+/** 头发：一片片贴着发丝的薄片，空的地方不画。睫毛在贴图右上角，远了糊成一条黑线，像眯着眼，就不画。 */
+const LASH: [string, string] = ['#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.x > .752 && vMapUv.y > .75 && fwidth(vMapUv.x) > .007) discard;\n{ vec2 px = vMapUv * vec2(textureSize(map, 0)); float far = .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))); diffuseColor.a *= 1.0 + max(0.0, far) * .15; }']; // 远了贴图缩小，发梢会断成一截一截，把透明度补回来
+const FACE_US: [string, string] = ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;'];
+const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, alphaTest: .34, side: THREE.DoubleSide }), `mane-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [LASH, FACE_US] });
 /** 发簪、发带、花钗：颜色存在点上。 */
 const gearOf = (name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ roughness: .42, metalness: .15, vertexColors: true, side: THREE.DoubleSide }), `gear-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [] });
 /** 手的颜色跟着脸走：手烘的时候用的是同一种底色。 */
 const HAND = new THREE.Color(0xc6946c); const handTint = (hero: Hero) => { const c = new THREE.Color(hero.skin); const k = hero.female ? 1.1 : .95; return new THREE.Color(c.r / (HAND.r * k), c.g / (HAND.g * k), c.b / (HAND.b * k)); };
 
 // ---------- 主角 ----------
+/** 站着时前臂往里收多少。 */
+const FOLD = .5;
 /** 压成整数的权重加起来不正好是一；城里的坐标上千米，差一丝就拉开几米，所以重新归一。 */
 export function whole(geometry: THREE.BufferGeometry) { const from = geometry.getAttribute('load'); const to = new Float32Array(from.count * 4); for (let i = 0; i < from.count; i += 1) { const four = [from.getX(i), from.getY(i), from.getZ(i), from.getW(i)]; const sum = four.reduce((a, b) => a + b, 0) || 1; four.forEach((value, k) => { to[i * 4 + k] = value / sum; }); } return new THREE.BufferAttribute(to, 4); }
 const mix = (from: number, to: number, k: number) => from + (to - from) * k;
+/** 披在背后的长发贴着衣服外面走：衣服各朝厚薄不同，头发是单独做的，扎进衣服里的地方往外挪。 */
+export function drape(mane: THREE.BufferGeometry, body: THREE.BufferGeometry) {
+  const [cell, tall, low, n, m] = [.025, .03, .8, 14, 24]; const back = new Float32Array(n * m); const cloth = body.getAttribute('position');
+  const at = (x: number, y: number) => [Math.floor(x / cell) + n / 2, Math.floor((y - low) / tall)];
+  for (let i = 0; i < cloth.count; i += 1) { const [cx, cy] = at(cloth.getX(i), cloth.getY(i)); for (let a = -1; a < 2; a += 1) for (let b = -1; b < 2; b += 1) { const [px, py] = [cx + a, cy + b]; if (px >= 0 && px < n && py >= 0 && py < m) back[py * n + px] = Math.min(back[py * n + px], cloth.getZ(i)); } }
+  const from = mane.getAttribute('position'); const to = new Float32Array(from.count * 3);
+  for (let i = 0; i < from.count; i += 1) { const [x, y, z] = [from.getX(i), from.getY(i), from.getZ(i)]; const [px, py] = at(x, y); const behind = z < -.03 && y < 1.44 && px >= 0 && px < n && py >= 0 && py < m ? back[py * n + px] - .012 : 0; const k = Math.min(1, Math.max(0, (1.44 - y) / .05)); to.set([x, y, behind < 0 && z > behind ? mix(z, behind + (z - behind) * .06, k) : z], i * 3); }
+  return new THREE.BufferAttribute(to, 3);
+}
 export function makeHero(cast: Cast) {
   const { hero, body: dressed, head } = cast; const { wide, slim } = shapeInfo(dressed); const spots = pivots(wide, slim); const group = new THREE.Group(); const body = new THREE.Group(); group.add(body);
   const bones = spots.map(() => new THREE.Bone()); bones.forEach((bone, i) => { const up = UP[i]; bone.position.copy(spots[i]); if (up >= 0) { bone.position.sub(spots[up]); bones[up].add(bone); } }); body.add(bones[0]); body.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones);
   const own: Array<{ dispose: () => void }> = [skeleton];
-  const wear = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const one = new THREE.BufferGeometry(); one.index = geometry.index; for (const [from, to] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['color', 'color'], ['bone', 'skinIndex'], ['load', 'skinWeight']]) if (geometry.getAttribute(from)) one.setAttribute(to, from === 'load' ? whole(geometry) : geometry.getAttribute(from)); const mesh = new THREE.SkinnedMesh(one, material); mesh.bind(skeleton, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; body.add(mesh); own.push(one); return mesh; };
+  const wear = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const one = new THREE.BufferGeometry(); one.index = geometry.index; for (const [from, to] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['color', 'color'], ['bone', 'skinIndex'], ['load', 'skinWeight']]) if (geometry.getAttribute(from)) one.setAttribute(to, from === 'load' ? whole(geometry) : geometry.getAttribute(from)); const mesh = new THREE.SkinnedMesh(one, material); mesh.bind(skeleton, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; body.add(mesh); own.push(one); return one; };
   const [cloth, face, mane] = [skinOf(dressed, 'hero', {}, hero.dye, handTint(hero)), faceOf(head, 'hero'), maneOf(cast.hair, 'hero')]; own.push(cloth, face, mane);
-  wear(dressed.kit.parts.body, cloth); if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) { const gear = gearOf('hero'); own.push(gear); wear(head.kit.parts.gear, gear); } wear(head.kit.parts.face, face); wear(head.kit.parts.mane, mane);
+  wear(dressed.kit.parts.body, cloth); if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) { const gear = gearOf('hero'); own.push(gear); wear(head.kit.parts.gear, gear); } wear(head.kit.parts.face, face); wear(head.kit.parts.mane, mane).setAttribute('position', drape(head.kit.parts.mane, dressed.kit.parts.body));
   const shade = new THREE.Mesh(new THREE.CircleGeometry(.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false })); shade.position.y = .03; shade.renderOrder = 1; group.add(shade); own.push(shade.geometry, shade.material);
   const [neck, arms, fores, thighs, shins] = [bones[2], [bones[3], bones[5]], [bones[4], bones[6]], [bones[7], bones[9]], [bones[8], bones[10]]]; const loose = wide ? .45 : .95;
   const step = (walked: number, pace: number, air = false, ground = 0, wet?: { k: number; go: number; beat: number; low: number }) => {
@@ -104,6 +117,7 @@ export function makeHero(cast: Cast) {
     else {
       const go = Math.min(1, pace); const run = Math.max(0, pace - 1); const beat = walked * 2.1; const long = (.40 + .3 * run) * go;
       [0, 1].forEach((i) => { const at = beat + i * Math.PI; thighs[i].rotation.x = Math.sin(at) * long - .04 * go; shins[i].rotation.x = Math.max(0, Math.cos(at + .5)) * (.65 + .5 * run) * go; arms[i].rotation.x = -Math.sin(at) * long * loose; fores[i].rotation.x = -(.10 + .22 * go + .7 * run) * (wide ? .3 : 1) - Math.max(0, Math.sin(at)) * .2 * go; });
+      if (wide) fores.forEach((fore, i) => { fore.rotation.y = (i ? 1 : -1) * FOLD * (1 - go); }); // 宽袖站着时两手拢在身前
       bones[1].rotation.y = Math.sin(beat) * .07 * go; bones[0].rotation.y = -Math.sin(beat) * .05 * go; neck.rotation.y = -Math.sin(beat) * .05 * go; body.position.y = (Math.abs(Math.cos(beat)) - .5) * .034 * go; body.rotation.x = .03 * go + .07 * run;
     }
     if (!wet) return;
@@ -117,12 +131,12 @@ export function makeHero(cast: Cast) {
 
 // ---------- 行人 ----------
 /** 走路的动作放在显卡里算：每人一个步子的相位、幅度和肤色深浅。 */
-const WALK_HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; uniform vec3 uPivot[11]; uniform float uLoose; varying float vTone;
+const WALK_HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; uniform vec3 uPivot[11]; uniform float uLoose, uFold; varying float vTone;
   vec3 tip(vec3 p, vec3 o, float a) { float c = cos(a), s = sin(a); vec3 q = p - o; return o + vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z); }
   vec3 bent(int i, vec3 p, float k) {
     float way = i == 5 || i == 6 || i == 9 || i == 10 ? 3.14159 : 0.0; float s = sin(gait.x + way), go = gait.y;
     if (i == 8 || i == 10) p = tip(p, uPivot[i] * k, max(0.0, cos(gait.x + way + .5)) * .62 * go); if (i >= 7) return tip(p, uPivot[i == 8 ? 7 : i == 10 ? 9 : i] * k, (s * .38 - .04) * go);
-    if (i == 4 || i == 6) p = tip(p, uPivot[i] * k, (-.08 - .2 * go) * uLoose); if (i >= 3) return tip(p, uPivot[i == 4 ? 3 : i == 6 ? 5 : i] * k, -s * .36 * go * uLoose); return p; }
+    if (i == 4 || i == 6) { float f = (i == 4 ? -uFold : uFold) * (1.0 - go), c = cos(f), n = sin(f); vec3 o = uPivot[i] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x); p = tip(p, o, (-.08 - .2 * go) * uLoose); } if (i >= 3) return tip(p, uPivot[i == 4 ? 3 : i == 6 ? 5 : i] * k, -s * .36 * go * uLoose); return p; }
   vec3 posed(vec3 p, float k) { return (bent(int(bone.x + .5), p, k) * load.x + bent(int(bone.y + .5), p, k) * load.y + bent(int(bone.z + .5), p, k) * load.z + bent(int(bone.w + .5), p, k) * load.w) / dot(load, vec4(1.0)); }`;
 const WALK: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
 export type Stroller = { kind: Folk; x: number; y: number; z: number; way: number; size: number; phase: number; moving: boolean; /** 衣服颜色。 */ robe: number; color: number; look: number };
@@ -131,7 +145,7 @@ export function makeCrowd(cast: Cast, most: number) {
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
   const copy = (geometry: THREE.BufferGeometry) => { const one = new THREE.InstancedBufferGeometry(); one.index = geometry.index; Object.entries(geometry.attributes).forEach(([name, value]) => one.setAttribute(name, value)); return one; };
   for (const [kind, { body, heads, manes, tint: ink }] of Object.entries(cast.folk) as Array<[Folk, NonNullable<Cast['folk'][Folk]>]>) {
-    const { wide, slim } = shapeInfo(body); const uniforms = { uPivot: { value: pivots(wide, slim) }, uLoose: { value: kind === 'guard' ? .15 : wide ? .45 : 1 } };
+    const { wide, slim } = shapeInfo(body); const uniforms = { uPivot: { value: pivots(wide, slim) }, uFold: { value: wide ? FOLD : 0 }, uLoose: { value: kind === 'guard' ? .15 : wide ? .45 : 1 } };
     const moves: Extra = { head: WALK_HEAD, vertex: WALK, tone: true }; const paint = <M extends THREE.Material>(material: M) => { const before = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, uniforms); before.call(material, shader, renderer); }; own.push(material); return material; };
     const cloth = paint(skinOf(body, 'walk-cloth', moves)); const faces = heads.map((head) => paint(faceOf(head, 'walk', moves))); const mane = paint(maneOf(cast.hair, 'walk', ink, moves)); const gear = kind === 'woman' ? paint(gearOf('walk', moves)) : null; const joined = (far: string) => { const parts = [body.kit.parts[`body${far}`], body.kit.parts[`hat${far}`]].filter(Boolean); if (parts.length < 2) return parts[0]; const one = mergeGeometries(parts)!; own.push(one); return one; };
     for (const far of ['', '~far']) { const suit = joined(far); const room = far ? most : Math.min(10, most); const fine = far || '~mid'; heads.forEach((head, k) => {

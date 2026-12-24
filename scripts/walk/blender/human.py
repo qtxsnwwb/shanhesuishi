@@ -80,6 +80,90 @@ def person(female, asian=.8, weight=0., muscle=0., tall=0., ideal=.6, old=0., so
     return s
 
 
+def refine(v, jaw=0., chin=0., eye=0., long=0., lips=0., mouth=0., thin=0., short=0., nose=0., tilt=0., brow=0., corner=1., trough=.0, **_):
+    """滑杆够不着的地方再修一道，都是比例：jaw 下半张脸收窄，chin 下巴尖再收，eye 眼睛放大（眼珠一起），long 眼睛再拉长，
+    lips 上唇不噘，mouth 嘴变窄，thin 嘴唇变薄，short 眼睛到下巴变短，nose 鼻子变窄，tilt 外眼角往上挑（毫米），corner、trough 抹平嘴角的窝和眼下的沟，brow 额头收窄。"""
+    v = v.copy()
+    c = joint(v, 'l-eye')
+    st = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    x, y, z = v[:, 0] * 100, (v[:, 1] - c[1]) * 100, (v[:, 2] - c[2]) * 100  # 毫米：y 朝上，z 朝前
+    head = st(y, -150, -118)
+    near = head * st(z, -95, -55)
+    from_top = st(-y, 8, 78)
+    v[:, 0] *= 1 - near * (jaw * from_top + chin * st(-y, 62, 98) * st(z, -40, -5)) - near * brow * st(y, 25, 62)
+    if nose:
+        v[:, 0] *= 1 - nose * np.exp(-(((y + 28) / 22) ** 2)) * st(np.abs(x), 26, 14) * st(z, -8, 6)
+    # 嘴：先缩小，再把噘着的上唇收回去、两唇之间那道沟填浅
+    seam = _seam(v)
+    lip = v[np.array(sorted({i for q in _lip_faces() for i in q}))]
+    mid = np.array([0, seam, np.median(lip[:, 2])])
+    d = (v - mid) * 100
+    soft = st(np.hypot(d[:, 0] * .9, d[:, 1] * 1.5), 44, 20) * st(d[:, 2], -26, -10)
+    v[:, 0] -= v[:, 0] * mouth * soft
+    v[:, 1] -= (v[:, 1] - seam) * thin * soft
+    d = (v - mid) * 100
+    over = st(np.abs(d[:, 0]), 32, 12) * st(d[:, 2], -14, -4)
+    tall = 1 - thin
+    v[:, 2] -= lips / 100 * over * (3.6 * np.exp(-((d[:, 1] - 7.5 * tall) / (8 * tall)) ** 2) - 2.6 * np.exp(-((d[:, 1] + .5) / 2.4) ** 2))
+    for s in (1, -1):  # 嘴角那个窝、眼头下面那道沟抹平：往周围的平均靠
+        for spot_, r, k in ((np.array([s * np.abs(lip[:, 0]).max() * (1 - mouth), seam, mid[2] - .06]), 14, corner), (np.array([s * .125, c[1] - .13, c[2] + .10]), 13, trough)):
+            if k:
+                d = np.linalg.norm((v - spot_) * 100, axis=1)
+                w_ = st(d, r, r * .25) * k
+                v += (_calm(v, d < r * 2.2, 14) - v) * w_[:, None]
+    if short:  # 眼睛到下巴短一点，显年轻；脖子根不动
+        h = (v[:, 1] - c[1]) * 100
+        v[:, 1] += short / 100 * np.clip(-h, 0, 110) * st(h, -165, -118)
+    for s in (1, -1):
+        o = c * np.array([s, 1, 1])
+        d = (v - o) * 100
+        r = np.linalg.norm(d * np.array([.85, 1.05, .8]), axis=1)
+        k = st(r, 36, 15)[:, None]
+        v += (v - o) * k * np.array([eye + long, eye, eye])
+        v[:, 1] += tilt / 100 * k[:, 0] * np.clip(d[:, 0] * s / 15, -.5, 1.2)
+    return v
+
+
+@lru_cache(None)
+def _edges():
+    f = np.array([q if len(q) == 4 else q + q[-1:] for q, _ in base()[2]['body']])
+    e = np.unique(np.sort(np.concatenate([f[:, [i, (i + 1) % 4]] for i in range(4)]), axis=1), axis=0)
+    return e[e[:, 0] != e[:, 1]]
+
+
+def _calm(v, on, times):
+    """on 圈里的点往邻居的平均靠几遍。"""
+    e = _edges()
+    e = e[on[e[:, 0]] | on[e[:, 1]]]
+    out, n = v.copy(), np.zeros(len(v))
+    np.add.at(n, e.ravel(), 1)
+    for _ in range(times):
+        total = np.zeros_like(v)
+        np.add.at(total, e[:, 0], out[e[:, 1]])
+        np.add.at(total, e[:, 1], out[e[:, 0]])
+        k = on & (n > 0)
+        out[k] = out[k] * .5 + total[k] / n[k, None] * .5
+    return out
+
+
+@lru_cache(None)
+def _lip_faces():
+    import json
+    t = json.load(gzip.open(DATA / 'uv_layers' / 'lips_solid.json.gz'))
+    body = base()[2]['body']
+    return [tuple(body[int(k)][0]) for k in t if int(k) < len(body)]
+
+
+def _seam(v):
+    """上下唇之间那条缝在多高：正中间最凹的那一点。"""
+    ring = np.array(sorted({i for q in _lip_faces() for i in q}))
+    p = v[ring[np.abs(v[ring, 0]) < .012]]
+    p = p[np.argsort(p[:, 1])]
+    front = p[p[:, 2] > p[:, 2].max() - .085]
+    k = int(np.argmin(np.abs(np.diff(front[:, 1]))[2:-2])) + 2
+    return float(front[k, 1])
+
+
 def turn(v, ground):
     """换成我们的坐标。"""
     v = np.asarray(v)

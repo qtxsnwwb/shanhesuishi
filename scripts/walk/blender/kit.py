@@ -506,7 +506,7 @@ def write(path, parts, extra=None):
 
 
 # ---------- 看样子 ----------
-def look(path, eye, at, size=(900, 900), lens=50, samples=24, sun=(-40, 0, -35), view='AgX', power=3.2, sky=.75):
+def look(path, eye, at, size=(900, 900), lens=50, samples=24, sun=(-40, 0, -35), view='AgX', power=3.2, sky=.75, clear=False):
     """拍一张，自己检查用。"""
     from mathutils import Vector
     s = bpy.context.scene
@@ -530,7 +530,10 @@ def look(path, eye, at, size=(900, 900), lens=50, samples=24, sun=(-40, 0, -35),
     s.world.node_tree.nodes['Background'].inputs[0].default_value = (.62, .72, .86, 1)
     s.world.node_tree.nodes['Background'].inputs[1].default_value = sky
     s.render.resolution_x, s.render.resolution_y = size
-    s.render.image_settings.file_format = 'JPEG'
+    s.render.film_transparent = clear
+    s.render.image_settings.file_format = 'PNG' if clear else 'JPEG'
+    s.render.image_settings.color_mode = 'RGBA' if clear else 'RGB'
+    lamp.data.angle = .5 if clear else .03  # 半身像用软一点的光
     s.view_settings.view_transform = view
     s.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)

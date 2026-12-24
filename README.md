@@ -240,6 +240,7 @@ flowchart LR
 | 底图与地形 | [Natural Earth](https://www.naturalearthdata.com/) | 公有领域 |
 | 人物画像 | [维基共享资源](https://commons.wikimedia.org/) | 只用公有领域或 CC0 的图片，每张注明出处 |
 | 帝王年号表 | 据维基百科「中国年号列表」整理 | 年号与纪年是史实，整理方式由本站负责 |
+| 3D 世界的模型 | 自己用 [Blender](https://www.blender.org/) 做；人脸和手的底模来自 [MakeHuman](https://static.makehumancommunity.org/)（CC0） | 和程序代码一样；人物是虚构的 |
 | 分享卡片的字体 | 思源宋体（[SIL 开放字体许可](./assets/fonts/OFL.txt)） | 随卡片图使用 |
 
 第三方材料的详细说明见[内容许可](./CONTENT-LICENSE.md)。

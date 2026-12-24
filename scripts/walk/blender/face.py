@@ -113,10 +113,12 @@ def brows(c, look, seed=1):
         curl = p + out * long * .55
         tip = curl + (out * .7 + way * .5) * long * .5
         q = c.at(np.array([p, curl, tip]))
+        if rng.random() > .35 + .65 * st(t, 0, .22):  # 眉头疏一些
+            continue
         d.line(q[:2], int(rng.uniform(120, 235)), k - 1)
         d.line(q[1:], int(rng.uniform(80, 170)), 1)
     hair = np.asarray(im.filter(ImageFilter.GaussianBlur(.9)), 'f4') / 255
-    under = c.line(mid[4:], [fat * .62, fat * .8, fat * .55, .3], .7) * st(c.X, x0 - 1, x0 + 7)
+    under = c.line(mid[4:], [fat * .62, fat * .8, fat * .55, .3], .7) * st(c.X, x0 - 1, x0 + 12)
     return np.clip(hair * 1.0 + under * look.get('fill', .38), 0, 1)
 
 
@@ -179,11 +181,13 @@ def paint(key, look, v, g):
     # ---- 明暗：眼窝、鼻侧、颧下淡淡收一点，鼻梁和苹果肌提一点 ----
     warm = (.80, .62, .54)
     tint(spot(17, 6, 7, 9), warm, .34 if not f else .22)
-    tint(spot(11.5, -14, 4.5, 15), warm, .22)
+    tint(spot(11.5, -14, 4.5, 15), warm, .22 if not f else .10)
     tint(spot(52, -48, 13, 20), warm, .34 if not f else .26)
     tint(spot(0, zc - 13, 13, 3.2), warm, .30)
     tint(spot(0, zc + 9.5, 3, 4), warm, .12)
     rgb *= 1 + (spot(0, -8, 3.2, 26) * .10 + spot(32, -21, 13, 8) * .07 + spot(0, zc - 25, 8, 7) * .05)[..., None]
+    corner = float(np.percentile(np.abs(mouth[:, 0]), 97))  # 嘴角收一点影子，不发亮
+    tint(spot(corner + 1.0, zc + .5, 4.2, 3.2), (.62, .46, .40), .75)
     if f:
         tint(spot(39, -27, 17, 12), (1.0, .60, .58), look.get('blush', .42))
         tint(spot(0, -36, 9, 6), (1.0, .72, .68), .22)
@@ -212,6 +216,8 @@ def paint(key, look, v, g):
     rgb[:] = rgb * (1 - k[..., None]) + rose * (relief * (1.10 - .42 * inner))[..., None] * k[..., None]
     seam = np.exp(-((Z - look.get('seam', zc)) / .7) ** 2) * 0
     rgb *= 1 - seam[..., None]
+    # 两唇之间朝里翻的那一圈，不涂就是一条白线
+    lay(st(ax, corner + 2.5, corner - 1) * st(np.abs(Z - zc), 9, 5) * st(-nor[..., 1], .45, .10) * hit, 0x5a2a24, .9)
     # ---- 眉 ----
     lay(take(brows(c, look)), look.get('browc', 0x231813), look.get('browk', .92))
     # ---- 头皮：发际线往里渐渐染成发色，再画些短短的发根，头发缝里不露白 ----
@@ -386,7 +392,7 @@ def main(keys):
         look = looks[key]
         s = H.person(look['female'], **look.get('person', {}))
         s.update(look['sliders'])
-        v = H.shape(s)
+        v = H.refine(H.shape(s), **look.get('fix', {}))
         paint(key, look, v, H.ground(v))
 
 

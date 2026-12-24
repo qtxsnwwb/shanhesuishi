@@ -23,6 +23,13 @@ def head(key):
     v = d['v'] - d['eye'] * A(0, 1, 1)
     ob = make(f'face-{key}', v, [tuple(dict.fromkeys(f)) for f in d['faces']])
     lay(ob, d['uv'])
+    import bmesh  # 脖子根往肩膀张开的那圈会伸到衣领外头，裁掉
+    b = bmesh.new()
+    b.from_mesh(ob.data)
+    wide = lambda f: (lambda c: (c.z < -.105 and abs(c.x) > .062) or (c.z < -.135 and c.y > .080 and abs(c.x) > .030) or (c.z < -.150 and c.y > .080))(f.calc_center_median())
+    bmesh.ops.delete(b, geom=[f for f in b.faces if wide(f)], context='FACES')
+    b.to_mesh(ob.data)
+    b.free()
     return ob, d
 
 
@@ -51,7 +58,7 @@ def eyes(d):
                 v.append((s * x + px * r, y - math.cos(a) * r * bulge, z + pz * r))
         for i in range(rows):
             for k in range(cols):
-                q = [i * cols + k, i * cols + (k + 1) % cols, (i + 1) * cols + (k + 1) % cols, (i + 1) * cols + k]
+                q = [i * cols + k, i * cols + (k + 1) % cols, (i + 1) * cols + (k + 1) % cols, (i + 1) * cols + k][::-1]  # 朝外；网页里只画朝外的面
                 f.append([at + j for j in q])
     v = np.array(v)
     for face_ in f:
@@ -59,7 +66,7 @@ def eyes(d):
             s = 1 if v[i][0] > 0 else -1
             # 看向略靠里，眼神才聚得住
             u = ((v[i][0] - s * x) * 1000 + s * .35 + 13) / 26
-            t = ((v[i][2] - z) * 1000 + 13) / 26
+            t = ((v[i][2] - z) * 1000 - .9 + 13) / 26  # 黑眼珠抬一点，让上眼皮盖住一线，不瞪眼
             uv.append((E0 + np.clip(u, .02, .98) * (E1 - E0), E2 + np.clip(t, .02, .98) * (E3 - E2)))
     return lay(make('eyes', v, f), uv)
 
@@ -379,6 +386,8 @@ def dress_hair(key, ob, rough=0):
         comb(h, f, knot, puff=.009 if key == 'scholar' else .016)
         if key == 'scholar':
             h.ribbon_ball(knot + A(0, .004, .020), .023, 12, .017, -.3, (1, 1, 1.15))
+            curtain(h, 1, .010, 3, .015, .020)
+            curtain(h, -1, -.030, 3, .016, .016)
         else:
             tail(h, knot + A(0, .004, .008), A(0, .01, .055), -.42, n=20)
             curtain(h, 1, -.070, 3, .016, .012)

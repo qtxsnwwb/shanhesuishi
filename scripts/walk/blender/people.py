@@ -90,11 +90,10 @@ def headgear(kind):
         paint_ = lambda p, n: plain(np.where(np.abs(p[:, :1]) > .042, hexed(0xb99a5b), hexed(0x2a2320)) if False else hexed(0x2f2622), vary=.25)(p, n)
     elif kind == 'scarf':  # 宋：高装巾子，外面一重短檐
         tall = c.box((0, .014, .112), (.060, .066, .080), .005, rot('x', -.05))
-        c.join(np.maximum(crown, -above(.042)))
+        c.join(np.maximum(crown, -above(.022)))
         c.join(tall, .004)
         cuff = np.maximum(np.maximum(c.box((0, .012, .078), (.078, .088, .050), .005, rot('x', -.05)), -c.box((0, .012, .10), (.072, .082, .09), .004, rot('x', -.05))), -(np.abs(c.x) + .35 * (c.y < 0) * 0 - .0) - .02)
         c.join(cuff, .006)
-        c.d = np.maximum(c.d, -np.maximum(c.box((0, -.088, .118), (.018 , .03, .05), .003), -c.box((0, .0, .10), (.075, .075, .2), .004)))
     elif kind == 'brim':  # 元：笠帽
         r = np.sqrt(c.x ** 2 + (c.y - .012) ** 2)
         shell = np.abs(c.z - (.108 - st(r, .07, .21) * .062 - r * .10)) - .0035
@@ -495,10 +494,10 @@ def bare_hand(female):
 def hand(wrist, way, curl=.5, female=False, turn=0.):
     """左手，自然半握。way 是手指大致朝向。"""
     p, faces, rgb, knuckle = bare_hand(bool(female))
-    p = p.copy()
-    fingers = p[:, 1] > -.045
+    p, knuckle = p * .88, knuckle * .88  # 头是按七头身摆的，手也跟着收一点
+    fingers = p[:, 1] > -.040
     t = np.clip(p[:, 2] - knuckle * .92, 0, None) * fingers  # 过了掌骨的部分
-    a = np.clip(t / .035, 0, 2.2) * curl * .85
+    a = np.clip(t / .031, 0, 2.2) * curl * .85
     x0, z0 = p[:, 0].copy(), p[:, 2].copy()
     bend = t > 0
     r = np.where(a > 1e-4, t / np.maximum(a, 1e-4), 0)
@@ -892,10 +891,10 @@ def main(name, opt):
         dress(ob, paint('Show', .82))
     plane = make('floor', [(-4, -4, 0), (4, -4, 0), (4, 4, 0), (-4, 4, 0)], [(0, 1, 2, 3)])
     dress(colour(plane, (.34, .27, .20)), paint('Col', .82))
-    shots = {'a': ((1.25, -4.4, 1.35), (0, 0, .87), (620, 980), 76), 'f': ((.16, -1.6, 1.55), (0, 0, 1.42), (800, 900), 70), 'b': ((-2.2, 4.0, 1.5), (0, 0, .87), (620, 980), 76), 'p': ((.34, -2.0, 1.60), (0, 0, 1.515), (600, 800), 96), 't': ((.45, -1.55, 1.25), (0, 0, 1.10), (800, 1000), 48)}
+    shots = {'a': ((1.25, -4.4, 1.35), (0, 0, .87), (620, 980), 76), 'f': ((.16, -1.6, 1.55), (0, 0, 1.42), (800, 900), 70), 'b': ((-2.2, 4.0, 1.5), (0, 0, .87), (620, 980), 76), 'p': ((.40, -2.0, 1.585), (0, 0, 1.53), (600, 800), 128), 't': ((.45, -1.55, 1.25), (0, 0, 1.10), (800, 1000), 48)}
     for key in opt['look']:
         eye, at, size, lens = shots[key]
-        globals()['look'](WORK / (f'hero-{who}.jpg' if key == 'p' else f'{name}-{key}.jpg'), eye, at, size, lens, 20, (52, 0, 26), 'Standard', 2.3, .55)
+        globals()['look'](WORK / (f'hero-{who}.png' if key == 'p' else f'{name}-{key}.jpg'), eye, at, size, lens, 40 if key == 'p' else 20, (52, 0, 26), 'Standard', 2.3, .55, clear=key == 'p')
         say('图', f'{name}-{key}.jpg')
 
 
