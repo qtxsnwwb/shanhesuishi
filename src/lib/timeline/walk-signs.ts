@@ -7,7 +7,7 @@ import { hasProps, setProp } from './walk-props';
 import { mist } from './walk-skin';
 import { SHRINK, type Blocks } from './walk-space';
 
-export type Signed = { name: string; kind: string; text: string; x: number; z: number; turn: number; sight: boolean };
+export type Signed = { name: string; kind: string; text: string; x: number; z: number; turn: number; sight: boolean; /** 离多近算到了，名牌多高；店铺不写。 */ reach?: number; high?: number };
 const [CW, CH] = [96, 320];
 
 /** 一块块竖牌子写在一张大图上。 */

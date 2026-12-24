@@ -880,6 +880,9 @@ def main(name, opt):
     hatted = any(q[-1] == 'hat' for q in parts)
     for ob in heads.stage(who, A(0, 0, 0), gear_=not hatted):
         place(ob, points(ob) * heads.SIZE_[f] + heads.EYE_AT)
+    for q in parts:  # 主角的头后来放大了一点，帽子跟着放；网页里 walk-people.ts 载入时也这么放
+        if q[-1] == 'hat' and name.startswith('man'):
+            place(q[0], (points(q[0]) - HEAD) * 1.06 + HEAD)
     dyed = hexed(int(opt.get('dye', '6f7f70'), 16)) * 1.25
     for q in parts:
         ob = q[0]
@@ -889,7 +892,7 @@ def main(name, opt):
         dress(ob, paint('Show', .82))
     plane = make('floor', [(-4, -4, 0), (4, -4, 0), (4, 4, 0), (-4, 4, 0)], [(0, 1, 2, 3)])
     dress(colour(plane, (.34, .27, .20)), paint('Col', .82))
-    shots = {'a': ((1.25, -4.4, 1.35), (0, 0, .87), (620, 980), 76), 'f': ((.16, -1.6, 1.55), (0, 0, 1.42), (800, 900), 70), 'b': ((-2.2, 4.0, 1.5), (0, 0, .87), (620, 980), 76), 'p': ((.30, -2.6, 1.50), (0, 0, 1.40), (600, 800), 88), 't': ((.45, -1.55, 1.25), (0, 0, 1.10), (800, 1000), 48)}
+    shots = {'a': ((1.25, -4.4, 1.35), (0, 0, .87), (620, 980), 76), 'f': ((.16, -1.6, 1.55), (0, 0, 1.42), (800, 900), 70), 'b': ((-2.2, 4.0, 1.5), (0, 0, .87), (620, 980), 76), 'p': ((.34, -2.0, 1.60), (0, 0, 1.515), (600, 800), 96), 't': ((.45, -1.55, 1.25), (0, 0, 1.10), (800, 1000), 48)}
     for key in opt['look']:
         eye, at, size, lens = shots[key]
         globals()['look'](WORK / (f'hero-{who}.jpg' if key == 'p' else f'{name}-{key}.jpg'), eye, at, size, lens, 20, (52, 0, 26), 'Standard', 2.3, .55)

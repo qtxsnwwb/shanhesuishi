@@ -39,6 +39,9 @@ export type WallLook = 'earth' | 'brick' | 'red';
 export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
 /** 街上有名字的店。at 是大概位置（米），挂在最近的一间铺子门口；exact 是就立在这里。faces 是店门朝哪（弧度，0 朝南）。 */
 export type Sign = Span & { name: string; /** 牌子上写的字，不写就用名字。 */ board?: string; kind?: string; at: Point; text: string; faces?: number; bower?: 'high' | 'low'; /** 灯箱上的字。 */ lamps?: string[]; /** 列进名胜。 */ sight?: true; exact?: true };
+/** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开。
+ *  name、text 有了就能走近看说明，也列进名胜（sight: false 不列）；和地块同名的不用写。reach 是离多近算到了（街景里的米），high 是名牌多高，far 是多远换成粗的。 */
+export type Mark = Span & { part: string; zone?: string; at?: Point; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
 export type City = {
   name: string;
   order: number;
@@ -87,6 +90,7 @@ export type City = {
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
     signs?: Sign[];
+    marks?: Mark[];
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */

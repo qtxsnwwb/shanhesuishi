@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { isLive, ringCenter, zoneRing, gridCells, walkHash, walkStart, type City, type Point, type WalkView } from './city-model';
 import { makeChooser, savedHero } from './walk-choose';
+import { loadMarks, useMarks } from './walk-marks';
 import { buildHongqiao, isHongqiao, loadHongqiao, TIDE } from './walk-hongqiao';
 import { makeGuide, manual, tipAt } from './walk-guide';
 import { makeLife, type Life } from './walk-life';
@@ -216,7 +217,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   }
 
   /** 站在哪家有名字的店门口。 */
-  const signAt = (x: number, z: number) => world?.signs?.find((sign) => Math.hypot(sign.x + Math.sin(sign.turn) * 2.5 - x, sign.z + Math.cos(sign.turn) * 2.5 - z) < 5.5) ?? null;
+  const signAt = (x: number, z: number) => world?.signs?.find((sign) => Math.hypot(sign.x + Math.sin(sign.turn) * 2.5 - x, sign.z + Math.cos(sign.turn) * 2.5 - z) < (sign.reach ?? 5.5)) ?? null;
   function setStep(next: number) {
     step = next; stops.forEach((one, i) => one.setAttribute('aria-pressed', String(i === next))); wait.hidden = false;
     // 先让「正在搭」显示出来，再动手。
@@ -227,7 +228,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     }, 30));
     const bridge = isHongqiao(city) && !sample ? loadHongqiao().then((kit) => { sample = kit; }) : null;
     if (weak) { if (bridge) void bridge.then(begin); else begin(); return; }
-    void Promise.all([skins === undefined ? loadSkins(small) : skins, loadCast(dressOf(next), chooser.id, looksHere(next)), loadProps(eraOf(dressOf(next))), loadBuild(eraOf(dressOf(next))), bridge]).then(([got, crew, things, trims]) => { if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; if (got) enrich(); } folks = skins ? crew : null; props = things; build = trims; begin(); });
+    void Promise.all([skins === undefined ? loadSkins(small) : skins, loadCast(dressOf(next), chooser.id, looksHere(next)), loadProps(eraOf(dressOf(next))), loadBuild(eraOf(dressOf(next))), loadMarks(city), bridge]).then(([got, crew, things, trims, own]) => { if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; if (got) enrich(); } folks = skins ? crew : null; props = things; build = trims; useMarks(skins ? own : null); begin(); });
   }
   /** 换早晚：天色、日头、雾、灯；夜里没有夜市的城，街上就没人。 */
   function setHour(next: Hour) {

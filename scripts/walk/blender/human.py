@@ -56,7 +56,7 @@ def shape(sliders):
     return v
 
 
-def person(female, asian=.8, weight=0., muscle=0., tall=0., ideal=.6, old=0.):
+def person(female, asian=.8, weight=0., muscle=0., tall=0., ideal=.6, old=0., soft=0.):
     """先定大样：几分亚洲脸，胖瘦、肌肉、高矮。"""
     sex = 'female' if female else 'male'
     s = {f'macrodetails/asian-{sex}-young': asian, f'macrodetails/caucasian-{sex}-young': 1 - asian}
@@ -74,6 +74,9 @@ def person(female, asian=.8, weight=0., muscle=0., tall=0., ideal=.6, old=0.):
         for k in [k for k in s if 'young' in k]:
             s[k.replace('young', 'old')] = s[k] * old
             s[k] *= 1 - old
+    if soft:  # 男子的脸往柔和里混几分
+        other = person(not female, asian, weight, muscle, tall, ideal, old)
+        s = {k: v * (1 - soft) for k, v in s.items()} | {k: v * soft for k, v in other.items()}
     return s
 
 

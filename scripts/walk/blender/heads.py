@@ -14,7 +14,7 @@ import face as F  # noqa: E402
 
 E0, E1, E2, E3 = F.EYE
 EYE_AT = A(0, -.063, 1.592)  # 两眼中间在身子上的位置
-SIZE_ = {True: .965, False: .985}  # 头身比：女子头小一点
+SIZE_ = {True: 1.0, False: 1.02}  # 头身比：七头身多一点
 
 
 def head(key):
@@ -207,7 +207,7 @@ def hairline(female, low=0.):
     """发际线里面是正数。d 是从头中心看出去的方向，p 是位置（眼睛高度是 0）。"""
     def f(d, p):
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-        front = (.070 if female else .073) - .046 * F.st(x, .040, .072) + low
+        front = (.070 if female else .073) - .006 * F.st(x, .014, .030) - .042 * F.st(x, .030, .064) + low
         side = np.where(y > .045 + .0, -.045 - .055 * F.st(y, .07, .12), .9)  # 耳朵后面往下到后颈
         temple = np.where((x > .058) & (y > .022), -.004 - .020 * F.st(y, .030, .045), .9)
         ear = np.where((y > .045) & (y < .085) & (x > .062), .018, -.9)
@@ -221,7 +221,7 @@ def edge_points(female, n, seed, low=0.):
     for t in np.linspace(-1, 1, n):
         x = t * .072
         ax = abs(x)
-        z = (.066 if female else .069) - .003 * F.st(ax, 0, .014) + .004 * F.st(ax, .014, .034) - .046 * F.st(ax, .040, .072) + low
+        z = (.066 if female else .069) - .003 * F.st(ax, 0, .014) - .003 * F.st(ax, .014, .030) - .041 * F.st(ax, .030, .066) + low
         out.append((x, z))
     return out
 
