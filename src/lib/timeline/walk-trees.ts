@@ -95,7 +95,8 @@ export function tuftShape(blades: number, high: number, spread: number, seed = 7
 }
 
 /** 跟着人走的一片草：格子固定在地上，人往前走，身后的就挪到前头去。秃地上不长。 */
-export function makeGrass(scene: THREE.Scene, small: boolean) {
+/** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。 */
+export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0) {
   const [count, room] = small ? [1500, 34] : [6500, 54]; const shape = tuftShape(small ? 7 : 9, .27, .5, 91); const r = luck(4177); const spots = new Float32Array(count * 4); for (let i = 0; i < count; i += 1) spots.set([r() * room, r() * room, r() * 6.283, .5 + r() * .8], i * 4);
   const geometry = new THREE.InstancedBufferGeometry(); geometry.index = shape.index; Object.entries(shape.attributes).forEach(([name, value]) => geometry.setAttribute(name, value)); geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); geometry.instanceCount = count;
   const uHere = { value: new THREE.Vector2() };
@@ -104,7 +105,7 @@ export function makeGrass(scene: THREE.Scene, small: boolean) {
     vertex: [['#include <begin_vertex>', `vec3 transformed = vec3(position);
       { vec2 at = spot.xy + floor((uHere - spot.xy) / ${room.toFixed(1)} + .5) * ${room.toFixed(1)}; vec2 q = (at - uLandBox.xy) * uLandBox.zw; vec3 land = q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec3(0.0) : texture2D(uLand, q).rgb;
       float patchy = sin(at.x * .31 + sin(at.y * .23) * 2.0) * sin(at.y * .37 + 1.7) * .5 + .5; float seed = fract(spot.w * 7.31 + spot.z); float room1 = 1.0 - smoothstep(${(room * .32).toFixed(1)}, ${(room * .49).toFixed(1)}, distance(at, uHere));
-      float grow = (1.0 - smoothstep(.12, .5, land.g)) * step(seed, .45 + patchy * .75) + smoothstep(.10, .3, land.r) * step(seed, .32) * step(.5, land.g) * .8; grow *= step(land.r, .5) * step(land.b, .47) * room1; float c = cos(spot.z), s = sin(spot.z); float big = spot.w * grow * (.75 + patchy * .5);
+      float grow = (1.0 - smoothstep(.12, .5, land.g)) * step(seed, .45 + patchy * .75) + smoothstep(.10, .3, land.r) * step(seed, .32) * step(.5, land.g) * .8; grow *= step(land.r, .5) * step(land.b, .47) * room1${bare ? ` * step(${bare.toFixed(1)}, abs(at.x))` : ''}; float c = cos(spot.z), s = sin(spot.z); float big = spot.w * grow * (.75 + patchy * .5);
       transformed = vec3(c * position.x + s * position.z, position.y, -s * position.x + c * position.z) * big; float gust = sin(uTime * 1.6 + at.x * .4 + at.y * .3) * .5 + sin(uTime * 3.3 + at.x * 1.3) * .25; transformed.x += gust * color.g * color.g * .07; transformed.xz += at; vDry = fract(seed * 3.7) * .7 + (1.0 - patchy) * .3; }`]],
     pixel: 'varying float vDry;', paint: [['#include <color_fragment>', 'diffuseColor.rgb = mix(mix(vec3(.075, .110, .022), vec3(.165, .195, .045), vDry), vec3(.33, .265, .13), smoothstep(.80, .98, vDry * .7 + vColor.b * .35)) * vColor.r;'], ['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'], ['#include <opaque_fragment>', '{ float through = pow(max(dot(normalize(vWp - cameraPosition), uSun), 0.0), 3.0); outgoingLight += diffuseColor.rgb * uSunTint * (.04 + through * .6); }\n#include <opaque_fragment>']],
   });

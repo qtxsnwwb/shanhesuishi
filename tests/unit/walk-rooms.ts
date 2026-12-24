@@ -42,5 +42,5 @@ export const roomy = (names: string[]) => describe.each(CITIES.filter((city) => 
     if (step < city.steps.length - 1) expect(homes, '城里要有能进的房子').toBeGreaterThan(20);
     console.log(city.name, step + 1, `门 ${reachable.length}（另有 ${blocks.doors.length - reachable.length} 扇在没有马道的城楼上）不通 ${doors}；房 ${homes} 不通 ${shut}`, lost.slice(0, 14).join(' | ')); world.dispose();
     expect(doors / Math.max(1, reachable.length)).toBeLessThan(.04); expect(shut / Math.max(1, homes)).toBeLessThan(.12);
-  }, 40_000);
+  }, /* 只防卡死，慢机器上一步要四十多秒 */ 150_000);
 });

@@ -21,7 +21,7 @@ import { makeWake } from './walk-swim';
 import { looksAt, makeTalk, type Look } from './walk-talk';
 import { gatePoint, pushDoors, SHRINK, spotAt, STEP, TALL, toWalk, type Run } from './walk-space';
 import { makeGrass } from './walk-trees';
-import { makeMirror } from './walk-water';
+import { makeMirror, MIRROR } from './walk-water';
 import { buildWorld, disposeStock, type WalkWorld } from './walk-world';
 
 type Mode = 'follow' | 'eyes' | 'fly';
@@ -133,7 +133,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   const fog = new THREE.Fog(0xe9dfc6, 100, 500); scene.fog = fog; const sky = makeSky(city, small); scene.add(sky.group);
   /** 新质感：贴图下载好了、又有显卡，就整套换上；undefined 是还没下载完，null 是用老料子。 */
   let skins: Skins | null | undefined = weak ? null : undefined; let grass: ReturnType<typeof makeGrass> | null = null; let mirror: ReturnType<typeof makeMirror> | null = null; let turnNo = 0;
-  const enrich = () => { useTone(renderer); sky.deepen(renderer, scene); scene.fog = null; grass = makeGrass(scene, small); if (!small) { mirror = makeMirror(renderer, scene, (isHongqiao(city) ? TIDE : 0) + .06); mirror.size(wide * ratio, high * ratio); } };
+  const enrich = () => { useTone(renderer); sky.deepen(renderer, scene); scene.fog = null; grass = makeGrass(scene, small, isHongqiao(city) ? 15.5 : 0); MIRROR.uSilt.value = city.name === '汴京' || isHongqiao(city) ? 1 : 0; if (!small) { mirror = makeMirror(renderer, scene, (isHongqiao(city) ? TIDE : 0) + .06); mirror.size(wide * ratio, high * ratio); } };
   const fade = (part: THREE.Object3D) => part.traverse((item) => { const own = (item as THREE.Mesh).material; if (own) [own].flat().forEach(mist); });
   const LAMP = new THREE.Color(0xffc27a); const air = new THREE.HemisphereLight(0xdfeaf0, 0xb89b6c, 1.55); scene.add(air);
   const sun = new THREE.DirectionalLight(0xffe3b4, 3.3); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1536 : 3072); sun.shadow.normalBias = .09; sun.shadow.bias = -.0002; scene.add(sun, sun.target);

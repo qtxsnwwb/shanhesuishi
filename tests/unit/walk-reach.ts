@@ -42,5 +42,5 @@ export const reach = (names: string[]) => describe.each(CITIES.filter((city) => 
     expect(empty.length, '空坊').toBeLessThanOrEqual(cells.length * .1);
     world.dispose();
     expect(lost).toEqual([]);
-  }, 20_000);
+  }, /* 只防卡死：城里东西多了，慢机器上一步要二十几秒 */ 90_000);
 });

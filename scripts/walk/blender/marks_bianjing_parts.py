@@ -210,18 +210,21 @@ def goulan(S):
     S.box('timber', 4.1, .16, .16, (0, 2.95, hd + .35), color=RED, skip='')
     drape(3.4, .74, (0, 3.13, hd + .36), 0x2f6a58, 9)
     for s in (1, -1):
-        for i, (x, c) in enumerate(((2.75, 0xd9c48f), (3.85, 0xc9563a), (4.95, 0xd9c48f))):  # 围板上贴的、挂的招子
+        for i, (x, c) in enumerate(((2.75, 0xb79c66), (3.85, 0xa8895a), (4.95, 0xbfa673))):  # 围板上贴的、挂的招子
             S.box('tint', .72, 1.35, .05, (s * x, .72, hd + .12), color=c, skip='bk')
             if not S.far:
                 S.box('timber', .8, .07, .08, (s * x, 2.05, hd + .13), color=POLE)
-                for k in range(4):  # 花花绿绿的几块，不写字
-                    S.box('tint', .5, .16, .02, (s * x, .86 + k * .29, hd + .15), color=[0x2f6a58, 0xb5432e, 0x34566b, 0xc79a3c][(k + i) % 4], skip='bk')
+                for k in range(3):  # 三列墨迹，看着像字，不真写
+                    n = (i + k) % 3 + 4
+                    for j in range(n):
+                        S.box('tint', .1 - .02 * ((j + k) % 2), .1, .02, (s * x - .2 + k * .2, 1.86 - j * .17, hd + .15), color=0x1c1712, skip='bk')
+                S.box('tint', .11, .11, .02, (s * x + .24, .84, hd + .15), color=0x9c2f22, skip='bk')
         for x, z, c in ((2.9, hd + 1., 0xb5432e), (5.9, hd + 1., 0xc79a3c)):  # 旗
             S.box('timber', .1, 6.2, .1, (s * x, 0, z), color=POLE, skip='b')
             S.block(s * x, z, .2, .2, 6)
             S.box('timber', .75, .05, .05, (s * (x + .34), 5.95, z), color=POLE, skip='')
             with S.at(s * (x + .37), 0, z):
                 drape(.6, 2.7, (0, 3.2, 0), c, 2, 'tint')
-        S.put('tint', Part().lathe([(.1, 0), (.24, .14), (.24, .42), (.1, .56)], 4 if S.far else 8), (s * 1.2, 2.36, hd + .35), color=0xe05a35)
+        S.put('tint', Part().lathe([(.1, 0), (.24, .14), (.24, .42), (.1, .56)] if S.far else [(.09, 0), (.17, .05), (.23, .14), (.25, .28), (.23, .42), (.17, .51), (.09, .56)], 4 if S.far else 16), (s * 1.2, 2.36, hd + .35), color=0xe05a35)
         S.lamp(s * 1.2, 2.6, hd + .35)
         S.lamp(s * 2.6, 3.4, sz1 - .4)
