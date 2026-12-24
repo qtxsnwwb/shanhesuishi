@@ -286,8 +286,9 @@ export class Chunk {
   private many = new Map<string, { geometry: THREE.BufferGeometry; paint: Paint; items: Array<[Slot, number?]> }>();
   private solid = new Map<Paint, THREE.BufferGeometry[]>();
   put(key: string, geometry: THREE.BufferGeometry, paintName: Paint, matrix: THREE.Matrix4, color?: number) {
-    if (!this.many.has(key)) this.many.set(key, { geometry, paint: paintName, items: [] });
-    const { items } = this.many.get(key)!; const slot: Slot = { index: items.length, matrix }; items.push([slot, color]); return slot;
+    // 名字相同、料子或形状不同的要分开存，不然后来的会照先来的样子画。
+    const full = `${key}|${paintName}|${geometry.id}`; if (!this.many.has(full)) this.many.set(full, { geometry, paint: paintName, items: [] });
+    const { items } = this.many.get(full)!; const slot: Slot = { index: items.length, matrix }; items.push([slot, color]); return slot;
   }
   weld(paintName: Paint, geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4) {
     if (matrix) geometry.applyMatrix4(matrix);
@@ -300,7 +301,7 @@ export class Chunk {
       const mesh = new THREE.InstancedMesh(geometry, paints[name], items.length);
       items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
-      mesh.userData.flat = key === 'tuft'; group.add(mesh);
+      mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
     });
     this.solid.forEach((list, name) => { const mesh = new THREE.Mesh(mergeGeometries(list)!, paints[name]); mesh.userData.own = true; group.add(mesh); });
     group.children.forEach((mesh) => { mesh.castShadow = !mesh.userData.flat; mesh.receiveShadow = true; });
@@ -536,47 +537,6 @@ export function tree(chunk: Chunk, shapes: ReturnType<typeof treeShapes>, random
   chunk.put('trunk', shapes.trunk, 'tint', place(x, y, z, random() * 6, size, size, size), 0x6a5038);
   const fine = size >= .9;
   for (let i = 0; i < (fine ? 9 : 7); i += 1) { const [a, r] = [random() * 7, Math.sqrt(random()) * 2.4 * size]; const s = (1.05 + random() * .75) * size; chunk.put(fine ? 'leaf' : 'bush', fine ? shapes.leaf : shapes.bush, 'tint', place(x + Math.cos(a) * r, y + (4.4 + random() * 2.9) * size, z + Math.sin(a) * r, random() * 6, s, s, s), LEAF[Math.floor(random() * 4)]); }
-}
-
-/** 塔：砖塔、木塔、琉璃砖塔、喇嘛塔，还有明堂那样下方上圆的高楼。返回塔高。 */
-export function towerHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, side: number, { floors, sides = 4, look }: NonNullable<CityZone['tower']>, turn = 0, tiles: Paint = 'tile') {
-  const put = (name: Paint, geometry: THREE.BufferGeometry) => chunk.weld(name, bare(geometry), place(x, 0, z, turn));
-  /** 棱柱：n 边，r 是边到中心的距离。 */
-  const drum = (n: number, low: number, top: number, h: number, y: number) => { const k = 1 / Math.cos(Math.PI / n); const g = new THREE.CylinderGeometry(top * k, low * k, h, n, 1).rotateY(Math.PI / n).translate(0, y + h / 2, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (uv.getX(i) * low * 6.4) / 5, (uv.getY(i) * h) / 5); return g; };
-  const base = look === 'dagoba' ? 2 : 2.6; let y = base;
-  put('stone', drum(look === 'dagoba' ? 4 : sides, side * .74, side * .72, base, 0));
-  /** 一层挡路块：四方的用长方形，多边、圆的用圆。eave 比 top 低就是一圈坡檐。 */
-  const solid = (n: number, r: number, low: number, top: number, eave = top, inner = r) => blocks.roof(x, z, r * 2, r * 2, turn, low, top, n === 4 ? { eave, half: inner, core: inner } : { eave, half: inner, round: true });
-  solid(look === 'dagoba' ? 4 : sides, side * .73, 0, base);
-  if (look === 'dagoba') {
-    for (const k of [.62, .54, .47]) { put('white', drum(4, side * k, side * k, side * .1, y)); solid(4, side * k, y, y + side * .1); y += side * .1; }
-    const r = side * .5; solid(24, r * .8, y, y + r * 1.05); solid(24, r * .3, y + r, y + r * 2.2); put('white', new THREE.LatheGeometry([[.5, 0], [.72, .1], [.8, .5], [.74, .82], [.5, 1.02], [.2, 1.1], [0, 1.1]].map(([a, b]) => new THREE.Vector2(a * r, b * r)), 20).translate(0, y, 0)); y += r * 1.1;
-    put('white', new THREE.CylinderGeometry(r * .1, r * .24, r * 1.1, 12).translate(0, y + r * .55, 0)); y += r * 1.1; put('gold', new THREE.CylinderGeometry(r * .42, r * .42, .4, 16).translate(0, y, 0)); put('gold', new THREE.ConeGeometry(r * .1, r * .5, 8).translate(0, y + r * .3, 0));
-    return y;
-  }
-  const round = look === 'mingtang'; const [body, eave]: Paint[] = look === 'brick' ? ['earth', 'earth'] : look === 'glazed' ? ['glaze', 'glaze'] : ['redwall', tiles];
-  for (let i = 0; i < floors; i += 1) {
-    // 明堂：下层方，中层多边，上层圆。
-    const n = round ? [4, 12, 24][Math.min(2, i)] : sides; const shrink = round ? [1, .74, .52][Math.min(2, i)] : 1 - (i * (look === 'glazed' ? .5 : .62)) / Math.max(floors, 5); const r = (side / 2) * shrink; const h = round ? 6 : look === 'glazed' ? 3.1 : Math.max(2.6, 6.2 - i * (look === 'wood' ? .3 : .5));
-    put(body, drum(n, r, r, h, y)); solid(n, r + .1, y, y + h);
-    const faces = Math.min(n, 12); const wide = Math.min(1.7, r * .5);
-    for (let q = 0; q < faces; q += 1) { const a = (q * Math.PI * 2) / faces; const span = 2 * r * Math.tan(Math.PI / faces); const door = q % Math.max(1, faces / 4) === 0; const at = (g: THREE.BufferGeometry, out = 0) => g.rotateY(a).translate(Math.sin(a) * (r + out), y, Math.cos(a) * (r + out));
-      if (look === 'wood' || round) { // 木构：一间一间，柱子、白墙、门窗，下面一圈栏杆
-        const bays = Math.max(1, Math.min(7, Math.round(span / 3.1))) | 1; const bay = span / bays;
-        for (let b = 0; b <= bays; b += 1) put('wood', at(new THREE.CylinderGeometry(.2, .22, h, 8).translate(-span / 2 + b * bay, h / 2, .06)));
-        for (let b = 0; b < bays; b += 1) { const cx = -span / 2 + (b + .5) * bay; const open = b === (bays - 1) / 2; const hw = bay * (open ? .72 : .6); if (!open) put('white', at(boxOf(bay - .4, h * .8, .08).translate(cx, h * .06, .02))); put('dark', at(boxOf(hw, h * (open ? .7 : .4), .12).translate(cx, h * (open ? .04 : .3), .06))); }
-        put('wood', at(boxOf(span, .34, .4).translate(0, h - .36, .06))); put('wood', at(boxOf(span, .22, .34).translate(0, h * .84, .06)));
-        if (i) { put('wood', at(boxOf(span + 1.6, .12, .12).translate(0, .95, .95))); for (let b = 0; b <= bays * 2; b += 1) put('wood', at(boxOf(.1, .95, .1).translate(-(span + 1.6) / 2 + (b * (span + 1.6)) / (bays * 2), 0, .95))); }
-        continue;
-      }
-      put('dark', boxOf(wide, h * (door ? .52 : .3), .14).translate(0, h * (door ? .06 : .3), 0).rotateY(a).translate(Math.sin(a) * r, y, Math.cos(a) * r)); }
-    y += h;
-    if (look === 'wood' || round) { const out = r + (round ? 2.6 : 1.9); const last = i === floors - 1; const rise = last ? out * .72 : 1.5; put('under', drum(n, out * .98, out * .98, .1, y - .1)); put(eave, drum(n, out, last ? .3 : r * .84, rise, y)); solid(n, out, y - .1, y + rise, y, last ? .3 : r * .84); y += last ? rise : rise * .8; }
-    else for (let q = 0; q < 3; q += 1) { solid(n, r + .3 + q * (look === 'glazed' ? .2 : .32), y, y + .22); const e = r + .3 + q * (look === 'glazed' ? .2 : .32); put(eave, drum(n, e, e, .22, y)); y += .22; }
-  }
-  if (!(look === 'wood' || round)) { put('ridge', drum(sides, side * .2, .2, side * .16 + 1, y)); y += side * .16 + 1; }
-  put(look === 'glazed' || look === 'brick' ? 'ridge' : 'gold', new THREE.CylinderGeometry(.14, .55, 3.2, 8).translate(0, y + 1.4, 0));
-  return y;
 }
 
 /** 小人：各朝男子常见的打扮。step(走了多少米, 快慢) 摆动手脚。 */

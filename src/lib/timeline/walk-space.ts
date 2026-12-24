@@ -6,9 +6,9 @@ export const SHRINK = 7;
 export const toWalk = ([x, y]: Point): Point => [x / SHRINK, y / SHRINK];
 
 /** 一块挡路的东西：可以转角度的长方形；low、top 是离地高度，镜头要避开它，人只管脚下。 */
-export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean; pitch?: Pitch };
+export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean; /** 楼梯和楼梯口：一步能多跨一些，陡梯子也走得顺。 */ lip?: boolean; pitch?: Pitch };
 /** 带坡的屋面：四边从 eave 往上，到正脊是 top。half、core 是脊的半长、半宽；round 是圆的（攒尖顶、圆台）；thin 是空心屋面有多厚，屋里抬头到 ceil；cap 是墙头瓦。 */
-export type Pitch = { eave: number; half?: number; core?: number; bend?: number; lift?: number; round?: boolean; thin?: number; ceil?: number; cap?: boolean };
+export type Pitch = { eave: number; half?: number; core?: number; bend?: number; lift?: number; round?: boolean; thin?: number; ceil?: number; cap?: boolean; /** 中间空着多大（半宽或半径）：塔檐只有一圈，里面是楼梯。 */ hole?: number };
 /** 一步能跨上多高；站着有多高。 */
 export const STEP = .38; export const TALL = 1.7;
 /** 一扇（对）能推开的门。swing 把门扇转到某个角度；open 是现在开了多少（0 到 1）。 */
@@ -18,7 +18,7 @@ const unit = (value: number) => Math.max(0, Math.min(1, value));
 const topAt = (b: Block, lx: number, lz: number) => {
   if (b.ramp) return b.low + (b.top - b.low) * unit(.5 - lz / (2 * b.hd));
   if (!b.pitch) return b.top;
-  const { eave, half = 0, core = 0, bend = 0, lift = 0, round } = b.pitch; const [ax, az] = [Math.abs(lx), Math.abs(lz)]; let [t, s] = [1, 0];
+  const { eave, half = 0, core = 0, bend = 0, lift = 0, round, hole = 0 } = b.pitch; const [ax, az] = [Math.abs(lx), Math.abs(lz)]; let [t, s] = [1, 0]; if (hole && (round ? Math.hypot(lx, lz) : Math.max(ax, az)) < hole) return -1;
   if (round) { const far = Math.hypot(lx, lz); if (far > b.hw) return -1; if (b.hw - half > .01) t = unit((b.hw - far) / (b.hw - half)); }
   else { const tz = unit((b.hd - az) / Math.max(.01, b.hd - core)); const tx = b.hw - half > .01 ? unit((b.hw - ax) / (b.hw - half)) : 1; t = Math.min(tx, tz); if (lift) s = tz <= tx ? ax / (b.hw + (half - b.hw) * t) : az / Math.max(.01, b.hd * (1 - t)); }
   return eave + (b.top - eave) * (t * (1 - bend) + t * t * bend) + lift * Math.min(1, s) ** 6 * (1 - t) ** 2;
@@ -63,7 +63,7 @@ export class Blocks {
         }
         const [px, pz] = [Math.max(-b.hw, Math.min(b.hw, lx)), Math.max(-b.hd, Math.min(b.hd, lz))];
         const [ex, ez] = [lx - px, lz - pz]; const gap = Math.hypot(ex, ez);
-        if (gap >= r || (feet !== undefined && (topAt(b, px, pz) <= feet + STEP || (b.pitch?.thin && lowAt(b, px, pz) > feet + 1.6)))) continue;
+        if (gap >= r || (feet !== undefined && (topAt(b, px, pz) <= feet + (b.lip ? .95 : STEP) || (b.pitch?.thin && lowAt(b, px, pz) > feet + 1.6)))) continue;
         let [ox, oz] = [0, 0];
         if (gap > 1e-6) { ox = (ex / gap) * (r - gap); oz = (ez / gap) * (r - gap); }
         else { // 已经陷在里面：从最近的一面推出去
@@ -88,7 +88,7 @@ export class Blocks {
   roofOver(x: number, z: number, feet: number, /** 墙头瓦不算（看是不是进了屋）。 */ rooms = false) { return this.above(x, z, feet, rooms)?.low ?? Infinity; }
   private above(x: number, z: number, feet: number, rooms = false) {
     let best: { b: Block; lx: number; lz: number; low: number } | null = null;
-    for (const b of this.near(x, z)) { if (b.off || b.crowd || (rooms && b.pitch?.cap)) continue; const [dx, dz] = [x - b.x, z - b.z]; const [lx, lz] = [dx * b.cos - dz * b.sin, dx * b.sin + dz * b.cos]; if (Math.abs(lx) >= b.hw || Math.abs(lz) >= b.hd || (b.pitch?.round && Math.hypot(lx, lz) >= b.hw)) continue; const low = lowAt(b, lx, lz); if (low >= feet + 1.2 && low < (best?.low ?? Infinity)) best = { b, lx, lz, low }; }
+    for (const b of this.near(x, z)) { if (b.off || b.crowd || (rooms && b.pitch?.cap)) continue; const [dx, dz] = [x - b.x, z - b.z]; const [lx, lz] = [dx * b.cos - dz * b.sin, dx * b.sin + dz * b.cos]; if (Math.abs(lx) >= b.hw || Math.abs(lz) >= b.hd || (b.pitch?.round && Math.hypot(lx, lz) >= b.hw) || (b.pitch?.hole && topAt(b, lx, lz) < 0)) continue; const low = lowAt(b, lx, lz); if (low >= feet + 1.2 && low < (best?.low ?? Infinity)) best = { b, lx, lz, low }; }
     return best;
   }
   /** 站在檐下往上跳，头碰到檐子：往外挪到哪里就能从檐口翻上去。够不着外面（在屋里）就没有。 */

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isLive, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type PalacePlan, type Point } from './city-model';
 import { makeRooms, type House, type Rooms, type Site } from './walk-rooms';
-import { bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, towerHouse, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, roofBlock, tentBlock, wedge } from './walk-parts';
+import { bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, roofBlock, tentBlock, wedge } from './walk-parts';
+import { towerHouse, type Tower } from './walk-tower';
 import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
 
 export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string };
@@ -25,7 +26,7 @@ export type WalkWorld = {
   /** 从这里一步到那里，会不会撞上石台的边（要走台阶）。 */
   climb: (x0: number, z0: number, x1: number, z1: number, /** 跳起来时脚有多高：够高就能翻过栏杆。 */ feet?: number) => boolean;
   /** 走近了能进去的房子。 */
-  rooms: Rooms;
+  rooms: Rooms; /** 能登的塔。 */ towers: Array<Tower & { name: string; text: string }>;
   /** 铺子门口：位置和朝向。 */
   fronts: Array<[number, number, number]>;
   /** 守门的兵站哪。 */
@@ -60,7 +61,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
   /** reach：小物件离多远就不画了。 */
   const finish = (chunk: Chunk, reach = 1e9) => { const built = chunk.build(paints); if (!built.group.children.length) return; group.add(built.group); parts.push({ ...built, reach }); };
   const plots = new Map<string, Chunk>(); const plot = (x: number, z: number) => { const key = `${Math.floor(x / 80)},${Math.floor(z / 80)}`; if (!plots.has(key)) plots.set(key, fresh()); return plots.get(key)!; };
-  const sites: Site[] = []; const fronts: WalkWorld['fronts'] = []; const posts: WalkWorld['posts'] = []; const lamps: WalkWorld['lamps'] = [];
+  const sites: Site[] = []; const fronts: WalkWorld['fronts'] = []; const posts: WalkWorld['posts'] = []; const towers: WalkWorld['towers'] = []; const lamps: WalkWorld['lamps'] = [];
   const paintOf = { earth: 'earth', brick: 'brick', red: 'redwall' } as const;
   const look = { outer: paintOf[pick(walk.outer, step, 'earth')], palace: paintOf[pick(walk.palace, step, 'earth')], court: paintOf[pick(walk.court, step, 'earth')] };
   const royal: Paint = city.roof === 'yellow' ? 'gold' : 'tile'; const arch = look.outer === 'brick' && city.roof === 'yellow';
@@ -130,7 +131,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
     const length = runLength(run); const [ux, uz] = [(run.b[0] - run.a[0]) / length, (run.b[1] - run.a[1]) / length]; const turn = -Math.atan2(uz, ux); const [nx, nz] = [Math.sin(turn), Math.cos(turn)]; const thick = thickOf[run.kind]; const outer = run.kind === 'outer'; const deck = opening.kind === 'city' ? 8.95 : 8.35; const top = outer ? tallOf.outer : deck;
     /** 哪边是里面：城门看城墙，宫门再看宫墙。 */
     const deepIn = (list: Point[][], s: number) => list.filter((ring) => inRing(ring, at[0] + nx * s * 9, at[1] + nz * s * 9)).length; const lean = (list: Point[][]) => deepIn(list, 1) - deepIn(list, -1); const side: 1 | -1 = ((outer ? lean(cityRings) : lean(innerRings)) || lean(innerRings) || lean(cityRings)) >= 0 ? 1 : -1; const wide = gateWidth(opening);
-    for (const steep of [2, 1.5]) for (const dir of [1, -1] as const) {
+    for (const steep of [2, 1.5, 1.15]) for (const dir of [1, -1] as const) {
       if (ways.get(run)?.some((way) => Math.abs(way.from - opening.at) < wide / 2 + .1)) return; const [flat, long] = [2.6, top * steep]; const from = opening.at + (dir * wide) / 2; const end = from + dir * (flat + long + 1.6); if (end < thick / 2 + 1 || end > length - thick / 2 - 1) continue;
       if (run.openings.some((other) => other !== opening && Math.abs(other.at - (from + end) / 2) < Math.abs(end - from) / 2 + gateWidth(other) / 2) || ways.get(run)?.some((way) => Math.max(Math.min(from, end), Math.min(way.from, way.from + way.dir * (way.long + way.flat))) < Math.min(Math.max(from, end), Math.max(way.from, way.from + way.dir * (way.long + way.flat))))) continue;
       let ok = true; for (let s = .5; s <= Math.abs(end - from) && ok; s += 1.5) for (const off of [thick / 2 + .3, thick / 2 + WAY + .6]) { const [x, z] = [run.a[0] + ux * (from + dir * s) + nx * side * off, run.a[1] + uz * (from + dir * s) + nz * side * off]; if ((s > 2.6 && !laid.free(x, z, .9)) || nearRiver(x, z, 1.5) || inWater(x, z) || runs.some((other) => other !== run && other.kind !== 'fence' && lineGap([other.a, other.b], x, z) < thickOf[other.kind] / 2 + .6)) { ok = false; break; } }
@@ -448,9 +449,9 @@ export function buildWorld(city: City, step: number): WalkWorld {
     else if (build === 'tower' && zone.kind === 'court' && f.w * f.d > 3000) courts(live, 0, .5);
     else if (build === 'tower') { const twin = zone.kind === 'temple' && f.d > f.w * 1.4; const high = zone.kind === 'palace' ? 12 : 7.5; for (const s of twin ? [1, -1] : [0]) platform(chunk, ...f.at(0, (s * f.d) / 3), Math.max(9, f.w * .82), Math.max(8, twin ? f.d * .32 : f.d * .82), high, f.turn, royal); }
     else if (zone.tower || build === 'pagoda') {
-      const tower = zone.tower ?? { floors: 7, look: 'brick' as const }; const side = tower.side ?? Math.max(11, Math.min(25, f.w * .42, f.d * .56)); const small = wide < 26; const [x, z] = f.at(0, small ? 0 : -f.d * .06);
-      towerHouse(chunk, blocks, x, z, side, tower, f.turn, royal);
-      if (!small) { if (f.d > 52) { const [hx, hz] = f.at(0, f.d * .33); hall(chunk, blocks, hx, 0, hz, Math.min(18, f.w * .4), 7, 3.6, f.turn, { over: 1.7, base: .7, room: 'temple' }); } for (let i = 0; i < 8; i += 1) { const [lx, lz] = [(i % 2 ? 1 : -1) * Math.min(f.w / 2 - 3, side * .75 + 3.5), -f.d / 2 + 5 + ((f.d - 10) * Math.floor(i / 2)) / 3]; const [tx, tz] = f.at(lx, lz); if (blocks.free(tx, tz, 2)) tree(chunk, shapes.tree, random, tx, tz, .9); } }
+      const tower = zone.tower ?? { floors: 7, look: 'brick' as const }; const side = tower.side ?? Math.max(11, Math.min(25, f.w * .42, f.d * .56)); const small = wide < 26; const [x, z] = f.at(0, small ? 0 : f.d > 52 ? f.d * .1 : -f.d * .06); // 塔在前，佛殿在后
+      towers.push({ ...towerHouse(chunk, blocks, x, z, side, tower, f.turn, royal), name: zone.name, text: zone.text });
+      if (!small) { if (f.d > 52) { const [hx, hz] = f.at(0, -f.d * .36); hall(chunk, blocks, hx, 0, hz, Math.min(18, f.w * .4), 7, 3.6, f.turn, { over: 1.7, base: .7, room: 'temple' }); } for (let i = 0; i < 8; i += 1) { const [lx, lz] = [(i % 2 ? 1 : -1) * Math.min(f.w / 2 - 3, side * .75 + 3.5), -f.d / 2 + 5 + ((f.d - 10) * Math.floor(i / 2)) / 3]; const [tx, tz] = f.at(lx, lz); if (blocks.free(tx, tz, 2)) tree(chunk, shapes.tree, random, tx, tz, .9); } }
     } else if (build === 'round-altar') {
       const [cx, cz] = f.at(0, 0); if (wide < 30) roundHall(chunk, cx, cz, Math.max(4, wide * .24), 1, royal);
       else if (wide < 90) { roundHall(chunk, cx, cz, Math.min(9, wide * .17), 2, royal); grove(chunk, ring, box, 26); } // 明堂辟雍一类
@@ -594,6 +595,39 @@ export function buildWorld(city: City, step: number): WalkWorld {
     else if (kind === 1) { const turn = chance() < .5 ? 0 : Math.PI / 2; const [c, s1] = [Math.cos(turn), Math.sin(turn)]; const at = (l: number, o: number): [number, number] => [x + l * c + o * s1, z - l * s1 + o * c]; chunk.put('board', shapes.box, 'dark', place(x, .62, z, turn, 1.7, .1, 1)); for (const o of [.5, -.5]) { const [px, pz] = at(.75, o * .8); chunk.put('stick', shapes.box, 'dark', place(px, .6, pz, turn, 1.7, .08, .08)); const [wx, wz] = at(-.15, o * 1.24); chunk.put('wheel', shapes.wheel, 'dark', place(wx, .66, wz, turn)); chunk.put('stick', shapes.box, 'dark', place(wx, .62, wz, turn, 1.2, .06, .05)); chunk.put('stick', shapes.box, 'dark', place(wx, .06, wz, turn, .06, 1.2, .05)); } for (const q of [-.4, .15]) { const [px, pz] = at(q, 0); chunk.put('sack', shapes.sack, 'tint', place(px, .9, pz, turn, .75, .6, .85), one(sacks)); } blocks.add(x, z, 1.7, 1.3, 1.1, turn); }
     else { tree(chunk, shapes.tree, chance, x, z, .62 + chance() * .25); blocks.add(x, z, .4, .4, 4); }
   } });
+  // ---- 大片空地 ---- 城里没排房子的地方：种树、种菜，零星几户人家；宫里、衙署、寺观的院子摆仪仗和树。都让开城门、大街和起点。
+  {
+    const extra = seeded(9173); const pickIn = <T>(list: T[]) => list[Math.floor(extra() * list.length)]; const flat = (x: number, z: number, r: number) => [0, 1, 2, 3].every((q) => slope(x + Math.cos(q * 1.571) * r, z + Math.sin(q * 1.571) * r) < .05) && slope(x, z) < .05;
+    const gates = doors.filter(({ opening }) => opening.kind !== 'ward').map(({ run, at }) => { const l = runLength(run); return { at, ux: (run.b[0] - run.a[0]) / l, uz: (run.b[1] - run.a[1]) / l }; });
+    /** 门前门后的直路要空着。 */
+    const inWay = (x: number, z: number, r: number) => gates.some(({ at, ux, uz }) => { const [dx, dz] = [x - at[0], z - at[1]]; return Math.abs(dx * ux + dz * uz) < 4.5 + r && Math.abs(dz * ux - dx * uz) < 46; }) || Boolean(axis && lineGap(axis, x, z) < lane + r) || Math.hypot(x - start[0], z - start[1]) < 14 + r;
+    const spare = (x: number, z: number, r: number) => { if (inWay(x, z, r) || deckAt(x, z) || inWater(x, z) || nearRiver(x, z, r + 1.5) || !flat(x, z, r)) return false; for (const k of [0, .5, 1]) for (let q = 0; q < (k ? 8 : 1); q += 1) { const [px, pz] = [x + Math.cos(q * .785) * r * k, z + Math.sin(q * .785) * r * k]; if (!blocks.free(px, pz, Math.max(.8, r * .3)) || inWater(px, pz) || deckAt(px, pz)) return false; } return true; };
+    const grow = (x: number, z: number, size: number) => { tree(plot(x, z), shapes.tree, extra, x, z, size); blocks.add(x, z, .5, .5, 4.4); };
+    const cloth = era === 'ming' ? [0xb8892f, 0xa3392c] : [0xa3392c, 0x35606e, 0xc99a3f];
+    // 宫、衙署、寺观：左右对着摆。
+    zones.filter(({ zone }) => ['palace', 'court', 'temple'].includes(zone.kind)).forEach(({ zone, ring, frame: f }) => {
+      const royalYard = zone.kind === 'palace'; for (let lz = -f.d / 2 + 7, i = 0; lz < f.d / 2 - 6; lz += 9, i += 1) for (let off = 8, k = 0; off < f.w / 2 - 5; off += 11, k += 1) {
+        const pair = [1, -1].map((s) => f.at(s * off, lz)); if (!pair.every(([x, z]) => inRing(ring, x, z) && spare(x, z, 3.6))) continue;
+        const color = cloth[(i + k) % cloth.length]; pair.forEach(([x, z]) => {
+          const chunk = plot(x, z); if (!royalYard || k % 3 === 2) { grow(x, z, .7 + extra() * .25); return; }
+          if (era === 'ming' && k % 3 === 1) { chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, 1.5, .3, 1.5)); chunk.put('drum', shapes.drum, 'tint', place(x, .3, z, 0, .72, 1, .72), 0x8a6a35); blocks.add(x, z, 1.5, 1.5, 1.3); return; }
+          chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, .8, .45, .8)); chunk.put('stick', shapes.box, 'dark', place(x, .4, z, f.turn, .11, 5.2, .11)); chunk.put('flag', shapes.flag, 'tint', place(x + Math.cos(f.turn) * .5, 3, z - Math.sin(f.turn) * .5, f.turn, .9, 2.4, 1), color); blocks.add(x, z, .8, .8, 5.6);
+        });
+      }
+    });
+    // 街坊以外的空地。
+    const xs = live.flatMap((ring) => ring.map(([x]) => x)); const zs = live.flatMap((ring) => ring.map(([, z]) => z)); let homes = 0;
+    if (live.length) for (let gz = Math.min(...zs) + 6; gz < Math.max(...zs); gz += 13) for (let gx = Math.min(...xs) + 6; gx < Math.max(...xs); gx += 13) {
+      const [x, z] = [gx + (extra() - .5) * 4, gz + (extra() - .5) * 4]; if (!live.some((ring) => inRing(ring, x, z)) || zones.some((item) => item.zone.kind !== 'garden' && inRing(item.ring, x, z)) || !spare(x, z, 5)) continue; const roll = extra(); const roomFor = spare(x, z, 10.5);
+      if (roomFor && roll < .22 && homes < 70) { homes += 1; home(plot(x, z), x, z, 13 + extra() * 2, 13, 1); continue; }
+      if (roomFor && roll < .6) { // 菜地：几垄土，垄上一溜菜
+        const chunk = plot(x, z); const [w, d] = [9 + extra() * 3, 8 + extra() * 2]; const green = pickIn([0x6d8443, 0x7f8f4a, 0x587a3c]); for (let q = 0; q * 1.5 < d; q += 1) { const lz = z - d / 2 + q * 1.5; chunk.put('ridge', shapes.box, 'earth', place(x, -.02, lz, 0, w, .16, .75)); for (let s = -w / 2 + .5; s < w / 2; s += .8) if (extra() < .88) { const size = .45 + extra() * .25; chunk.put('tuft', shapes.tuft, 'tint', place(x + s, .12, lz, extra() * 6, size, size * .8, size), green); } }
+        if (extra() < .4) grow(x + w / 2 + 1, z - d / 2, .7); continue;
+      }
+      if (roll < .93) { grow(x, z, .75 + extra() * .4); if (roomFor && extra() < .6) { const [tx, tz] = [x + 4 + extra() * 2, z + (extra() - .5) * 6]; if (spare(tx, tz, 2)) grow(tx, tz, .6 + extra() * .3); } for (let q = 0; q < 4; q += 1) sprout(x + (extra() - .5) * 5, z + (extra() - .5) * 5); }
+      else { const chunk = plot(x, z); chunk.put('cone', shapes.cone, 'thatch', place(x, 0, z, 0, 1.5, 2.3, 1.5)); blocks.add(x, z, 2.2, 2.2, 1.7); } // 草垛
+    }
+  }
   plots.forEach((chunk) => finish(chunk, 105));
 
   // 宫门背后紧贴着城墙的，推开也是墙：一直关着。
@@ -608,7 +642,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
   /** 人在桥底下：脚比桥面低一截，下面又是水。 */
   const beneath = (x: number, z: number, feet: number) => Boolean(onBridge(x, z)) && feet < height(x, z) - STEP && water(x, z);
   return {
-    group, blocks, runs, bridges, rooms, fronts, lamps, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
+    group, blocks, runs, bridges, rooms, towers, fronts, lamps, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
     streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
     wet: (x, z) => !onBridge(x, z) && water(x, z), water, height, climb,
     ground: (x, z, feet) => (beneath(x, z, feet) ? 0 : Math.max(height(x, z), curb(x, z))),
