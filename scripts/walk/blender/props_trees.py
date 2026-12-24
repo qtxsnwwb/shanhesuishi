@@ -88,7 +88,14 @@ class Tree(Thing):
         """把叶片收成零件。keep 留几成，grow 剩下的放大多少（远处用）。"""
         out = self.cards
         if keep < 1:
-            pick = np.random.default_rng(1).permutation(len(out))[:int(len(out) * keep)]
+            pick = list(np.random.default_rng(1).permutation(len(out))[:int(len(out) * keep)])
+            if self.leaf == 'leaf':
+                # 远处不画细枝，离群的叶片会孤零零飘在树顶：去掉，剩下的往树冠里收一点。
+                C = np.array([c[0].mean(0) for c in out])
+                for _ in range(3):
+                    near = np.sort(np.linalg.norm(C[pick][:, None] - C[pick][None], axis=2), 1)[:, 3]
+                    pick = [i for i, d in zip(pick, near) if d < 1.25]
+                out = [(c[0] + (self.heart - c[0].mean(0)) * .1, *c[1:]) for c in out]
             out = [out[i] for i in sorted(pick)]
         P = np.concatenate([(c[0] - c[0].mean(0)) * grow + c[0].mean(0) for c in out])
         N, uv, col = (np.concatenate([np.asarray(c[i], float) for c in out]) for i in (1, 2, 3))
