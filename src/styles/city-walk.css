@@ -59,12 +59,36 @@
 .cw-map.is-big .is-names { display: block; }
 .cw-map.is-big .cw-map-note { font-size: 0; }
 .cw-map.is-big .cw-map-note::before { content: '点一处，直接过去'; font-size: 1rem; }
-.cw-hint { position: absolute; bottom: 1.3rem; left: 50%; margin: 0; padding: .4rem 1rem; border-radius: 2px; background: rgba(24, 17, 10, .55); color: #fdf6e4; transform: translateX(-34%); transition: opacity .8s; white-space: nowrap; pointer-events: none; }
-.cw-hint.is-done { opacity: 0; }
-.cw-hint b { margin-right: .3em; color: #f1cf8c; font-weight: 400; }
+/* 操作提示：刚进城教基本键，走到跟前说能做什么，两样占同一块地方，不垫底板，只压一团暗影。 */
+.cw kbd { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 2.1rem; height: 2.1rem; padding: 0 .5rem; border: 1.5px solid rgba(251, 243, 223, .85); border-bottom-width: 3px; border-radius: 5px; background: rgba(24, 17, 10, .5); color: #fdf6e4; font: 400 1rem/1 var(--font-kai); text-shadow: none; }
+.cw kbd.is-wide { min-width: 5.2rem; }
+.cw-arrows { display: grid; grid-template-columns: repeat(3, 2.1rem); gap: .22rem; }
+.cw-arrows kbd { min-width: 0; padding: 0; } .cw-arrows kbd:first-child { grid-column: 2; } .cw-arrows kbd:nth-child(2) { grid-column: 1; }
+.cw-mouse { position: relative; box-sizing: border-box; width: 1.7rem; height: 2.5rem; border: 1.5px solid rgba(251, 243, 223, .85); border-radius: 1rem; background: rgba(24, 17, 10, .5); }
+.cw-mouse::before { content: ''; position: absolute; top: .4rem; left: 50%; width: 2px; height: .6rem; background: #f1cf8c; transform: translateX(-50%); }
+.cw-learn, .cw-tip { position: absolute; bottom: 1.5rem; left: 52%; z-index: 1; display: flex; margin: 0; color: #fdf6e4; text-shadow: 0 1px 6px rgba(0, 0, 0, .8), 0 0 2px rgba(0, 0, 0, .7); white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.cw-learn::before, .cw-tip::before { content: ''; position: absolute; inset: -2.4rem -7rem -2.2rem; z-index: -1; background: radial-gradient(closest-side, rgba(18, 12, 6, .74) 30%, rgba(18, 12, 6, .5) 62%, transparent); }
+.cw-learn { align-items: flex-end; gap: 2.2rem; font-size: 1.1rem; }
+.cw-learn > div { display: grid; justify-items: center; gap: .45rem; }
+.cw-tip { align-items: center; gap: .6rem; bottom: 2.6rem; font-size: 1.3rem; animation: cw-tip .35s ease-out; }
+@keyframes cw-tip { from { opacity: 0; } }
+.cw-learn[hidden], .cw-tip[hidden] { display: none; }
+.cw-learn .is-ok, .cw-learn-spot.is-ok { color: #f6d58f; opacity: 0; transition: opacity .5s 1s; }
+.cw-learn .is-ok kbd { border-color: #f1cf8c; color: #f6d58f; }
+.is-ok > span:last-child::before, .cw-learn-spot.is-ok::before { content: '✓ '; }
+.cw-learn-spot { color: #fff; font-size: 1.05rem; text-shadow: 0 1px 4px #000, 0 0 2px #000; white-space: nowrap; }
+.cw-stick .cw-learn-spot, .cw-jump .cw-learn-spot { position: absolute; top: calc(100% + .3rem); left: 50%; font-size: .95rem; transform: translateX(-50%); }
+.cw-jump .cw-learn-spot { right: -.6rem; left: auto; transform: none; }
+.cw.is-touch .cw-learn, .cw.is-touch .cw-tip { bottom: auto; top: 42%; left: 50%; }
+/* 「操作」：按键和玩法都在这里查。 */
+.cw-manual { padding: .9rem 1.2rem 1rem; color: #fbf3df; }
+.cw-manual dl { display: grid; grid-template-columns: auto 1fr; gap: .55rem 1.1rem; align-items: center; margin: 0; font-size: 1.05rem; white-space: nowrap; }
+.cw-manual dl > div { display: contents; }
+.cw-manual dt { display: flex; justify-content: flex-end; gap: .25rem; color: #f1cf8c; } .cw-manual dd { margin: 0; }
+.cw-manual kbd { min-width: 1.75rem; height: 1.75rem; padding: 0 .4rem; font-size: .92rem; }
+.cw-manual hr { grid-column: 1 / -1; width: 100%; margin: .15rem 0; border: 0; border-top: 1px solid rgba(251, 243, 223, .22); }
 .cw-stick { position: absolute; bottom: 12.6rem; left: 1.4rem; display: none; width: 7.6rem; height: 7.6rem; border: 2px solid rgba(251, 246, 233, .85); border-radius: 50%; background: rgba(251, 246, 233, .34); touch-action: none; }
 .cw-stick i { position: absolute; inset: calc(50% - 1.6rem); border-radius: 50%; background: rgba(251, 246, 233, .95); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
-.cw-stick span { position: absolute; top: calc(100% + .2rem); width: 100%; color: #fff; font-size: .95rem; text-align: center; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
 .cw.is-touch .cw-stick { display: block; }
 .cw-jump { position: absolute; right: 1.6rem; bottom: 14rem; display: none; width: 4.6rem; height: 4.6rem; padding: 0; border: 2px solid rgba(251, 246, 233, .85); border-radius: 50%; background: rgba(251, 246, 233, .72); color: var(--ink); font: 400 1.35rem var(--font-kai); touch-action: none; }
 .cw-jump:active { background: rgba(251, 246, 233, .9); }
@@ -73,7 +97,9 @@
 .cw-wait[hidden] { display: none; }
 /* 窄一些：年代只留年份，选中的那一个才写名字。 */
 @media (max-width: 1250px) {
-  .cw-hint { display: none; }
+  /* 地方窄，基本键一次只教一个。 */
+  .cw:not(.is-touch) .cw-learn > div:nth-child(n + 2) { display: none; }
+  .cw-learn > div { display: flex; align-items: center; gap: .8rem; }
   .cw-bar { grid-template-columns: auto 1fr auto; column-gap: 1.4rem; }
   .cw-years { justify-content: center; }
   .cw-year { flex: 0 1 5.4rem; width: auto; min-width: 0; padding-bottom: 1.6rem; }
@@ -104,6 +130,7 @@
   .cw-pick .cw-tool::after { display: none; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
+  .cw-manual dl { gap: .35rem 1rem; font-size: .98rem; }
   .cw-bar { padding: .4rem .8rem 0; }
   .cw-bar::before { bottom: -1.4rem; }
   .cw-name strong { font-size: 1.4rem; }

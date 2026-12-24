@@ -9,16 +9,17 @@ beforeAll(() => {
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
 });
 
-/** 从屋里一点往外走（不许往下跳），走到离门 far 米外的平地就算通。 */
-export const wayOut = (world: WalkWorld, x0: number, z0: number, y0: number, far: number) => {
-  const { blocks } = world; const S = .4; const seen = new Set<string>(); const queue: Array<[number, number, number]> = [[x0, z0, y0]];
-  while (queue.length && seen.size < 40000) {
-    const [x, z, foot] = queue.shift()!;
-    if (Math.hypot(x - x0, z - z0) > far && foot - world.height(x, z) < .05 && world.height(x, z) < .05) return true;
+/** 从屋里一点往外走（不许往下跳），走到离门 far 米外的平地就算通。
+ *  known 是前几扇门已经走通的落脚点：路来回都能走，碰到其中一处就接上了，不用从头再找。 */
+export const wayOut = (world: WalkWorld, x0: number, z0: number, y0: number, far: number, known?: Set<number>) => {
+  const { blocks } = world; const S = .4; const seen = new Set<number>(); const queue: Array<[number, number, number]> = [[x0, z0, y0]]; const done = () => { if (known) seen.forEach((key) => known.add(key)); return true; };
+  for (let head = 0; head < queue.length && seen.size < 40000; head += 1) {
+    const [x, z, foot] = queue[head];
+    if (Math.hypot(x - x0, z - z0) > far && foot - world.height(x, z) < .05 && world.height(x, z) < .05) return done();
     for (let k = 0; k < 8; k += 1) {
       const a = (k * Math.PI) / 4; const [tx, tz] = [x + Math.cos(a) * S, z + Math.sin(a) * S]; const [nx, nz] = blocks.push(tx, tz, .42, foot); if (Math.hypot(nx - tx, nz - tz) > .3) continue;
-      const key = `${Math.round(nx * 4)},${Math.round(nz * 4)},${Math.round(foot / .4)}`; if (seen.has(key)) continue; if (world.wet(nx, nz) || !world.climb(x, z, nx, nz, foot)) continue;
-      const under = Math.max(world.height(nx, nz), blocks.floor(nx, nz, foot)); if (Math.abs(under - foot) > STEP) continue; seen.add(key); queue.push([nx, nz, under]);
+      const key = ((Math.round(nx * 4) + 20000) * 60000 + Math.round(nz * 4) + 20000) * 100 + Math.round(foot / .4); if (seen.has(key)) continue; if (world.wet(nx, nz) || !world.climb(x, z, nx, nz, foot)) continue;
+      const under = Math.max(world.height(nx, nz), blocks.floor(nx, nz, foot)); if (Math.abs(under - foot) > STEP) continue; if (known?.has(key)) return done(); seen.add(key); queue.push([nx, nz, under]);
     }
   }
   return false;
@@ -31,7 +32,7 @@ export const roomy = (names: string[]) => describe.each(CITIES.filter((city) => 
     // 有几座门的里侧太挤，修不下马道，城楼只能跳上去：它们的楼门不算在内，马道通不通由 walk-climb 查。
     const gates = world.runs.flatMap((run) => run.openings.map((opening) => gatePoint(run, opening))); const gateOf = (x: number, z: number) => gates.reduce((best, gate) => (Math.hypot(gate[0] - x, gate[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? gate : best), gates[0]);
     const reachable = blocks.doors.filter((door) => { if (door.y < 7) return true; const [x, z] = gateOf(door.x, door.z); return world.ways.some((way) => Math.hypot(way.gate[0] - x, way.gate[1] - z) < 4); });
-    let count = 0; for (const door of reachable) { count += 1; if (count % 20 === 0) await new Promise((done) => { setTimeout(done, 2); }); const at = (s: number) => [door.x + door.sin * s, door.z + door.cos * s] as const; const [x, z] = at(-1.1); if (!wayOut(world, x, z, door.y, 6)) lost.push(`门 ${Math.round(door.x)},${Math.round(door.z)} 高${door.y.toFixed(1)}`); }
+    const known = new Set<number>(); let count = 0; for (const door of reachable) { count += 1; if (count % 20 === 0) await new Promise((done) => { setTimeout(done, 2); }); const at = (s: number) => [door.x + door.sin * s, door.z + door.cos * s] as const; const [x, z] = at(-1.1); if (!wayOut(world, x, z, door.y, 6, known)) lost.push(`门 ${Math.round(door.x)},${Math.round(door.z)} 高${door.y.toFixed(1)}`); }
     const doors = lost.length; let [homes, shut] = [0, 0]; const some = rooms.sites.filter((_, i) => i % Math.max(1, Math.floor(rooms.sites.length / 60)) === 0);
     for (const site of some) {
       await new Promise((done) => { setTimeout(done, 1); }); rooms.open(site); const live = rooms.doorsOf(site); live.forEach((door) => { door.block.off = true; });

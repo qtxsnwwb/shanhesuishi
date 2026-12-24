@@ -150,6 +150,31 @@ test.describe('都城布局', () => {
     await page.keyboard.down('ArrowUp'); await expect.poll(async () => { const now = await state(); return (now.x - door.x) * door.sin + (now.z - door.z) * door.cos; }, { timeout: 20_000 }).toBeLessThan(-.6); await page.keyboard.up('ArrowUp'); expect((await state()).y).toBeGreaterThan(7);
   });
 
+  test('走进城里：先教基本键，做过就消；走到城墙跟前才提示翻墙；「操作」里随时能查', async ({ page }) => {
+    test.setTimeout(90_000); const phone = test.info().project.name === 'mobile';
+    const enter = async () => { await page.goto('/c/隋唐长安/#walk-2'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 }); };
+    await enter(); const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
+    const steps = phone ? ['拖这里走', '拖画面转头', '连按跳得更高'] : ['走', '拖动转头', '跳', '按住快跑']; const lesson = (text: string) => walk.locator('.cw-learn > div, .cw-learn-spot').filter({ hasText: new RegExp(`${text}$`) }); for (const text of steps) await expect(lesson(text)).toBeVisible();
+    // 走几步、跳一下，这两样就消掉；转头还留着。
+    await page.keyboard.down('ArrowUp'); await expect(lesson(steps[0])).toHaveCount(0, { timeout: 20_000 }); await page.keyboard.up('ArrowUp');
+    await page.keyboard.press('Space'); await expect(lesson(steps[2])).toHaveCount(0); await expect(lesson(steps[1])).toBeVisible();
+    // 走到城墙跟前，提示能翻过去；离开就收起来。
+    const tip = walk.getByRole('status').filter({ hasText: '翻过城墙' }); await expect(tip).toBeHidden();
+    await page.evaluate(() => {
+      const city = (window as any).cityWalk; const world = city.world(); const long = (run: any) => Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]);
+      for (const run of world.runs.filter((item: any) => item.kind === 'outer')) for (let s = 30; s < long(run) - 30; s += 3) for (const f of [1, -1]) { const [ux, uz] = [(run.b[0] - run.a[0]) / long(run), (run.b[1] - run.a[1]) / long(run)]; const at = (d: number) => [run.a[0] + ux * s - uz * d * f, run.a[1] + uz * s + ux * d * f] as const; const [x, z] = at(5.5); if (!world.inside(...at(8)) || !world.blocks.free(x, z, .9) || run.openings.some((opening: any) => Math.abs(opening.at - s) < 25) || world.ways.some((way: any) => Math.hypot(way.foot[0] - x, way.foot[1] - z) < 25)) continue; city.put(x, z); city.look(Math.atan2(uz * f, -ux * f), .2); return; }
+      throw new Error('找不到城墙');
+    });
+    await expect(tip).toBeVisible({ timeout: 15_000 }); await expect(tip).toContainText(phone ? '连按「跳」' : '空格');
+    await page.evaluate(() => { const city = (window as any).cityWalk; city.look(city.state().yaw + Math.PI, .2); }); await expect(tip).toBeHidden({ timeout: 15_000 });
+    // 「操作」：点开、按 Esc 收起；键盘上按「?」也能打开。
+    const open = walk.getByRole('button', { name: '操作', exact: true }); const book = walk.getByRole('group', { name: '操作说明' }); await expect(book).toBeHidden(); await open.click(); await expect(book).toBeVisible(); await expect(book).toContainText(phone ? '左边圆盘' : 'Shift'); await expect(book).toContainText('上城楼');
+    const [box, size] = [(await book.boundingBox())!, page.viewportSize()!]; expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(size.width); expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    await page.keyboard.press('Escape'); await expect(book).toBeHidden(); await expect(walk).toBeVisible(); await page.keyboard.press('Shift+Slash'); await expect(book).toBeVisible();
+    // 下次再来，会了的不重复教。
+    await page.goto('about:blank'); await enter(); await expect(lesson(steps[1])).toBeVisible(); await expect(walk.locator('.cw-learn > div, .cw-learn-spot')).toHaveCount(phone ? 1 : 2);
+  });
+
   test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {
     test.slow();
     await page.goto('/');

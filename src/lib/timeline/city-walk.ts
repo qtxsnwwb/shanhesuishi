@@ -2,6 +2,7 @@
  *  点了「走进城里」才下载。整个界面放在一个全屏对话框里，关掉就全部收走。 */
 import * as THREE from 'three';
 import { isLive, ringCenter, zoneRing, gridCells, walkStart, type City, type Point } from './city-model';
+import { makeGuide, manual, tipAt } from './walk-guide';
 import { makeLife, type Life } from './walk-life';
 import { eraOf, makePerson, WATER_TIME, type Era, type Room } from './walk-parts';
 import { HOURS, LOOKS, makeSky, NIGHTS, type Hour } from './walk-sky';
@@ -29,6 +30,7 @@ const button = (text: string, className = '') => { const item = node('button', c
 /** 街景上用的线条小图标。 */
 const ICONS = {
   back: '<path d="M14.5 5l-7 7 7 7"/>',
+  help: '<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M7 10.2h.01M10.4 10.2h.01M13.7 10.2h.01M17 10.2h.01M8 14.5h8"/>',
   follow: '<circle cx="12" cy="6.5" r="3"/><path d="M5.5 20c.4-5 2.6-7.5 6.5-7.5s6.1 2.5 6.5 7.5"/>',
   eyes: '<path d="M2.5 12c2.6-4.2 5.7-6.2 9.5-6.2s6.9 2 9.5 6.2c-2.6 4.2-5.7 6.2-9.5 6.2S5.1 16.2 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   fly: '<path d="M2.5 9.5c4-1.8 7.2-.8 9.5 3 2.3-3.8 5.5-4.8 9.5-3M12 12.5v3.5"/>',
@@ -79,15 +81,17 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   const hours = pick('天色', 'cw-hours', HOURS.map(([key, text]) => ({ text, icon: key })), (i) => setHour(HOURS[i][0]));
   const loud = button('', 'cw-tool cw-loud'); loud.setAttribute('aria-label', '声音'); const showSound = (on: boolean) => { loud.replaceChildren(icon(on ? 'loud' : 'mute'), node('span', '', on ? '声音开' : '声音关')); loud.setAttribute('aria-pressed', String(on)); }; showSound(false);
   loud.addEventListener('click', () => { shut(); sound ??= makeSound(); sound.toggle(!sound.on); showSound(sound.on); });
-  const tools = node('div', 'cw-tools'); tools.append(modes.box, hours.box, loud); bar.append(name, years, tools);
+  // 「操作」：按键和玩法随时能查，键盘上按「?」也打开。
+  const help = node('div', 'cw-pick cw-help'); const helpOpen = button('', 'cw-tool'); helpOpen.append(icon('help'), node('span', '', '操作')); helpOpen.setAttribute('aria-expanded', 'false'); const book = node('div', 'cw-menu cw-manual'); book.setAttribute('role', 'group'); book.setAttribute('aria-label', '操作说明'); book.innerHTML = manual(touch); help.append(helpOpen, book); picks.push({ box: help, open: helpOpen });
+  const showHelp = () => { const on = !help.classList.contains('is-open'); shut(); help.classList.toggle('is-open', on); helpOpen.setAttribute('aria-expanded', String(on)); }; helpOpen.addEventListener('click', showHelp);
+  const tools = node('div', 'cw-tools'); tools.append(modes.box, hours.box, loud, help); bar.append(name, years, tools);
   const card = node('section', 'cw-card'); card.setAttribute('aria-live', 'polite'); const [title, kind, words] = [node('strong'), node('small'), node('p')]; const head = node('h2'); head.append(title, kind); const rule = node('p', 'cw-night'); rule.hidden = true; card.append(head, words, rule, node('i', '', '房屋和行人是示意，不是逐座复原'));
   const chart = button('', 'cw-map'); chart.setAttribute('aria-label', '小地图，点一处直接过去'); const sheet = node('span', 'cw-sheet'); chart.append(sheet, node('span', 'cw-map-note', small ? '点开地图' : '点地图，直接过去'));
-  // 操作说明：看过一会儿就淡掉，换视角时再出来。
-  const hint = node('p', 'cw-hint'); let hintGone = 0;
-  const stick = node('div', 'cw-stick'); stick.setAttribute('aria-hidden', 'true'); const knob = node('i'); stick.append(knob, node('span', '', '拖这里走'));
-  const hop = button('跳', 'cw-jump');
+  const stick = node('div', 'cw-stick'); stick.setAttribute('aria-hidden', 'true'); const knob = node('i'); stick.append(knob);
+  const hop = button('跳', 'cw-jump'); hop.setAttribute('aria-label', '跳');
+  const guide = makeGuide(touch, { walk: stick, fly: stick, jump: hop }); let [glanced, dragged, peak, climbed] = [0, 0, 0, false];
   const wait = node('p', 'cw-wait', '正在把城搭起来…'); wait.setAttribute('role', 'status');
-  dialog.append(stage, tags, bar, card, chart, hint, stick, hop, wait);
+  dialog.append(stage, tags, bar, card, chart, ...guide.parts, stick, hop, wait);
   document.body.append(dialog); document.documentElement.classList.add('is-walking');
   dialog.classList.toggle('is-touch', touch);
 
@@ -118,8 +122,8 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   /** 落到最近的一块空地或水面上，不会卡在墙里。 */
   const land = (x: number, z: number) => { for (let r = 0; r < 90; r += 1.5) for (let a = 0; a < Math.PI * 2; a += r ? Math.min(1, 2 / r) : 7) { const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r]; if (world!.blocks.free(px, pz, .9)) { me.x = px; me.z = pz; me.foot = me.y = world!.height(px, pz); me.air = false; me.rise = 0; return; } } };
   const jump = () => {
-    if (mode === 'fly' || !world) return; if (me.air) { me.want = Math.min(me.want + 1, HOPS - me.hops); return; }
-    me.hops = me.want = me.since = 0; me.air = true; me.rise = me.afloat ? LEAP * .7 : LEAP; dirty = true; };
+    if (mode === 'fly' || !world) return; guide.did('jump'); if (me.air) { me.want = Math.min(me.want + 1, HOPS - me.hops); return; }
+    me.hops = me.want = me.since = 0; peak = me.foot; me.air = true; me.rise = me.afloat ? LEAP * .7 : LEAP; dirty = true; };
   /** 游泳时身子要离岸多远：放平了占的地方大。 */
   const berth = () => .55 + .45 * me.go;
   /** 离岸太近就往水中间让一让，手脚不会插进石岸。两边都是岸的窄沟，让到正中。 */
@@ -156,7 +160,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   function setMode(next: Mode) {
     if (next === 'fly' && mode !== 'fly') { view.pitch = .42; me.afloat = false; me.wet = 0; wake.clear(); } else if (next !== 'fly' && mode === 'fly') { view.pitch = next === 'eyes' ? .02 : .16; if (world) land(me.x, me.z); } else if (next === 'eyes') view.pitch = .02;
     me.face = view.yaw; mode = next; modes.show(MODES.findIndex(([key]) => key === next));
-    hint.innerHTML = touch ? '左下角拖动走路，拖画面转头，连按跳能翻墙，朝门走就推开' : next === 'fly' ? '<b>方向键</b>飞 · <b>拖动</b>转头 · <b>滚轮</b>升降' : '<b>方向键</b>走 · <b>拖动</b>转头 · <b>空格</b>跳，连按能翻墙 · <b>Shift</b> 快跑 · 朝门走就推开'; hint.classList.remove('is-done'); clearTimeout(hintGone); hintGone = window.setTimeout(() => hint.classList.add('is-done'), 15_000); dirty = true; shadowAt.x = 1e9;
+    guide.teach(next === 'fly' ? 'fly' : 'walk'); dirty = true; shadowAt.x = 1e9;
   }
 
   // ---- 地名牌 ----
@@ -182,6 +186,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
 
   // ---- 输入 ----
   const onKey = (event: KeyboardEvent) => {
+    if (event.type === 'keydown' && event.code === 'Slash' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); showHelp(); return; }
     if (event.type === 'keydown' && event.key === 'Escape' && chart.classList.contains('is-big')) { event.preventDefault(); chart.classList.remove('is-big'); return; }
     if (event.type === 'keydown' && event.key === 'Escape' && picks.some(({ box }) => box.classList.contains('is-open'))) { event.preventDefault(); shut(); return; }
     const name = KEYS[event.code]; if (!name || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -197,10 +202,10 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   window.addEventListener('blur', release);
   let drag: { id: number; x: number; y: number } | null = null;
   stage.addEventListener('pointerdown', (event) => { if (drag) return; shut(); chart.classList.remove('is-big'); drag = { id: event.pointerId, x: event.clientX, y: event.clientY }; stage.setPointerCapture(event.pointerId); });
-  stage.addEventListener('pointermove', (event) => { if (drag?.id !== event.pointerId) return; const k = event.pointerType === 'touch' ? .0062 : .0042; view.yaw -= (event.clientX - drag.x) * k; view.pitch = clamp(view.pitch + (event.clientY - drag.y) * k * .8, mode === 'eyes' ? -1.1 : mode === 'fly' ? -.2 : -.18, 1.35); drag.x = event.clientX; drag.y = event.clientY; looked = performance.now(); dirty = true; });
+  stage.addEventListener('pointermove', (event) => { if (drag?.id !== event.pointerId) return; const k = event.pointerType === 'touch' ? .0062 : .0042; dragged += Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y); if (dragged > 60) guide.did('look'); view.yaw -= (event.clientX - drag.x) * k; view.pitch = clamp(view.pitch + (event.clientY - drag.y) * k * .8, mode === 'eyes' ? -1.1 : mode === 'fly' ? -.2 : -.18, 1.35); drag.x = event.clientX; drag.y = event.clientY; looked = performance.now(); dirty = true; });
   const drop = (event: PointerEvent) => { if (drag?.id === event.pointerId) drag = null; };
   stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
-  stage.addEventListener('wheel', (event) => { event.preventDefault(); if (mode === 'fly') view.height = clamp(view.height * (1 + event.deltaY * .001), 14, 420); else if (mode === 'follow') view.back = clamp(view.back * (1 + event.deltaY * .001), 2.6, 16); dirty = true; }, { passive: false });
+  stage.addEventListener('wheel', (event) => { event.preventDefault(); if (mode === 'fly') guide.did('zoom'); if (mode === 'fly') view.height = clamp(view.height * (1 + event.deltaY * .001), 14, 420); else if (mode === 'follow') view.back = clamp(view.back * (1 + event.deltaY * .001), 2.6, 16); dirty = true; }, { passive: false });
   hop.addEventListener('pointerdown', (event) => { event.preventDefault(); jump(); }); hop.addEventListener('click', (event) => { if (!event.detail) jump(); });
   let hold = -1;
   const steer = (event: PointerEvent) => { const box = stick.getBoundingClientRect(); let [x, y] = [(event.clientX - box.left - box.width / 2) / (box.width / 2), (event.clientY - box.top - box.height / 2) / (box.height / 2)]; const r = Math.hypot(x, y); if (r > 1) { x /= r; y /= r; } lean.x = Math.abs(x) < .12 ? 0 : x; lean.y = Math.abs(y) < .12 ? 0 : y; knob.style.transform = `translate(${x * 38}px, ${y * 38}px)`; };
@@ -239,6 +244,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
         for (let i = 0; i < parts; i += 1) { let [nx, nz] = world.blocks.push(me.x + dx / parts, me.z + dz / parts, BODY, me.foot); const go = (tx: number, tz: number) => world!.pass(me.x, me.z, tx, tz, me.foot); if (!go(nx, nz)) { if (go(nx, me.z)) nz = me.z; else if (go(me.x, nz)) nx = me.x; else [nx, nz] = [me.x, me.z]; } me.x = nx; me.z = nz; if (!me.air && !me.afloat && world.afloat(nx, nz, 0) && me.foot < .5) { me.air = true; me.rise = 1.9; /* 走到水边是跳下去 */ } if (!me.air) { const under = footing(); if (under >= me.foot - STEP) me.foot = under; else { me.air = true; me.rise = 0; me.hops = 0; } } else { const under = footing(); if (under > me.foot) me.foot = under; /* 跳着碰到屋面、台阶，顺着坡往上 */ } }
         const [x, y, w, h] = city.box.map((value) => value / SHRINK); me.x = clamp(me.x, x - 120, x + w + 120); me.z = clamp(me.z, y - 120, y + h + 120);
       }
+      if (mode === 'fly') guide.did('fly'); else { if (me.walked > 2) guide.did('walk'); if (fast && !me.afloat) guide.did('run'); }
       me.walked += Math.hypot(me.x - ox, me.z - oz); me.face += turnTo(me.face, heading) * Math.min(1, dt * 11);
       // 横着走时镜头慢慢跟过去，只用方向键也能转弯；刚用鼠标转过头就先不动。
       if (now - looked > 900) view.yaw += Math.sin(turnTo(view.yaw, heading)) * dt * .6;
@@ -252,22 +258,23 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
         if (me.foot > roof) { me.foot = Math.max(roof, Math.min(me.foot, from)); if (!me.slip) { const out = me.rise > 0 ? world.blocks.brim(me.x, me.z, me.foot, BODY) : null; me.slip = out && { ...out, wait: .9 }; if (out) me.foot = Math.min(me.foot, out.dip); if (!me.slip) me.rise = Math.min(0, me.rise); } }
         // 头碰到屋檐：往外让出檐口，再往上，就能翻上去。
         if (me.slip) { const { x, z, nx, nz } = me.slip; const left2 = (x - me.x) * nx + (z - me.z) * nz; if (left2 > .02) { const go = Math.min(left2, bit * 8); [me.x, me.z] = world.blocks.push(me.x + nx * go, me.z + nz * go, BODY, me.foot); if ((me.slip.wait -= bit) < 0) me.slip = null; } else { me.rise = Math.max(-16, me.rise - FALL * bit); if (me.foot > me.slip.top - STEP + .05 || me.rise < 0) me.slip = null; } }
-        const under = footing(Math.max(me.foot, from - STEP)); if (me.rise <= 0 && me.foot <= under) { me.foot = under; me.air = false; me.rise = 0; me.hops = me.want = 0; me.slip = null; if (!world.afloat(me.x, me.z, me.foot)) sound?.thud(); } dirty = true;
+        const under = footing(Math.max(me.foot, from - STEP)); peak = Math.max(peak, me.foot); if (me.rise <= 0 && me.foot <= under) { if (me.hops > 1 && peak > 2.2) guide.made(peak > 6 ? 'wall' : 'fence'); me.foot = under; me.air = false; me.rise = 0; me.hops = me.want = 0; me.slip = null; if (!world.afloat(me.x, me.z, me.foot)) sound?.thud(); } dirty = true;
       }
       { // 下水、上岸，波纹和水花。
-        const was = me.afloat; me.afloat = !me.air && world.afloat(me.x, me.z, me.foot); if (me.afloat && !was) { sound?.splash(); if (!still) wake.splash(me.x, me.z, me.wet > .5 ? .3 : 1); }
+        const was = me.afloat; me.afloat = !me.air && world.afloat(me.x, me.z, me.foot); if (me.afloat !== was) guide.made(was ? 'shore' : 'swim'); if (me.afloat && !was) { sound?.splash(); if (!still) wake.splash(me.x, me.z, me.wet > .5 ? .3 : 1); }
         if (me.afloat) offshore(dt);
         if (me.afloat && life) { const [x, z] = life.fend(me.x, me.z); if ((x !== me.x || z !== me.z) && world.afloat(x, z, me.foot) && world.blocks.free(x, z, BODY)) { me.x = x; me.z = z; dirty = true; } }
         const ease = (from: number, to: number, rate: number) => from + (to - from) * Math.min(1, dt * rate); const before = me.wet; me.wet = ease(me.wet, me.afloat ? 1 : 0, me.afloat ? 7 : 9); if (Math.abs(me.wet - before) > .001) dirty = true; else me.wet = me.afloat ? 1 : 0;
         me.go = ease(me.go, me.afloat && speed ? 1 : 0, 4); me.low = ease(me.low, me.afloat && !world.wet(me.x, me.z) ? .15 : 0, 5); if (me.afloat) { me.beat += dt * (speed ? 2.6 + speed * .75 : 2.4); if (!still || speed) dirty = true; }
         if (!still && wake.update(dt, me.x, me.z, me.afloat, speed > 0)) dirty = true;
       }
-      const turned = Math.max(pushDoors(world.blocks.doors, me.x, me.z, me.foot, going.x, going.z, dt), pushDoors(world.rooms.doors(), me.x, me.z, me.foot, going.x, going.z, dt)); if (turned) dirty = true; if (turned === 2) { sound?.creak(); shadeSoon = now + 500; }
+      const turned = Math.max(pushDoors(world.blocks.doors, me.x, me.z, me.foot, going.x, going.z, dt), pushDoors(world.rooms.doors(), me.x, me.z, me.foot, going.x, going.z, dt)); if (turned) dirty = true; if (turned === 2) { guide.made('door'); sound?.creak(); shadeSoon = now + 500; }
       if (world.rooms.update(me.x, me.z)) { dirty = true; if (!small) shadeSoon = now + 350; }
       // 走进屋檐下，眼睛慢慢适应：散光调亮一些。
       { const roofed = world.blocks.roofOver(me.x, me.z, me.foot, true) < Infinity ? 1 : 0; if (Math.abs(roofed - indoors) > .01) { indoors += (roofed - indoors) * Math.min(1, dt * 3); dirty = true; } }
       if (shadeSoon && now > shadeSoon) { shadeSoon = 0; shadowAt.x = 1e9; dirty = true; }
     }
+    if (now - glanced > 260 && wait.hidden) { glanced = now; const high = !me.air && me.foot > 5 && world.ways.some((way) => Math.hypot(way.top[0] - me.x, way.top[1] - me.z) < 3); if (high && !climbed) guide.made('climb'); if (high || me.foot < 1) climbed = high; guide.look(mode === 'fly' ? null : tipAt(world, { ...me, face: view.yaw }), now); }
     const pace = mode === 'fly' ? 0 : speed / WALK; if (Math.abs(pace - me.pace) > .005) { me.pace += (pace - me.pace) * Math.min(1, dt * 9); dirty = true; }
     // 人、水、云一直在动：站着不走时隔一帧画一次，省电；机器画得慢就隔得更久，留出工夫响应点按。
     if (!still) { lively += real / 1000; if (speed || lively > Math.max(.03, Math.min(1, cost * .004))) { life?.update(Math.min(.12, lively), now, me, busyness()); WATER_TIME.value = (now / 1000) % 1000; sky.drift(now / 1000); lively = 0; dirty = true; } } else life?.update(dt, now, me, busyness());
