@@ -391,6 +391,128 @@ def pingzuo():
     return b.box(.84, .15, .14, (0, .47, .36), skip='k')
 
 
+def dagoba():
+    """覆钵式白塔的身子，以覆钵半径 1 为准：折角须弥座两层、覆莲一圈、金刚圈三道、宽肩的覆钵，顶在 y=1.70。样子照元代传下来的北京妙应寺白塔。"""
+    b = Part()
+    # 亚字形（四角各折两折）的一圈，h 是半宽
+    def ring(h):
+        a, c = h * .80, h * .90
+        q = [(a, h), (a, c), (c, c), (c, a), (h, a)]
+        out = []
+        for k in range(4):
+            m = spin('y', k * math.pi / 2)
+            for x, z in q:
+                v = m @ np.array([x, 0, z])
+                out.append((float(v[0]), float(v[2])))
+        return out
+    def band(prof):
+        run = 0
+        for (h0, y0), (h1, y1) in zip(prof, prof[1:]):
+            lo, hi = ring(h0), ring(h1)
+            l = math.hypot(h1 - h0, y1 - y0)
+            for i in range(len(lo)):
+                j = (i + 1) % len(lo)
+                w = math.dist(lo[i], lo[j])
+                b.face([(lo[i][0], y0, lo[i][1]), (lo[j][0], y0, lo[j][1]), (hi[j][0], y1, hi[j][1]), (hi[i][0], y1, hi[i][1])], [(0, run), (w, run), (w, run + l), (0, run + l)])
+            run += l
+        h, y = prof[-1]
+        b.face([(x, y, z) for x, z in ring(h)], [(x, z) for x, z in ring(h)])
+    for y, h in ((0, 1.26), (.30, 1.10)):  # 下枋、束腰、上枋
+        band([(h, y), (h, y + .06), (h * .94, y + .085), (h * .90, y + .10), (h * .90, y + .19), (h * .94, y + .215), (h, y + .24), (h, y + .30)])
+    b.lathe([(1.0, .60), (.98, .63), (.80, .66)], 32)
+    for k in range(24):  # 覆莲瓣
+        m = spin('y', k / 24 * 2 * math.pi)
+        b.add(Part().lathe([(.12, 0), (.125, .04), (.09, .09), (0, .115)], 7, -math.pi / 2, math.pi / 2, sz=1.5), m, m @ np.array([0, .605, .84]))
+    for i in range(3):
+        r, y = .86 - i * .035, .70 + i * .042
+        b.lathe([(r - .05, y), (r, y + .008), (r + .012, y + .021), (r, y + .034), (r - .05, y + .042)], 32)
+    b.lathe([(.74, .82), (.80, .92), (.865, 1.08), (.90, 1.24), (.895, 1.36), (.84, 1.47), (.72, 1.56), (.55, 1.62), (.36, 1.655)], 32)
+    h = .34
+    band2 = [(h, 1.64), (h, 1.67), (h * .86, 1.685), (h * .86, 1.735), (h, 1.75), (h, 1.78)]  # 塔脖子上的小须弥座
+    band(band2)
+    return b
+
+
+def niches():
+    """砖塔的门窗：quan 圆券、gui 尖券（叠涩收成圭形）。宽 1、高 .62，厚 1（z 从 -.5 到 .5），填在方洞上半截；另带一道突出的券脸。"""
+    out = {}
+    for kind in ('quan', 'gui'):
+        b = Part()
+        if kind == 'quan':
+            n = 10
+            line = [(-math.cos(math.pi * i / n) * .5, math.sin(math.pi * i / n) * .5) for i in range(n + 1)]
+        else:  # 一层层往里收的叠涩尖券
+            line, steps = [(-.5, 0)], 5
+            for i in range(steps):
+                x, y = .5 - .42 * (i + 1) / steps, .56 * (i + .35) / steps
+                line += [(-(.5 - .42 * i / steps), y), (-x, y)]
+            line += [(-.08, .56)]
+            line += [(-x, y) for x, y in reversed(line)]
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            if abs(x1 - x0) > 1e-6:
+                for f in (1, -1):
+                    q = [(x0, y0, f / 2), (x1, y1, f / 2), (x1, .62, f / 2), (x0, .62, f / 2)]
+                    q = q if f > 0 else q[::-1]
+                    b.face(q, [(a, c) for a, c, _ in q])
+            l = math.hypot(x1 - x0, y1 - y0)
+            b.face([(x0, y0, -.5), (x1, y1, -.5), (x1, y1, .5), (x0, y0, .5)], [(0, 0), (l, 0), (l, 1), (0, 1)])
+        r = Part()  # 券脸：宽 .13、出 .05（厚按米，不跟着缩放）
+        k = 1.26
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            a, c = (x0, y0), (x1, y1)
+            A_, C_ = (x0 * k, y0 * 1.2 + (.0)), (x1 * k, y1 * 1.2)
+            if kind == 'gui':
+                A_, C_ = (x0 + (-.12 if x0 < 0 else .12), y0 + .1 * (y0 > 0)), (x1 + (-.12 if x1 < 0 else .12), y1 + .1 * (y1 > 0))
+            r.quad((*a, .05), (*c, .05), (*C_, .05), (*A_, .05))
+            r.quad((*A_, .05), (*C_, .05), (*C_, 0), (*A_, 0))
+            r.quad((*a, 0), (*c, 0), (*c, .05), (*a, .05))
+        out[kind] = (b, r)
+    return out
+
+
+def pilaster():
+    """砖塔上隐出来的木构：倚柱（高 1，可拉高）和柱头栌斗。"""
+    post = Part().box(.34, 1, .11, (0, 0, .045), skip='ktb', cut=.03)
+    cap = Part().box(.40, .10, .20, (0, 0, .05), skip='kb', top=(1.3, 1.25)).box(.52, .12, .25, (0, .10, .05), skip='k')
+    return post, cap
+
+
+def glaze_dou():
+    """琉璃斗拱一朵，顶在 y=.34，朝 +z：一斗三升，出一跳。"""
+    b = Part().box(.20, .10, .22, (0, 0, .08), skip='kb', bottom=(.75, .8)).box(.62, .09, .10, (0, .10, .06), skip='k', bottom=(.7, 1)).box(.10, .09, .36, (0, .10, .16), skip='k', bottom=(1, .8))
+    for x, z in ((-.25, .06), (.25, .06), (0, .29)):
+        b.box(.15, .09, .15, (x, .19, z), skip='b', bottom=(.75, .75))
+    return b.box(.66, .06, .12, (0, .28, .06), skip='k')
+
+
+def spire_yongning():
+    """永宁寺塔的刹，高 5.2：《洛阳伽蓝记》说刹上有金宝瓶，瓶下承露金盘十一重，四周垂金铎，刹高是塔身的九分之一。"""
+    b = Part()
+    n = 16
+    b.box(1.3, .26, 1.3, skip='b').box(1.0, .12, 1.0, (0, .26, 0), skip='b').lathe([(.58, .38), (.60, .50), (.52, .70), (.28, .86), (.44, .95), (.16, .98)], n)
+    b.lathe([(.07, .9), (.055, 4.3)], 8)
+    for i in range(11):
+        r, y = .60 - i * .034, 1.12 + i * .262
+        b.lathe([(r * .3, y - .03), (r * .85, y), (r, y + .05), (r + .015, y + .075), (r * .85, y + .055), (.05, y + .03)], n)
+        for k in range(8):  # 盘沿垂的小金铎
+            m = spin('y', k * math.pi / 4 + i * .2)
+            b.lathe([(.032, -.10), (.026, -.04), (0, 0)], 5, at=tuple(m @ np.array([0, y + .04, r])))
+    b.lathe([(.05, 4.0), (.20, 4.05), (.30, 4.22), (.32, 4.40), (.24, 4.58), (.11, 4.68), (.10, 4.78), (.17, 4.84), (.10, 4.92), (.06, 5.05), (0, 5.2)], n)
+    return b
+
+
+def chain():
+    """铁链一米，顺 x，一环平一环立。"""
+    b = Part()
+    for i in range(6):
+        x = -.5 + (i + .5) / 6
+        m = spin('x', (i % 2) * math.pi / 2)
+        for s in (1, -1):
+            b.box(.19, .022, .022, tuple(m @ np.array([0, -.011, s * .038]) + np.array([x, 0, 0])), m, skip='lr')
+            b.box(.022, .022, .098, tuple(m @ np.array([s * .085, -.011, 0]) + np.array([x, 0, 0])), m, skip='fk')
+    return b
+
+
 def bell():
     """檐角风铎，挂点在原点，长 .42。"""
     b = Part().lathe([(.10, -.34), (.075, -.24), (.065, -.13), (.03, -.10), (0, -.09)], 8)
@@ -408,5 +530,15 @@ def tower():
     box.put('corbel', {'stretch': 'x', 'note': '叠涩檐 1 米；n 边塔每边一段，x = 原x·(边长 + 2·z·tan(π/n))，转角就正好对上'}, angle=30, brick=corbel())
     box.put('corbel-glaze', {'stretch': 'x', 'note': '琉璃塔叠涩檐'}, angle=30, brick=corbel(True))
     box.put('pingzuo', {'repeat': 1.4, 'note': '平坐斗拱，y=0 放平座底下 .62 处'}, dou=pingzuo())
+    box.put('dagoba', {'note': '覆钵式白塔的身子，覆钵半径 1，高 1.78；上面接 spire-shisan'}, angle=45, white=dagoba())
+    for kind, (fill, face_) in niches().items():
+        box.put(kind, {'stretch': 'xy', 'note': '方洞上头的券：宽 1、高 .62、厚 1；底放在起券的地方'}, angle=30, brick=fill)
+        box.put(kind + '-face', {'stretch': 'xy', 'note': '券脸，同上，z=0 是墙面'}, angle=30, brick=face_)
+    post, cap = pilaster()
+    box.put('pilaster', {'stretch': 'y', 'note': '砖塔倚柱，高 1，z=0 是墙面'}, angle=30, brick=post)
+    box.put('ludou', {'note': '倚柱柱头的栌斗，高 .22'}, angle=30, brick=cap)
+    box.put('glaze-dou', {'repeat': .7, 'note': '琉璃斗拱，高 .34，顶上接叠涩檐'}, angle=30, brick=glaze_dou())
+    box.put('spire-yongning', {'note': '永宁寺塔的刹：承露金盘十一重，上面金宝瓶，高 5.2'}, angle=45, gold=spire_yongning())
+    box.put('chain', {'stretch': 'x', 'repeat': 1, 'note': '铁链一米，顺 x'}, angle=30, ridge=chain())
     box.put('bell', {'note': '风铎，挂在檐角'}, angle=45, gold=bell())
     return box

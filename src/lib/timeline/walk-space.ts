@@ -242,7 +242,7 @@ export function wards(city: City, step: number): Cell[] {
 const WALLED = new Set<CityZone['kind']>(['palace', 'court', 'market', 'temple', 'garden']);
 /** 哪些地方有围墙：塔台、宫里套着的小殿没有；街巷敞开的城，市场也不围。 */
 function hasWall(city: City, zone: CityZone, step: number) {
-  if (!WALLED.has(zone.kind) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
+  if (!WALLED.has(zone.kind) || city.walk?.marks?.some((mark) => mark.walled && mark.zone === zone.name && isLive(mark, step)) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
   const ring = zoneRing(zone); const f = frameOf(ring); if (Math.min(f.w, f.d) < 112) return false;
   return !city.zones.some((other) => other !== zone && other.back && other.kind === 'palace' && isLive(other, step) && inRing(zoneRing(other), f.x, f.z));
 }

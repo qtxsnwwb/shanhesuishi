@@ -13,8 +13,9 @@ import type { Signed } from './walk-signs';
 export type Solid = { box?: [number, number, number, number]; roof?: [number, number, number, number]; top: number; low?: number; turn?: number; ramp?: boolean; eave?: number; half?: number; round?: boolean };
 const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing' };
 const shelf: { now: Kit | null } = { now: null };
-/** 有地标数据的城才下载。 */
-export const loadMarks = async (city: City) => (city.walk?.marks?.length && FILES[city.name] ? loadKit(`marks/${FILES[city.name]}`) : null);
+/** 有地标数据的城才下载；还没登记的城没有文件。 */
+export const marksFile = (city: City) => (city.walk?.marks?.length && FILES[city.name] ? `marks/${FILES[city.name]}` : null);
+export const loadMarks = async (city: City) => { const file = marksFile(city); return file ? loadKit(file) : null; };
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
 
 const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));

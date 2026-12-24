@@ -127,29 +127,37 @@ def grass():
 
 # ---------- 墙 ----------
 def rammed():
-    """夯土墙，一块 3 米：一层层夯窝、版筑的接缝、雨水冲出的竖沟、纴木烂掉留下的洞。"""
-    big, mid, fine = spec(1, 10, 1.3), spec(8, 90, 1.25), spec(60, 420, .9)
-    wave = spec(1, 5, 1.4, across=1, down=1) * .006
-    y = (YY + wave) % 1
-    # 每层七到十二厘米不等。
-    cuts = np.cumsum(R.uniform(.75, 1.25, 30)); cuts = cuts / cuts[-1]
-    layer = np.searchsorted(cuts, y).clip(0, 29)
+    """夯土墙，一块 4.2 米：四十二层平直的夯层，每层八到十二厘米；层间细缝时断时续，夯窝压得缝口微微起伏，局部顺着夯层剥落。
+    纴木洞、雨水冲痕、大片的深浅不匀放在着色里按位置算，不画进贴图，免得看出重复。"""
+    rows = 42
+    big, mid, fine = spec(1, 8, 1.2), spec(10, 110, 1.2), spec(70, 420, .85)
+    cuts = np.cumsum(R.uniform(.8, 1.2, rows)); cuts = cuts / cuts[-1]
+    # 缝口：半厘米以内的小起伏，没有大弯。
+    y = (YY + spec(12, 70, 1.0, across=.6, down=1) * .00042) % 1
+    layer = np.searchsorted(cuts, y).clip(0, rows - 1)
     low = np.concatenate([[0], cuts])[layer]; t = (y - low) / (cuts[layer] - low)
-    tone = R.random(30)[layer]
-    seam = np.exp(-(np.minimum(t, 1 - t) * (cuts[layer] - low) * N / 3.2) ** 2)
-    rough = st(mid, -.6, 1.2)
-    run = st(spec(6, 90, 1.1, across=1, down=.12), .9, 2.2) * st(big, -.8, .8)
-    pits, _ = stamps(900, 2, 9)
-    holes = np.zeros((N, N))
-    for cx, cy in [(.23, .31), (.68, .79)]:
-        dx, dy = (XX - cx + .5) % 1 - .5, (YY - cy + .5) % 1 - .5
-        holes = np.maximum(holes, 1 - st(np.hypot(dx, dy) + mid * .0012, .011, .017))
-    straw = strokes(500, 8, 30, 1)
-    h = big * 3.4 + mid * 1.9 + fine * .55 + np.sin(np.pi * t) * 2.4 - seam * 3.4 * (.4 + rough) - run * 4.5 - pits * .55 - holes * 22
-    col = lerp(rgb(146, 114, 76), rgb(192, 157, 112), np.clip(tone * .5 + u(mid) * .35 + u(big) * .25, 0, 1))
-    col *= (.88 + .24 * u(fine))[..., None]
-    col = lerp(col, rgb(108, 82, 54), np.clip(seam * .5 * (.5 + rough) + run * .35 + holes * .9, 0, 1))
-    col = lerp(col, rgb(196, 170, 122), straw * .4)
+    near = np.minimum(t, 1 - t) * (cuts[layer] - low) * N
+
+    def along(lo, hi, slope):
+        """每层各走各的一条横向起伏。"""
+        f = np.abs(np.fft.fftfreq(N) * N); k = np.where((f >= lo) & (f <= hi), np.maximum(f, 1) ** -slope, 0)
+        q = np.fft.ifft(np.fft.fft(R.standard_normal((rows, N)), axis=1) * k, axis=1).real; q = (q - q.mean()) / q.std()
+        return q[layer, np.arange(N)[None, :]]
+
+    open_ = st(along(2, 14, .6) + mid * .4, -.5, 1.3)  # 缝开得大不大
+    seam = np.exp(-(near / 1.9) ** 2) * (.18 + .82 * open_)
+    tone = R.random(rows)[layer]
+    chip = st(along(2, 12, .6) * .8 + mid * .75 + big * .5, 1.2, 1.9) * st(near, .5, 3.5)  # 顺着夯层掉了一块皮
+    crumb = st(spec(24, 200, .9), 1.2, 2.3)
+    pits, ids = stamps(1300, 1.2, 5)
+    straw = strokes(260, 6, 20, 1)
+    h = big * 1.1 + mid * 1.3 + fine * .55 + (tone - .5) * 1.7 + along(1, 9, .8) * .6 - seam * 3.6 - chip * 3.6 - crumb * 1.4 + pits * .35
+    col = lerp(rgb(150, 119, 82), rgb(186, 153, 111), np.clip(.12 + tone * .3 + u(mid) * .34 + u(big) * .2, 0, 1))
+    col *= (.9 + .2 * u(fine))[..., None]
+    col = lerp(col, rgb(170, 138, 98), chip * .5)
+    col = lerp(col, rgb(104, 80, 54), np.clip(seam * .55 + crumb * .22, 0, 1))
+    col = lerp(col, rgb(176, 162, 138), np.clip(ids * st(pits, .4, 1.5), 0, 1) * .45)
+    col = lerp(col, rgb(196, 172, 126), straw * .3)
     save('rammed', col, h, .34, 9, size=768)
 
 

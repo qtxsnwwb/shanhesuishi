@@ -334,6 +334,32 @@ def show_tower(_):
     shoot('tower', (.4, 2.0, 11), (.4, 1.75, 0), (1500, 800), 36, 20)
 
 
+def show_pagoda(_):
+    import buildings_stone as S
+    put = lay(S.tower())
+    put('dagoba', (-5, 0, 0), (1.8,) * 3)
+    put('spire-shisan', (-5, 3.2, 0), (.76, .99, .76))
+    put('canopy', (-5, 5.18, 0), (1., .8, 1.))
+    for i, k in enumerate(('quan', 'gui')):
+        x = -1.6 + i * 1.8
+        block('dark', 1.2, 2, .1, (x, 0, -.45))
+        for s in (1, -1):
+            block('brick', .3, 2.4, .5, (x + s * .75, 0, 0))
+        put(k, (x, 1.3, 0), (1.2, 1.2, .5))
+        put(k + '-face', (x, 1.3, .25), (1.2, 1.2, 1))
+    for x in (1.6, 3.2):
+        put('pilaster', (x, 0, .25), (1, 2.6, 1))
+        put('ludou', (x, 2.6, .25))
+    block('brick', 2.4, 3.2, .5, (2.4, 0, 0))
+    for k in range(3):
+        put('glaze-dou', (1.7 + k * .7, 2.9, .27))
+    put('spire-yongning', (5.2, 0, 0))
+    for k in range(3):
+        put('chain', (6.6 + k, .8, 0))
+    floor()
+    shoot('pagoda', (-.4, 3.6, 17), (-.2, 2.5, 0), (1500, 800), 40, 16)
+
+
 def show_house(_):
     import buildings_roof as R
     hb, tb = R.house(), T.timber('song')

@@ -34,7 +34,7 @@ export const AIRS: Record<Hour, Air> = {
   dawn: { high: [.20, .33, .56], mid: [.52, .60, .72], haze: [.76, .68, .60], glow: [1.30, .86, .48], sun: [1, .70, .42], power: 3.7, lit: [1.25, .92, .68], shade: [.50, .49, .56], cover: .5, env: .72, fog: .0032, bright: 1.5, hill: [.16, .19, .24] },
   day: { high: [.13, .33, .78], mid: [.40, .66, 1.02], haze: [.80, .85, .88], glow: [1, .92, .76], sun: [1, .87, .70], power: 5.6, lit: [1.12, 1.04, .94], shade: [.56, .60, .67], cover: .5, env: .72, fog: .0014, bright: 1.6, hill: [.12, .17, .18] },
   dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.3, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .86, fog: .0022, bright: 1.42, hill: [.10, .09, .14] },
-  night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.52, .66, 1], power: .85, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 2.3, fog: .0026, bright: 2.1, hill: [.004, .006, .011] },
+  night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.52, .66, 1], power: .85, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 2.3, fog: .0026, bright: 2.6, hill: [.004, .006, .011] },
 };
 const HEAVEN = `varying vec3 vWay; uniform vec3 uSun, uHaze, uGlow, uHigh, uMid, uDisc, uLit, uShade; uniform float uCover, uPlain;
   float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }

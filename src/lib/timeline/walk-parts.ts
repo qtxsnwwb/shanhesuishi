@@ -161,19 +161,19 @@ const BAY_AT: Record<Bay | 'plain', number> = { window: 0, door: 1, open: 2, pla
 
 export type Paint = 'earth' | 'brick' | 'redwall' | 'white' | 'glaze' | 'thatch' | 'gold' | 'hill' | 'tile' | 'stone' | 'red' | 'shop' | 'wood' | 'dark' | 'ridge' | 'under' | 'tint' | 'water' | 'ground' | 'grass' | 'dou' | 'track' | /** 湖塘：岸是土岸，水边曲曲弯弯；water 是有石岸的河。 */ 'lake'
   /** 下面几样在老料子里都按 tint 画，新质感里各有各的画法：上色的木头、陶器、布、旗、树皮、阔叶、松针、柳条、草叶。 */
-  | 'timber' | 'pot' | 'cloth' | 'flag' | 'bark' | 'leaf' | 'needle' | 'strand' | 'blade' | /** 席子、皮毛、灯笼纱。 */ 'mat' | 'hide' | 'lamp';
+  | 'timber' | 'pot' | 'cloth' | 'flag' | 'bark' | 'leaf' | 'needle' | 'strand' | 'blade' | /** 席子、皮毛、灯笼纱。 */ 'mat' | 'hide' | 'lamp' | /** 塔上的黄砖、佛像砖、白灰。 */ 'tawny' | 'buddha' | 'lime';
 /** 老料子：贴图现画，不用下载。没有显卡加速，或者新贴图没下载成时用。 */
 export function makePaints(era: Era): Record<Paint, THREE.Material> {
   const mat = (extra: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .95, ...extra }); const tint = mat({ color: 0xffffff, side: THREE.DoubleSide });
   const paints: Record<Paint, THREE.Material> = {
-    tint, timber: tint, pot: tint, cloth: tint, flag: tint, bark: tint, leaf: tint, needle: tint, strand: tint, blade: tint, mat: tint, hide: tint, lamp: tint,
+    tint, timber: tint, pot: tint, cloth: tint, flag: tint, bark: tint, leaf: tint, needle: tint, strand: tint, blade: tint, mat: tint, hide: tint, lamp: tint, lime: tint,
     earth: mat({ map: paint(512, 512, earth) }), tile: mat({ map: paint(256, 256, tile(['#363d40', '#4a5255', '#8b9596', '#4d5558', '#343b3e'])), side: THREE.DoubleSide }), gold: mat({ map: paint(256, 256, tile(['#8a5a12', '#b9801f', '#eebb4a', '#bd8420', '#865710'])), side: THREE.DoubleSide, roughness: .55 }),
-    brick: mat({ map: paint(512, 512, brick) }), redwall: mat({ map: paint(256, 256, plaster('#a5412f', ['#7f2f22', '#c0604a', '#8e3a2b'])) }), white: mat({ map: paint(256, 256, plaster('#ece6d6', ['#cfc6b0', '#ffffff', '#b9ae94'])) }), glaze: mat({ map: paint(256, 256, plaster('#7b4a2a', ['#4f2d18', '#a06a3c', '#5f6f3c'])), roughness: .5, flatShading: true }), thatch: mat({ map: paint(256, 256, plaster('#b59a62', ['#8a7242', '#d6bd84', '#6f5a34'])), side: THREE.DoubleSide }), hill: mat({ map: paint(512, 512, (pen, w, h) => { pen.fillStyle = '#7f8a55'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#5f6f3f', '#9aa06c', '#6d7a48', '#a3966a'], 4, .45); }) }), stone: mat({ map: paint(512, 256, stone(era)) }),
+    brick: mat({ map: paint(512, 512, brick) }), tawny: mat({ map: paint(512, 512, brick), color: 0xe2c79a }), buddha: mat({ map: paint(512, 512, brick), color: 0xc49a70 }), redwall: mat({ map: paint(256, 256, plaster('#a5412f', ['#7f2f22', '#c0604a', '#8e3a2b'])) }), white: mat({ map: paint(256, 256, plaster('#ece6d6', ['#cfc6b0', '#ffffff', '#b9ae94'])) }), glaze: mat({ map: paint(256, 256, plaster('#7b4a2a', ['#4f2d18', '#a06a3c', '#5f6f3c'])), roughness: .5, flatShading: true }), thatch: mat({ map: paint(256, 256, plaster('#b59a62', ['#8a7242', '#d6bd84', '#6f5a34'])), side: THREE.DoubleSide }), hill: mat({ map: paint(512, 512, (pen, w, h) => { pen.fillStyle = '#7f8a55'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#5f6f3f', '#9aa06c', '#6d7a48', '#a3966a'], 4, .45); }) }), stone: mat({ map: paint(512, 256, stone(era)) }),
     red: mat({ map: facade(era, true), emissiveMap: glow(era, true), emissive: 0xffffff, emissiveIntensity: 0 }), shop: mat({ map: facade(era, false), emissiveMap: glow(era, false), emissive: 0xffffff, emissiveIntensity: 0 }), dou: mat({ color: era === 'ming' ? 0x3c7480 : ERAS[era].wood }),
     wood: mat({ color: ERAS[era].wood }), dark: mat({ color: 0x5b3b28 }), ridge: mat({ color: 0x4d5557 }), under: mat({ color: 0x6b3426, side: THREE.DoubleSide }),
     water: ripple(mat({ color: 0x5d8288, roughness: .2, metalness: .05, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), lake: tint, ground: mat({ map: paint(1024, 1024, ground) }), track: mat({ map: paint(256, 1024, track), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), grass: mat({ map: paint(512, 512, grass) }),
   };
-  paints.lake = paints.water; return paints;
+  paints.lake = paints.water; paints.lime = paints.white; return paints;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -437,6 +437,12 @@ export function plinth(kit: Kitted, era: Era, w: number, d: number, high: number
   const name = high < .5 || era === 'han' ? 'plinth-plain' : era === 'jin' || era === 'tang' ? 'plinth-tang' : high > .75 ? 'plinth-xumi' : 'plinth-plain';
   for (let side = 0; side < 4; side += 1) { const [long, out] = side % 2 ? [d, w / 2] : [w, d / 2]; const way = (side * Math.PI) / 2; const n = Math.max(1, Math.round(long / 1.1)); for (let i = 0; i < n; i += 1) { const x = -long / 2 + ((i + .5) * long) / n; kit(name, x * Math.cos(way) + out * Math.sin(way), y, -x * Math.sin(way) + out * Math.cos(way), way, long / n, high + .012, 1); } }
 }
+/** 一溜台阶的细件：前沿磨圆的踏步，两边斜着的垂带石。(lx, lz) 是贴着台基那一头的中点，朝 way 方向往下走 run 米。 */
+export function flight(kit: Kitted, lx: number, lz: number, way: number, wide: number, run: number, low: number, high: number, count: number) {
+  const [s, c] = [Math.sin(way), Math.cos(way)]; const rise = (high - low) / count; const deep = run / count;
+  for (let q = 0; q < count; q += 1) kit('step', lx + s * (q * deep + .012), low + (count - 1 - q) * rise + .012, lz + c * (q * deep + .012), way, wide + .01, rise, deep);
+  for (const f of [1, -1]) { const off = f * (wide / 2 + .1); kit('slope', lx + c * off, low, lz - s * off, way, 1, high - low, run + .1); }
+}
 type HallOption = { bays?: number; front?: (i: number, n: number) => Bay; hip?: boolean; base?: number; over?: number; tiers?: number; paint?: 'red' | 'shop'; columns?: boolean; tiles?: Paint; /** 前后两面一样（城楼）。 */ both?: boolean; /** 屋里摆什么。 */ room?: Room; /** 只能站上去，不能进屋（角楼、台上的楼）。 */ shell?: boolean };
 export type Room = 'tower' | 'throne' | 'office' | 'temple' | 'home' | 'shop' | 'none';
 /** 开间取单数，正中一间开门。 */
@@ -485,12 +491,12 @@ export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, 
     if (blocks) roofBlock(blocks, chunk.era, x, y + top, z, turn, ww + over * 2, dd + over * 2, high, hip);
     top += high * (last ? 1 : .72); ww *= .82; dd *= .74;
   }
-  if (built) detailAll(x, z, Math.hypot(w, d) / 2, more, dous);
   if (blocks) {
     blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y);
     // 台基前面的台阶：两边另有大台阶的（base 高过 1.9）不加。
-    if (!shell && base > .35 && (base < 1.9 || w <= 20)) for (const f of base > 1.3 ? [1, -1] : [1]) { const [run, count, wide1] = [base * 1.7, Math.max(2, Math.round(base / .18)), Math.min(w, Math.max(2.6, (w / n) * wide))]; const lz = f * (d / 2 + over * .65 + run / 2); for (let q = 0; q < count; q += 1) chunk.weld('stone', boxOf(wide1, (base * (count - q)) / count, run / count, 4).translate(0, 0, lz + f * (-run / 2 + ((q + .5) * run) / count)), at); const spot = V(0, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, wide1, run, y + base, turn + (f > 0 ? 0 : Math.PI), y, true); }
+    if (!shell && base > .35 && (base < 1.9 || w <= 20)) for (const f of base > 1.3 ? [1, -1] : [1]) { const [run, count, wide1] = [base * 1.7, Math.max(2, Math.round(base / .18)), Math.min(w, Math.max(2.6, (w / n) * wide))]; const lz = f * (d / 2 + over * .65 + run / 2); for (let q = 0; q < count; q += 1) chunk.weld('stone', boxOf(wide1, (base * (count - q)) / count, run / count, 4).translate(0, 0, lz + f * (-run / 2 + ((q + .5) * run) / count)), at); if (built) flight(kit, 0, lz - (f * run) / 2, f > 0 ? 0 : Math.PI, wide1, run, 0, base, count); const spot = V(0, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, wide1, run, y + base, turn + (f > 0 ? 0 : Math.PI), y, true); }
   }
+  if (built) detailAll(x, z, Math.hypot(w, d) / 2, more, dous);
   return y + top;
 }
 
@@ -571,9 +577,9 @@ export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: 
   roofBlock(blocks, chunk.era, x, h + deep, z, 0, w + over * 2, d + over * 2, high, true);
 }
 
-export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean };
+export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean };
 /** 城门、宫门：城台开几个真能穿过去的门洞，台上起楼。早期是木柱木梁撑的方洞，砖城是拱洞。 */
-export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
+export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
   const at = place(x, 0, z, turn); const pass = PASS[kind];
   const spot = (lx: number, lz: number) => [x + lx * Math.cos(turn) + lz * Math.sin(turn), z - lx * Math.sin(turn) + lz * Math.cos(turn)] as const;
   if (kind === 'ward' || kind === 'market') { // 坊门、市门：两根柱子一个顶，门扇敞着
@@ -621,7 +627,7 @@ export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, tu
   for (const f of [1, -1]) { for (let px = -wide / 2 + .3; px <= wide / 2; px += 2.6) if (rails(f).some(([a, b]) => px >= a && px <= b)) { chunk.weld('wood', boxOf(built ? .13 : .16, 1.1, built ? .13 : .16).translate(px, high + .35, (f * deep) / 2), at); kit('post', px, high + .35, (f * deep) / 2); } for (const [a, b] of rails(f)) { for (const up of built ? [.78, 1.18] : [.8, 1.3]) chunk.weld('wood', boxOf(b - a, built ? .09 : .12, built ? .09 : .12).translate((a + b) / 2, high + up, (f * deep) / 2), at); const count = Math.max(1, Math.round(b - a)); for (let q = 0; q < count; q += 1) kit('rail', a + ((q + .5) * (b - a)) / count, high + .35, (f * deep) / 2, 0, (b - a) / count); } }
   if (built) detailAll(x, z, Math.hypot(wide, deep) / 2, more, plain);
   // 城楼：前后正中一间各一道门，推开就能穿过去。
-  hall(chunk, blocks, x, high + .35, z, wide * .8 - .8, deep * .56, 4.2, turn, { base: .35, over: 2.4, tiers: city && !arch ? 1 : 2, tiles, both: true, room: 'tower', front: (i, n) => (i === (n - 1) / 2 ? 'door' : 'window') });
+  if (!open) hall(chunk, blocks, x, high + .35, z, wide * .8 - .8, deep * .56, 4.2, turn, { base: .35, over: 2.4, tiers: city && !arch ? 1 : 2, tiles, both: true, room: 'tower', front: (i, n) => (i === (n - 1) / 2 ? 'door' : 'window') });
 }
 
 /** 一团叶子：球面鼓鼓囊囊的。 */

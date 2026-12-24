@@ -21,7 +21,7 @@ export type CityZone = Span & {
   /** 位置或形状只是示意。 */
   rough?: boolean;
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
-  tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang' };
+  tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang'; /** 塔身用什么：黄砖、佛像砖、白墙，不写按 look 来。 */ skin?: 'tawny' | 'buddha' | 'white'; /** 每层每面几间，写几层算几层，后面的照最后一个。 */ bays?: number[]; /** 木塔每面几个门，默认一个。 */ doors?: number; /** 塔刹拉四条铁链到顶层檐角。 */ chains?: boolean; /** 底层外面有一圈副阶（回廊）。 */ skirt?: boolean };
   /** 山：立体模型里堆多高（示意，1 约等于一座城墙的一半多一点），不写按大小算。 */
   height?: number;
 };
@@ -39,9 +39,10 @@ export type WallLook = 'earth' | 'brick' | 'red';
 export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
 /** 街上有名字的店。at 是大概位置（米），挂在最近的一间铺子门口；exact 是就立在这里。faces 是店门朝哪（弧度，0 朝南）。 */
 export type Sign = Span & { name: string; /** 牌子上写的字，不写就用名字。 */ board?: string; kind?: string; at: Point; text: string; faces?: number; bower?: 'high' | 'low'; /** 灯箱上的字。 */ lamps?: string[]; /** 列进名胜。 */ sight?: true; exact?: true };
-/** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开。
+/** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开（和 zone 一起写：那块地不盖通用的，地标挪到 at）；
+ *  gate：立在这座城门（宫门）正中，正面朝城外，bare 是原来的城楼不盖了，由它来盖（城台顶高：城门 8.95、宫门 8.35）；bridge：整座桥换成它，零件的 x 顺着桥，rise 是桥面正中拱多高。
  *  name、text 有了就能走近看说明，也列进名胜（sight: false 不列）；和地块同名的不用写。reach 是离多近算到了（街景里的米），high 是名牌多高，far 是多远换成粗的。 */
-export type Mark = Span & { part: string; zone?: string; at?: Point; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
+export type Mark = Span & { part: string; zone?: string; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
 export type City = {
   name: string;
   order: number;

@@ -85,15 +85,19 @@ export function makeDetails(paints: Record<Paint, THREE.Material>, hide: (slot: 
   // 各种料子先画一个看不见的小点，着色程序在进城等着的时候就编好，免得走着走着顿一下。
   const primer = new THREE.Group(); const speck = new THREE.BufferGeometry(); let calls = 0; for (const name of ['position', 'normal']) speck.setAttribute(name, new THREE.BufferAttribute(new Float32Array(9), 3)); speck.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2)); speck.setIndex([0, 1, 2]);
   new Set([...(shelf.now?.values() ?? [])].flat().map(({ paint }) => paint)).forEach((paint) => { const mesh = new THREE.Mesh(speck, paints[paint]); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; primer.add(mesh); }); group.add(primer);
+  /** 影子欠着没画：last 是上一帧站的地方，since 是上次叫重画的时候。 */
+  let owed = false; let last = { x: 1e9, z: 1e9 }; let since = 0;
   const turn = (cell: Cell, on: boolean) => { if (cell.on === on) return; cell.on = on; if (cell.live) cell.live.group.visible = on; cell.hide.forEach((slot) => hide(slot, on)); };
   return {
     group,
-    /** 返回这一回有没有换。一回最多花几毫秒，搭不完的下一帧接着搭，走着才不会顿。 */
+    /** 返回要不要重画影子。一回最多花几毫秒，搭不完的下一帧接着搭，走着才不会顿。
+     *  重画一次影子要二三十毫秒，粗的影子本来就在，所以走动的时候先欠着：停下来、忽然到了别处，或者欠了八秒，才一并叫一次。 */
     update: (x: number, z: number, away = false) => {
       if ((calls += 1) === 30) primer.visible = false; let changed = false; const from = performance.now(); const wanted: Array<{ cell: Cell; gap: number }> = [];
       for (const cell of cells) { const gap = away ? 1e9 : Math.hypot(cell.x - x, cell.z - z) - cell.r; if (gap < reach + (cell.on ? 3 : 0)) wanted.push({ cell, gap }); else { if (cell.on) { turn(cell, false); changed = true; } if (cell.live && gap > reach * 4) { cell.live.dispose(); cell.live = null; cell.done = 0; } } }
       for (const { cell } of wanted.sort((p, q) => p.gap - q.gap)) { if (cell.on) continue; cell.live ??= new Bake(paints); while (cell.done < cell.draws.length && performance.now() - from < 5) { cell.draws[cell.done](cell.live); cell.done += 1; } if (cell.done < cell.draws.length || performance.now() - from > 8) break; if (!cell.live.group.parent) group.add(cell.live.seal().group); turn(cell, true); changed = true; }
-      return changed;
+      const step = Math.hypot(x - last.x, z - last.z); last = { x, z }; owed ||= changed; if (!owed || (step > .01 && step < 12 && from - since < 8000)) return false;
+      owed = false; since = from; return true;
     },
     dispose: () => { cells.forEach((cell) => cell.live?.dispose()); speck.dispose(); group.removeFromParent(); },
   };
