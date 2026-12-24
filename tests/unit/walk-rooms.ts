@@ -12,14 +12,17 @@ beforeAll(() => {
 /** 从屋里一点往外走（不许往下跳），走到离门 far 米外的平地就算通。
  *  known 是前几扇门已经走通的落脚点：路来回都能走，碰到其中一处就接上了，不用从头再找。 */
 export const wayOut = (world: WalkWorld, x0: number, z0: number, y0: number, far: number, known?: Set<number>) => {
-  const { blocks } = world; const S = .4; const seen = new Set<number>(); const queue: Array<[number, number, number]> = [[x0, z0, y0]]; const done = () => { if (known) seen.forEach((key) => known.add(key)); return true; };
-  for (let head = 0; head < queue.length && seen.size < 40000; head += 1) {
-    const [x, z, foot] = queue[head];
+  const { blocks } = world; const S = .4; const seen = new Set<number>(); 
+  // 按离门多远分档，总是先从最远的接着走：要找的是「出得去」，不用一圈圈把近处全踩一遍。
+  const queue: Array<Array<[number, number, number]>> = [[[x0, z0, y0]]]; let top = 0; const next = () => { while (top >= 0 && !queue[top]?.length) top -= 1; return top < 0 ? null : queue[top].pop()!; }; const add = (at: [number, number, number]) => { const far = Math.floor(Math.hypot(at[0] - x0, at[1] - z0)); (queue[far] ??= []).push(at); top = Math.max(top, far); };
+  const done = () => { if (known) seen.forEach((key) => known.add(key)); return true; };
+  for (let at = next(); at && seen.size < 40000; at = next()) {
+    const [x, z, foot] = at;
     if (Math.hypot(x - x0, z - z0) > far && foot - world.height(x, z) < .05 && world.height(x, z) < .05) return done();
     for (let k = 0; k < 8; k += 1) {
       const a = (k * Math.PI) / 4; const [tx, tz] = [x + Math.cos(a) * S, z + Math.sin(a) * S]; const [nx, nz] = blocks.push(tx, tz, .42, foot); if (Math.hypot(nx - tx, nz - tz) > .3) continue;
       const key = ((Math.round(nx * 4) + 20000) * 60000 + Math.round(nz * 4) + 20000) * 100 + Math.round(foot / .4); if (seen.has(key)) continue; if (world.wet(nx, nz) || !world.climb(x, z, nx, nz, foot)) continue;
-      const under = Math.max(world.height(nx, nz), blocks.floor(nx, nz, foot)); if (Math.abs(under - foot) > STEP) continue; if (known?.has(key)) return done(); seen.add(key); queue.push([nx, nz, under]);
+      const under = Math.max(world.height(nx, nz), blocks.floor(nx, nz, foot)); if (Math.abs(under - foot) > STEP) continue; if (known?.has(key)) return done(); seen.add(key); add([nx, nz, under]);
     }
   }
   return false;
