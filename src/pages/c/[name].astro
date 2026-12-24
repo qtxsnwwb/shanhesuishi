@@ -86,6 +86,16 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
       </aside>
     </div>
 
+    {city.name === '汴京' && (
+      <section class="ep-section" id="hongqiao">
+        <h2>城外的虹桥<span>东水门外七里，按真实大小单独做了一段汴河</span></h2>
+        <p>汴河上十三座桥，从东往西数头一座就是虹桥。桥下没有柱子，全靠大木架成拱，粮船放倒桅杆就能穿过去。桥头有扎彩楼的脚店、摊子和卸粮的码头，都可以走过去看。</p>
+        <p><button type="button" class="cp-enter" data-hongqiao>走到虹桥</button></p>
+        <p class="bt-note">桥没有留下来。长约 21 米、宽约 7.8 米，是今人按画推算的。《清明上河图》里的大桥是不是这座虹桥，学者看法不一；画的是清明还是秋天也有争论，这里按春天做。岸上的房屋、摊子、车船是示意。</p>
+        <p class="bt-note">出处：《东京梦华录》卷一「河道」、卷二「酒楼」、卷三「般载杂卖」，《宋史·河渠志三》，《宋史·陈希亮传》，《渑水燕谈录》卷八；样子参考《清明上河图》。</p>
+      </section>
+    )}
+
     <section class="ep-section">
       <h2>图上的地方<span>点名字，回到图上看它在哪</span></h2>
       <dl class="cp-places">
@@ -227,29 +237,35 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
 
     // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
     let coming = false;
-    const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter) => {
+    const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter, bridge = false) => {
       if (!enter || coming) return;
       coming = true;
       enter.disabled = true;
+      const said = from?.textContent ?? '';
       if (from && from !== enter) from.textContent = '载入中…';
       enter.textContent = '载入中…';
       try {
         const { openCityWalk } = await import('../../lib/timeline/city-walk');
-        const walk = openCityWalk(city, step, (at) => { go(at); (from?.isConnected ? from : enter).focus(); }, arrive);
+        const other = bridge ? await import('../../lib/timeline/walk-hongqiao') : null;
+        const site = other?.HONGQIAO ?? city;
+        if (other) arrive.view ??= other.FIRST;
+        const walk = openCityWalk(site, bridge ? 0 : step, (at) => { if (!bridge) go(at); (from?.isConnected ? from : enter).focus(); }, arrive);
         if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
         enter.textContent = '走进城里';
       } catch (error) {
         console.error(error);
         enter.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开街景';
       }
-      if (from && from !== enter) from.textContent = '走进去看';
+      if (from && from !== enter) from.textContent = said;
       enter.disabled = false;
       coming = false;
     };
     enter?.addEventListener('click', () => { void walkIn(); });
+    const over = root.querySelector<HTMLButtonElement>('[data-hongqiao]');
+    over?.addEventListener('click', () => { void walkIn({}, over, true); });
 
     window.addEventListener('hashchange', () => go(fromHash(), false));
-    const direct = () => { if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash).view }); };
+    const direct = () => { if (over && location.hash.startsWith('#hongqiao-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#hongqiao-', '#walk-')).view }, over, true); return; } if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash).view }); };
     window.addEventListener('hashchange', direct);
     go(fromHash(), false);
     direct();

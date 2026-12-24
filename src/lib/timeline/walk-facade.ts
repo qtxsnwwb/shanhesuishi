@@ -64,9 +64,8 @@ export function facadeSkin(era: Era, small: boolean): Record<'grand' | 'plain', 
         if (leafy && grand) for (let k = 0; k < 4; k += 1) lattice(20 + k * 54, 54, 53, h - 56, era === 'ming' ? look.leaf : '#7d4a34', bar, era === 'ming', .34);
         else {
           slab(40, 55, w - 80, h - 55, wood, .52); plank(48, 62, w / 2 - 49, h - 62, look.leaf); plank(w / 2 + 1, 62, w / 2 - 49, h - 62, look.leaf); slab(w / 2 - 1.2, 62, 2.4, h - 62, '#1a0e09', .16);
-          const dots = grand && era !== 'han' ? Array.from({ length: 35 }, (_, q) => [66 + (q % 7) * 20.6, 88 + Math.floor(q / 7) * 34, 4]) : []; const gold = '#cfa24e';
+          const dots = grand && era !== 'han' ? Array.from({ length: 35 }, (_, q) => [66 + (q % 7) * 20.6, 88 + Math.floor(q / 7) * 34, 2.6]) : []; const gold = '#cfa24e';
           for (const [cx, cy, r] of dots) for (const [pen, style] of [[ink, gold], [high, grey(.8)], [kind, grey(0)]] as const) { pen.fillStyle = style; pen.beginPath(); pen.arc(ox + cx, cy, r, 0, 7); pen.fill(); }
-          if (!dots.length) for (const cx of [w / 2 - 16, w / 2 + 16]) line('#a98a48', .62, 2.6, (pen) => pen.arc(ox + cx, 156, 6.4, 0, 7));
         }
       }
       if (bay === 'open') {

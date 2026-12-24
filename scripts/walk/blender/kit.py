@@ -506,7 +506,7 @@ def write(path, parts, extra=None):
 
 
 # ---------- 看样子 ----------
-def look(path, eye, at, size=(900, 900), lens=50, samples=24, sun=(-40, 0, -35)):
+def look(path, eye, at, size=(900, 900), lens=50, samples=24, sun=(-40, 0, -35), view='AgX', power=3.2, sky=.75):
     """拍一张，自己检查用。"""
     from mathutils import Vector
     s = bpy.context.scene
@@ -522,15 +522,15 @@ def look(path, eye, at, size=(900, 900), lens=50, samples=24, sun=(-40, 0, -35))
     lamp = bpy.data.objects.get('sun') or bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
     if lamp.name not in s.collection.objects:
         s.collection.objects.link(lamp)
-    lamp.data.energy, lamp.data.angle = 3.2, .03
+    lamp.data.energy, lamp.data.angle = power, .03
     lamp.rotation_euler = [math.radians(v) for v in sun]
     if not s.world:
         s.world = bpy.data.worlds.new('w')
     s.world.use_nodes = True
     s.world.node_tree.nodes['Background'].inputs[0].default_value = (.62, .72, .86, 1)
-    s.world.node_tree.nodes['Background'].inputs[1].default_value = .75
+    s.world.node_tree.nodes['Background'].inputs[1].default_value = sky
     s.render.resolution_x, s.render.resolution_y = size
     s.render.image_settings.file_format = 'JPEG'
-    s.view_settings.view_transform = 'AgX'
+    s.view_settings.view_transform = view
     s.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)

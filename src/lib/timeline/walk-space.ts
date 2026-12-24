@@ -1,5 +1,6 @@
 /** 走进城里：不涉及画面的部分。缩放比例、墙和门怎么排、哪里走不过去、现在站在什么地方。
  *  房子按真人大小盖，城的长宽缩成七分之一，几分钟能横穿全城。 */
+import type * as THREE from 'three';
 import { type CityGrid, KIND_LABEL, gridCells, isLive, ringArea, ringCenter, zoneRing, type City, type CityZone, type Point } from './city-model';
 
 export const SHRINK = 7;
@@ -12,7 +13,7 @@ export type Pitch = { eave: number; half?: number; core?: number; bend?: number;
 /** 一步能跨上多高；站着有多高。 */
 export const STEP = .38; export const TALL = 1.7;
 /** 一扇（对）能推开的门。swing 把门扇转到某个角度；open 是现在开了多少（0 到 1）。 */
-export type Door = { x: number; z: number; cos: number; sin: number; half: number; y: number; block: Block; swing: (angle: number) => void; open: number; goal: number; side: number; most: number };
+export type Door = { x: number; z: number; cos: number; sin: number; half: number; y: number; block: Block; swing: (angle: number) => void; open: number; goal: number; side: number; most: number; /** 门扇转到某个角度时摆在哪；跟着一起转的细件（walk-build.ts）。 */ pose?: (s: 1 | -1, angle: number) => THREE.Matrix4; also?: Set<(angle: number) => void> };
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 /** 这一块在 (lx, lz) 处有多高。 */
 const topAt = (b: Block, lx: number, lz: number) => {

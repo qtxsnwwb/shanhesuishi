@@ -10,17 +10,17 @@ export type HeroId = 'scholar' | 'ranger' | 'noble' | 'lady' | 'swords' | 'girl'
 /** skin 是脸的肤色，手跟着它走；dye 是衣服染什么颜色；hat 是戴不戴当朝的帽子。 */
 type Hero = { id: HeroId; name: string; note: string; female: boolean; skin: number; dye: number; hat: boolean };
 export const HEROES: Hero[] = [
-  { id: 'scholar', name: '书生', note: '戴当朝的冠帽', female: false, skin: 0xdcab88, dye: 0x5f7d86, hat: true },
-  { id: 'ranger', name: '侠客', note: '高束马尾', female: false, skin: 0xc8946d, dye: 0x3d4a52, hat: false },
-  { id: 'noble', name: '公子', note: '玉簪束发', female: false, skin: 0xe6bb9a, dye: 0xb9c4c0, hat: false },
-  { id: 'lady', name: '仕女', note: '低挽云髻', female: true, skin: 0xecc3a6, dye: 0xd9b98a, hat: false },
-  { id: 'swords', name: '侠女', note: '利落长马尾', female: true, skin: 0xdfb08d, dye: 0x6f8fa0, hat: false },
-  { id: 'girl', name: '少女', note: '双髻垂辫', female: true, skin: 0xf0cab0, dye: 0xe0a59a, hat: false },
+  { id: 'scholar', name: '书生', note: '戴当朝的冠帽', female: false, skin: 0xe8bb98, dye: 0x5f7d86, hat: true },
+  { id: 'ranger', name: '侠客', note: '高束马尾', female: false, skin: 0xd9aa84, dye: 0x3d4a52, hat: false },
+  { id: 'noble', name: '公子', note: '玉簪束发', female: false, skin: 0xf0c3a0, dye: 0xb9c4c0, hat: false },
+  { id: 'lady', name: '仕女', note: '低挽云髻', female: true, skin: 0xf4cbab, dye: 0xd9b98a, hat: false },
+  { id: 'swords', name: '侠女', note: '利落长马尾', female: true, skin: 0xeab98f, dye: 0x6f8fa0, hat: false },
+  { id: 'girl', name: '少女', note: '双髻垂辫', female: true, skin: 0xf8d2b6, dye: 0xe0a59a, hat: false },
 ];
 export const heroOf = (id: string | null | undefined) => HEROES.find((one) => one.id === id) ?? HEROES[0];
 
 type Figure = { kit: Kit; map: THREE.Texture; relief: THREE.Texture };
-export type Cast = { dress: Dress; hero: Hero; body: Figure; head: Figure; folk: Partial<Record<Folk, { body: Figure; heads: Figure[] }>> };
+export type Cast = { dress: Dress; hero: Hero; body: Figure; head: Figure; /** 一片片头发共用的贴图。 */ hair: THREE.Texture; folk: Partial<Record<Folk, { body: Figure; heads: Figure[]; /** 戴帽子的都用同一种梳法。 */ manes: Figure[]; tint: number }>> };
 export type Folk = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder';
 
 const base = () => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
@@ -33,15 +33,18 @@ function figure(name: string): Promise<Figure | null> {
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
 }
+let hair: Promise<THREE.Texture | null> | null = null;
+const loadHair = () => { hair ??= new THREE.TextureLoader().loadAsync(`${base()}heads/hair.webp`).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { hair = null; return null; }); return hair; };
 /** 收走显卡里的，内存里留着。 */
-export const restPeople = () => shelf.forEach((one) => { void one.then((got) => { got?.map.dispose(); got?.relief.dispose(); }); });
+export const restPeople = () => { void hair?.then((map) => map?.dispose()); return rest(); };
+const rest = () => shelf.forEach((one) => { void one.then((got) => { got?.map.dispose(); got?.relief.dispose(); }); });
 const guardOf = (dress: Dress) => (dress === 'han' || dress === 'jin' ? 'guard-han' : dress === 'ming' ? 'guard-ming' : 'guard-tang');
 /** 一座城要用到的人。主角没下载成就返回 null，退回老样子；行人缺了哪种，街上就还用原来的。 */
 export async function loadCast(dress: Dress, id: HeroId, also: Folk[]): Promise<Cast | null> {
-  const hero = heroOf(id); const [body, head] = await Promise.all([figure(`people/${hero.female ? 'woman' : 'man'}-${dress}`), figure(`heads/${hero.id}`)]); if (!body || !head) return null;
-  const folk: Cast['folk'] = {}; const files: Record<Folk, [string, string[]]> = { man: [`man-${dress}`, ['scholar']], woman: [`woman-${dress}`, ['lady', 'swords', 'girl']], porter: ['porter', []], guard: [guardOf(dress), []], monk: ['monk', []], elder: ['elder', []] };
-  await Promise.all((['man', 'woman', 'porter', 'guard', ...also] as Folk[]).map(async (kind) => { const [name, faces] = files[kind]; const [one, ...heads] = await Promise.all([figure(`people/${name}`), ...faces.map((face) => figure(`heads/${face}`))]); if (one && heads.every(Boolean)) folk[kind] = { body: one, heads: heads as Figure[] }; }));
-  return { dress, hero, body, head, folk };
+  const hero = heroOf(id); const [body, head, strands] = await Promise.all([figure(`people/${hero.female ? 'woman' : 'man'}-${dress}`), figure(`heads/${hero.id}`), loadHair()]); if (!body || !head || !strands) return null;
+  const folk: Cast['folk'] = {}; const files: Record<Folk, [string, string[]]> = { man: [`man-${dress}`, ['scholar', 'ranger', 'noble']], woman: [`woman-${dress}`, ['lady', 'swords', 'girl']], porter: ['porter', ['porter']], guard: [guardOf(dress), ['guard']], monk: ['monk', ['monk']], elder: ['elder', ['elder']] };
+  await Promise.all((['man', 'woman', 'porter', 'guard', ...also] as Folk[]).map(async (kind) => { const [name, faces] = files[kind]; const [one, ...heads] = await Promise.all([figure(`people/${name}`), ...faces.map((face) => figure(`heads/${face}`))]); if (one && heads.every(Boolean)) folk[kind] = { body: one, heads: heads as Figure[], manes: heads.map((own) => (kind === 'man' ? heads[0] : own)) as Figure[], tint: kind === 'elder' ? 0xb4aea4 : INK }; }));
+  return { dress, hero, body, head, hair: strands, folk };
 }
 
 // ---------- 骨架 ----------
@@ -63,11 +66,20 @@ const DYE = `#include <map_fragment>
   diffuseColor.rgb *= mix(vec3(1.0), dye * 1.25, smoothstep(.68, .92, mark)); diffuseColor.rgb *= mix(vec3(1.0), uSkin, (1.0 - smoothstep(.10, .22, abs(mark - .5))) * uSkinOn); }`;
 const RELIEF = '{ vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale; normal = normalize(tbn * mapN); }';
 const NO_TINT: [string, string] = ['#include <color_fragment>', ''];
-function skinOf(figureOf: Figure, name: string, extra: { head?: string; vertex?: Array<[string, string]>; tone?: boolean } = {}, dye = 0xffffff, skin?: THREE.Color) {
+function skinOf(figureOf: Figure, name: string, extra: Extra = {}, dye = 0xffffff, skin?: THREE.Color) {
   const material = new THREE.MeshStandardMaterial({ map: figureOf.map, normalMap: figureOf.relief, roughness: .82, side: THREE.DoubleSide });
   const tone: Array<[string, string]> = extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= vTone;']] : [];
   return coat(material, `folk-${name}`, { head: extra.head, vertex: extra.vertex, pixel: `uniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', DYE], NO_TINT, ['#include <normal_fragment_maps>', RELIEF], ...tone] });
 }
+/** 脸：明暗存在点上；第二张图的蓝色格记着哪里湿润（眼珠、嘴唇），那里亮一些。 */
+const INK = 0x65594f; const WET: [string, string] = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .14, texture2D(normalMap, vNormalMapUv).b);'];
+type Extra = { head?: string; vertex?: Array<[string, string]>; tone?: boolean };
+const toned = (extra: Extra): Array<[string, string]> => (extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= mix(1.0, vTone, .6);']] : []); const pixel = (extra: Extra) => (extra.tone ? 'varying float vTone;' : '');
+const faceOf = (head: Figure, name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.relief, roughness: .52, vertexColors: true }), `face-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [WET, ['#include <normal_fragment_maps>', RELIEF], ...toned(extra)] });
+/** 头发：一片片贴着发丝的薄片，空的地方不画。 */
+const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, alphaTest: .34, side: THREE.DoubleSide }), `mane-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [] });
+/** 发簪、发带、花钗：颜色存在点上。 */
+const gearOf = (name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ roughness: .42, metalness: .15, vertexColors: true, side: THREE.DoubleSide }), `gear-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [] });
 /** 手的颜色跟着脸走：手烘的时候用的是同一种底色。 */
 const HAND = new THREE.Color(0xc6946c); const handTint = (hero: Hero) => { const c = new THREE.Color(hero.skin); const k = hero.female ? 1.1 : .95; return new THREE.Color(c.r / (HAND.r * k), c.g / (HAND.g * k), c.b / (HAND.b * k)); };
 
@@ -79,9 +91,9 @@ export function makeHero(cast: Cast) {
   const { hero, body: dressed, head } = cast; const { wide, slim } = shapeInfo(dressed); const spots = pivots(wide, slim); const group = new THREE.Group(); const body = new THREE.Group(); group.add(body);
   const bones = spots.map(() => new THREE.Bone()); bones.forEach((bone, i) => { const up = UP[i]; bone.position.copy(spots[i]); if (up >= 0) { bone.position.sub(spots[up]); bones[up].add(bone); } }); body.add(bones[0]); body.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones);
   const own: Array<{ dispose: () => void }> = [skeleton];
-  const wear = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const one = new THREE.BufferGeometry(); one.index = geometry.index; for (const [from, to] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['bone', 'skinIndex'], ['load', 'skinWeight']]) one.setAttribute(to, from === 'load' ? whole(geometry) : geometry.getAttribute(from)); const mesh = new THREE.SkinnedMesh(one, material); mesh.bind(skeleton, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; body.add(mesh); own.push(one); return mesh; };
-  const [cloth, face] = [skinOf(dressed, 'hero', {}, hero.dye, handTint(hero)), skinOf(head, 'hero')]; own.push(cloth, face);
-  wear(dressed.kit.parts.body, cloth); if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) wear(head.kit.parts.gear, face); wear(head.kit.parts.body, face);
+  const wear = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const one = new THREE.BufferGeometry(); one.index = geometry.index; for (const [from, to] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['color', 'color'], ['bone', 'skinIndex'], ['load', 'skinWeight']]) if (geometry.getAttribute(from)) one.setAttribute(to, from === 'load' ? whole(geometry) : geometry.getAttribute(from)); const mesh = new THREE.SkinnedMesh(one, material); mesh.bind(skeleton, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; body.add(mesh); own.push(one); return mesh; };
+  const [cloth, face, mane] = [skinOf(dressed, 'hero', {}, hero.dye, handTint(hero)), faceOf(head, 'hero'), maneOf(cast.hair, 'hero')]; own.push(cloth, face, mane);
+  wear(dressed.kit.parts.body, cloth); if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) { const gear = gearOf('hero'); own.push(gear); wear(head.kit.parts.gear, gear); } wear(head.kit.parts.face, face); wear(head.kit.parts.mane, mane);
   const shade = new THREE.Mesh(new THREE.CircleGeometry(.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false })); shade.position.y = .03; shade.renderOrder = 1; group.add(shade); own.push(shade.geometry, shade.material);
   const [neck, arms, fores, thighs, shins] = [bones[2], [bones[3], bones[5]], [bones[4], bones[6]], [bones[7], bones[9]], [bones[8], bones[10]]]; const loose = wide ? .45 : .95;
   const step = (walked: number, pace: number, air = false, ground = 0, wet?: { k: number; go: number; beat: number; low: number }) => {
@@ -116,20 +128,20 @@ export function makeCrowd(cast: Cast, most: number) {
   const group = new THREE.Group(); const own: Array<{ dispose: () => void }> = []; type Row = { gait: THREE.InstancedBufferAttribute; meshes: THREE.InstancedMesh[]; dyed: THREE.InstancedMesh; n: number; room: number }; const rows = new Map<string, Row>();
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
   const copy = (geometry: THREE.BufferGeometry) => { const one = new THREE.InstancedBufferGeometry(); one.index = geometry.index; Object.entries(geometry.attributes).forEach(([name, value]) => one.setAttribute(name, value)); return one; };
-  for (const [kind, { body, heads }] of Object.entries(cast.folk) as Array<[Folk, { body: Figure; heads: Figure[] }]>) {
+  for (const [kind, { body, heads, manes, tint: ink }] of Object.entries(cast.folk) as Array<[Folk, NonNullable<Cast['folk'][Folk]>]>) {
     const { wide, slim } = shapeInfo(body); const uniforms = { uPivot: { value: pivots(wide, slim) }, uLoose: { value: kind === 'guard' ? .15 : wide ? .45 : 1 } };
-    const paint = (of: Figure, name: string) => { const material = skinOf(of, `walk-${name}`, { head: WALK_HEAD, vertex: WALK, tone: true }); const before = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, uniforms); before.call(material, shader, renderer); }; own.push(material); return material; };
-    const cloth = paint(body, 'cloth'); const faces = heads.map((head) => paint(head, 'face')); const joined = (far: string) => { const parts = [body.kit.parts[`body${far}`], body.kit.parts[`hat${far}`]].filter(Boolean); if (parts.length < 2) return parts[0]; const one = mergeGeometries(parts)!; own.push(one); return one; };
-    for (const far of ['', '~far']) { const suit = joined(far); const room = far ? most : Math.min(16, most); (heads.length ? heads : [null]).forEach((head, k) => {
+    const moves: Extra = { head: WALK_HEAD, vertex: WALK, tone: true }; const paint = <M extends THREE.Material>(material: M) => { const before = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, uniforms); before.call(material, shader, renderer); }; own.push(material); return material; };
+    const cloth = paint(skinOf(body, 'walk-cloth', moves)); const faces = heads.map((head) => paint(faceOf(head, 'walk', moves))); const mane = paint(maneOf(cast.hair, 'walk', ink, moves)); const gear = kind === 'woman' ? paint(gearOf('walk', moves)) : null; const joined = (far: string) => { const parts = [body.kit.parts[`body${far}`], body.kit.parts[`hat${far}`]].filter(Boolean); if (parts.length < 2) return parts[0]; const one = mergeGeometries(parts)!; own.push(one); return one; };
+    for (const far of ['', '~far']) { const suit = joined(far); const room = far ? most : Math.min(10, most); const fine = far || '~mid'; heads.forEach((head, k) => {
       const gait = new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3); gait.setUsage(THREE.DynamicDrawUsage); const meshes: THREE.InstancedMesh[] = []; const add = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const shape = copy(geometry); shape.setAttribute('gait', gait); const mesh = new THREE.InstancedMesh(shape, material, room); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); own.push(mesh, shape); meshes.push(mesh); return mesh; };
-      const dyed = add(suit, cloth); dyed.setColorAt(0, new THREE.Color(1, 1, 1)); if (head) { add(head.kit.parts[`body${far}`], faces[k]); if (kind === 'woman' && !far && head.kit.parts.gear) add(head.kit.parts.gear, faces[k]); } rows.set(`${kind}|${k}|${far}`, { gait, meshes, dyed, n: 0, room });
+      const dyed = add(suit, cloth); dyed.setColorAt(0, new THREE.Color(1, 1, 1)); add(head.kit.parts[`face${fine}`], faces[k]); const strands = manes[k].kit.parts[`mane${fine}`]; if (strands) add(strands, mane); if (gear && !far && head.kit.parts['gear~mid']) add(head.kit.parts['gear~mid'], gear); rows.set(`${kind}|${k}|${far}`, { gait, meshes, dyed, n: 0, room });
     }); }
   }
   const tint = new THREE.Color();
   /** 十三米以内用细的，远处用省面的。 */
   const draw = (folks: Stroller[], me: { x: number; z: number }) => {
     rows.forEach((row) => { row.n = 0; });
-    for (const one of folks) { const set = cast.folk[one.kind]; if (!set) continue; const k = set.heads.length ? one.color % set.heads.length : 0; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13; let row = rows.get(`${one.kind}|${k}|${near ? '' : '~far'}`)!; if (row.n >= row.room) row = rows.get(`${one.kind}|${k}|~far`)!; if (row.n >= row.room) continue; const i = row.n; row.n += 1; turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn)); row.dyed.setColorAt(i, tint.setHex(one.robe)); row.gait.setXYZ(i, one.phase, one.moving ? 1 : 0, .9 + one.look * .15); }
+    for (const one of folks) { const set = cast.folk[one.kind]; if (!set) continue; const k = one.color % set.heads.length; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13; let row = rows.get(`${one.kind}|${k}|${near ? '' : '~far'}`)!; if (row.n >= row.room) row = rows.get(`${one.kind}|${k}|~far`)!; if (row.n >= row.room) continue; const i = row.n; row.n += 1; turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn)); row.dyed.setColorAt(i, tint.setHex(one.robe)); row.gait.setXYZ(i, one.phase, one.moving ? 1 : 0, .9 + one.look * .15); }
     rows.forEach((row) => { row.gait.needsUpdate = true; row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); if (row.dyed.instanceColor) row.dyed.instanceColor.needsUpdate = true; });
   };
   return { group, draw, dispose: () => { own.forEach((one) => one.dispose()); group.removeFromParent(); } };

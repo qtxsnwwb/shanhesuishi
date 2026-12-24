@@ -1,418 +1,639 @@
-"""六张脸：三男三女，各有各的眉眼和发式。都是凭空捏的，不照着哪个真人。
-用法：blender -b --factory-startup -P heads.py -- only=scholar look=fsb
-坐标以头的中心为原点，脸朝 -y。"""
+"""六张脸：真人比例的底模（human.py）、画好的妆面（face.py），再加眼珠、睫毛、一片片的头发，打包成网页的零件。
+用法：先 python hairs.py、python face.py，再 blender -b --factory-startup -P heads.py -- only=lady
+坐标以两眼中间为原点，脸朝 -y；写出去时摆到身子上（EYE_AT）。"""
 import math
 import sys
 from pathlib import Path
 
+import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from kit import *  # noqa: E402,F403
+import face as F  # noqa: E402
 
-HEAD = A(0, 0, 1.585)
-FACES = {
-    # 男：书生（温和）、侠客（英气）、公子（清秀）
-    'scholar': dict(name='书生', skin=0xdcab88, jaw=.0425, chin=.0130, brow=(.0042, .12, -.0010), eye=(.0174, .0060), nose=.0076, lip=(.0192, .42), style='knot'),
-    'ranger': dict(name='侠客', skin=0xc8946d, jaw=.0445, chin=.0140, brow=(.0050, .22, -.0025), eye=(.0174, .0055), nose=.0080, lip=(.0196, .34), style='tail', stubble=.35, strong=1),
-    'noble': dict(name='公子', skin=0xe6bb9a, jaw=.0410, chin=.0122, brow=(.0042, .17, -.0012), eye=(.0180, .0062), nose=.0072, lip=(.0184, .55), style='flow'),
-    # 女：仕女（端庄）、侠女（利落）、少女（灵动）
-    'lady': dict(name='仕女', skin=0xecc3a6, female=1, jaw=.0375, chin=.0108, brow=(.0030, .05, .0002), eye=(.0182, .0070), nose=.0066, lip=(.0168, .85), style='bun'),
-    'swords': dict(name='侠女', skin=0xdfb08d, female=1, jaw=.0385, chin=.0110, brow=(.0033, .15, -.0006), eye=(.0184, .0066), nose=.0067, lip=(.0172, .75), style='sweep'),
-    'girl': dict(name='少女', skin=0xf0cab0, female=1, jaw=.0380, chin=.0105, brow=(.0031, .0, .0006), eye=(.0186, .0080), nose=.0062, lip=(.0158, .72), style='twin', round=1),
-}
-INK = hexed(0x15100e)
-EYE = (.0302, -.0597, .0010)
-BALL = .0210
-
-
-def slit(s, look, u, top=True, grow=0.):
-    """眼缝边上的一点，u 从里眼角 -1 到外眼角 1。"""
-    w, h = look['eye']
-    tilt = .16 if look.get('female') or look.get('strong') else .11
-    x = w * u
-    v = max(0., 1 - abs(u) ** 2.3) ** .62
-    z = (h + grow) * v * (1 + (.12 if top else 0) * -u) if top else -(h * .78 + grow) * v * (1 + .22 * u)
-    z += x * tilt
-    y = -math.sqrt(max(1e-6, (BALL + .0016) ** 2 - x * x - z * z))
-    return np.array([s * (EYE[0] + x), EYE[1] + y, EYE[2] + z])
-
-
-def face(look):
-    f, jaw, chin = look.get('female'), look['jaw'], look['chin']
-    w = .945 if f else .985
-    c = Clay((-.09, -.122, -.2), (.09, .122, .13), .0014)
-    c.join(c.egg((0, .013, .030), (.0715 * w, .090, .083)))
-    c.join(c.egg((0, -.020, -.0345), (.0520 * w, .0575, .0565)), .045)
-    c.join(c.egg((0, -.052, .040), (.050 * w, .0335, .040)), .04)  # 额头饱满
-    for s in (1, -1):
-        c.join(c.rod((s * jaw, .006, -.044), (0, -.056, -.0800), .0125 if f else .0145, chin * .92), .036)
-        c.join(c.ball((s * .040 * w, -.0545, -.0185), .0165 if not look.get('round') else .0190), .045)
-        if look.get('round'):
-            c.join(c.ball((s * .034, -.051, -.042), .0175), .04)
-        elif look.get('strong'):
-            c.cut(c.egg((s * .060, -.050, -.048), (.009, .018, .015)), .032)
-    c.join(c.ball((0, -.0635, -.0835), chin), .024)
-    ridge = .0065 if f else .0086 if look.get('strong') else .0078
-    c.join(c.path([(-.042, -.066, .019), (-.018, -.0755, .0205), (0, -.0750, .018), (.018, -.0755, .0205), (.042, -.066, .019)], [ridge] * 5), .022)
-    for s in (1, -1):
-        c.cut(c.egg((s * .0315, -.0925, .0015), (.0200, .0115, .0120)), .018)
-    n = look['nose']
-    c.join(c.path([(0, -.0800, .0165), (0, -.0900, -.003), (0, -.1010, -.0225)], [n * .46, n * .48, n * .72]), .0120)
-    c.join(c.ball((0, -.1016, -.0232), n * .64), .0065)
-    for s in (1, -1):
-        c.join(c.ball((s * n * 1.02, -.0888, -.0262), n * .55), .0068)
-        c.cut(c.egg((s * n * .58, -.0945, -.0322), (.0024, .0040, .0018)), .003)
-    lw = look['lip'][0]
-    c.join(c.egg((0, -0.0709, -0.0540), (.024, .0140, .018)), .026)
-    full = 1.12 if f else 1.
-    c.join(c.path([(-lw, -0.0752, -.0520), (-lw * .55, -0.0830, -0.0517), (-.0032, -0.0862, -0.0496), (0, -0.0858, -0.0505), (.0032, -0.0862, -0.0496), (lw * .55, -0.0830, -0.0517), (lw, -0.0752, -.0520)], [.0014, .0032 * full, .0037 * full, .0034, .0037 * full, .0032 * full, .0014]), .0036)
-    c.join(c.path([(-lw * .82, -0.0759, -0.0575), (-lw * .38, -0.0836, -0.0607), (lw * .38, -0.0836, -0.0607), (lw * .82, -0.0759, -0.0575)], [.0018, .0046 * full, .0046 * full, .0018]), .0040)
-    c.cut(c.egg((0, -.0925, -0.0395), (.0028, .0045, .0075)), .005)
-    for s in (1, -1):
-        ball = np.sqrt((c.x - s * EYE[0]) ** 2 + (c.y - EYE[1]) ** 2 + (c.z - EYE[2]) ** 2)
-        ew, eh = look['eye']
-        tilt = .16 if f or look.get('strong') else .11
-        u = (c.x * s - EYE[0]) / ew
-        v = np.maximum(0, 1 - np.abs(u) ** 2.3) ** .62
-        zc = c.z - EYE[2] - (c.x * s - EYE[0]) * tilt
-        hole = np.maximum(zc - eh * v * (1 - .12 * u), -zc - eh * .78 * v * (1 + .22 * u))
-        hole = np.maximum(hole, (np.abs(u) - 1) * .01)
-        opening = np.maximum(np.maximum(hole, c.y + .060), ball - .03)
-        c.join(ball - (BALL + .0010), .012)
-        c.cut(opening, .0012)
-        ear = c.egg((s * .0745 * w, .015, -.008), (.0055, .0150, .027), rot('z', s * -.32) @ rot('x', -.15))
-        ear = np.maximum(ear, -c.egg((s * .0805 * w, .011, -.005), (.0050, .0088, .0175), rot('z', s * -.32)))
-        c.join(ear, .007)
-    c.join(c.rod((0, .024, -.050), (0, .032, -.19), .0340 if f else .0425, .0375 if f else .0490), .03)
-    if not f:
-        c.join(c.ball((0, -.015, -.132), .0080), .018)
-    for s in (1, -1):
-        c.join(c.rod((s * .037, .024, -.055), (s * .009, -.004, -.178), .007, .007), .024)
-    tone = hexed(look['skin'])
-    red = np.array([.56, .105, .095]) if f else np.array([.46, .17, .135])
-
-    def ink(p, n):
-        x, y, z = p.T
-        ax, front = np.abs(x), st(-y, .03, .06)
-        k = 1 + .025 * noise(p, 90, 1) + .02 * noise(p, 260, 2) + .03 * noise(p, 28, 4)
-        rgb = np.outer(k, tone)
-        warm = np.exp(-(((ax - .041) / .017) ** 2 + ((z + .022) / .015) ** 2)) * front * (.85 if f else .30) + np.exp(-((x / .010) ** 2 + ((z + .026) / .010) ** 2)) * front * .28 + st(ax, .066, .075) * .3
-        rgb *= 1 + warm[:, None] * np.array([.05, -.22, -.17])
-        up = z + .0547 + (ax / lw) ** 2 * -.0024
-        edge = np.where(up > 0, .0052 * (1 - (ax / lw) ** 1.8) + .0006 - .0010 * np.exp(-(ax / .0022) ** 2), .0098 * np.sqrt(np.clip(1 - (ax / (lw * .92)) ** 2, 0, 1)))
-        lip = st(edge - np.abs(up), -.0006, .0010) * (ax < lw * 1.02) * (y < -.070)
-        rgb += (red * (1 + .12 * noise(p * np.array([3, 1, .5]), 500, 3))[:, None] - rgb) * (lip * (.35 + look['lip'][1] * .55))[:, None]
-        gap = np.exp(-((z + .0555 - (ax / lw) ** 2 * .0026) / .0009) ** 2) * (ax < lw) * (y < -.066)
-        rgb *= (1 - .62 * gap)[:, None]
-        # 眉
-        bw, slope, lift = look['brow']
-        t = np.clip((ax - .0125) / .0375, 0, 1)
-        line = .0190 + lift + slope * .040 * np.minimum(t, .72) / .72 * .5 + (.0020 if f else .0012) * np.sin(np.minimum(t / .72, 1) * math.pi * .5) - np.maximum(0, t - .72) * .020
-        thick = bw * np.minimum(1, .50 + t * 1.8) * (1 - np.maximum(0, t - .55) / .45 * .82)
-        brow = st(thick - np.abs(z - line), -.0011, .0009) * st(ax, .0112, .0165) * st(-ax, -.0510, -.0475) * front
-        brow *= (.45 + .55 * st(t, .0, .30)) * (.92 + .12 * noise(p * np.array([1, 1, .5]), 500, 9))
-        grey = look.get('hair', INK)
-        rgb += (grey * 1.6 - rgb) * np.clip(brow * (.72 if f else .88), 0, 1)[:, None]
-        # 眼周
-        ex, ez = ax - EYE[0], z - EYE[2] - (ax - EYE[0]) * .13
-        crease = np.exp(-((ez - look['eye'][1] * np.sqrt(np.clip(1 - (ex / .0185) ** 2, 0, 1)) - .0030) / .00075) ** 2) * (np.abs(ex + .001) < .0150) * (y < -.060) * front
-        rgb *= 1 - crease[:, None] * np.array([.30, .38, .38])
-        rim = np.sqrt((ex / (look['eye'][0] + .001)) ** 2 + (ez / (look['eye'][1] + .0005)) ** 2)
-        near = (y < -.060) * front
-        rgb *= (1 - .55 * np.exp(-((rim - 1.05) / .16) ** 2) * near * np.where(ez > 0, 1, .35))[:, None]
-        bag = np.exp(-((ez + look['eye'][1] * .8 + .0034) / .0015) ** 2) * (np.abs(ex) < .0125) * near
-        rgb *= 1 + bag[:, None] * np.array([.10, .07, .06])
-        under = np.exp(-((ez + look['eye'][1] * .8 + .0066) / .0012) ** 2) * (np.abs(ex) < .0120) * near
-        rgb *= 1 - under[:, None] * np.array([.05, .10, .10])
-        lid = np.exp(-(((ex - .002) / .016) ** 2 + ((ez - .0085) / .0042) ** 2)) * near
-        rgb *= 1 - lid[:, None] * (np.array([.04, .30, .26]) if f else np.array([.10, .15, .15]))
-        if f:
-            wing = np.exp(-(((ex - .0150) / .0060) ** 2 + ((ez - .0035) / .0042) ** 2)) * near
-            rgb += (np.array([.52, .16, .12]) - rgb) * (wing * .38)[:, None]
-        else:
-            beard_ = st(-z, .048, .078) * st(-y, -.02, .03) * (z > -.12) * (1 - lip) + np.exp(-(((ax - .009) / .013) ** 2 + ((z + .0430) / .0042) ** 2)) * front
-            rgb *= 1 - np.clip(beard_, 0, 1)[:, None] * np.array([.14, .10, .05]) * (.35 + look.get('stubble', 0) * (1.6 + 1.2 * noise(p, 1100, 5)))[:, None] if look.get('stubble') else 1 - np.clip(beard_, 0, 1)[:, None] * np.array([.05, .035, .015])
-        if look.get('mark'):  # 花钿
-            r, a = np.hypot(x, z - .0375), np.arctan2(x, z - .0375)
-            rgb[(r < .0048 * (.62 + .38 * np.abs(np.cos(a * 2)))) & (y < -.06)] = (.50, .05, .035)
-        # 发际线往里渐渐变密
-        rim_ = st(opening_field(p), .0042, -.001) * .8 * st(z, .000, .030) * st(-ax, -.0695, -.064)
-        if look.get('bald'):
-            scalp_ = st(-opening_field(p), -.004, .008) * st(z, -.05, .01) * st(-ax, -.071, -.066)
-            rgb *= 1 - .38 * scalp_[:, None] * np.array([1, .9, .8])
-        else:
-            rgb += (grey - rgb) * np.clip(rim_, 0, 1)[:, None]
-        if look.get('old'):
-            crease_ = np.clip(np.sin(z * 760 + np.sin(x * 55) * 1.1), 0, 1) ** 3 * st(z, .030, .036) * st(-z, -.058, -.050) * front * .8 + np.exp(-((ax - .029 + (z + .034) * .55) / .0016) ** 2) * (z < -.026) * (z > -.062) * front * .9 + np.exp(-((ez + .0125 + np.abs(ex) * .12) / .0013) ** 2) * (np.abs(ex) < .012) * front * .8
-            rgb *= 1 - .24 * np.clip(crease_, 0, 1.2)[:, None]
-        return rgb, np.zeros(len(p))
-    out = [paint_points(c.mesh('face', 2), ink)]
-    for s in (1, -1):
-        e = Clay((s * EYE[0] - .0188, -.084, -.0095), (s * EYE[0] + .0188, -.060, .0125), .0009)
-        e.join(e.ball((s * EYE[0], EYE[1], EYE[2]), BALL - .0004))
-        out.append(paint_points(e.mesh('eye', 1), lambda p, n, s=s: iris(p, s, look)))
-        # 睫毛和眼线：上眼皮一道，外角略挑
-        l = Clay((s * EYE[0] - .021, -.092, -.010), (s * EYE[0] + .021, -.056, .014), .00065)
-        pts = [slit(s, look, u_, True, .0002) + A(0, -.0006, 0) for u_ in np.linspace(-.93, 1., 13)]
-        if f:
-            pts.append(pts[-1] + A(s * .0030, .0014, .0021))
-        l.join(l.path([tuple(q) for q in pts], [.00055 + (.00085 if f else .00050) * math.sin(min(1, i / 9) * math.pi * .5) * (1 if i < 13 else .4) for i in range(len(pts))], k=.0008))
-        out.append(paint_points(l.mesh('lash', 0), lambda p, n: (np.tile(INK * .6, (len(p), 1)), np.zeros(len(p)))))
-    return fuse('face', out)
-
-
-def iris(p, s, look):
-    cx = s * EYE[0] - s * .0004
-    x, z = p[:, 0] - cx, p[:, 2] - EYE[2] - .0004
-    r, a = np.hypot(x, z), np.arctan2(z, x)
-    R = .0080 if look.get('female') else .0073
-    white = np.array([.70, .66, .62]) * (1 - .22 * st(np.abs(x), .010, .0170)[:, None]) * (1 - .38 * st(z, .001, .0065)[:, None])
-    brown = np.outer(.75 + .35 * np.sin(a * 23) * np.sin(a * 9 + 1) + .9 * st(-z, -.001, .005), np.array([.075, .034, .016]))
-    rgb = white + (brown - white) * st(R - r, -.0004, .0004)[:, None]
-    rgb *= 1 - .75 * (np.exp(-((r - R) / .0009) ** 2))[:, None]
-    rgb = np.where((r < R * .44)[:, None], .006, rgb)
-    rgb[(np.hypot(x + .0021, z - .0024) < .00155)] = 1.0
-    rgb[(np.hypot(x - .0020, z + .0022) < .0007)] = .55
-    rgb[p[:, 1] > -.062] = .5
-    return rgb, np.zeros(len(p))
-
-
-def paint_points(ob, ink):
-    p, n = points(ob), normals(ob)
-    rgb, dye = ink(p, n)
-    return colour(ob, np.concatenate([np.clip(rgb, 0, 1), np.reshape(dye, (-1, 1))], 1))
-
-
-def opening_field(p):
-    """离脸的边界多远：里面是负。脸是上圆下尖的一圈。"""
-    x, y, z = p.T
-    d = np.sqrt((x / .0655) ** 2 + ((y + .100) / .092) ** 2 + ((z + .030) / .1010) ** 2)
-    return -(d - 1) * .075
-
-
-# ---------- 头发：一缕缕朝发髻梳过去 ----------
-KNOT = A(0, .052, .108)
-
-
-def combed(c, p=None):
-    """梳向发髻的纹路。"""
-    n = (KNOT - A(0, .013, .02))
-    n = n / np.linalg.norm(n)
-    e2 = np.cross(n, A(1, 0, 0))
-    X, Y, Z = (c.x, c.y, c.z) if p is None else p.T
-    vx, vy, vz = X - KNOT[0], Y - KNOT[1], Z - KNOT[2]
-    a = np.arctan2(vx, vx * 0 + vy * e2[1] + vz * e2[2])
-    return a
-
-
-def scalp(c):
-    grow = .0085
-    d = c.egg((0, .013, .030), (.0700 + grow, .090 + grow, .083 + grow))
-    d = smin(d, c.egg((0, .046, -.030), (.052 + grow, .048 + grow, .048)), .03)
-    d = smin(d, c.egg((0, -.052, .040), (.050 + grow * .5, .0335 + grow * .5, .040 + grow * .5)), .04)
-    opening = (np.sqrt((c.x / .0655) ** 2 + ((c.y + .100) / .092) ** 2 + ((c.z + .030) / .1010) ** 2) - 1) * .075
-    d = -smin(-d, opening, .008)
-    for s in (1, -1):
-        d = -smin(-d, c.egg((s * .076, .013, -.012), (.014, .0175, .029)), .005)
-        d = smin(d, c.path([(s * .0690, -.0130, .022), (s * .0695, -.0125, -.004), (s * .0670, -.0135, -.020)], [.0060, .0032, .0010]), .008)
-    a = combed(c)
-    lock = np.sin(a * 21 + np.sin(a * 5) * 2) * .5 + np.sin(a * 47 + 1) * .3 + np.sin(a * 96) * .2
-    return d - .0011 * lock
-
-
-def tress(c, pts, radii, flat=(1, 1, 1), lanes=9, k=.012, wave=.0022):
-    """一把头发，表面有顺着走的发丝。"""
-    d = c.path(pts, radii, flat, .004, 5)
-    a = np.arctan2(c.x - np.interp(c.z, *track(pts, 0)), c.y - np.interp(c.z, *track(pts, 1)))
-    d = d - wave * (np.sin(a * lanes + c.z * 7) * .55 + np.sin(a * lanes * 2.3 + 1 + c.z * 11) * .3 + np.sin(a * lanes * 4.7) * .15)
-    c.join(d, k)
-
-
-def track(pts, axis):
-    order = sorted(pts, key=lambda q: q[2])
-    return [q[2] for q in order], [q[axis] for q in order]
-
-
-def ring(c, centre, r, tube, turn, k=.004, squash=.9):
-    pts = [tuple(np.asarray(turn) @ np.array([math.cos(a) * r, math.sin(a) * r * squash, 0]) + centre) for a in np.linspace(0, 2 * math.pi, 21)]
-    c.join(c.path(pts, [tube] * 21, k=.001), k)
-
-
-def lock(c, pts, radii, n=7, spread=1., flat=(1, 1, 1), k=.0022, fine=5, seed=1, ends=.10):
-    """一绺头发：好几股细的并在一起，各有各的起伏，发梢散开。"""
-    pts, radii = curve(pts, radii, fine)
-    rnd = np.random.RandomState(seed)
-    way = np.gradient(pts, axis=0)
-    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
-    out = pts - A(0, .015, .02)
-    side = np.cross(way, out)
-    side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6)
-    deep = np.cross(side, way)
-    t = np.linspace(0, 1, len(pts))[:, None]
-    for i in range(n):
-        u = (i + .5) / n * 2 - 1
-        v = rnd.uniform(-.35, .35)
-        wob = np.sin(t * rnd.uniform(3, 7) + rnd.uniform(0, 6)) * .14
-        q = pts + (side * flat[0] * (u * .92 + wob) + deep * flat[1] * (v + (1 - u * u) * .35)) * radii[:, None] * spread
-        cut = max(4, int(len(q) * (1 - rnd.uniform(0, ends))))
-        thick = np.maximum(radii * 1.55 / n ** .72, STEP[0] * .95) * rnd.uniform(.85, 1.15)
-        thick *= np.clip((1.02 - t[:, 0] * len(q) / cut) * 5, .55, 1)
-        c.join(c.path([tuple(z) for z in q[:cut]], list(thick[:cut]), k=k * .5), k)
-
-
-def hair(style, female, step=.0019, tint=(.0135, .0095, .0080)):
-    low = -.46 if style in ('flow', 'tail', 'sweep', 'twin', 'bun') else -.16
-    c = Clay((-.125, -.108, low), (.125, .185, .235), step)
-    c.join(scalp(c))
-    tilt = rot('x', -.45)
-    # 中分，两边蓬起来往后拢
-    swoop = {'knot': .9, 'flow': 1.1, 'tail': .9, 'sweep': 1., 'bun': 1.15, 'twin': .9}.get(style, 0)
-    if swoop:
-        for s in (1, -1):
-            for j, (h0, back) in enumerate(((.0, 0.), (.012, .022), (.020, .046))):
-                pts = [(s * .004, -.076 + back, .0985 + h0 * .7), (s * .030, -.0815 + back, .0930 + h0 * .6), (s * .058, -.064 + back, .064 + h0), (s * .0735, -.034 + back, .030 + h0), (s * .0745, .012 + back * .6, .018 + h0), (s * .056, .060, .050 + h0)]
-                lock(c, pts, [.007 * swoop, .0125 * swoop, .0140 * swoop, .0125, .011, .008], 7, 1, (1.05, .42), seed=11 + j + (s > 0) * 5, ends=.0)
-    front = lambda s, long, out, seed, fat=1.: lock(c, [(s * .010, -.076, .1010), (s * .040, -.0935, .078), (s * .0640, -.0830, .040), (s * (.0725 + out), -.0660, -.004), (s * (.0700 + out), -.0600, -.045), (s * (.0640 + out), -.0620, -long)], [.0045, .0085 * fat, .0085 * fat, .0070 * fat, .0050 * fat, .0018], 5, 1, (1, .5), seed=seed, ends=.25)
-    if style in ('knot', 'flow'):
-        c.join(c.egg(tuple(KNOT + A(0, .006, .020)), (.028, .029, .031), tilt), .010)
-        ring(c, KNOT + A(0, .0, -.002), .025, .0080, tilt)
-    if style == 'knot':
-        lock(c, [(.006, -.078, .098), (.034, -.094, .076), (.057, -.086, .046), (.066, -.072, .012)], [.003, .0055, .0050, .0015], 4, 1, (1, .5), seed=3, ends=.3)
-        lock(c, [(-.006, -.078, .098), (-.036, -.094, .074), (-.060, -.084, .040)], [.003, .0050, .0015], 3, 1, (1, .5), seed=4, ends=.3)
-    if style == 'flow':
-        for x, w, s0 in ((0, .034, 21), (.036, .026, 22), (-.036, .026, 23)):
-            lock(c, [(x, .080, .035), (x * 1.15, .096, -.05), (x * 1.2, .108, -.16), (x * 1.1, .116, -.28), (x * .8, .112, -.42)], [w * .8, w, w, w * .9, w * .35], 9, 1, (1, .45), .003, 5, s0, .16)
-        front(1, .150, .004, 31)
-        front(-1, .135, .004, 32)
-    if style in ('tail', 'sweep'):
-        base = KNOT + A(0, .012, .008)
-        ring(c, base, .0180, .0075, rot('x', -.9))
-        for i, x in enumerate((-.012, .012, 0)):
-            lock(c, [tuple(base), tuple(base + A(x, .038, .030)), tuple(base + A(x * 1.4, .068, -.004)), (x * 2., .136, -.05), (x * 2.2, .142, -.17), (x * 1.8, .132, -.29), (x + .006, .120, -.40)], [.013, .017, .021, .024, .023, .018, .005], 8, 1, (1, .75), .003, 6, 41 + i, .18)
-        if style == 'tail':  # 侧分，一边的刘海搭到眉上
-            lock(c, [(-.016, -.074, .103), (.010, -.096, .088), (.038, -.0985, .058), (.0560, -.0885, .026), (.0660, -.0720, -.006)], [.005, .0100, .0100, .0070, .0018], 7, 1, (1, .45), seed=51, ends=.35)
-            front(-1, .050, .002, 52, .8)
-        else:
-            front(1, .105, .003, 53)
-            front(-1, .115, .003, 54)
-            for i, x in enumerate((-.024, -.009, .010, .026)):  # 空气刘海
-                lock(c, [(x * .4, -.076, .098), (x * .8, -.0965, .078), (x * 1.15, -.0990, .050), (x * 1.35, -.0945, .027)], [.0025, .0040, .0034, .0012], 3, 1, (1, .4), seed=60 + i, ends=.3)
-    if style == 'bun':  # 低低的云髻，留两绺
-        c.join(c.egg((0, .078, .070), (.046, .040, .044)), .018)
-        for i, (r0, t0, z0) in enumerate(((.034, .020, .0), (.024, .017, .020), (.012, .014, .034))):
-            m = rot('x', -.95 - i * .1)
-            pts = [tuple(m @ np.array([math.cos(a + i) * r0, math.sin(a + i) * r0 * .92, 0]) + A(0, .092 + z0 * .7, .082 + z0 * .6)) for a in np.linspace(0, 2 * math.pi, 15)]
-            lock(c, pts, [t0 * .85] * 15, 6, 1, (1, .8), .003, 2, 71 + i, 0)
-        lock(c, [(0, .098, .040), (.012, .108, -.04), (.020, .110, -.15), (.012, .106, -.27)], [.022, .024, .020, .005], 8, 1, (1, .5), .003, 5, 75, .2)
-        front(1, .165, .004, 76)
-        front(-1, .150, .004, 77)
-    if style == 'twin':
-        for s in (1, -1):
-            c.join(c.egg((s * .056, .036, .104), (.024, .025, .024)), .008)
-            for i, (r0, tilt_) in enumerate(((.0225, .55), (.0150, .55))):
-                m = rot('y', s * tilt_)
-                pts = [tuple(m @ np.array([math.cos(a) * r0, math.sin(a) * r0, i * .013]) + A(s * .057, .036, .106)) for a in np.linspace(0, 2 * math.pi, 13)]
-                lock(c, pts, [.0115] * 13, 5, 1, (1, .8), .003, 2, 81 + i, 0)
-            braid = curve([(s * .068, .038, .080), (s * .084, .034, .02), (s * .086, .016, -.07), (s * .080, -.012, -.17), (s * .072, -.030, -.27)], [.009, .0115, .0115, .0100, .0060], 14)
-            for m in range(3):  # 三股辫
-                ph = np.arange(len(braid[0])) * .62 + m * 2 * math.pi / 3
-                q = braid[0] + np.stack([np.sin(ph) * .0075, np.sin(ph * 2) * .0045, ph * 0], 1) * (braid[1] / .0115)[:, None]
-                c.join(c.path([tuple(z) for z in q], list(braid[1] * .72), k=.001), .0012)
-            front(s, .070, .001, 85 + (s > 0), .7)
-        for i, x in enumerate(np.linspace(-.040, .040, 9)):
-            lock(c, [(x * .55, -.074, .099), (x * .85, -.0950 + abs(x) * .22, .079), (x * 1.05, -.0985 + abs(x) * .42, .050), (x * 1.10, -.0945 + abs(x) * .42, .0235 + abs(x) * .05)], [.0040, .0060, .0052, .0022], 4, 1, (1, .4), seed=90 + i, ends=.2)
-
-    def ink(p, n):
-        a = combed(None, p)
-        down = p[:, 2] < -.02
-        strand = np.where(down, np.sin(p[:, 0] * 1500 + noise(p, 30, 2) * 6), np.sin(a * 190 + noise(p, 40, 3) * 4))
-        k = 1.15 + .35 * strand + .35 * noise(p, 26, 1)
-        return np.outer(np.clip(k, .4, 2.2), tint), np.zeros(len(p))
-    return paint_points(c.mesh('hair', 1), ink)
-
-
-def ornaments(style, female):
-    c = Clay((-.135, -.11, .02), (.135, .16, .225), .0013)
-    gold, silver, red, jade = np.array([.62, .38, .10]), np.array([.50, .50, .50]), hexed(0x9a2a22), hexed(0x9cc0a4)
-    tilt = rot('x', -.45)
-    kind = gold
-    if style in ('knot', 'flow'):  # 小冠、玉簪
-        top = KNOT + A(0, .008, .022)
-        shell = np.maximum(np.abs(c.egg(tuple(top), (.0335, .0345, .037), tilt)) - .0018, -(c.z - KNOT[2] + (c.y - KNOT[1]) * .45 - .006))
-        c.join(np.maximum(shell, c.z - top[2] - .024 + np.abs(c.x) * -.35))
-        c.join(c.rod(tuple(top + A(-.062, 0, .0)), tuple(top + A(.062, 0, .002)), .0022, .0026), .001)
-        c.join(c.egg(tuple(top + A(.064, 0, .002)), (.0070, .0050, .0055)), .002)
-        kind = silver if style == 'knot' else gold
-    if style in ('tail', 'sweep'):
-        ring(c, KNOT + A(0, .014, .009), .0200, .0062, rot('x', -.9), .001)
-        for s in (1, -1):
-            c.join(c.path([tuple(KNOT + A(s * .012, .024, .004)), tuple(KNOT + A(s * .036, .058, .010)), tuple(KNOT + A(s * .046, .076, -.045))], [.0050, .0085, .0060], (1, .30, 1), .004, 12), .001)
-        kind = red
-    if style == 'bun':  # 一侧几朵小花、一支流苏钗
-        for cx, cy, cz, size in ((.052, .062, .112, .0095), (.066, .050, .094, .0080), (.040, .072, .128, .0070)):
-            for q in np.linspace(0, 2 * math.pi, 6)[:-1]:
-                c.join(c.egg((cx + math.cos(q) * size * .5, cy + math.sin(q) * size * .5 - .002, cz + math.sin(q) * size * .75), (size * .52, size * .30, size * .55)), .0008)
-            c.join(c.ball((cx + size * .25, cy - size * .5, cz), size * .24))
-        c.join(c.rod((.030, .070, .118), (-.078, .040, .104), .0015, .0019), .001)
-        c.join(c.egg((-.080, .040, .104), (.0065, .0040, .0060)), .001)
-        for m in (-1, 0, 1):
-            c.join(c.rod((-.080 + m * .004, .039, .100), (-.082 + m * .005, .036, .058 - abs(m) * -.008), .0009, .0009))
-            c.join(c.ball((-.082 + m * .005, .036, .057 + abs(m) * .008), .0021), .0005)
-    if style == 'twin':
-        for s in (1, -1):
-            ring(c, A(s * .058, .034, .086), .0240, .0042, rot('y', s * .55), .001)
-            for m in (-1, 1):
-                c.join(c.path([(s * .074, .012, .084), (s * .084 + m * .010, .002, .072), (s * .086 + m * .013, .0, .040)], [.0030, .0062, .0045], (1, .32, 1), .004, 10), .001)
-        kind = red
-
-    def ink(p, n):
-        k = 1 + .15 * noise(p, 120, 1)
-        rgb = np.outer(k, kind)
-        if style in ('knot', 'flow'):
-            rgb[np.abs(p[:, 0]) > .037] = jade
-        if style == 'bun':
-            on = (p[:, 0] > .034)
-            rgb[on] = np.outer(k[on], hexed(0xf0d6cf))
-        return rgb, np.zeros(len(p))
-    return paint_points(c.mesh('ornament', 1), ink)
-
-
-STEP = [.0019]
+E0, E1, E2, E3 = F.EYE
+EYE_AT = A(0, -.063, 1.592)  # 两眼中间在身子上的位置
+SIZE_ = {True: .965, False: .985}  # 头身比：女子头小一点
 
 
 def head(key):
-    look = FACES[key]
-    parts = [(face(look), 3000), (hair(look['style'], look.get('female'), STEP[0]), 2300), (ornaments(look['style'], look.get('female')), 420)]
-    size = .945 if not look.get('female') else .925
-    for ob, _ in parts:  # 头小一点，身形才修长；绕脖子根缩
-        place(ob, (points(ob) - A(0, .03, -.13)) * size + A(0, .03, -.13))
-    return look, parts
+    """脸皮：点以两眼中间为原点。"""
+    d = np.load(WORK / f'face-{key}.npz')
+    v = d['v'] - d['eye'] * A(0, 1, 1)
+    ob = make(f'face-{key}', v, [tuple(dict.fromkeys(f)) for f in d['faces']])
+    lay(ob, d['uv'])
+    return ob, d
 
 
-SHINE = {}
+def lay(ob, uv):
+    me = ob.data
+    layer = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name='UV')
+    layer.data.foreach_set('uv', np.asarray(uv, float).ravel())
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    return ob
 
 
-def main(key, opt):
-    clean()
-    STEP[0] = .0026 if opt.get('look') else .0019
-    look_, parts = head(key)
-    say('捏好')
-    if opt.get('look'):
-        for i, (ob, _) in enumerate(parts):
-            dress(ob, paint('Col', .55))
-        shots = {'f': ((.0, -1.15, .02), (0, 0, -.015)), 's': ((.62, -.95, .04), (0, 0, -.015)), 'b': ((-.95, .75, .10), (0, .02, -.06))}
-        for q in opt['look']:
-            eye, at = shots[q]
-            look(WORK / f'head-{key}-{q}.jpg', eye, at, (620, 735), 105 if q != 'b' else 75, 16, (48, 0, 22))
-        say('图')
-        return
-    import people
-    people.pack(key, 'heads', [(parts[0][0], 2, 3000), (parts[1][0], 'mane', 2300), (parts[2][0], 2, 420, 'gear')], look_, 1024)
+def eyes(d):
+    """眼珠：露在外头的那一面，贴图用脸上那张的一角。"""
+    x, y, z, r = d['ball']
+    y, z = y - d['eye'][1], z - d['eye'][2]
+    rows, cols = 9, 20
+    v, f, uv = [], [], []
+    for s in (1, -1):
+        at = len(v)
+        for i in range(rows + 1):
+            a = i / rows * math.radians(78)
+            for k in range(cols):
+                b = k / cols * 2 * math.pi
+                px, pz = math.sin(a) * math.cos(b), math.sin(a) * math.sin(b)
+                bulge = 1 + .030 * float(F.st(math.sin(a) * r * 1000, 7.0, 3.0))
+                v.append((s * x + px * r, y - math.cos(a) * r * bulge, z + pz * r))
+        for i in range(rows):
+            for k in range(cols):
+                q = [i * cols + k, i * cols + (k + 1) % cols, (i + 1) * cols + (k + 1) % cols, (i + 1) * cols + k]
+                f.append([at + j for j in q])
+    v = np.array(v)
+    for face_ in f:
+        for i in face_:
+            s = 1 if v[i][0] > 0 else -1
+            # 看向略靠里，眼神才聚得住
+            u = ((v[i][0] - s * x) * 1000 + s * .35 + 13) / 26
+            t = ((v[i][2] - z) * 1000 + 13) / 26
+            uv.append((E0 + np.clip(u, .02, .98) * (E1 - E0), E2 + np.clip(t, .02, .98) * (E3 - E2)))
+    return lay(make('eyes', v, f), uv)
+
+
+def material(name, path, alpha=False, rough=.5, sss=0., wet=None):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n = m.node_tree
+    b = n.nodes['Principled BSDF']
+    t = n.nodes.new('ShaderNodeTexImage')
+    t.image = bpy.data.images.load(str(path))
+    n.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    if alpha:
+        n.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    b.inputs['Roughness'].default_value = rough
+    if sss:
+        b.inputs['Subsurface Weight'].default_value = sss
+        b.inputs['Subsurface Scale'].default_value = .005
+    return m
+
+
+# ---------- 头发 ----------
+class Hair:
+    """在头皮上铺发片。每片是一条带子：中线、每处多宽、朝外的方向。"""
+    def __init__(self, ob, seed=1, rough=0):
+        self.rough, self.count = rough, 0  # 0 主角，1 近处行人，2 远处
+        from mathutils.bvhtree import BVHTree
+        self.p = points(ob)
+        self.tree = BVHTree.FromPolygons([tuple(q) for q in self.p], [tuple(f.vertices) for f in ob.data.polygons])
+        top = self.p[self.p[:, 2] > -.02]
+        self.c = A(0, (top[:, 1].min() + top[:, 1].max()) / 2, .012)
+        self.top = self.p[:, 2].max()
+        self.back = self.p[:, 1].max()
+        self.rng = np.random.default_rng(seed)
+        self.v, self.f, self.uv, self.n = [], [], [], []
+
+    def on(self, way, lift=.004):
+        """从头中心往 way 看出去，头皮上的那一点，抬高 lift。"""
+        from mathutils import Vector
+        d = np.asarray(way, float)
+        d = d / np.linalg.norm(d)
+        hit = self.tree.ray_cast(Vector(self.c + d * .4), Vector(-d))
+        r = np.linalg.norm(np.array(hit[0]) - self.c) if hit[0] else .09
+        return self.c + d * (r + lift)
+
+    def near(self, p, lift):
+        """把点推到头皮外面至少 lift 高。"""
+        d = np.asarray(p, float) - self.c
+        r = np.linalg.norm(d)
+        q = self.on(d, lift)
+        return q if np.linalg.norm(q - self.c) > r else np.asarray(p, float)
+
+    def card(self, pts, wide, out=None, cell=0, v=(0., 1.), bow=.12, seg=None, flip=None):
+        """铺一片。wide 沿途的宽，out 朝外的方向（不给就从头中心往外）。横着三个点，中间拱一点。"""
+        self.count += 1
+        if self.rough:
+            if self.count % (2 if self.rough == 1 else 5):
+                return
+            wide, seg = np.atleast_1d(np.asarray(wide, float)) * (1.55 if self.rough == 1 else 2.9), (6 if self.rough == 1 else 3)
+        q = np.asarray(pts, float)
+        if seg:
+            t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+            s = np.linspace(0, t[-1], seg + 1)
+            from numpy import interp
+            fine = np.stack([interp(np.linspace(0, t[-1], 60), t, q[:, i]) for i in range(3)], 1)
+            for _ in range(6):
+                fine[1:-1] = fine[1:-1] * .5 + (fine[:-2] + fine[2:]) * .25
+            q = np.stack([interp(s, np.linspace(0, t[-1], 60), fine[:, i]) for i in range(3)], 1)
+        n = len(q)
+        w = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(np.atleast_1d(wide))), np.atleast_1d(wide)) / 2
+        way = np.gradient(q, axis=0)
+        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+        up = q - self.c if out is None else np.broadcast_to(np.asarray(out, float), q.shape).copy()
+        up = up - way * (up * way).sum(1, keepdims=True)
+        up /= np.maximum(np.linalg.norm(up, axis=1, keepdims=True), 1e-9)
+        side = np.cross(way, up)
+        at = len(self.v)
+        mirror_ = self.rng.random() < .5 if flip is None else flip
+        for i in range(n):
+            for k, s in enumerate((-1, 0, 1)):
+                self.v.append(q[i] + side[i] * s * w[i] - up[i] * (abs(s) * bow * w[i] * 2))
+                m = up[i] + side[i] * s * .55
+                self.n.append(m / np.linalg.norm(m))
+        for i in range(n - 1):
+            for k in (0, 1):
+                a = at + i * 3 + k
+                self.f.append((a, a + 1, a + 4, a + 3))
+                t0, t1 = (v[0] + (v[1] - v[0]) * j / (n - 1) for j in (i, i + 1))
+                u0, u1 = ((k, k + 1) if not mirror_ else (2 - k, 1 - k))
+                u0, u1 = (cell + .015 + u0 / 2 * .97) / 4, (cell + .015 + u1 / 2 * .97) / 4
+                self.uv += [(u0, t0), (u1, t0), (u1, t1), (u0, t1)]
+
+    def sweep(self, start, end, lift=(.002, .006), n=9, via=None, dip=0.):
+        """从头皮上一点贴着头皮梳到另一点（都是从头中心看出去的方向）。"""
+        a, b = (np.asarray(q, float) / np.linalg.norm(q) for q in (start, end))
+        out = []
+        for t in np.linspace(0, 1, n):
+            if via is None:
+                w = math.acos(np.clip(a @ b, -1, 1))
+                d = (a * math.sin((1 - t) * w) + b * math.sin(t * w)) / max(math.sin(w), 1e-6)
+            else:
+                m = np.asarray(via, float) / np.linalg.norm(via)
+                d = a * (1 - t) ** 2 + m * 2 * t * (1 - t) + b * t * t
+            out.append(self.on(d, lift[0] + (lift[1] - lift[0]) * math.sin(min(t * 1.3, 1) * math.pi / 2)))
+        return out
+
+    def ribbon_ball(self, centre, r, turns=14, wide=.018, tilt=0., squash=(1, 1, 1), lift=1.):
+        """发髻：一片片绕着球面卷。"""
+        c = np.asarray(centre, float)
+        for i in range(turns):
+            a = i / turns * math.pi * 2 + self.rng.uniform(-.1, .1)
+            pts = []
+            for t in np.linspace(0, 1, 8):
+                th = -1.15 + t * 2.5
+                ph = a + t * 1.5
+                pts.append(c + rot('x', tilt) @ (A(math.cos(th) * math.cos(ph), math.cos(th) * math.sin(ph), math.sin(th)) * A(*squash) * r * (1 + .05 * self.rng.random())))
+            keep, self.c = self.c, c
+            self.card(pts, [wide * .8, wide * 1.25, wide * 1.2, wide * .6], cell=0, v=(.05, .95), bow=.10)
+            self.c = keep
+
+    def build(self, name='hair'):
+        ob = make(name, np.array(self.v), self.f)
+        lay(ob, self.uv)
+        ob.data.normals_split_custom_set_from_vertices([tuple(q) for q in self.n])
+        return ob
+
+
+def scalp_cap(ob, h, line, lift=.0022):
+    """贴着头皮的一层底发：头皮上发际线以内的面，往外抬一点，贴密的那格。"""
+    p, n = points(ob), normals(ob)
+    d = (p - h.c) / np.linalg.norm(p - h.c, axis=1, keepdims=True)
+    inside = line(d, p) > .017
+    faces = [tuple(f.vertices) for f in ob.data.polygons if all(inside[i] for i in f.vertices)]
+    used = sorted({i for f in faces for i in f})
+    back = {i: k for k, i in enumerate(used)}
+    cap = make('cap', p[used] + n[used] * lift, [tuple(back[i] for i in f) for f in faces])
+    uv = []
+    for f in faces:
+        for i in f:
+            uv.append(((.25 + .5 * ((math.atan2(d[i][0], d[i][1]) * 1.3) % 1)) / 4 * 1.0, .30 + .4 * (d[i][2] * .5 + .5)))
+    return lay(cap, uv)
+
+
+def hairline(female, low=0.):
+    """发际线里面是正数。d 是从头中心看出去的方向，p 是位置（眼睛高度是 0）。"""
+    def f(d, p):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+        front = (.070 if female else .073) - .046 * F.st(x, .040, .072) + low
+        side = np.where(y > .045 + .0, -.045 - .055 * F.st(y, .07, .12), .9)  # 耳朵后面往下到后颈
+        temple = np.where((x > .058) & (y > .022), -.004 - .020 * F.st(y, .030, .045), .9)
+        ear = np.where((y > .045) & (y < .085) & (x > .062), .018, -.9)
+        return z - np.maximum(np.minimum(np.minimum(front, side), temple), ear)
+    return f
+
+
+def edge_points(female, n, seed, low=0.):
+    """沿发际线从左耳前到右耳前，再到后颈，匀着取方向。返回额前一圈的方向。"""
+    out = []
+    for t in np.linspace(-1, 1, n):
+        x = t * .072
+        ax = abs(x)
+        z = (.066 if female else .069) - .003 * F.st(ax, 0, .014) + .004 * F.st(ax, .014, .034) - .046 * F.st(ax, .040, .072) + low
+        out.append((x, z))
+    return out
+
+
+def tube(h, pts, radii, sides=10, turns=1., flat=(1., 1.), cell=0, seg=14):
+    """一股梳紧的头发：圆管，贴密的那格。发髻、发环、辫子用。"""
+    if h.rough:
+        sides, seg = (7, 8) if h.rough == 1 else (4, 4)
+    q = np.asarray(pts, float)
+    t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    g = np.linspace(0, t[-1], 80)
+    fine = np.stack([np.interp(g, t, q[:, i]) for i in range(3)], 1)
+    for _ in range(10):
+        fine[1:-1] = fine[1:-1] * .5 + (fine[:-2] + fine[2:]) * .25
+    s = np.linspace(0, t[-1], seg + 1)
+    c = np.stack([np.interp(s, g, fine[:, i]) for i in range(3)], 1)
+    r = np.interp(np.linspace(0, 1, seg + 1), np.linspace(0, 1, len(radii)), radii)
+    way = np.gradient(c, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    up = np.cross(way[0], A(.3, .2, .9))
+    up /= np.linalg.norm(up)
+    at = len(h.v)
+    for i in range(seg + 1):
+        up = up - way[i] * (up @ way[i])
+        up /= np.linalg.norm(up)
+        side = np.cross(way[i], up)
+        for k in range(sides):
+            a = k / sides * 2 * math.pi
+            m = up * math.cos(a) * flat[0] + side * math.sin(a) * flat[1]
+            h.v.append(c[i] + m * r[i])
+            h.n.append(m / np.linalg.norm(m))
+    long = t[-1]
+    for i in range(seg):
+        for k in range(sides):
+            a, b = at + i * sides + k, at + i * sides + (k + 1) % sides
+            h.f.append((a, b, b + sides, a + sides))
+            twist = lambda i_, k_: (cell + .22 + .56 * abs(((k_ / sides + i_ / seg * turns) * 2) % 2 - 1)) / 4
+            y = lambda i_: .18 + (i_ / seg) * min(.76, long * 3)
+            h.uv += [(twist(i, k), y(i)), (twist(i, k + 1), y(i)), (twist(i + 1, k + 1), y(i + 1)), (twist(i + 1, k), y(i + 1))]
+
+
+def rim(ob, x, z):
+    """脸正前方看过去，(x, z) 处的皮肤。"""
+    from mathutils import Vector
+    hit = ob.tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
+    return np.array(hit[0]) if hit[0] else A(x, .05, z)
+
+
+def comb(h, female, knot, front=40, low=0., puff=.008, wide=.019, sides=True, under=True, bangs=False):
+    """额前、两鬓、后颈的头发都梳到 knot 那边去。"""
+    way = knot - h.c
+    for layer, (n, lift, w) in enumerate(((front, .0035, wide), (front - 8, puff, wide * 1.15))):
+        for x, z in edge_points(female, n, layer, low):
+            x += h.rng.normal(0, .0012)
+            p = rim(h, x, z - layer * .0 + h.rng.normal(0, .0016) + layer * .010) - h.c
+            k = abs(x) / .072
+            end = way + A(np.sign(x) * .012 * k, h.rng.normal(0, .006), h.rng.normal(0, .006))
+            h.card(h.sweep(p, end, (.0012 if not layer else .003, lift + (.006 * (1 - k) if layer else puff * .5)), 9), [w * .85, w * 1.3, w * 1.15, w * .5], v=(.0, .85))
+    if sides:  # 耳朵上方、耳后、后颈
+        for s in (1, -1):
+            for y, z in [(.008, .030), (.016, .022), (.024, .014), (.032, .008), (.042, .012), (.050, .022), (.060, .026), (.070, .024), (.080, .012), (.088, -.006), (.094, -.024), (.100, -.042)]:
+                d = A(s * .078, y - h.c[1], z - h.c[2] + 0)
+                h.card(h.sweep(d, way + A(s * .010, h.rng.normal(0, .006), 0), (.001, puff * .7), 9), [wide * .8, wide * 1.2, wide * 1.1, wide * .5], v=(.0, .85))
+        if under:
+            for x, zz in [(x, zz) for zz in (-.092, -.070) for x in np.linspace(-.060, .060, 13)]:
+                d = A(x, .085 - abs(x) * .3, zz + abs(x) * .35)
+                h.card(h.sweep(d, way + A(x * .15, 0, 0), (.001, puff * .7), 9), [wide * .8, wide * 1.25, wide * 1.1, wide * .5], v=(.02, .8))
+
+
+def fall(h, n, z1, top=.03, wide=.034, spread_=.070, out=.0, layers=2, seed_z=.02):
+    """披在背后的长发。z1 是垂到多低（离眼睛），衣服背面大约在 y=.18。"""
+    for layer in range(layers):
+        for i in range(n):
+            k = (i + .5) / n * 2 - 1
+            x = k * spread_
+            d = A(x * 1.05, .10 * math.sqrt(max(.05, 1 - (k * .92) ** 2)), top - .02 * layer - .02 * abs(k))
+            a = h.on(d, .008 + layer * .006)
+            b = h.on(A(x * 1.1, .10 * math.sqrt(max(.04, 1 - (k * .95) ** 2)), -.035), .012 + layer * .006)
+            low = z1 + h.rng.uniform(-.03, .05) + abs(k) * .05
+            xe = x * (1.05 - .12 * layer) + h.rng.normal(0, .004)
+            yb = .176 - .040 * abs(k) ** 2 + .008 * layer + out
+            pts = [a, b, A(x * 1.12, max(b[1], .135 - .05 * abs(k)), -.10), A(x * 1.12, yb - .012, -.19), A(xe * 1.08, yb + .010, -.30), A(xe, yb + .006, (low - .30) / 2 - .02), A(xe * .92, yb - .006, low)]
+            h.card(pts, [wide * .8, wide, wide * 1.1, wide * 1.05, wide * .8], out=A(x * 6, 1, .05), cell=0 if layer == 0 else 1, v=(.0, 1.), seg=9)
+
+
+def drape(h, s, z1, n=5, wide=.026, wave=.004, ears=True):
+    """鬓发从额角往后绕过耳朵、搭在肩后，把脸收窄。"""
+    for i in range(n):
+        t = i / max(1, n - 1)
+        a = rim(h, s * (.050 + .012 * t), .054 - .030 * t)
+        b = h.near(A(s * (.082 - .002 * t), .018 + .020 * t, .010 - .018 * t), .004)
+        c = A(s * (.086 - .004 * t), .044 + .028 * t, -.045 - .02 * t)
+        e = A(s * (.080 - .012 * t), .098 + .030 * t, -.150)
+        low = z1 + h.rng.uniform(-.03, .03)
+        h.card([a, b, c, e, A(s * (.082 - .014 * t), .150 + .020 * t, -.25), A(s * (.080 - .014 * t + wave), .160 + .015 * t, low)], [wide * .6, wide, wide * 1.1, wide * 1.05, wide * .9], out=A(s, -.25 + .5 * t, .15), cell=0 if i % 2 == 0 else 1, v=(.0, 1.), seg=11)
+
+
+def curtain(h, s, z1, n=3, wide=.015, x0=.006, lift=.013):
+    """龙须刘海：从中分处拱起，绕过额角，贴着颧骨垂下来。"""
+    for i in range(n):
+        a = rim(h, s * (x0 + .008 * i), .070 + .004 * i) + A(0, .008, .008)
+        b = rim(h, s * (.026 + .006 * i), .062 - .002 * i) + A(0, -lift, .004)
+        c = rim(h, s * (.054 + .004 * i), .030 - .004 * i) + A(s * .006, -lift * .75, 0)
+        e = rim(h, s * (.066 - .001 * i), -.012 - .006 * i) + A(s * .010, -.006, 0)
+        low = z1 + .018 * i + h.rng.uniform(-.006, .006)
+        g = rim(h, s * .058, max(low, -.075)) + A(s * .008, -.004, 0)
+        h.card([a, b, c, e, (e + g) / 2 + A(s * .003, 0, 0), A(g[0], g[1], low)], [wide * .7, wide, wide * 1.05, wide, wide * .8, wide * .6], out=A(s * .7, -1, .15), cell=1 if i < n - 1 else 2, v=(.0, 1.), seg=11)
+
+
+def wisp(h, s, x, z, z1, wide=.012, cell=2, front=.012, curl=.008, y=None):
+    """鬓边垂下的一缕。"""
+    a = rim(h, s * x, z) if y is None else h.on(A(s * x, y - h.c[1], z - h.c[2]), .003)
+    n = (z - z1)
+    pts = [a + A(0, -.001, .012), a + A(s * .003, -front * .5, -n * .15), a + A(s * (.006 + curl), -front, -n * .42), a + A(s * (.004 + curl * .3), -front * .8, -n * .72), a + A(s * .006, -front * .5, -n)]
+    h.card(pts, [wide * .5, wide, wide * 1.05, wide * .7], out=A(s * .8, -1, 0), cell=cell, v=(.05, 1.), seg=9)
+
+
+def tail(h, root, up, z1, n=16, r=.020, wide=.030, back=.055, sway=.0):
+    """马尾：从扎的地方拱起来再垂下去。"""
+    for i in range(n):
+        a = i / n * 2 * math.pi
+        ring_ = A(math.cos(a), math.sin(a) * .8, 0) * r * (1 if i % 3 else .4)
+        low = z1 + h.rng.uniform(-.02, .06)
+        pts = [root + ring_ * .5, root + up * .35 + ring_ * .9 + A(0, back * .25, 0), root + up * .5 + ring_ * 1.25 + A(sway * .2, back * .75, -.004), root + ring_ * 1.45 + A(sway * .5, back * 1.15, -.055), A(0, 0, 0) + root + ring_ * 1.5 + A(sway, back * 1.25, -.16), A(ring_[0] * 1.6 + sway, root[1] + back * 1.15 + ring_[1], (low + root[2] - .16) / 2), A(ring_[0] * 1.1 + sway, root[1] + back * 1.0 + ring_[1], low)]
+        h.card(pts, [wide * .5, wide * .9, wide * 1.1, wide * 1.05, wide * .7], out=A(math.cos(a), math.sin(a) + .5, .1), cell=(0, 1, 1)[i % 3], v=(.0, 1.), seg=10)
+
+
+WOMEN = ('lady', 'swords', 'girl')
+KNOTS = {'ranger': A(0, .055, .080), 'noble': A(0, .060, .070), 'lady': A(0, .070, .062), 'swords': A(0, .052, .082), 'girl': A(0, .060, .060)}
+
+
+def whiskers(h):
+    """老人的胡子：唇上两撇，下巴一把。"""
+    for s in (1, -1):
+        for i in range(5):
+            a = rim(h, s * (.004 + .004 * i), -.056 - .0006 * i) + A(0, -.0015, 0)
+            h.card([a, a + A(s * .010, -.003, -.004), a + A(s * .020, .001, -.018), a + A(s * .022, .003, -.040 - .004 * i)], [.004, .008, .009, .004], out=A(s * .3, -1, 0), cell=1, seg=6)
+    for x in np.linspace(-.020, .020, 13):
+        a = rim(h, x, -.090 + abs(x) * .5) + A(0, .001, 0)
+        h.card([a, a + A(x * .1, -.007, -.022), a + A(-x * .2, -.004, -.075), a + A(-x * .6, .006, -.125 + abs(x) * 1.2)], [.010, .016, .016, .006], out=A(x * 8, -1, 0), cell=1, seg=7)
+
+
+def dress_hair(key, ob, rough=0):
+    """按各人的发式铺头发。返回（底发, 发片）。"""
+    f = key in WOMEN
+    if key == 'monk':
+        return None, None
+    h = Hair(ob, sum(map(ord, key)), rough)
+    if key in ('porter', 'guard', 'elder'):  # 戴着帽子、头巾的，只要鬓角和后颈
+        comb(h, f, h.on(A(0, .055, .080), .004), puff=.004)
+        if key == 'elder':
+            whiskers(h)
+    elif key in ('scholar', 'ranger'):
+        knot = h.on(A(0, .055, .080), .006)
+        comb(h, f, knot, puff=.009 if key == 'scholar' else .016)
+        if key == 'scholar':
+            h.ribbon_ball(knot + A(0, .004, .020), .023, 12, .017, -.3, (1, 1, 1.15))
+        else:
+            tail(h, knot + A(0, .004, .008), A(0, .01, .055), -.42, n=20)
+            curtain(h, 1, -.070, 3, .016, .012)
+            curtain(h, -1, -.045, 3, .017, .004)
+            wisp(h, -1, .056, .044, -.105, .012, 2)
+    elif key == 'noble':
+        knot = h.on(A(0, .060, .070), .006)
+        comb(h, f, knot, puff=.014, under=False)
+        h.ribbon_ball(knot + A(0, .004, .016), .020, 11, .015, -.3, (1, 1, 1.1))
+        fall(h, 13, -.50, top=.030, wide=.030, spread_=.066)
+        for s in (1, -1):
+            drape(h, s, -.46)
+            curtain(h, s, -.095, 3, .015)
+    elif key == 'lady':
+        knot = h.on(A(0, .070, .062), .010)
+        comb(h, f, knot, puff=.021, under=False, wide=.021)
+        fall(h, 13, -.52, top=.022, wide=.030, spread_=.064)
+        c = knot + A(0, -.004, .018)
+        for s in (1, -1):  # 云髻：两边各一个高环，中间一团
+            drape(h, s, -.48)
+            tube(h, [c + A(s * .006, .006, -.010), c + A(s * .030, .004, .022), c + A(s * .034, .002, .052), c + A(s * .014, .0, .066), c + A(s * .002, .004, .040), c + A(s * .004, .010, .0)], [.012, .0125, .012, .011, .010, .009], flat=(1, 1.35), turns=.6)
+            tube(h, [c + A(s * .010, .0, -.012), c + A(s * .046, .004, -.006), c + A(s * .056, .010, -.022), c + A(s * .034, .020, -.030), c + A(s * .006, .020, -.020)], [.010, .012, .012, .010, .007], flat=(1, 1.3), turns=.6)
+            curtain(h, s, -.085, 2, .013)
+        h.ribbon_ball(c + A(0, .010, .004), .024, 12, .018, -.2)
+    elif key == 'swords':
+        knot = h.on(A(0, .052, .082), .008)
+        comb(h, f, knot, puff=.017)
+        tail(h, knot + A(0, .004, .010), A(0, .006, .062), -.50, n=22, r=.019, back=.060)
+        curtain(h, 1, -.050, 3, .014, .010)
+        curtain(h, -1, -.030, 3, .014, .004)
+        for s, x, z, l, w, c in ((1, .056, .040, -.100, .011, 2), (-1, .056, .040, -.090, .011, 2)):
+            wisp(h, s, x, z, l, w, c, curl=.007)
+    elif key == 'girl':
+        for s in (1, -1):
+            drape(h, s, -.36)
+        knots = [h.on(A(s * .052, .030, .070), .008) for s in (1, -1)]
+        comb(h, f, h.on(A(0, .060, .060), .010), puff=.016, under=False, wide=.021)
+        fall(h, 13, -.40, top=.030, wide=.030, spread_=.066)
+        for s, k in zip((1, -1), knots):  # 双髻：盘成一圈的小髻
+            for q in range(2):
+                ring_ = [k + rot('y', s * .55) @ (A(math.cos(a), math.sin(a), 0) * (.021 - .009 * q)) + A(s * .004, 0, .006 + q * .010) for a in np.linspace(0, 6.6, 12)]
+                tube(h, ring_, [.0105 - .001 * q] * 3, sides=9, turns=1.6, seg=16)
+            for j, (dx, l) in enumerate(((.0, -.36), (.010, -.32), (-.008, -.30))):  # 髻下垂的两束
+                a = k + A(s * .020, .010 + dx, -.004)
+                h.card([a, a + A(s * .016, .004, -.02), a + A(s * .024, -.004, -.10), A(s * .098, a[1] - .020, -.20), A(s * .094, a[1] - .035, l)], [.010, .020, .024, .018], out=A(s, -.3, 0), cell=1, seg=9)
+        for x in np.linspace(-.040, .040, 15):  # 空气刘海
+            a = rim(h, x, .066)
+            e = rim(h, x * 1.12, .020 + abs(x) * .10 + h.rng.uniform(-.003, .003))
+            m = rim(h, x * 1.05, .046)
+            h.card([a + A(0, .006, .010), a + A(0, -.006, .002), m + A(0, -.010, 0), e + A(0, -.007, 0)], [.010, .016, .017, .010], out=A(x * 4, -1, .2), cell=1 if int(abs(x) * 1000) % 2 else 2, v=(.1, .98), seg=6)
+        for s in (1, -1):
+            wisp(h, s, .053, .044, -.10, .013, 1, curl=.005)
+    cap = scalp_cap(ob, h, hairline(f), .0022 if rough < 2 else .006)
+    if rough == 2:
+        thin(cap, 160)
+    return cap, h.build()
+
+
+def lashes(d):
+    """睫毛：沿眼皮边的一条，往外翘。"""
+    v, f, uv = [], [], []
+    ob_up, fy = d['up'] / 1000, d['ball']
+    c = A(fy[0], fy[1] - d['eye'][1], fy[2] - d['eye'][2])
+    r = fy[3]
+    line = ob_up[np.linspace(3, len(ob_up) - 1, 12).astype(int)]
+    for s in (1, -1):
+        at = len(v)
+        for i, (x, z) in enumerate(line):
+            t = i / (len(line) - 1)
+            y = c[1] - math.sqrt(max(1e-8, (r + .0016) ** 2 - (x - c[0]) ** 2 - (z - c[2]) ** 2))
+            long = .0062 * (.55 + .6 * t ** .7)
+            way = A((x - c[0]) / r * .9 + .22 * t, -.80, .52)
+            way /= np.linalg.norm(way)
+            a = A(x, y, z + .0002)
+            v += [a * A(s, 1, 1), (a + way * long * .6) * A(s, 1, 1), (a + way * long + A(0, 0, long * .22)) * A(s, 1, 1)]
+            if i:
+                u0, u1 = .755 + .24 * (i - 1) / 11, .755 + .24 * i / 11
+                for k, (t0, t1) in enumerate(((.752, .87), (.87, .995))):
+                    p = at + (i - 1) * 3 + k
+                    f.append((p, p + 3, p + 4, p + 1) if s > 0 else (p, p + 1, p + 4, p + 3))
+                    uv += [(u0, t0), (u1, t0), (u1, t1), (u0, t1)] if s > 0 else [(u0, t0), (u0, t1), (u1, t1), (u1, t0)]
+    return lay(make('lash', np.array(v), f), uv)
+
+
+def gear(key, ob):
+    """不戴帽子时头上的东西：小冠、发带、花钗。颜色存在点上。"""
+    h = Hair(ob, 1)
+    gold, silver, red, jade, pink = A(.62, .38, .10), A(.52, .52, .52), hexed(0x9a2a22), hexed(0x9cc0a4), hexed(0xf0c9c4)
+    if key not in KNOTS and key != 'scholar':
+        return None
+    k = h.on(KNOTS.get(key, A(0, .055, .080)), .008)
+    c = Clay(tuple(k - A(.13, .09, .09)), tuple(k + A(.13, .12, .12)), .0014)
+    ink = lambda p: np.tile(gold, (len(p), 1))
+    if key in ('scholar', 'noble'):
+        top = k + A(0, .002, .017)
+        tilt = rot('x', -.30)
+        shell = np.maximum(np.abs(c.egg(tuple(top), (.0265, .0275, .030), tilt)) - .0016, -(c.z - k[2] - .002))
+        c.join(np.maximum(shell, c.z - top[2] - .017 + np.abs(c.x) * -.35))
+        c.join(c.rod(tuple(top + A(-.055, 0, .0)), tuple(top + A(.055, 0, .002)), .0019, .0023), .001)
+        c.join(c.egg(tuple(top + A(.057, 0, .002)), (.0062, .0045, .0050)), .002)
+        ink = lambda p: np.where(np.abs(p[:, :1] - k[0]) > .031, jade, silver if key == 'scholar' else gold)
+    elif key in ('ranger', 'swords'):
+        a = np.linspace(0, 2 * math.pi, 25)
+        for lift in (.010, .018):
+            c.join(c.path([tuple(k + A(math.cos(q) * .0225, .004 + math.sin(q) * .0215, lift + .004 * math.sin(q))) for q in a], [.0052] * 25, k=.001, fine=2))
+        for s in (1, -1):
+            c.join(c.path([tuple(k + A(s * .012, .024, .012)), tuple(k + A(s * .034, .050, .016)), tuple(k + A(s * .046, .070, -.040)), tuple(k + A(s * .050, .076, -.080))], [.0040, .0080, .0072, .0050], (1, .28, 1), .003, 10), .001)
+        ink = lambda p: np.tile(red if key == 'ranger' else hexed(0x3f6f86), (len(p), 1))
+    elif key == 'lady':
+        for x, y, z, size in ((.052, -.006, .004, .0105), (.040, -.016, .020, .0085), (.060, .008, -.008, .0080)):
+            for q in np.linspace(0, 2 * math.pi, 6)[:-1]:
+                c.join(c.egg(tuple(k + A(x + math.cos(q) * size * .55, y - .012 + math.cos(q) * size * .4, z + .012 + math.sin(q) * size * .75)), (size * .5, size * .28, size * .5)), .0008)
+            c.join(c.ball(tuple(k + A(x + .002, y - .015, z + .012)), size * .24))
+        c.join(c.rod(tuple(k + A(.040, -.006, .030)), tuple(k + A(-.078, -.014, .016)), .0014, .0019), .001)
+        c.join(c.egg(tuple(k + A(-.080, -.014, .016)), (.0070, .0035, .0065)), .001)
+        for m in (-1, 0, 1):
+            c.join(c.rod(tuple(k + A(-.080 + m * .004, -.015, .012)), tuple(k + A(-.082 + m * .005, -.018, -.034 + abs(m) * .008)), .0009, .0009))
+            c.join(c.ball(tuple(k + A(-.082 + m * .005, -.018, -.035 + abs(m) * .008)), .0021), .0005)
+        c.join(np.maximum(np.abs(c.egg(tuple(k + A(0, -.012, .018)), (.030, .014, .016))) - .0014, -(c.z - k[2] - .012)))
+        ink = lambda p: np.where((p[:, :1] - k[0]) > .030, pink, gold)
+    else:
+        knots = [h.on(A(s * .052, .030, .070), .010) for s in (1, -1)]
+        c = Clay((-.135, -.10, .02), (.135, .10, .15), .0014)
+        for s, q0 in zip((1, -1), knots):
+            a = np.linspace(0, 2 * math.pi, 25)
+            c.join(c.path([tuple(q0 + rot('y', s * .55) @ A(math.cos(q) * .0285, math.sin(q) * .0285, .001)) for q in a], [.0036] * 25, k=.001, fine=2))
+            for m in (-1, 1):  # 蝴蝶结
+                b = q0 + A(s * .012, -.030, -.004)
+                c.join(c.path([tuple(b), tuple(b + A(m * .010, -.006, .008)), tuple(b + A(m * .020, -.002, .004)), tuple(b + A(m * .010, -.003, -.002)), tuple(b)], [.0022, .0040, .0046, .0036, .0022], (1, .6, 1), .002, 6), .001)
+                c.join(c.path([tuple(b), tuple(b + A(m * .006, -.004, -.014)), tuple(b + A(m * .010, -.002, -.034))], [.0022, .0042, .0036], (1, .4, 1), .002, 6), .001)
+        ink = lambda p: np.tile(red, (len(p), 1))
+    ob_ = c.mesh('gear', 1)
+    p = points(ob_)
+    rgb = np.ones((len(p), 4))
+    rgb[:, :3] = ink(p) * (1 + .12 * noise(p, 120, 1))[:, None]
+    return colour(ob_, rgb)
+
+
+def shade_of(obs):
+    """每个点有多暗：耳后、下巴底、头发缝里。"""
+    s = bpy.context.scene
+    s.render.engine = 'CYCLES'
+    s.cycles.samples = 24
+    if not s.world:
+        s.world = bpy.data.worlds.new('w')
+    s.world.light_settings.distance = .16
+    s.render.bake.target = 'VERTEX_COLORS'
+    out = []
+    plain_ = bpy.data.materials.new('plain')
+    for ob in obs:
+        ob.data.color_attributes.new('Shade', 'FLOAT_COLOR', 'POINT')
+        ob.data.color_attributes.active_color = ob.data.color_attributes['Shade']
+        ob.data.color_attributes.render_color_index = ob.data.color_attributes.active_color_index
+        if not ob.data.materials:
+            ob.data.materials.append(plain_)
+    for ob in obs:
+        only(ob)
+        bpy.ops.object.bake(type='AO')
+        out.append(np.clip(colours(ob, 'Shade')[:, 0], 0, 1))
+        ob.data.color_attributes.remove(ob.data.color_attributes['Shade'])
+    return out
+
+
+def weights(p, mane=False):
+    """头跟着脖子转；脖根、披发的下半截跟着胸背。p 以两眼中间为原点。"""
+    k = st(-p[:, 2], .10, .26) if mane else st(-p[:, 2], .105, .165)
+    if mane:  # 贴着脸的碎发一直跟着头
+        k = k * st(p[:, 1], .02, .08)
+    b, w = np.zeros((len(p), 4)), np.zeros((len(p), 4))
+    b[:, 0], b[:, 1] = 2, 1
+    w[:, 1] = np.round(k * 255)
+    w[:, 0] = 255 - w[:, 1]
+    return b.astype('u1'), w.astype('u1')
+
+
+def export(key):
+    ob, d = head(key)
+    f = key in WOMEN
+    ball, lash = eyes(d), lashes(d)
+    cap, cards = dress_hair(key, ob)
+    more = gear(key, ob)
+    made = {}
+    to_body = lambda ob_: place(ob_, points(ob_) * SIZE_[f] + EYE_AT)
+
+    def put(name, obs, mane=False, faces=None, dark=None, col=None):
+        obs = [q for q in obs if q]
+        if dark is None and not col:
+            dark = shade_of(obs)
+        for q, k in zip(obs, dark or []):
+            at = q.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT') if 'Col' not in q.data.color_attributes else q.data.color_attributes['Col']
+            at.data.foreach_set('color', np.repeat(np.clip(k, 0, 1), 4).astype('f4'))
+        one = fuse(name, [copy(q) for q in obs]) if len(obs) > 1 else copy(obs[0], name)
+        if faces:
+            thin(one, faces)
+        p = points(one)
+        w = weights(p, mane)
+        to_body(one)
+        made[name] = tris(one, 'Col', w)
+        drop(one)
+    skin_dark = shade_of([q for q in (ob, cap, cards) if q])[0]
+    skin_dark = .42 + .58 * skin_dark ** .8
+    eye_dark = np.ones(len(ball.data.vertices))
+    put('face', [ob, ball], dark=[skin_dark, eye_dark])
+    put('face~mid', [ob, ball], faces=2100, dark=[skin_dark, eye_dark])
+    put('face~far', [ob, ball], faces=460, dark=[skin_dark, eye_dark])
+    if cap:
+        dark = [np.ones(len(lash.data.vertices))] + [.30 + .70 * k for k in shade_of([cap, cards])]
+        put('mane', [lash, cap, cards], True, dark=dark)
+        for name, rough in (('mane~mid', 1), ('mane~far', 2)):
+            a, b = dress_hair(key, ob, rough)
+            put(name, ([lash] if rough == 1 else []) + [a, b], True, dark=([np.ones(len(lash.data.vertices))] if rough == 1 else []) + [.30 + .70 * k for k in shade_of([a, b])])
+    else:
+        put('mane', [lash], True, dark=[np.ones(len(lash.data.vertices))])
+    if more:
+        put('gear', [more], faces=900, col=True)
+        put('gear~mid', [more], faces=260, col=True)
+    write(OUT / 'heads' / f'{key}.bin', made, {})
+
+
+def stage(key, at, hair=True, gear_=True):
+    """摆好一个头给自己看。"""
+    ob, d = head(key)
+    f = key in WOMEN
+    out = [ob, eyes(d), lashes(d)]
+    if hair:
+        out += [q for q in dress_hair(key, ob) if q]
+    more = gear(key, ob) if hair and gear_ else None
+    if more:
+        dress(more, paint('Col', .35))
+        place(more, points(more) + at)
+        extra = [more]
+    else:
+        extra = []
+    modify(ob, 'SUBSURF', levels=1, render_levels=1)
+    skin, eye = material('skin', WORK / f'face-{key}_c.png', rough=.48, sss=.10), material('eye', WORK / f'face-{key}_c.png', rough=.12)
+    mane = material('mane', WORK / 'hair.png', True, .38)
+    n = mane.node_tree
+    mix = n.nodes.new('ShaderNodeMix')
+    mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'
+    mix.inputs[0].default_value = 1
+    mix.inputs[7].default_value = (.13, .098, .083, 1)
+    tex = [q for q in n.nodes if q.type == 'TEX_IMAGE'][0]
+    n.links.new(tex.outputs['Color'], mix.inputs[6])
+    n.links.new(mix.outputs[2], n.nodes['Principled BSDF'].inputs['Base Color'])
+    n.nodes['Principled BSDF'].inputs['Anisotropic'].default_value = .5
+    for q, m in zip(out, (skin, eye, mane, mane, mane)):
+        q.data.materials.append(m)
+        place(q, points(q) + at)
+    return out + extra
 
 
 if __name__ == '__main__':
     o = args()
-    for one in (FACES if o.get('only', 'all') == 'all' else o['only'].split(',')):
+    (OUT / 'heads').mkdir(parents=True, exist_ok=True)
+    for one in o['only'].split(','):
+        clean()
         say('——', one)
-        main(one, o)
+        export(one)

@@ -109,5 +109,5 @@ export function makeGrass(scene: THREE.Scene, small: boolean) {
     pixel: 'varying float vDry;', paint: [['#include <color_fragment>', 'diffuseColor.rgb = mix(mix(vec3(.075, .110, .022), vec3(.165, .195, .045), vDry), vec3(.33, .265, .13), smoothstep(.80, .98, vDry * .7 + vColor.b * .35)) * vColor.r;'], ['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'], ['#include <opaque_fragment>', '{ float through = pow(max(dot(normalize(vWp - cameraPosition), uSun), 0.0), 3.0); outgoingLight += diffuseColor.rgb * uSunTint * (.04 + through * .6); }\n#include <opaque_fragment>']],
   });
   const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh);
-  return { mesh, follow: (x: number, z: number, on: boolean) => { uHere.value.set(x, z); mesh.visible = on && Boolean(AIR.uLand.value); }, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); mesh.removeFromParent(); } };
+  return { mesh, follow: (x: number, z: number, on: boolean, level = 0) => { uHere.value.set(x, z); mesh.position.y = level; mesh.visible = on && Boolean(AIR.uLand.value); }, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); mesh.removeFromParent(); } };
 }

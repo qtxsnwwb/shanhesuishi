@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { CityZone } from './city-model';
 import { bare, boxOf, type Chunk, furnish, type Paint, place, wedge } from './walk-parts';
+import { detail, hasBuild, parts as bits, tileUp } from './walk-build';
 import type { Blocks } from './walk-space';
 
 export type Tower = { x: number; z: number; /** 每一层地面多高，头一个是底层。 */ levels: number[]; /** 台基前面的台阶脚下。 */ foot: [number, number]; /** 底层半宽。 */ half: number; height: number };
@@ -15,6 +16,8 @@ export function towerHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, s
   const put = (name: Paint, geometry: THREE.BufferGeometry) => chunk.weld(name, bare(geometry), place(x, 0, z, turn));
   /** 棱柱：n 边，r 是边到中心的距离。hollow 不要上下两个盖。 */
   const drum = (n: number, low: number, top: number, h: number, y: number, hollow = false) => { const k = 1 / Math.cos(Math.PI / n); const g = new THREE.CylinderGeometry(top * k, low * k, h, n, 1, hollow).rotateY(Math.PI / n).translate(0, y + h / 2, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (uv.getX(i) * low * 6.4) / 5, (uv.getY(i) * h) / 5); if (n > 16) return g; /* 八角、十二角的塔，每一面是平的 */ const flat = g.toNonIndexed(); flat.computeVertexNormals(); return bare(flat); };
+  /** 塔刹、叠涩檐一类 Blender 做的零件，直接焊上。 */
+  const built = hasBuild(); const kit = (name: string, matrix: THREE.Matrix4) => bits(name).forEach(({ paint, shape }) => chunk.weld(paint, shape, new THREE.Matrix4().multiplyMatrices(place(x, 0, z, turn), matrix)));
   const base = look === 'dagoba' ? 2 : 2.6; let y = base;
   put('stone', drum(look === 'dagoba' ? 4 : sides, side * .74, side * .72, base, 0));
   /** 一层挡路块：四方的用长方形，多边、圆的用圆。eave 比 top 低就是一圈坡檐；hole 是中间空着多大。 */
@@ -23,7 +26,8 @@ export function towerHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, s
   if (look === 'dagoba') {
     for (const k of [.62, .54, .47]) { put('white', drum(4, side * k, side * k, side * .1, y)); solid(4, side * k, y, y + side * .1); y += side * .1; }
     const r = side * .5; solid(24, r * .8, y, y + r * 1.05); solid(24, r * .3, y + r, y + r * 2.2); put('white', new THREE.LatheGeometry([[.5, 0], [.72, .1], [.8, .5], [.74, .82], [.5, 1.02], [.2, 1.1], [0, 1.1]].map(([a, b]) => new THREE.Vector2(a * r, b * r)), 20).translate(0, y, 0)); y += r * 1.1;
-    put('white', new THREE.CylinderGeometry(r * .1, r * .24, r * 1.1, 12).translate(0, y + r * .55, 0)); y += r * 1.1; put('gold', new THREE.CylinderGeometry(r * .42, r * .42, .4, 16).translate(0, y, 0)); put('gold', new THREE.ConeGeometry(r * .1, r * .5, 8).translate(0, y + r * .3, 0));
+    if (built) { kit('spire-shisan', place(0, y, 0, 0, r * .42, r * .55, r * .42)); y += r * 1.1; kit('canopy', place(0, y, 0, 0, r * .56, r * .45, r * .56)); }
+    else { put('white', new THREE.CylinderGeometry(r * .1, r * .24, r * 1.1, 12).translate(0, y + r * .55, 0)); y += r * 1.1; put('gold', new THREE.CylinderGeometry(r * .42, r * .42, .4, 16).translate(0, y, 0)); put('gold', new THREE.ConeGeometry(r * .1, r * .5, 8).translate(0, y + r * .3, 0)); }
     return { x, z, levels: [], foot: spot(0, side * .74 + 1), half: side / 2, height: y };
   }
   const round = look === 'mingtang'; const timber = look === 'wood' || round; const [body, eave]: Paint[] = look === 'brick' ? ['earth', 'earth'] : look === 'glazed' ? ['glaze', 'glaze'] : ['redwall', tiles];
@@ -87,13 +91,18 @@ export function towerHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, s
     if (timber) {
       const out = r + (round ? 2.6 : 1.9); const rise = last ? out * .72 : 1.5; const hollow = Boolean(flight);
       if (hollow) { const k = 1 / Math.cos(Math.PI / n); put('under', new THREE.RingGeometry((r - .02) * k, out * .98 * k, n, 1).rotateZ(Math.PI / n + Math.PI / 2).rotateX(Math.PI / 2).translate(0, y - .06, 0)); } else put('under', drum(n, out * .98, out * .98, .1, y - .1));
-      put(eave, drum(n, out, last ? .3 : r * .84, rise, y, hollow)); solid(n, out, y - .1, y + rise, y, last ? .3 : r * .84, hole); y += last ? rise : rise * .8;
-    } else for (let q = 0; q < 3; q += 1) { const e = r + .3 + q * (look === 'glazed' ? .2 : .32); solid(n, e, y, y + .22, y + .22, e, hole); if (flight) { const k = 1 / Math.cos(Math.PI / n); put(eave, drum(n, e, e, .22, y, true)); for (const [v, flip] of [[0, 1], [.22, -1]]) put(eave, new THREE.RingGeometry((r - .05) * k, e * k, n, 1).rotateZ(Math.PI / n + Math.PI / 2).rotateX((flip * Math.PI) / 2).translate(0, y + v, 0)); } else put(eave, drum(n, e, e, .22, y)); y += .22; }
+      const tip = last ? .3 : r * .84; const upTo = hollow && next ? Math.min(1, (out - next.r + .05) / (out - tip)) : 1; // 收到上一层墙皮为止，不然从楼里看得见
+      put(eave, drum(n, out, out - (out - tip) * upTo, rise * upTo, y, hollow)); solid(n, out, y - .1, y + rise, y, last ? .3 : r * .84, hole);
+      if (built && n <= 12) { const [low, tan, end] = [y, Math.tan(Math.PI / n), last ? .3 : r * .84]; detail(x, z, out, (bake) => { for (let q = 0; q < n; q += 1) { const a = (q * Math.PI * 2) / n; tileUp(bake, new THREE.Matrix4().multiplyMatrices(place(x, low, z, turn), place(0, 0, 0, a)), { long: 2 * out * tan, end: 2 * end * tan, out, deep: out - end, stop: next ? Math.min(1, (out - next.r + .05) / (out - end)) : 1, rise: (t) => t * rise, slant: Math.hypot(out - end, rise), gold: eave === 'gold' ? '-gold' : '', lane: eave === 'gold' ? 'lane-gold' : 'lane', rafters: true }); const c = a + Math.PI / n; bake.put('bell', new THREE.Matrix4().multiplyMatrices(place(x, 0, z, turn), place((Math.sin(c) * out * .97) / Math.cos(Math.PI / n), low - .1, (Math.cos(c) * out * .97) / Math.cos(Math.PI / n)))); } }); }
+      y += last ? rise : rise * .8;
+    } else { if (built && n <= 12) for (let q = 0; q < n; q += 1) { const tan = Math.tan(Math.PI / n); bits(look === 'glazed' ? 'corbel-glaze' : 'corbel').forEach(({ shape }) => { // 每边一段，越往外越长，转角正好对上
+        const own = shape.clone(); own.userData = {}; const p = own.attributes.position; for (let i = 0; i < p.count; i += 1) p.setX(i, p.getX(i) * (2 * r * tan + 2 * p.getZ(i) * tan)); chunk.weld(eave, own, new THREE.Matrix4().multiplyMatrices(place(x, y, z, turn), new THREE.Matrix4().multiplyMatrices(place(0, 0, 0, (q * Math.PI * 2) / n), place(0, 0, r, 0, 1, 1.02)))); }); }
+    for (let q = 0; q < 3; q += 1) { const wide = r + .3 + q * (look === 'glazed' ? .2 : .32); solid(n, wide, y, y + .22, y + .22, wide, hole); const e = built && n <= 12 ? wide - .1 : wide; if (flight) { const k = 1 / Math.cos(Math.PI / n); put(eave, drum(n, e, e, .22, y, true)); for (const [v, flip] of [[0, 1], [.22, -1]]) put(eave, new THREE.RingGeometry((r - .05) * k, e * k, n, 1).rotateZ(Math.PI / n + Math.PI / 2).rotateX((flip * Math.PI) / 2).translate(0, y + v, 0)); } else put(eave, drum(n, e, e, .22, y)); y += .22; } }
   });
   // 台基四面的台阶，挡着别的东西的那面不修。
   const [run, edge] = [base / .8, side * .73]; let foot = spot(0, edge + run + .8);
   for (let q = 0; q < 4; q += 1) { const a = (q * Math.PI) / 2; const at = (d: number): [number, number] => spot(Math.sin(a) * d, Math.cos(a) * d); if (q && !blocks.free(...at(edge + run + .5), 1)) continue; for (let s = 0; s < 9; s += 1) { const [px, pz] = at(edge + ((s + .5) * run) / 9); chunk.weld('stone', boxOf(3, (base * (9 - s)) / 9, run / 9, 4), place(px, 0, pz, turn + a)); } blocks.add(...at(edge + run / 2), 3, run + .1, base, turn + a, 0, true); if (!q) foot = at(edge + run + .8); }
   if (!timber) { put('ridge', drum(sides, side * .2, .2, side * .16 + 1, y)); y += side * .16 + 1; }
-  put(timber ? 'gold' : 'ridge', new THREE.CylinderGeometry(.14, .55, 3.2, 8).translate(0, y + 1.4, 0));
+  if (built) kit(timber ? 'spire-gold' : 'spire-brick', place(0, y - .2, 0, 0, 1, timber ? 1 : 1.3, 1)); else put(timber ? 'gold' : 'ridge', new THREE.CylinderGeometry(.14, .55, 3.2, 8).translate(0, y + 1.4, 0));
   return { x, z, levels: tiers.slice(0, top + 1).map((tier) => tier.y), foot, half: side / 2, height: y };
 }
