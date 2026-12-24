@@ -483,8 +483,11 @@ test.describe('导航、筛选与搜索', () => {
 
   test('opens a random event from the header button and from /?random', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: '随机一事' }).click();
-    await expect(page.locator('.reading-layer')).toBeVisible();
+    // 页面脚本挂好之前点了没有反应：没开就再点。
+    await expect(async () => {
+      if (!(await page.locator('.reading-layer').isVisible())) await page.getByRole('button', { name: '随机一事' }).click({ timeout: 1_000 });
+      await expect(page.locator('.reading-layer')).toBeVisible({ timeout: 1_500 });
+    }).toPass();
     await expect(page).toHaveURL(/#-?\d+-/);
     await page.goto('/?random');
     await expect(page.locator('.reading-layer')).toBeVisible();
