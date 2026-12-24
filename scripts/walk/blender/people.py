@@ -92,7 +92,7 @@ def headgear(kind):
         tall = c.box((0, .014, .112), (.060, .066, .080), .005, rot('x', -.05))
         c.join(np.maximum(crown, -above(.022)))
         c.join(tall, .004)
-        cuff = np.maximum(np.maximum(c.box((0, .012, .078), (.078, .088, .050), .005, rot('x', -.05)), -c.box((0, .012, .10), (.072, .082, .09), .004, rot('x', -.05))), -(np.abs(c.x) + .35 * (c.y < 0) * 0 - .0) - .02)
+        cuff = np.maximum(np.maximum(c.box((0, .005, .078), (.087, .101, .050), .005, rot('x', -.05)), -c.box((0, .005, .10), (.081, .095, .09), .004, rot('x', -.05))), -(np.abs(c.x) + .35 * (c.y < 0) * 0 - .0) - .02)
         c.join(cuff, .006)
     elif kind == 'brim':  # 元：笠帽
         r = np.sqrt(c.x ** 2 + (c.y - .012) ** 2)
