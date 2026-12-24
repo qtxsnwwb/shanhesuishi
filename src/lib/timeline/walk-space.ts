@@ -315,7 +315,7 @@ export function spotAt(city: City, step: number, runs: Run[], x: number, z: numb
   const bridge = city.walk?.bridges?.find((item) => isLive(item, step) && Math.hypot(item.at[0] / SHRINK - x, item.at[1] / SHRINK - z) < 16);
   if (bridge) return { name: bridge.name, kind: '桥', text: bridge.text };
   const zone = city.zones.filter((item) => isLive(item, step) && inRing(zoneRing(item), rx, ry)).sort((p, q) => ringArea(zoneRing(p)) - ringArea(zoneRing(q)))[0];
-  const hall = city.walk?.plans?.filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step) && Math.abs(item.at[0] / SHRINK - x) < item.size[0] / 2 + 5 && Math.abs(item.at[1] / SHRINK - z) < item.size[1] / 2 + 6).sort((p, q) => Math.hypot(p.at[0] / SHRINK - x, p.at[1] / SHRINK - z) - Math.hypot(q.at[0] / SHRINK - x, q.at[1] / SHRINK - z))[0];
+  const hall = city.walk?.plans?.filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step) && Math.abs(item.at[0] / SHRINK - x) < item.size[0] / 2 + 5 && item.at[1] / SHRINK - z < item.size[1] / 2 + 6 && z - item.at[1] / SHRINK < item.size[1] / 2 + 16 /* 殿前的院子也算到了殿 */).sort((p, q) => Math.hypot(p.at[0] / SHRINK - x, p.at[1] / SHRINK - z) - Math.hypot(q.at[0] / SHRINK - x, q.at[1] / SHRINK - z))[0];
   if (hall && zone?.kind === 'palace') return { name: hall.name!, kind: zone.name, text: hall.text ?? '' };
   if (zone) return { name: zone.name, kind: KIND_LABEL[zone.kind], text: zone.text };
   const river = city.rivers.find((item) => isLive(item, step) && lineGap(item.points, rx, ry) < item.width / 2 + 34);

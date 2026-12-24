@@ -130,6 +130,16 @@ export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => gr
 
 /** 直接走进城里的地址：打开城的页面就进街景。 */
 export const walkPath = (city: City) => `/c/${city.name}/#walk-${city.walk!.show + 1}`;
+/** 街景里站在哪、看着哪：x、z 是街景里的米，y 是脚多高，yaw、pitch 是度。 */
+export type WalkView = { x: number; z: number; y: number; yaw: number; pitch: number; hour: string };
+/** 带位置的街景链接：别人点开就站在同一处。 */
+export const walkHash = (step: number, view: WalkView) => `#walk-${step + 1}@${[view.x.toFixed(1), view.z.toFixed(1), view.y.toFixed(1), Math.round(view.yaw), Math.round(view.pitch), view.hour].join(',')}`;
+/** 读网址里的第几步和位置；写得不对的位置当没有。 */
+export const readHash = (hash: string): { step: number; walk: boolean; view: WalkView | null } => {
+  const [, walk, n, at] = hash.match(/^#(walk-)?(\d+)(?:@(.+))?$/) ?? []; const step = Math.max(0, Number(n ?? 1) - 1); if (!walk || !at) return { step, walk: Boolean(walk), view: null };
+  const parts = decodeURIComponent(at).split(','); const [x, z, y, yaw, pitch] = parts.slice(0, 5).map(Number); const hour = parts[5] ?? 'day';
+  return { step, walk: true, view: parts.length === 6 && parts.slice(0, 5).every((part) => part !== '' && Number.isFinite(Number(part))) && ['dawn', 'day', 'dusk', 'night'].includes(hour) ? { x, z, y, yaw, pitch, hour } : null };
+};
 export const walkCover = (city: City) => `/cities/${city.name}.jpg`;
 /** 走进城里时从哪开始。 */
 export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };

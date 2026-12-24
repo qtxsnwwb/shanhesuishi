@@ -97,7 +97,7 @@ test.describe('都城布局', () => {
     await expect(sound).toHaveAttribute('aria-pressed', 'true');
     await sound.click();
     // 顶上放得下，和地图、说明不叠在一起。
-    const boxes = await Promise.all(['.cw-leave', '.cw-years', '.cw-modes', '.cw-hours', '.cw-loud', '.cw-map', '.cw-card'].map(async (name) => ({ name, box: (await walk.locator(name).boundingBox())! })));
+    const boxes = await Promise.all(['.cw-leave', '.cw-years', '.cw-modes', '.cw-hours', '.cw-loud', '.cw-snap', '.cw-help', '.cw-corner', '.cw-card'].map(async (name) => ({ name, box: (await walk.locator(name).boundingBox())! })));
     const hit = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).filter(({ box: b }) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1).map((other) => `${name} 压着 ${other.name}`));
     expect(hit).toEqual([]);
     expect(boxes.filter(({ box }) => box.x < 0 || box.x + box.width > page.viewportSize()!.width + 1).map(({ name }) => name)).toEqual([]);
@@ -173,6 +173,45 @@ test.describe('都城布局', () => {
     await page.keyboard.press('Escape'); await expect(book).toBeHidden(); await expect(walk).toBeVisible(); await page.keyboard.press('Shift+Slash'); await expect(book).toBeVisible();
     // 下次再来，会了的不重复教。
     await page.goto('about:blank'); await enter(); await expect(lesson(steps[1])).toBeVisible(); await expect(walk.locator('.cw-learn > div, .cw-learn-spot')).toHaveCount(phone ? 1 : 2);
+  });
+
+  test('走进城里：名胜能带路、能直接到，到过的打勾；走到人跟前能说话，说的话带出处', async ({ page }) => {
+    test.slow();
+    await page.goto('/c/临安/#walk-3'); const walk = page.getByRole('dialog', { name: /^走进.*临安/ });
+    const ready = () => page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 }); await ready();
+    const open = walk.locator('.cw-sights'); await expect(open).toContainText('名胜'); await open.click();
+    const panel = walk.getByRole('region', { name: '名胜', exact: true }); await expect(panel).toContainText('去过 0 /');
+    await panel.getByRole('button', { name: /^西湖/ }).click(); await expect(panel.getByRole('heading', { level: 3 })).toContainText('西湖');
+    // 带路：清单收起，画面里有标，地图上画出路线，不想去了能取消。
+    await panel.getByRole('button', { name: '带我走过去' }).click(); await expect(panel).toBeHidden(); await expect(walk.locator('.cw-mark')).toContainText('西湖');
+    await expect(walk.locator('.cw-sheet .is-way')).toHaveCount(1, { timeout: 20_000 }); await expect(open).toContainText(/西湖.*米/);
+    await walk.getByRole('button', { name: '不去了' }).click(); await expect(walk.locator('.cw-mark')).toBeHidden(); await expect(open).toContainText('名胜');
+    // 直接到，到了就打勾；Esc 先收清单，不离开街景。
+    await open.click(); await panel.getByRole('button', { name: /^雷峰塔/ }).click(); await panel.getByRole('button', { name: '直接到' }).click();
+    await expect(open).toContainText(/[1-9]\d* \//, { timeout: 15_000 }); await open.click(); await expect(panel.getByRole('button', { name: '雷峰塔，去过' })).toBeVisible();
+    await page.keyboard.press('Escape'); await expect(panel).toBeHidden(); await expect(walk).toBeVisible();
+    // 站到守门的兵跟前。
+    await page.evaluate(() => { const city = (window as any).cityWalk; const post = city.world().posts[0]; city.put(post[0] + Math.sin(post[2]) * 2, post[1] + Math.cos(post[2]) * 2, 0); city.look(post[2] + Math.PI, .1); });
+    const call = walk.getByRole('button', { name: /和守门的兵说话/ }); await expect(call).toBeVisible({ timeout: 15_000 });
+    const said = walk.locator('.cw-say'); if (page.viewportSize()!.width < 760) await call.dispatchEvent('click'); else await page.keyboard.press('e');
+    await expect(said).toContainText('守门的兵'); await expect(said).toContainText('《梦粱录》'); await expect(said).toContainText('不是原话');
+    await page.evaluate(() => (window as any).cityWalk.goTo(200, 300)); await expect(said).toBeHidden({ timeout: 15_000 });
+  });
+
+  test('走进城里：拍照能存图、能复制链接，链接点开站在同一处；平面图上点一处能走进去看', async ({ page }) => {
+    test.slow(); const ready = () => page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
+    await page.goto('/c/隋唐长安/#walk-2'); await ready(); await page.evaluate(() => { const city = (window as any).cityWalk; city.goTo(620, 700); city.look(1, .1); city.setHour('dusk'); });
+    const walk = page.getByRole('dialog', { name: '走进隋唐长安城' }); await walk.getByRole('button', { name: '拍照' }).click(); const shot = walk.getByRole('region', { name: '拍好的照片' });
+    await expect(shot.getByRole('img', { name: /^隋唐长安/ })).toHaveAttribute('src', /^blob:/, { timeout: 15_000 }); await expect(shot.getByRole('link', { name: '存成图片' })).toHaveAttribute('download', /^山河岁时-隋唐长安-.+年\.jpg$/);
+    // 剪贴板不让用的时候，把链接摆出来让人自己复制。
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('不让')) } }); });
+    await shot.getByRole('button', { name: '复制链接' }).click(); const link = await shot.getByRole('textbox', { name: '这个位置的链接' }).inputValue(); expect(link).toMatch(/#walk-2@.+,dusk$/);
+    const was = await page.evaluate(() => (window as any).cityWalk.state()); await page.keyboard.press('Escape'); await expect(shot).toBeHidden(); await expect(walk).toBeVisible();
+    await page.goto('about:blank'); await page.goto(link); await ready(); const now = await page.evaluate(() => (window as any).cityWalk.state()); expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(.3); expect(Math.cos(now.yaw - was.yaw)).toBeGreaterThan(.99); await expect(walk.getByRole('button', { name: '天色：黄昏' })).toBeVisible();
+    // 平面图上看中一处，从那里进城。
+    await page.goto('about:blank'); await page.goto(`${CHANGAN}#2`); await page.locator('.cp-places').getByRole('button', { name: '大明宫' }).click(); await page.getByRole('button', { name: '走进去看' }).click(); await ready();
+    await expect(walk.getByRole('heading', { level: 2 })).not.toContainText('城外'); await expect(walk.locator('.cw-sights')).toContainText(/[1-9]\d* \//, { timeout: 15_000 });
+    await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page.getByRole('button', { name: '走进去看' })).toBeFocused();
   });
 
   test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {

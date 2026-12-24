@@ -3,7 +3,7 @@
 import type { WalkWorld } from './walk-world';
 
 export type Skill = 'walk' | 'look' | 'jump' | 'run' | 'fly' | 'zoom';
-export type Tip = 'wall' | 'fence' | 'climb' | 'swim' | 'shore' | 'door';
+export type Tip = 'wall' | 'fence' | 'climb' | 'swim' | 'shore' | 'door' | 'tower';
 /** 做过几次就算会了；一直不照着做，提过几回也不再提。 */
 export const ENOUGH = 2; export const PATIENCE = 5;
 /** 一条提示最多停多久、隔多久才再出来，毫秒。 */
@@ -19,6 +19,7 @@ export function tipAt(world: WalkWorld, me: Look): Tip | null {
   if (me.air) return null; if (me.afloat) return 'shore';
   const [s, c] = [Math.sin(me.face), Math.cos(me.face)]; const ahead = (x: number, z: number) => { const [dx, dz] = [x - me.x, z - me.z]; const d = Math.hypot(dx, dz); return d < .6 || (dx * s + dz * c) / d > .6 ? d : Infinity; };
   if ([...world.blocks.doors, ...world.rooms.doors()].some((door) => Math.abs(door.y - me.foot) < 1 && Math.abs(door.open) < .1 && ahead(door.x, door.z) < 4.5)) return 'door';
+  if (world.towers.some((tower) => tower.levels.length > 1 && me.foot < tower.levels[1] - 1 && (ahead(...tower.foot) < 9 || Math.hypot(tower.x - me.x, tower.z - me.z) < tower.half + 2))) return 'tower';
   if (me.foot > 2) return null; // 已经在高处了，下面几条都用不上
   if (world.ways.some((way) => ahead(...way.foot) < 9 || Math.hypot(way.foot[0] - me.x, way.foot[1] - me.z) < 2.5)) return 'climb';
   for (const d of [1.5, 2.5, 3.5]) if (world.wet(me.x + s * d, me.z + c * d)) return me.foot < 1 ? 'swim' : null;
@@ -42,14 +43,14 @@ const LESSONS: Record<'walk' | 'fly', Array<[Skill, string, string]>> = {
 const TOUCH: Partial<Record<Skill, string>> = { walk: '拖这里走', fly: '拖这里飞', look: '拖画面转头', jump: '连按跳得更高' };
 const tipHtml = (tip: Tip, touch: boolean) => {
   const again = touch ? '连按「跳」，' : `${cap('空格', true)}连按几下，`;
-  return { wall: `${again}翻过城墙`, fence: `${again}翻过墙去`, climb: '顺着马道往上走，能登上城楼', swim: '走下去就能游泳', shore: '朝岸边游，自己就上岸', door: '朝门走，自己就开' }[tip];
+  return { wall: `${again}翻过城墙`, fence: `${again}翻过墙去`, climb: '顺着马道往上走，能登上城楼', tower: '塔里有楼梯，一层层走上去', swim: '走下去就能游泳', shore: '朝岸边游，自己就上岸', door: '朝门走，自己就开' }[tip];
 };
 /** 「操作」里的全部说明。 */
 export const manual = (touch: boolean) => {
   const rows: Array<[string, string] | null> = touch
     ? [['左边圆盘', '往哪拖就往哪走，拖到边上快跑'], ['拖动画面', '转头看'], ['「跳」', '点一下跳一下，连点跳得更高']]
     : [[['↑', '↓', '←', '→'].map((text) => cap(text)).join(''), '前后左右走，W A S D 也行'], ['拖动画面', '转头看'], [cap('Shift'), '按住快跑、快游'], [cap('空格'), '跳；连按几下跳得更高'], ['滚轮', '拉近拉远；飞起来时升降']];
-  rows.push(null, ['推门', '朝门走，自己就开'], ['翻墙、上房', touch ? '对着墙连按「跳」' : '对着墙连按空格'], ['上城楼', '城门里侧有马道，走上去'], ['下水', '走进河里就游，朝岸游就上岸'], ['去远处', touch ? '点开地图，再点要去的地方' : '点右下角的地图，直接过去']);
+  rows.push(null, ['推门', '朝门走，自己就开'], ['翻墙、上房', touch ? '对着墙连按「跳」' : '对着墙连按空格'], ['上城楼、登塔', '城门里侧有马道，塔里有楼梯'], ['和人说话', touch ? '走到跟前，点他头上的字' : `走到跟前，按 ${cap('E')}`], ['下水', '走进河里就游，朝岸游就上岸'], ['找名胜', '点地图下面的「名胜」，可以带路'], ['去远处', touch ? '点开地图，再点要去的地方' : '点右下角的地图，直接过去']);
   return `<dl>${rows.map((row) => (row ? `<div><dt>${row[0]}</dt><dd>${row[1]}</dd></div>` : '<hr>')).join('')}</dl>`;
 };
 
