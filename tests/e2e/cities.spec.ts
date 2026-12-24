@@ -103,7 +103,7 @@ test.describe('都城布局', () => {
     expect(boxes.filter(({ box }) => box.x < 0 || box.x + box.width > page.viewportSize()!.width + 1).map(({ name }) => name)).toEqual([]);
   });
 
-  test('走进城里：能跳，朝门走能推开，民居进得去，大殿的台阶上得去', async ({ page }) => {
+  test('走进城里：能跳，朝门走能推开，民居进得去，大殿的台阶上得去，走进水里会游泳', async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto('/c/隋唐长安/#walk-3'); const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
@@ -120,7 +120,34 @@ test.describe('都城布局', () => {
     // 台阶：从地面走到台基上。
     await page.evaluate(() => { const walk1 = (window as any).cityWalk; const door = walk1.world().blocks.doors.find((item: any) => item.y > .7 && item.y < 1.9); const out = 6; walk1.put(door.x + door.sin * out, door.z + door.cos * out); walk1.look(Math.atan2(door.sin, door.cos) + Math.PI, .1); });
     await page.keyboard.down('ArrowUp'); await expect.poll(async () => (await state()).y, { timeout: 20_000 }).toBeGreaterThan(.6); await page.keyboard.up('ArrowUp');
+    // 走进曲江池就游起来。
+    await page.evaluate(() => { const walk1 = (window as any).cityWalk; const world = walk1.world(); const ring: Array<[number, number]> = world.lakes[0]; const cx = ring.reduce((sum, [x]) => sum + x / ring.length, 0); const cz = ring.reduce((sum, [, z]) => sum + z / ring.length, 0); for (const [x, z] of ring) { const long = Math.hypot(x - cx, z - cz); const at = (d: number) => [x + ((x - cx) / long) * d, z + ((z - cz) / long) * d]; if (world.water(...at(1.5)) || ![1.5, .5, -1, -3].every((d) => world.blocks.free(...at(d), .6))) continue; const [ox, oz] = at(1.5); walk1.put(ox, oz); walk1.look(Math.atan2(cx - x, cz - z), .2); return; } });
+    await page.keyboard.down('ArrowUp'); await expect.poll(async () => (await state()).afloat, { timeout: 20_000 }).toBe(true); await page.keyboard.up('ArrowUp');
     await expect(walk.getByRole('button', { name: '跳', exact: true })).toBeVisible({ visible: test.info().project.name === 'mobile' });
+  });
+
+  test('走进城里：连按几下空格翻过城墙，沿着马道走上城头，城楼的门推得开', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.goto('/c/隋唐长安/#walk-2'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
+    const state = () => page.evaluate(() => (window as any).cityWalk.state());
+    // 城里贴着外城墙站好，面朝城外。
+    const start = () => page.evaluate(() => {
+      const walk = (window as any).cityWalk; const world = walk.world(); const long = (run: any) => Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]); const run = world.runs.filter((item: any) => item.kind === 'outer').sort((p: any, q: any) => long(q) - long(p))[0]; const [ux, uz] = [(run.b[0] - run.a[0]) / long(run), (run.b[1] - run.a[1]) / long(run)];
+      for (let s = long(run) * .3; s < long(run) * .9; s += 3) for (const f of [1, -1]) { const at = (d: number) => [run.a[0] + ux * s - uz * d * f, run.a[1] + uz * s + ux * d * f] as const; if (world.inside(...at(7)) && world.blocks.free(...at(7), 1.5) && world.blocks.free(...at(-7), 2)) { walk.put(...at(5)); walk.look(Math.atan2(uz * f, -ux * f), .2); return { x: at(0)[0], z: at(0)[1], nx: -uz * f, nz: ux * f }; } }
+      throw new Error('找不到能翻的城墙');
+    });
+    await expect(async () => {
+      // 逐帧盯着：人越过墙的中线就算翻过去了，走是走不过去的。
+      const wall = await start(); const over = page.evaluate(({ x, z, nx, nz }) => new Promise<boolean>((done) => { const { cityWalk } = window as any; const from = performance.now(); const look = () => { const now = cityWalk.state(); if ((now.x - x) * nx + (now.z - z) * nz < 0 && now.y > 6) done(true); else if (performance.now() - from > 15_000) done(false); else requestAnimationFrame(look); }; look(); }), wall);
+      await page.keyboard.down('ArrowUp'); for (let i = 0; i < 6; i += 1) { await page.keyboard.press('Space'); await page.waitForTimeout(170); }
+      const done = await over; await page.keyboard.up('ArrowUp'); expect(done).toBe(true);
+    }).toPass({ timeout: 50_000 });
+    // 马道：不用跳，从地面走到城头。
+    const high = await page.evaluate(() => { const walk = (window as any).cityWalk; const way = walk.world().ways[0]; walk.put(...way.foot); walk.look(Math.atan2(way.top[0] - way.foot[0], way.top[1] - way.foot[1]), .2); return way.high; });
+    await page.keyboard.down('ArrowUp'); await expect.poll(async () => (await state()).y, { timeout: 20_000 }).toBeGreaterThan(high - .1); await page.keyboard.up('ArrowUp');
+    // 城楼：站在门外朝门走，走到门里面。
+    const door = await page.evaluate(() => { const walk = (window as any).cityWalk; const door1 = walk.world().blocks.doors.find((item: any) => item.y > 7); walk.put(door1.x + door1.sin * 2.2, door1.z + door1.cos * 2.2, door1.y); walk.look(Math.atan2(-door1.sin, -door1.cos), .1); return { x: door1.x, z: door1.z, sin: door1.sin, cos: door1.cos }; });
+    await page.keyboard.down('ArrowUp'); await expect.poll(async () => { const now = await state(); return (now.x - door.x) * door.sin + (now.z - door.z) * door.cos; }, { timeout: 20_000 }).toBeLessThan(-.6); await page.keyboard.up('ArrowUp'); expect((await state()).y).toBeGreaterThan(7);
   });
 
   test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {

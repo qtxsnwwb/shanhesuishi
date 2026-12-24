@@ -20,6 +20,7 @@ export function makeSound() {
   const insects = gain(0); { const chirp = gain(0, insects); const tone = audio.createOscillator(); tone.frequency.value = 4300; tone.connect(chirp); tone.start(); sway(chirp.gain, 19, .5); }
   const tap = (loud: number, long: number, at = audio.currentTime) => { const shell = gain(0); shell.gain.setValueAtTime(loud, at); shell.gain.exponentialRampToValueAtTime(.0001, at + long); return { shell, at }; };
   const step = () => { const { shell, at } = tap(.16 + Math.random() * .05, .11); hiss(filter('lowpass', 520 + Math.random() * 260, .8, shell), at, .12); };
+  const plash = (loud: number, long: number) => { const { shell, at } = tap(loud, long); const wash = filter('bandpass', 900, .6, shell); wash.frequency.setValueAtTime(1500, at); wash.frequency.exponentialRampToValueAtTime(420, at + long); hiss(wash, at, long); };
   const drum = (at: number, loud = .8) => { const { shell } = tap(loud, .9, at); const tone = audio.createOscillator(); tone.frequency.setValueAtTime(118, at); tone.frequency.exponentialRampToValueAtTime(52, at + .25); tone.connect(shell); tone.start(at); tone.stop(at + 1); };
   const clack = (at: number) => { const { shell } = tap(.13, .12, at); const tone = audio.createOscillator(); tone.type = 'triangle'; tone.frequency.value = 780; tone.connect(filter('bandpass', 800, 5, shell)); tone.start(at); tone.stop(at + .2); };
   const bird = () => { const at = audio.currentTime; const base = 2300 + Math.random() * 1500; const n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i += 1) { const t = at + i * .13; const { shell } = tap(.022, .1, t); const tone = audio.createOscillator(); tone.frequency.setValueAtTime(base, t); tone.frequency.exponentialRampToValueAtTime(base * (1.15 + Math.random() * .3), t + .08); tone.connect(shell); tone.start(t); tone.stop(t + .12); } };
@@ -37,7 +38,9 @@ export function makeSound() {
     /** 落地一声，推门一声。 */
     thud: () => { if (!on) return; const { shell, at } = tap(.34, .16); hiss(filter('lowpass', 300, .8, shell), at, .18); },
     creak: () => { if (!on) return; const at = audio.currentTime; const { shell } = tap(.07, .55, at); const tone = audio.createOscillator(); tone.type = 'sawtooth'; tone.frequency.setValueAtTime(92, at); tone.frequency.linearRampToValueAtTime(148, at + .3); tone.frequency.linearRampToValueAtTime(110, at + .5); tone.connect(filter('bandpass', 720, 6, shell)); tone.start(at); tone.stop(at + .6); },
-    walk: (total: number) => { if (!on) return; if (total < walked) walked = total; if (total - walked > 1.5) { walked = total; step(); } },
+    walk: (total: number, afloat = false) => { if (!on) return; if (total < walked) walked = total; if (total - walked > (afloat ? 2.1 : 1.5)) { walked = total; if (afloat) plash(.09, .4); else step(); } },
+    /** 下水的一声。 */
+    splash: () => { if (on) plash(.3, .75); },
     dispose: () => { on = false; void audio.close(); },
   };
 }

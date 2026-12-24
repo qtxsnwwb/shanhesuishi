@@ -1,28 +1,8 @@
-// 台阶上得去、门推得开、房子进得去：照走路的规矩，从屋里往外一步步找路，走到街面才算通。
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+// 碰撞和推门的规矩，再查几座城的房子进不进得去。
+import { describe, expect, it } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
-import { Blocks, pushDoors, STEP } from '../../src/lib/timeline/walk-space';
-import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
-
-beforeAll(() => {
-  const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
-  vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
-});
-
-/** 从屋里一点往外走（不许往下跳），走到离门 far 米外的平地就算通。 */
-export const wayOut = (world: WalkWorld, x0: number, z0: number, y0: number, far: number) => {
-  const { blocks } = world; const S = .4; const seen = new Set<string>(); const queue: Array<[number, number, number]> = [[x0, z0, y0]];
-  while (queue.length && seen.size < 40000) {
-    const [x, z, foot] = queue.shift()!;
-    if (Math.hypot(x - x0, z - z0) > far && foot - world.height(x, z) < .05 && world.height(x, z) < .05) return true;
-    for (let k = 0; k < 8; k += 1) {
-      const a = (k * Math.PI) / 4; const [tx, tz] = [x + Math.cos(a) * S, z + Math.sin(a) * S]; const [nx, nz] = blocks.push(tx, tz, .42, foot); if (Math.hypot(nx - tx, nz - tz) > .3) continue;
-      const key = `${Math.round(nx * 4)},${Math.round(nz * 4)},${Math.round(foot / .4)}`; if (seen.has(key)) continue; if (world.wet(nx, nz) || !world.climb(x, z, nx, nz, foot)) continue;
-      const under = Math.max(world.height(nx, nz), blocks.floor(nx, nz, foot)); if (Math.abs(under - foot) > STEP) continue; seen.add(key); queue.push([nx, nz, under]);
-    }
-  }
-  return false;
-};
+import { Blocks, pushDoors } from '../../src/lib/timeline/walk-space';
+import { roomy } from './walk-rooms';
 
 describe('碰撞按高度算', () => {
   it('够得着的台子能踩上去，够不着的挡路，推开的门不挡', () => {
@@ -39,19 +19,5 @@ describe('碰撞按高度算', () => {
   });
 });
 
-describe.each(CITIES.map((city) => [city.name, city] as const))('%s的房子进得去', (_, city) => {
-  // 每座城查两步：中间一步、最后一步（有的城那时已经毁了，没有房子）。
-  it.each([...new Set([Math.floor((city.steps.length - 1) / 2), city.steps.length - 1])].map((step) => [step + 1, step] as const))('第 %i 步：殿门、宫门、民居、铺子', async (_n, step) => {
-    const world = buildWorld(city, step); const { blocks, rooms } = world; const lost: string[] = []; blocks.doors.forEach((door) => { door.block.off = true; });
-    let count = 0; for (const door of blocks.doors) { count += 1; if (count % 20 === 0) await new Promise((done) => { setTimeout(done, 2); }); const at = (s: number) => [door.x + door.sin * s, door.z + door.cos * s] as const; const [x, z] = at(-1.1); if (!wayOut(world, x, z, door.y, 6)) lost.push(`门 ${Math.round(door.x)},${Math.round(door.z)} 高${door.y.toFixed(1)}`); }
-    const doors = lost.length; let [homes, shut] = [0, 0]; const some = rooms.sites.filter((_, i) => i % Math.max(1, Math.floor(rooms.sites.length / 60)) === 0);
-    for (const site of some) {
-      await new Promise((done) => { setTimeout(done, 1); }); rooms.open(site); const live = rooms.doorsOf(site); live.forEach((door) => { door.block.off = true; });
-      for (const house of site.houses) { homes += 1; const [s, c] = [Math.sin(house.turn), Math.cos(house.turn)]; const deep = house.d / 2 - 1.1; if (!wayOut(world, house.x + s * deep, house.z + c * deep, .05, site.r + 5)) { shut += 1; lost.push(`${house.room} ${Math.round(house.x)},${Math.round(house.z)} 宽${house.w.toFixed(1)}`); } }
-      rooms.shut(site);
-    }
-    if (step < city.steps.length - 1) expect(homes, '城里要有能进的房子').toBeGreaterThan(20);
-    console.log(city.name, step + 1, `门 ${blocks.doors.length} 不通 ${doors}；房 ${homes} 不通 ${shut}`, lost.slice(0, 14).join(' | ')); world.dispose();
-    expect(doors / Math.max(1, blocks.doors.length)).toBeLessThan(.04); expect(shut / Math.max(1, homes)).toBeLessThan(.12);
-  }, 40_000);
-});
+const elsewhere = ['隋唐长安', '临安', '建康', '汴京', '隋唐洛阳', '北京'];
+roomy(CITIES.map((city) => city.name).filter((name) => !elsewhere.includes(name)));

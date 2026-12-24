@@ -6,6 +6,7 @@ import { makeLife, type Life } from './walk-life';
 import { eraOf, makePerson, WATER_TIME, type Era, type Room } from './walk-parts';
 import { HOURS, LOOKS, makeSky, NIGHTS, type Hour } from './walk-sky';
 import { makeSound } from './walk-sound';
+import { makeWake } from './walk-swim';
 import { gatePoint, pushDoors, SHRINK, spotAt, STEP, TALL, toWalk, type Run } from './walk-space';
 import { buildWorld, disposeStock, type WalkWorld } from './walk-world';
 
@@ -14,7 +15,9 @@ const MODES: Array<[Mode, string]> = [['follow', '跟着小人'], ['eyes', '第�
 const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'run' | 'jump'> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ShiftLeft: 'run', ShiftRight: 'run' };
 /** 起跳的速度和下坠的快慢：能跳一米高，够上矮桌、货摊。 */
 const LEAP = 5.2; const FALL = 13;
-const WALK = 5; const RUN = 13; const BODY = .42; const EYE = 1.62;
+/** 半空里再按还能往上蹬几下：一共能蹿到八九米，翻得过城墙。 */
+const HOPS = 5; const KICK = 6.2;
+const WALK = 5; const RUN = 13; /** 游泳，按住 Shift 游快些。 */ const SWIM = 2.6; const DASH = 4.6; const BODY = .42; const EYE = 1.62;
 /** 走进屋里时左下角的说明。 */
 const SEATS: Record<Era, string> = { han: '汉代人席地坐，用矮榻和矮几。', jin: '南北朝仍以席地坐为主，胡床一类的坐具从北方传来。', tang: '唐代席地坐和垂足坐并存，矮榻矮几还很常见。', song: '宋代高桌高椅已经普及，人们垂足而坐。', ming: '明代桌椅柜架样样齐全，北方人家多睡火炕。' };
 const INDOORS: Partial<Record<Room, [string, string]>> = { home: ['民居', '床榻、几案、箱子、灶台，一间屋里过日子。'], shop: ['铺子', '靠墙是货架，前面是柜台。'], office: ['厢房', '靠墙是书架，前面摆着案子。'] };
@@ -106,15 +109,28 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   const dressOf = (at: number) => (Array.isArray(walk.dress) ? walk.dress[at] : walk.dress) ?? 'tang'; let dress = dressOf(step); let person = makePerson(dress); scene.add(person.group);
 
   // ---- 走路 ----
-  const start = toWalk(walkStart(city, step)); const me = { x: start[0], z: start[1], face: Math.PI, y: 0, walked: 0, pace: 0, /** 脚实际多高；y 是画出来的，跟得慢一点。 */ foot: 0, rise: 0, air: false };
-  const view = { yaw: Math.PI, pitch: .16, back: 5.6, back2: 5.6, height: 70 };
+  const start = toWalk(walkStart(city, step)); const me = { x: start[0], z: start[1], face: Math.PI, y: 0, walked: 0, pace: 0, /** 脚实际多高；y 是画出来的，跟得慢一点。 */ foot: 0, rise: 0, air: false, /** 半空里又蹬了几下；want 是按了还没蹬的，画得慢时一帧里按好几下也不会漏；since 是离上一下多久。 */ hops: 0, want: 0, since: 0, /** 正从檐下往外翻：让到哪里、檐口多高。 */ slip: null as null | { x: number; z: number; nx: number; nz: number; top: number; wait: number }, /** 在不在水里；wet 是画出来的程度，慢慢变。 */ afloat: false, wet: 0, go: 0, beat: 0, low: 0 };
+  const view = { yaw: Math.PI, pitch: .16, tilt: .16, back: 5.6, back2: 5.6, height: 70 };
   let world: WalkWorld | null = null; let life: Life | null = null; let sound: ReturnType<typeof makeSound> | null = null; let waterNear = 0; const keys = new Set<string>(); const lean = { x: 0, y: 0 }; let looked = -9999;
   let [far, farFly] = weak ? [150, 420] : [small ? 260 : 460, small ? 620 : 1000];
   let [shadowAt, dirty] = [ new THREE.Vector3(1e9, 0, 0), true];
-  const free = (x: number, z: number) => !world!.wet(x, z);
-  /** 落到最近的一块空地上，不会卡在墙里。 */
-  const land = (x: number, z: number) => { for (let r = 0; r < 90; r += 1.5) for (let a = 0; a < Math.PI * 2; a += r ? Math.min(1, 2 / r) : 7) { const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r]; if (world!.blocks.free(px, pz, .9) && free(px, pz)) { me.x = px; me.z = pz; me.foot = me.y = world!.height(px, pz); me.air = false; me.rise = 0; return; } } };
-  const jump = () => { if (mode === 'fly' || me.air || !world) return; me.air = true; me.rise = LEAP; dirty = true; };
+  const wake = makeWake(scene, (x, z) => Boolean(world?.water(x, z)));
+  /** 落到最近的一块空地或水面上，不会卡在墙里。 */
+  const land = (x: number, z: number) => { for (let r = 0; r < 90; r += 1.5) for (let a = 0; a < Math.PI * 2; a += r ? Math.min(1, 2 / r) : 7) { const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r]; if (world!.blocks.free(px, pz, .9)) { me.x = px; me.z = pz; me.foot = me.y = world!.height(px, pz); me.air = false; me.rise = 0; return; } } };
+  const jump = () => {
+    if (mode === 'fly' || !world) return; if (me.air) { me.want = Math.min(me.want + 1, HOPS - me.hops); return; }
+    me.hops = me.want = me.since = 0; me.air = true; me.rise = me.afloat ? LEAP * .7 : LEAP; dirty = true; };
+  /** 游泳时身子要离岸多远：放平了占的地方大。 */
+  const berth = () => .55 + .45 * me.go;
+  /** 离岸太近就往水中间让一让，手脚不会插进石岸。两边都是岸的窄沟，让到正中。 */
+  const offshore = (dt: number) => {
+    const reach = berth(); let [ax, az, near] = [0, 0, 0];
+    for (let i = 0; i < 16; i += 1) { const [c, s] = [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]; for (let r = .2; r <= reach + .01; r += .2) if (!world!.water(me.x + c * r, me.z + s * r)) { ax -= c * (reach - r + .1); az -= s * (reach - r + .1); near = Math.max(near, reach - r + .1); break; } }
+    const long = Math.hypot(ax, az); if (long < .02) return; const go = Math.min(near, dt * 5); const [x, z] = [me.x + (ax / long) * go, me.z + (az / long) * go];
+    if (world!.water(x, z) && world!.blocks.free(x, z, BODY) && world!.pass(me.x, me.z, x, z, me.foot)) { me.x = x; me.z = z; dirty = true; }
+  };
+  /** 朝着岸游，到了岸边就撑上去：前面得是能站的地方。 */
+  const landing = (heading: number) => { const [s, c] = [Math.sin(heading), Math.cos(heading)]; const reach = berth() * 1.3; if (world!.water(me.x + s * reach, me.z + c * reach)) return false; const [x, z] = [me.x + s * (reach + .8), me.z + c * (reach + .8)]; return !world!.water(x, z) && world!.ground(x, z, me.foot) < .5 && world!.blocks.free(x, z, BODY); };
   /** 从这里往一个方向看，多远碰到墙。 */
   const clear = (yaw: number) => { let d = 1; const y = world!.height(me.x, me.z) + 1.6; while (d < 40 && !world!.blocks.hits(me.x + Math.sin(yaw) * d, y, me.z + Math.cos(yaw) * d)) d += 1; return d; };
   /** 落地要是正对着墙，或者背后太挤，就转向最开阔的一边。 */
@@ -138,9 +154,9 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   }
   const busyness = () => (hour === 'night' ? (NIGHTS[walk.night[step]].market ? .85 : 0) : hour === 'dawn' ? .55 : hour === 'dusk' ? .8 : 1);
   function setMode(next: Mode) {
-    if (next === 'fly' && mode !== 'fly') view.pitch = .42; else if (next !== 'fly' && mode === 'fly') { view.pitch = next === 'eyes' ? .02 : .16; if (world) land(me.x, me.z); } else if (next === 'eyes') view.pitch = .02;
+    if (next === 'fly' && mode !== 'fly') { view.pitch = .42; me.afloat = false; me.wet = 0; wake.clear(); } else if (next !== 'fly' && mode === 'fly') { view.pitch = next === 'eyes' ? .02 : .16; if (world) land(me.x, me.z); } else if (next === 'eyes') view.pitch = .02;
     me.face = view.yaw; mode = next; modes.show(MODES.findIndex(([key]) => key === next));
-    hint.innerHTML = touch ? '左下角拖动走路，拖画面转头，朝门走就能推开' : next === 'fly' ? '<b>方向键</b>飞 · <b>拖动</b>转头 · <b>滚轮</b>升降' : '<b>方向键</b>走 · <b>拖动</b>转头 · <b>空格</b>跳 · <b>Shift</b> 快跑 · 朝门走就推开'; hint.classList.remove('is-done'); clearTimeout(hintGone); hintGone = window.setTimeout(() => hint.classList.add('is-done'), 15_000); dirty = true; shadowAt.x = 1e9;
+    hint.innerHTML = touch ? '左下角拖动走路，拖画面转头，连按跳能翻墙，朝门走就推开' : next === 'fly' ? '<b>方向键</b>飞 · <b>拖动</b>转头 · <b>滚轮</b>升降' : '<b>方向键</b>走 · <b>拖动</b>转头 · <b>空格</b>跳，连按能翻墙 · <b>Shift</b> 快跑 · 朝门走就推开'; hint.classList.remove('is-done'); clearTimeout(hintGone); hintGone = window.setTimeout(() => hint.classList.add('is-done'), 15_000); dirty = true; shadowAt.x = 1e9;
   }
 
   // ---- 地名牌 ----
@@ -172,7 +188,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     // 停在按钮上按空格是按按钮，不是跳。
     if (event.code === 'Space' && (event.target as HTMLElement).closest('button')) return;
     event.preventDefault(); event.stopPropagation();
-    if (name === 'jump') { if (event.type === 'keydown') jump(); return; }
+    if (name === 'jump') { if (event.type === 'keydown' && !(event.repeat && me.air)) jump(); /* 一直按着不算连按 */ return; }
     if (event.type === 'keydown') keys.add(name); else keys.delete(name);
   };
   dialog.addEventListener('keydown', onKey); dialog.addEventListener('keyup', onKey);
@@ -203,8 +219,8 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   let closed = false; let spotNow = ''; let last = performance.now(); let [sinceSlow, frames, spent] = [0, 0, 0]; let [wide, high, barHigh] = [0, 0, 84]; let raf = 0; let mapAt = 0; let [lively, heard, cost] = [0, 0, 0]; let shadeSoon = 0; let indoors = 0; const going = { x: 0, z: 0 };
   const fit = () => { wide = stage.clientWidth; high = stage.clientHeight; barHigh = bar.offsetHeight + 20; renderer.setSize(wide, high, false); camera.aspect = wide / high; camera.updateProjectionMatrix(); dirty = true; };
   const watch = new ResizeObserver(fit); watch.observe(stage); fit();
-  /** 脚下最高能踩到哪：地面、台基、台阶、桌面。 */
-  const footing = () => Math.max(world!.height(me.x, me.z), world!.blocks.floor(me.x, me.z, me.foot));
+  /** 脚下最高能踩到哪：地面、水面、台基、台阶、桌面。 */
+  const footing = (feet = me.foot) => Math.max(world!.ground(me.x, me.z, feet), world!.blocks.floor(me.x, me.z, feet));
   const target = new THREE.Vector3(); const behind = new THREE.Vector3();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); const real = now - last; last = now;
@@ -213,12 +229,14 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     // yaw 是镜头朝向：0 朝南（+z），π 朝北。
     let speed = 0; going.x = going.z = 0;
     if (push > .05) {
-      const heading = view.yaw - Math.atan2(ix, -iy); const fast = keys.has('run') || (touch && push > .92); speed = (mode === 'fly' ? (fast ? 110 : 48) * Math.max(.4, view.height / 90) : fast ? RUN : WALK) * push;
-      const [dx, dz] = [Math.sin(heading) * speed * dt, Math.cos(heading) * speed * dt]; going.x = Math.sin(heading); going.z = Math.cos(heading); const [ox, oz] = [me.x, me.z];
+      const heading = view.yaw - Math.atan2(ix, -iy); const fast = keys.has('run') || (touch && push > .92); speed = (mode === 'fly' ? (fast ? 110 : 48) * Math.max(.4, view.height / 90) : me.afloat ? (fast ? DASH : SWIM) : fast ? RUN : WALK) * push;
+      const lapse = me.air && mode !== 'fly' ? Math.min(.2, real / 1000) : dt; /* 半空里横着飞和往下坠用同一个钟，画得慢也翻得过墙 */ let [dx, dz] = [Math.sin(heading) * speed * lapse, Math.cos(heading) * speed * lapse]; going.x = Math.sin(heading); going.z = Math.cos(heading); const [ox, oz] = [me.x, me.z];
+      if (me.slip) { const into = Math.min(0, dx * me.slip.nx + dz * me.slip.nz); dx -= into * me.slip.nx; dz -= into * me.slip.nz; } // 正从檐下翻出去，先别往里顶
+      if (me.afloat && landing(heading)) { me.air = true; me.afloat = false; me.rise = 3.7; }
       if (mode === 'fly') { const [x, y, w, h] = city.box.map((value) => value / SHRINK); me.x = clamp(me.x + dx, x - 250, x + w + 250); me.z = clamp(me.z + dz, y - 250, y + h + 250); }
       else {
-        const parts = Math.ceil((speed * dt) / .3); // 切成小步，跑得再快也穿不过墙
-        for (let i = 0; i < parts; i += 1) { let [nx, nz] = world.blocks.push(me.x + dx / parts, me.z + dz / parts, BODY, me.foot); const go = (tx: number, tz: number) => free(tx, tz) && world!.climb(me.x, me.z, tx, tz, me.foot); if (!go(nx, nz)) { if (go(nx, me.z)) nz = me.z; else if (go(me.x, nz)) nx = me.x; else [nx, nz] = [me.x, me.z]; } me.x = nx; me.z = nz; if (!me.air) { const under = footing(); if (under >= me.foot - STEP) me.foot = under; else { me.air = true; me.rise = 0; } } }
+        const parts = Math.ceil((speed * lapse) / .3); // 切成小步，跑得再快也穿不过墙
+        for (let i = 0; i < parts; i += 1) { let [nx, nz] = world.blocks.push(me.x + dx / parts, me.z + dz / parts, BODY, me.foot); const go = (tx: number, tz: number) => world!.pass(me.x, me.z, tx, tz, me.foot); if (!go(nx, nz)) { if (go(nx, me.z)) nz = me.z; else if (go(me.x, nz)) nx = me.x; else [nx, nz] = [me.x, me.z]; } me.x = nx; me.z = nz; if (!me.air && !me.afloat && world.afloat(nx, nz, 0) && me.foot < .5) { me.air = true; me.rise = 1.9; /* 走到水边是跳下去 */ } if (!me.air) { const under = footing(); if (under >= me.foot - STEP) me.foot = under; else { me.air = true; me.rise = 0; me.hops = 0; } } else { const under = footing(); if (under > me.foot) me.foot = under; /* 跳着碰到屋面、台阶，顺着坡往上 */ } }
         const [x, y, w, h] = city.box.map((value) => value / SHRINK); me.x = clamp(me.x, x - 120, x + w + 120); me.z = clamp(me.z, y - 120, y + h + 120);
       }
       me.walked += Math.hypot(me.x - ox, me.z - oz); me.face += turnTo(me.face, heading) * Math.min(1, dt * 11);
@@ -228,32 +246,48 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     }
     if (mode !== 'fly') {
       // 跳起来、从台上走下来：往下坠，踩到东西为止。按真实时间切成小段算，画得慢的机器上也不会变成慢动作。
-      for (let left = Math.min(.4, real / 1000); me.air && left > 0; left -= .03) { const bit = Math.min(.03, left);
-        me.rise -= FALL * bit; const roof = world.blocks.roofOver(me.x, me.z, me.foot) - TALL - .1; me.foot += me.rise * bit; if (me.foot > roof) { me.foot = roof; me.rise = Math.min(0, me.rise); }
-        const under = footing(); if (me.rise <= 0 && me.foot <= under) { me.foot = under; me.air = false; me.rise = 0; sound?.thud(); } dirty = true;
+      for (let left = Math.min(.2, real / 1000); me.air && left > 0; left -= .03) { const bit = Math.min(.03, left);
+        me.since += bit; if (me.want && me.since > .1) { me.want -= 1; me.hops += 1; me.since = 0; me.rise = Math.min(8.4, Math.max(0, me.rise) * .6 + KICK); }
+        const from = me.foot; const roof = Math.min(world.blocks.roofOver(me.x, me.z, from), world.above(me.x, me.z, from)) - TALL - .1; if (!me.slip) me.rise = Math.max(-16, me.rise - FALL * bit); me.foot += me.rise * bit;
+        if (me.foot > roof) { me.foot = Math.max(roof, Math.min(me.foot, from)); if (!me.slip) { const out = me.rise > 0 ? world.blocks.brim(me.x, me.z, me.foot, BODY) : null; me.slip = out && { ...out, wait: .9 }; if (out) me.foot = Math.min(me.foot, out.dip); if (!me.slip) me.rise = Math.min(0, me.rise); } }
+        // 头碰到屋檐：往外让出檐口，再往上，就能翻上去。
+        if (me.slip) { const { x, z, nx, nz } = me.slip; const left2 = (x - me.x) * nx + (z - me.z) * nz; if (left2 > .02) { const go = Math.min(left2, bit * 8); [me.x, me.z] = world.blocks.push(me.x + nx * go, me.z + nz * go, BODY, me.foot); if ((me.slip.wait -= bit) < 0) me.slip = null; } else { me.rise = Math.max(-16, me.rise - FALL * bit); if (me.foot > me.slip.top - STEP + .05 || me.rise < 0) me.slip = null; } }
+        const under = footing(Math.max(me.foot, from - STEP)); if (me.rise <= 0 && me.foot <= under) { me.foot = under; me.air = false; me.rise = 0; me.hops = me.want = 0; me.slip = null; if (!world.afloat(me.x, me.z, me.foot)) sound?.thud(); } dirty = true;
+      }
+      { // 下水、上岸，波纹和水花。
+        const was = me.afloat; me.afloat = !me.air && world.afloat(me.x, me.z, me.foot); if (me.afloat && !was) { sound?.splash(); if (!still) wake.splash(me.x, me.z, me.wet > .5 ? .3 : 1); }
+        if (me.afloat) offshore(dt);
+        if (me.afloat && life) { const [x, z] = life.fend(me.x, me.z); if ((x !== me.x || z !== me.z) && world.afloat(x, z, me.foot) && world.blocks.free(x, z, BODY)) { me.x = x; me.z = z; dirty = true; } }
+        const ease = (from: number, to: number, rate: number) => from + (to - from) * Math.min(1, dt * rate); const before = me.wet; me.wet = ease(me.wet, me.afloat ? 1 : 0, me.afloat ? 7 : 9); if (Math.abs(me.wet - before) > .001) dirty = true; else me.wet = me.afloat ? 1 : 0;
+        me.go = ease(me.go, me.afloat && speed ? 1 : 0, 4); me.low = ease(me.low, me.afloat && !world.wet(me.x, me.z) ? .15 : 0, 5); if (me.afloat) { me.beat += dt * (speed ? 2.6 + speed * .75 : 2.4); if (!still || speed) dirty = true; }
+        if (!still && wake.update(dt, me.x, me.z, me.afloat, speed > 0)) dirty = true;
       }
       const turned = Math.max(pushDoors(world.blocks.doors, me.x, me.z, me.foot, going.x, going.z, dt), pushDoors(world.rooms.doors(), me.x, me.z, me.foot, going.x, going.z, dt)); if (turned) dirty = true; if (turned === 2) { sound?.creak(); shadeSoon = now + 500; }
       if (world.rooms.update(me.x, me.z)) { dirty = true; if (!small) shadeSoon = now + 350; }
       // 走进屋檐下，眼睛慢慢适应：散光调亮一些。
-      { const roofed = world.blocks.roofOver(me.x, me.z, me.foot) < Infinity ? 1 : 0; if (Math.abs(roofed - indoors) > .01) { indoors += (roofed - indoors) * Math.min(1, dt * 3); dirty = true; } }
+      { const roofed = world.blocks.roofOver(me.x, me.z, me.foot, true) < Infinity ? 1 : 0; if (Math.abs(roofed - indoors) > .01) { indoors += (roofed - indoors) * Math.min(1, dt * 3); dirty = true; } }
       if (shadeSoon && now > shadeSoon) { shadeSoon = 0; shadowAt.x = 1e9; dirty = true; }
     }
     const pace = mode === 'fly' ? 0 : speed / WALK; if (Math.abs(pace - me.pace) > .005) { me.pace += (pace - me.pace) * Math.min(1, dt * 9); dirty = true; }
     // 人、水、云一直在动：站着不走时隔一帧画一次，省电；机器画得慢就隔得更久，留出工夫响应点按。
     if (!still) { lively += real / 1000; if (speed || lively > Math.max(.03, Math.min(1, cost * .004))) { life?.update(Math.min(.12, lively), now, me, busyness()); WATER_TIME.value = (now / 1000) % 1000; sky.drift(now / 1000); lively = 0; dirty = true; } } else life?.update(dt, now, me, busyness());
-    if (sound?.on) { sound.walk(mode === 'fly' ? 0 : me.walked); if (now - heard > 250) { heard = now; let near = 0; for (const r of [2, 6, 11]) for (let a = 0; a < 8; a += 1) if (!near && world.wet(me.x + Math.cos(a * .785) * r, me.z + Math.sin(a * .785) * r)) near = 1 - r / 14; waterNear = mode === 'fly' ? 0 : near; sound.hear({ crowd: mode === 'fly' ? 0 : life?.crowd() ?? 0, water: waterNear, night: hour === 'night', hush: !NIGHTS[walk.night[step]].market }); } }
+    if (sound?.on) { sound.walk(mode === 'fly' ? 0 : me.walked, me.afloat); if (now - heard > 250) { heard = now; let near = 0; for (const r of [2, 6, 11]) for (let a = 0; a < 8; a += 1) if (!near && world.wet(me.x + Math.cos(a * .785) * r, me.z + Math.sin(a * .785) * r)) near = 1 - r / 14; waterNear = mode === 'fly' ? 0 : near; sound.hear({ crowd: mode === 'fly' ? 0 : life?.crowd() ?? 0, water: waterNear, night: hour === 'night', hush: !NIGHTS[walk.night[step]].market }); } }
     if (!dirty && Math.abs(view.back2 - view.back) < .01) return;
     dirty = false;
-    person.group.visible = mode === 'follow'; const feet = me.foot; if (mode !== 'fly') { me.y += (feet - me.y) * Math.min(1, dt * (me.air ? 34 : 14)); if (Math.abs(feet - me.y) > .01) dirty = true; else me.y = feet; } person.group.position.set(me.x, me.y, me.z); person.group.rotation.y = me.face; if (!still || speed || me.air) person.step(me.walked, Math.min(1.8, me.pace), me.air, me.air ? me.y - footing() : 0);
+    person.group.visible = mode === 'follow'; const feet = me.foot; if (mode !== 'fly') { me.y += (feet - me.y) * Math.min(1, dt * (me.air ? 34 : 14)); if (Math.abs(feet - me.y) > .01) dirty = true; else me.y = feet; } person.group.position.set(me.x, me.y, me.z); person.group.rotation.y = me.face; if (!still || speed || me.air) person.step(me.walked, Math.min(1.8, me.pace), me.air, me.air ? me.y - footing() : 0, me.wet > .01 ? { k: me.wet, go: me.go, beat: me.beat, low: me.low } : undefined);
+    // 在水里只露出头和肩膀，眼睛和镜头都跟着低下来。
+    const eye = EYE + (.42 + (still ? 0 : Math.sin(me.beat) * .035) - me.low * .4 - EYE) * me.wet; const crown = 1.75 - .95 * me.wet;
     const [sy, cy] = [Math.sin(view.yaw), Math.cos(view.yaw)]; const [sp, cp] = [Math.sin(view.pitch), Math.cos(view.pitch)];
     if (mode === 'fly') { camera.position.set(me.x, view.height, me.z); target.set(me.x + sy * cp * 10, view.height - sp * 10, me.z + cy * cp * 10); }
-    else if (mode === 'eyes') { const bob = still ? 0 : Math.abs(Math.sin(me.walked * 2.1)) * .03 * Math.min(1, me.pace); camera.position.set(me.x, me.y + EYE + bob, me.z); target.set(me.x + sy * cp * 10, me.y + EYE + bob - sp * 10, me.z + cy * cp * 10); }
+    else if (mode === 'eyes') { const bob = still || me.wet > .5 ? 0 : Math.abs(Math.sin(me.walked * 2.1)) * .03 * Math.min(1, me.pace); camera.position.set(me.x, me.y + eye + bob, me.z); target.set(me.x + sy * cp * 10, me.y + eye + bob - sp * 10, me.z + cy * cp * 10); }
     else {
       // 镜头在小人背后，碰到墙就往前收，不会穿到墙里。
-      const top = me.y + 1.75; behind.set(-sy * cp, sp, -cy * cp); let reach = view.back;
-      for (let r = .6; r <= view.back; r += .25) if (world.blocks.hits(me.x + behind.x * r, top + behind.y * r, me.z + behind.z * r)) { reach = Math.max(.9, r - .4); break; }
+      const top = me.y + crown; let reach = view.back; const probe = (tilt: number) => { behind.set(-sy * Math.cos(tilt), Math.sin(tilt), -cy * Math.cos(tilt)); reach = view.back;
+      for (let r = .6; r <= view.back; r += .25) if (world!.blocks.hits(me.x + behind.x * r, top + behind.y * r, me.z + behind.z * r) || world!.plank(me.x + behind.x * r, top + behind.y * r, me.z + behind.z * r) || (me.afloat && life?.hull(me.x + behind.x * r, top + behind.y * r, me.z + behind.z * r))) { reach = Math.max(.9, r - .4); break; } return reach; };
+      // 头顶挨着屋檐，镜头往上抬会钻进瓦里：放低一些，从檐下往前看。
+      let tilt = view.pitch; if (probe(tilt) < 2.4) for (const low of [.35, .7, 1]) if (view.pitch - low > -.75 && probe(view.pitch - low) >= 2.4) { tilt = view.pitch - low; break; } view.tilt += (tilt - view.tilt) * Math.min(1, dt * (Math.abs(tilt - view.pitch) > .01 ? 14 : 8)); if (Math.abs(view.tilt - tilt) > .004) dirty = true; else view.tilt = tilt; probe(view.tilt);
       view.back2 = reach < view.back2 ? reach : view.back2 + (reach - view.back2) * Math.min(1, dt * 4); if (Math.abs(view.back2 - reach) > .01) dirty = true;
-      const [hx, hz] = [me.x + behind.x * view.back2, me.z + behind.z * view.back2]; camera.position.set(hx, Math.max(world.height(hx, hz) + .35, top + behind.y * view.back2), hz); target.set(me.x + sy * 2, top + .1, me.z + cy * 2);
+      const [hx, hz] = [me.x + behind.x * view.back2, me.z + behind.z * view.back2]; camera.position.set(hx, Math.max(world.ground(hx, hz, me.foot) + .35, top + behind.y * view.back2), hz); target.set(me.x + sy * 2, top + .1, me.z + cy * 2);
       person.group.visible = view.back2 > 1.2;
     }
     { // 屋里比外面亮一点；入夜以后换成灯火的暖色。
@@ -269,7 +303,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
       const shown = mode === 'follow' && view.back2 > 1.2; if (!weak) renderer.render(scene, camera); person.group.visible = shown;
     }
     renderer.render(scene, camera); placeTags(wide, high);
-    if (now - mapAt > 90) { mapAt = now; sheet.querySelector('[data-me]')?.setAttribute('transform', `translate(${Math.round(me.x * SHRINK)} ${Math.round(me.z * SHRINK)}) rotate(${Math.round(180 - (view.yaw * 180) / Math.PI)})`); const room = mode === 'fly' ? null : world.rooms.inside(me.x, me.z); const [called, about] = (room && INDOORS[room]) || ['', '']; const spot = called ? { name: called, kind: '屋里', text: `${about}${SEATS[eraOf(dressOf(step))]}` } : spotAt(city, step, world.runs, me.x, me.z); if (spot.name !== spotNow) { spotNow = spot.name; dirty = true; title.textContent = spot.name; kind.textContent = spot.kind; words.textContent = spot.text; } } else dirty = true;
+    if (now - mapAt > 90) { mapAt = now; sheet.querySelector('[data-me]')?.setAttribute('transform', `translate(${Math.round(me.x * SHRINK)} ${Math.round(me.z * SHRINK)}) rotate(${Math.round(180 - (view.yaw * 180) / Math.PI)})`); const room = mode === 'fly' ? null : world.rooms.inside(me.x, me.z, me.foot); const [called, about] = (room && INDOORS[room]) || ['', '']; const spot = called ? { name: called, kind: '屋里', text: `${about}${SEATS[eraOf(dressOf(step))]}` } : spotAt(city, step, world.runs, me.x, me.z); if (spot.name !== spotNow) { spotNow = spot.name; dirty = true; title.textContent = spot.name; kind.textContent = spot.kind; words.textContent = spot.text; } } else dirty = true;
     cost += (Math.max(performance.now() - now, real < 1000 ? real - 20 : 0) - cost) * .2;
     // 画得慢就自动降一点清晰度和远景，保证走得顺。
     if (speed && real < 400) { frames += 1; spent += real; if (frames >= 50) { if (spent / frames > 30 && sinceSlow < 3) { sinceSlow += 1; if (ratio > 1) { ratio = Math.max(1, ratio * .72); renderer.setPixelRatio(ratio); fit(); } else if (mode === 'fly') farFly = Math.max(420, farFly * .75); else far = Math.max(150, far * .7); } frames = 0; spent = 0; } }
@@ -277,12 +311,12 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
 
   const close = () => {
     if (closed) return; closed = true; cancelAnimationFrame(raf); watch.disconnect(); window.removeEventListener('blur', release);
-    life?.dispose(); sound?.dispose(); world?.dispose(); disposeStock(); person.dispose(); sky.dispose(); renderer.dispose(); renderer.forceContextLoss();
+    life?.dispose(); sound?.dispose(); wake.dispose(); world?.dispose(); disposeStock(); person.dispose(); sky.dispose(); renderer.dispose(); renderer.forceContextLoss();
     document.documentElement.classList.remove('is-walking'); dialog.remove(); onClose(step);
   };
   // 先收拾再等浏览器通知，画得慢的设备上点了也立刻就走。
   leave.addEventListener('click', () => { dialog.close(); close(); }); dialog.addEventListener('close', close);
   setMode('follow'); setStep(startStep); dialog.focus(); raf = requestAnimationFrame(frame);
   // 检查用：读出和改动位置。
-  return { state: () => ({ x: me.x, z: me.z, mode, step, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, room: world?.rooms.inside(me.x, me.z) ?? null }), goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, info: () => ({ ...renderer.info.render, ratio, far }), close: () => dialog.close() };
+  return { state: () => ({ x: me.x, z: me.z, mode, step, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, info: () => ({ ...renderer.info.render, ratio, far }), close: () => dialog.close() };
 }
