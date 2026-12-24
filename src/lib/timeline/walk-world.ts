@@ -13,7 +13,7 @@ import { hasProps, luckAt, makeFine, pieces, setProp, useProps, type Fine, type 
 import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
 import { waterPaint } from './walk-water';
 import { markAt, marksOf, setMark } from './walk-marks';
-import { planSuburb, sow, suburb } from './walk-suburb';
+import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
 import { hangSigns, type Signed } from './walk-signs';
 import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
 
@@ -99,9 +99,9 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const zones = city.zones.filter((zone) => isLive(zone, step)).map((zone) => { const ring = zoneRing(zone).map(toWalk).map((p) => (zone.kind === 'water' ? spill(p, 16, 700) : p)); const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); return { zone, ring, frame: frameOf(ring), box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
   type Live = (typeof zones)[number];
   const waters: Point[][] = []; const waterBox: number[][] = [];
-  const pool = (ring: Point[]) => { const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); waters.push(ring); waterBox.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]); };
+  const waterTest: Array<(x: number, z: number) => boolean> = []; const pool = (ring: Point[]) => { const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); waters.push(ring); waterTest.push(ringTest(ring)); waterBox.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]); };
   zones.filter(({ zone }) => zone.kind === 'water').forEach(({ ring }) => pool(ring));
-  const inWater = (x: number, z: number) => waters.some((ring, i) => x > waterBox[i][0] && x < waterBox[i][2] && z > waterBox[i][1] && z < waterBox[i][3] && inRing(ring, x, z));
+  const inWater = (x: number, z: number) => waters.some((_ring, i) => x > waterBox[i][0] && x < waterBox[i][2] && z > waterBox[i][1] && z < waterBox[i][3] && waterTest[i](x, z));
   const rivers = city.rivers.filter((river) => isLive(river, step)).map((river) => { const line = river.points.map(toWalk); for (const [a, b] of [[0, 1], [line.length - 1, line.length - 2]]) { const [p, q] = [line[a], line[b]]; const past = spill(p, 16, 330); if (past[0] === p[0] && past[1] === p[1]) { let mouth: Point | null = null; if (!inWater(...p)) for (let far = 2; far < 50 && !mouth; far += 2) for (let q = 0; q < 16 && !mouth; q += 1) { const to: Point = [p[0] + Math.cos(q * .3927) * far, p[1] + Math.sin(q * .3927) * far]; if (inWater(...to)) mouth = [p[0] + Math.cos(q * .3927) * (far + 5), p[1] + Math.sin(q * .3927) * (far + 5)]; } if (mouth) { if (a) line.push(mouth); else line.unshift(mouth); } continue; } const l = Math.hypot(p[0] - q[0], p[1] - q[1]); const end: Point = [p[0] + ((p[0] - q[0]) / l) * 330, p[1] + ((p[1] - q[1]) / l) * 330]; if (a) line.push(end); else line.unshift(end); } const xs = line.map(([x]) => x); const zs = line.map(([, z]) => z); const half = river.width / SHRINK / 2; return { line, half, box: [Math.min(...xs) - 20, Math.min(...zs) - 20, Math.max(...xs) + 20, Math.max(...zs) + 20] }; });
   const inBox = (box: number[], x: number, z: number, pad = 0) => x > box[0] - pad && x < box[2] + pad && z > box[1] - pad && z < box[3] + pad;
   const nearRiver = (x: number, z: number, pad: number) => rivers.some(({ line, half, box }) => inBox(box, x, z) && lineGap(line, x, z) < half + pad);

@@ -29,7 +29,7 @@ const EXITS: Record<string, Array<Gate & { from: number; to: number }>> = {
 const STREAMS: Record<string, Array<{ name: string; from: number; to: number; half: number; line: Point[] }>> = {
   汉长安: [{ name: '灞水', from: 1, to: 5, half: 8, line: [[1130, 1900], [1060, 1200], [1010, 900], [1022, 620], [1004, 400], [1016, 150], [990, -140], [1010, -700]] }],
   隋唐长安: [{ name: '灞水', from: 0, to: 3, half: 8, line: [[1580, 1900], [1560, 1250], [1500, 900], [1484, 480], [1470, 240], [1480, -60], [1450, -400], [1470, -900]] }],
-  邺城: [{ name: '漳水', from: 0, to: 4, half: 11, line: [[-900, 330], [-420, 200], [-236, 140], [-128, 78], [-62, -28], [60, -72], [200, -78], [420, -66], [660, -44], [1300, 40]] }],
+  邺城: [{ name: '漳水', from: 0, to: 0, half: 11, line: [[-900, 330], [-420, 200], [-236, 140], [-128, 78], [-62, -28], [60, -72], [200, -78], [420, -66], [660, -44], [1300, 40]] }, /* 后赵在城北修了华林苑，河从园子和城墙中间过 */ { name: '漳水', from: 1, to: 1, half: 8, line: [[-900, 330], [-420, 200], [-236, 140], [-128, 78], [-62, -22], [50, -43], [200, -44], [330, -44], [440, -56], [660, -44], [1300, 40]] }, { name: '漳水', from: 2, to: 4, half: 11, line: [[-900, 330], [-420, 200], [-236, 140], [-128, 78], [-62, -28], [60, -72], [200, -78], [420, -66], [660, -44], [1300, 40]] }],
   北京: [{ name: '高梁河', from: 1, to: 9, half: 4.5, line: [[-900, 260], [-420, 190], [-230, 150], [-120, 132], [-78, 100], [-62, 40], [-30, -30], [40, -52], [130, -54], [196, -44]] }, { name: '高梁河', from: 0, to: 0, half: 4.5, line: [[-900, 260], [-420, 190], [-230, 150], [-120, 132], [-78, 100], [-56, 56], [-14, 46]] }],
 };
 
@@ -72,6 +72,13 @@ export function planSuburb(city: City, step: number, { box: [bx, bz, bw, bd], do
   }
   return plan;
 }
+
+/** 一圈水面里外怎么查。补的河一圈几百个点，每查一处都整圈算太慢：先按 z 每 4 米一格，记下哪些边经过，查时只算那一格的边。结果和 inRing 一样。 */
+export const ringTest = (ring: Point[]): ((x: number, z: number) => boolean) => {
+  if (ring.length < 60) return (x, z) => inRing(ring, x, z); let [low, high] = [Infinity, -Infinity]; ring.forEach(([, z]) => { low = Math.min(low, z); high = Math.max(high, z); });
+  const cells: number[][] = Array.from({ length: Math.floor((high - low) / 4) + 1 }, () => []); ring.forEach(([, a], i) => { const b = ring[i ? i - 1 : ring.length - 1][1]; for (let k = Math.floor((Math.min(a, b) - low) / 4); k <= Math.floor((Math.max(a, b) - low) / 4); k += 1) cells[k].push(i); });
+  return (x, z) => { let hit = false; for (const i of cells[Math.floor((z - low) / 4)] ?? []) { const [xi, zi] = ring[i]; const [xj, zj] = ring[i ? i - 1 : ring.length - 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit; } return hit; };
+};
 
 export type SuburbTools = {
   city: City; step: number; era: string; small: boolean; blocks: Blocks; runs: Run[]; box: [x: number, z: number, w: number, d: number]; plan: Plan; start: Point;
