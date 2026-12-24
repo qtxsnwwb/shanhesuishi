@@ -6,7 +6,8 @@
 
 <p align="center">
   从远古到当代，每件事都按年份排在柱子上；滚到哪一年，舆图就变成哪一年的天下。<br/>
-  点一件事，读背景、经过、影响和史书出处，再顺着人物、地点和因果一路走下去。
+  点一件事，读背景、经过、影响和史书出处，再顺着人物、地点和因果一路走下去。<br/>
+  <b>读到哪座古都，还能走进它的 3D 世界，登城楼、逛夜市、跟街上的人聊天。</b>
 </p>
 
 <p align="center">
@@ -20,8 +21,9 @@
 
 <p align="center">
   <a href="https://shanhesuishi.pages.dev"><b>立即打开</b></a> ·
-  <a href="#-时空柱">时空柱</a> ·
-  <a href="#-历史舆图">历史舆图</a> ·
+  <a href="#%EF%B8%8F-时空柱">时空柱</a> ·
+  <a href="#%EF%B8%8F-历史舆图">历史舆图</a> ·
+  <a href="#-走进都城的-3d-世界">走进都城</a> ·
   <a href="#-读懂一件事">读懂一件事</a> ·
   <a href="#-还能怎么玩">还能怎么玩</a> ·
   <a href="#-怎么读">怎么读</a> ·
@@ -75,6 +77,42 @@
   </tr>
 </table>
 
+## 🏯 走进都城的 3D 世界
+
+书上的长安、汴京，在这里能自己走进去。九座古都按考古和史书的尺寸搭成 3D 世界，打开网页就能进，不用下载游戏。
+
+<p align="center">
+  <a href="https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3"><img src="./docs/images/walk-hero.jpg" alt="一个小人站在隋唐洛阳端门的城头，望着清晨的应天门和宫城" width="92%"/></a>
+</p>
+<p align="center">
+  <em>武则天时的洛阳：清晨登上端门，望见应天门。点图就能走进去</em>
+</p>
+
+**挑一座城进去**：[汉长安](https://shanhesuishi.pages.dev/c/汉长安/#walk-4) · [汉魏洛阳](https://shanhesuishi.pages.dev/c/汉魏洛阳/#walk-5) · [邺城](https://shanhesuishi.pages.dev/c/邺城/#walk-1) · [建康](https://shanhesuishi.pages.dev/c/建康/#walk-4) · [隋唐长安](https://shanhesuishi.pages.dev/c/隋唐长安/#walk-2) · [隋唐洛阳](https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3) · [汴京](https://shanhesuishi.pages.dev/c/汴京/#walk-3) · [临安](https://shanhesuishi.pages.dev/c/临安/#walk-3) · [北京](https://shanhesuishi.pages.dev/c/北京/#walk-4)
+
+- **随便走**：能跑能跳，能翻墙、游泳，推门进屋，登城楼、爬高塔，还能飞起来看全城。
+- **跟人聊天**：卖酒的、说书的、僧人、挑夫，各说各的行当，多聊几句又有新的话；讲到的掌故都注明参考哪本史书。
+- **换年代**：同一座城能回到不同时候，看它修起来，也看它被烧毁。
+- **换早晚**：唐长安入夜，街上没人；南宋临安的夜市正热闹。
+- **找名胜**：不知道去哪，让它带路；看到好景致就拍照，把链接发给朋友，点开就站在同一处。
+
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/images/walk-gate.jpg" alt="黄昏时的隋唐长安明德门"/><br/><em>黄昏，从明德门进长安</em></td>
+    <td width="50%"><img src="./docs/images/walk-talk.jpg" alt="在汴京街上和报晓的行者说话"/><br/><em>汴京街头，和报晓的行者搭话</em></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/walk-night.jpg" alt="夜里的南宋临安中瓦，铺子点着灯"/><br/><em>临安夜市，铺子还亮着灯</em></td>
+    <td width="50%"><img src="./docs/images/walk-swim.jpg" alt="在汴河里游泳，远处是旧宋门"/><br/><em>跳进汴河游一段</em></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/walk-fly.jpg" alt="从空中看明代北京外城"/><br/><em>飞起来看明代北京</em></td>
+    <td width="50%"><img src="./docs/images/city-plan.jpg" alt="都城平面图"/><br/><em>每座城另有平面图和立体模型</em></td>
+  </tr>
+</table>
+
+电脑用方向键走、空格跳，手机用摇杆。城的长宽缩成实际的七分之一；**房屋和行人是示意，不是逐座复原**。
+
 ## 📜 读懂一件事
 
 柱子和舆图上的每件事都能点开，读完一件，总有下一件可读。
@@ -98,23 +136,6 @@
 </table>
 
 ## 🧩 还能怎么玩
-
-### 🏯 走进都城
-
-读累了，可以到古代的都城里走一走。汉长安、汉魏洛阳、邺城、建康、隋唐长安、隋唐洛阳、汴京、临安、北京，九座城都能进去：方向键（手机上用摇杆）前后左右走，空格跳，连按几下能翻过城墙、站上屋顶；台阶走得上去，沿着马道能登上城墙和城楼，宫门、殿门、院门一推就开，民居和铺子也能进去看看，走进河里、湖里就会游泳，塔能一层层登上去；也能飞起来看全城；同一座城还能换到不同年代，看它修起来，也看它被烧毁；还能换早晚：唐长安入夜街上没人，南宋临安的夜市正热闹。
-
-不知道往哪走，点开「名胜」，它会带路，去过的打勾；走到守门的兵、店家、挑夫跟前，他们会讲这座城的规矩和买卖，每句都写明依据哪部史书；看到喜欢的地方可以拍照，也可以把链接发给别人，点开就站在同一处。
-
-城墙、城门、宫殿和街道的位置照考古和史书的尺寸，缩成实际的七分之一；**房屋和行人是示意，不是逐座复原**。每座城另有平面图和立体模型。
-
-<table>
-  <tr>
-    <td width="50%"><img src="./docs/images/walk-beijing.jpg" alt="一个小人站在明代北京承天门前"/><br/><em>1553 年的北京，承天门（今天的天安门）前</em></td>
-    <td width="50%"><img src="./docs/images/walk-linan.jpg" alt="夜里的南宋临安御街，两边铺子点着灯"/><br/><em>南宋临安的御街，夜市还没散</em></td>
-  </tr>
-</table>
-
-### 更多
 
 | 功能 | 做什么 |
 |---|---|

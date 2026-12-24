@@ -148,16 +148,25 @@
 .cw.is-touch .cw-jump { display: block; }
 .cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border-radius: 3px; background: rgba(24, 17, 10, .8); color: #fdf6e4; font-size: 1.15rem; transform: translate(-50%, -50%); }
 .cw-wait[hidden] { display: none; }
-/* 窄一些：年代只留年份，选中的那一个才写名字。 */
+/* 地方窄，基本键一次只教一个。 */
 @media (max-width: 1250px) {
-  /* 地方窄，基本键一次只教一个。 */
   .cw:not(.is-touch) .cw-learn > div:nth-child(n + 2) { display: none; }
   .cw-learn > div { display: flex; align-items: center; gap: .8rem; }
-  .cw-bar { grid-template-columns: auto 1fr auto; column-gap: 1.4rem; }
+}
+/* 窄一些：年代只留年份，选中的那一个才写名字。城名四个字、年代六个的（隋唐洛阳）写全名要 1440 宽，各家电脑字体宽窄不一，留出余量。 */
+@media (max-width: 1535px) {
+  .cw-bar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1.4rem; }
   .cw-years { justify-content: center; }
   .cw-year { flex: 0 1 5.4rem; width: auto; min-width: 0; padding-bottom: 1.6rem; }
   .cw-year span { position: absolute; bottom: .1rem; left: 50%; display: none; transform: translateX(-50%); }
   .cw-year[aria-pressed="true"] span { display: block; }
+}
+/* 平板：右边的按钮改成图标在上、名字在下，和手机一样。 */
+@media (min-width: 761px) and (max-width: 1120px) {
+  .cw-bar { column-gap: .8rem; }
+  .cw-tools { gap: .1rem; }
+  .cw-tool { display: grid; align-content: center; justify-items: center; gap: .1rem; min-width: 2.75rem; padding: 0 .3rem; font-size: .9rem !important; line-height: 1.2; }
+  .cw-pick .cw-tool::after { display: none; }
 }
 @media (max-width: 760px) {
   .cw-bar { grid-template-columns: 1fr auto; padding: .5rem .7rem 0; row-gap: .25rem; }
@@ -213,4 +222,12 @@
   .cw-one { padding: .5rem 1rem .6rem; } .cw-plan { display: none; } .cw-one h3 { margin-top: 2.6rem; }
   .cw-say { bottom: .6rem; left: 50%; width: calc(100% - 22rem); } .cw-say p { font-size: 1.05rem; line-height: 1.45; } .cw.is-talking .cw-card > * { visibility: hidden; }
   .cw-shot { gap: .5rem; padding: .5rem; } .cw-shot img { max-height: calc(100vh - 6rem); }
+}
+/* 小手机：城名和按钮再收紧一点，五个按钮都要在屏幕里。 */
+@media (max-width: 400px) {
+  .cw-bar { padding-right: .3rem; padding-left: .3rem; }
+  .cw-name { gap: .15rem; }
+  .cw-name strong:not(.is-long) { font-size: 1.05rem; letter-spacing: 0; }
+  .cw-leave, .cw-tool { padding: 0 .1rem; }
+  .cw-tools { gap: 0; }
 }
