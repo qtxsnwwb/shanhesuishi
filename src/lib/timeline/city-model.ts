@@ -32,6 +32,9 @@ export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' |
 /** 穿城的河渠。 */
 export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
 export type CityStep = { time: string; title: string; text: string; event?: string };
+/** at 是真实位置（米），size、high 是缩小后的尺寸（房屋按真人比例，比位置大，挤不下时左右挪开）。 */
+export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [w: number, d: number]; high?: number; tiers?: number; base?: number; /** 能穿过去的门殿。 */ gate?: boolean; /** 长廊、库房：不做斗拱。 */ plain?: boolean; /** 外面再围一圈小院墙，南面开口。 */ yard?: [w: number, d: number]; /** 绕竖轴转多少个直角。 */ quarter?: number };
+export type PalacePlan = Span & { zone: string; halls: PlanHall[]; /** 石台：几块拼成，levels 层；stairs 是南北台阶的位置（米）和朝向。 */ terraces?: Array<{ parts: Array<{ at: Point; size: [w: number, d: number] }>; levels: number; stairs: Array<{ at: Point; side: 'n' | 's'; wide: number }> }>; walls?: Array<[Point, Point]>; trees?: Array<{ at: Point; size: [w: number, d: number]; count: number }> };
 export type WallLook = 'earth' | 'brick' | 'red';
 export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
 export type City = {
@@ -81,6 +84,12 @@ export type City = {
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
+    /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
+    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming'>;
+    /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */
+    skyline?: Array<{ name: string; from: number; to: number; high: number }>;
+    /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */
+    plans?: PalacePlan[];
   };
   /** 比大小那一栏用：最盛时的外墙和宫城。 */
   compare: { outline: Point[]; palace: [number, number, number, number]; size: string; step: number };
@@ -110,6 +119,8 @@ export const zoneRing = (zone: Pick<CityZone, 'rect' | 'poly' | 'smooth'>): Poin
   if (zone.rect) { const [x, y, w, h] = zone.rect; return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; }
   return zone.smooth ? smoothRing(zone.poly!) : zone.poly!;
 };
+/** 折线上走了 s 远的地方：位置和去向。 */
+export const waterAt = (line: Point[], s: number) => { let i = 1; let left = s; let long = 0; for (; i < line.length; i += 1) { long = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); if (left <= long || i === line.length - 1) break; left -= long; } const [p, q] = [line[i - 1], line[i]]; const t = Math.max(0, Math.min(1, left / (long || 1))); return { x: p[0] + (q[0] - p[0]) * t, z: p[1] + (q[1] - p[1]) * t, way: Math.atan2(q[1] - p[1], q[0] - p[0]) }; };
 export const ringCenter = (ring: Point[]): Point => {
   const xs = ring.map(([x]) => x); const ys = ring.map(([, y]) => y);
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
@@ -119,6 +130,16 @@ export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => gr
 
 /** 直接走进城里的地址：打开城的页面就进街景。 */
 export const walkPath = (city: City) => `/c/${city.name}/#walk-${city.walk!.show + 1}`;
+/** 街景里站在哪、看着哪：x、z 是街景里的米，y 是脚多高，yaw、pitch 是度。 */
+export type WalkView = { x: number; z: number; y: number; yaw: number; pitch: number; hour: string };
+/** 带位置的街景链接：别人点开就站在同一处。 */
+export const walkHash = (step: number, view: WalkView) => `#walk-${step + 1}@${[view.x.toFixed(1), view.z.toFixed(1), view.y.toFixed(1), Math.round(view.yaw), Math.round(view.pitch), view.hour].join(',')}`;
+/** 读网址里的第几步和位置；写得不对的位置当没有。 */
+export const readHash = (hash: string): { step: number; walk: boolean; view: WalkView | null } => {
+  const [, walk, n, at] = hash.match(/^#(walk-)?(\d+)(?:@(.+))?$/) ?? []; const step = Math.max(0, Number(n ?? 1) - 1); if (!walk || !at) return { step, walk: Boolean(walk), view: null };
+  const parts = decodeURIComponent(at).split(','); const [x, z, y, yaw, pitch] = parts.slice(0, 5).map(Number); const hour = parts[5] ?? 'day';
+  return { step, walk: true, view: parts.length === 6 && parts.slice(0, 5).every((part) => part !== '' && Number.isFinite(Number(part))) && ['dawn', 'day', 'dusk', 'night'].includes(hour) ? { x, z, y, yaw, pitch, hour } : null };
+};
 export const walkCover = (city: City) => `/cities/${city.name}.jpg`;
 /** 走进城里时从哪开始。 */
 export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };
@@ -156,6 +177,9 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
     if (!city.steps[city.walk.show]) bad.push('走进城里：show 不在步数内');
     if (!city.steps.every((_, i) => inside(walkStart(city, i))) || ![...gates, ...bridges].every((gate) => inside(gate.at))) bad.push('走进城里：起点、宫门或桥超出画面');
     [outer, palace, court, dress, streets].forEach((item) => { if (Array.isArray(item) && item.length !== city.steps.length) bad.push('走进城里：分步写的样子要和步数一样多'); });
+    if (city.walk.night.length !== city.steps.length) bad.push('走进城里：夜里的规矩要一步一条');
+    (city.walk.skyline ?? []).forEach((range) => { if (range.to <= range.from || range.to - range.from > 200 || range.high > 2) bad.push(`远山「${range.name}」的方位或高度不对`); });
+    (city.walk.plans ?? []).forEach((plan) => { const zone = city.zones.find((item) => item.name === plan.zone); if (!zone) bad.push(`走进城里：没有「${plan.zone}」这座宫`); plan.halls.forEach((hall) => { if (!inside(hall.at)) bad.push(`${hall.name ?? '殿'}超出画面`); if (hall.name && (!hall.text || hall.text.length < 15 || hall.text.length > 90)) bad.push(`${hall.name}的说明要 15 到 90 字：${hall.text?.length ?? 0}`); }); });
     Object.keys(notes).filter((name) => !['街上', '城外', '旧城里', city.axis?.name, ...city.gates.map((gate) => gate.name)].includes(name)).forEach((name) => bad.push(`走进城里：没有「${name}」这个地方`));
     [...(city.axis ? [city.axis.name] : []), '街上', '城外', ...(city.walls.some((wall) => wall.old && wall.closed) ? ['旧城里'] : [])].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));
   }

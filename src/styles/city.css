@@ -99,6 +99,8 @@
 .cp-event a:hover { background: var(--cinnabar); color: #fdf1dc; }
 .cp-spot { margin-top: .8rem; padding: .5rem .8rem; border: 1px solid var(--line-soft); background: #fff8e6; color: var(--ink-soft); }
 .cp-spot.is-on { border-color: var(--cinnabar); color: var(--ink); }
+.cp-into { min-height: 2.75rem; margin: .4rem 0 .2rem; padding: 0 1.1rem; border: 1px solid var(--cinnabar); border-radius: 3px; background: none; color: var(--cinnabar); font: inherit; cursor: pointer; }
+.cp-into:hover { background: var(--cinnabar); color: #fff; }
 .cp-spot b { margin-right: .8em; color: var(--cinnabar); }
 
 .cp-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: .9rem 1.6rem; margin: 0; }

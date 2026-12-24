@@ -6,7 +6,7 @@ import { buildWorld } from '../../src/lib/timeline/walk-world';
 
 beforeAll(() => {
   // 贴图要画布，这里用不着画面，给个空壳。
-  const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
+  const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
 });
 
@@ -16,6 +16,7 @@ export const reach = (names: string[]) => describe.each(CITIES.filter((city) => 
     // 每步先让一下：算得太久不歇，测试工具在慢机器上会报「超时」。
     await new Promise((done) => { setTimeout(done, 5); });
     const world = buildWorld(city, step); const { blocks, runs, bridges } = world;
+    blocks.doors.forEach((door) => { door.block.off = true; }); // 门一推就开，不算挡路
     const [bx, by, bw, bh] = city.box.map((value) => value / SHRINK); const [x0, z0] = [Math.floor(bx) - 10, Math.floor(by) - 10]; const [W, H] = [Math.ceil(bw) + 20, Math.ceil(bh) + 20];
     const seen = new Uint8Array(W * H); const shut = new Uint8Array(W * H); const queue = new Int32Array(W * H); let top = 0;
     const stand = (x: number, z: number) => { const [a, b] = blocks.push(x, z, .42); return Math.hypot(a - x, b - z) < .45 && !world.wet(x, z); };
@@ -26,7 +27,7 @@ export const reach = (names: string[]) => describe.each(CITIES.filter((city) => 
     const facing = runs.flatMap((run) => run.openings.filter((opening) => opening.kind === 'city').map((opening) => gatePoint(run, opening))).find(([x, z]) => sz - z > 5 && sz - z < 66 && Math.abs(x - sx) < 30);
     if (facing) expect(Math.abs(facing[0] - sx), '起点没正对城门').toBeLessThan(3);
     seen[begin] = 1; queue[top] = begin; top += 1;
-    while (top) { top -= 1; const id = queue[top]; const [i, k] = [id % W, Math.floor(id / W)]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + b]; if (u < 0 || v < 0 || u >= W || v >= H || seen[v * W + u]) continue; /* 一步一米，身子宽 0.84：最薄的墙也漏不过去，每格查一次就够 */ if (shut[v * W + u]) continue; if (stand(u + x0, v + z0)) { seen[v * W + u] = 1; queue[top] = v * W + u; top += 1; } else shut[v * W + u] = 1; } }
+    while (top) { top -= 1; const id = queue[top]; const [i, k] = [id % W, Math.floor(id / W)]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + b]; if (u < 0 || v < 0 || u >= W || v >= H || seen[v * W + u]) continue; /* 一步一米，身子宽 0.84：最薄的墙也漏不过去，每格查一次就够 */ if (shut[v * W + u]) continue; if (!world.climb(i + x0, k + z0, u + x0, v + z0)) continue; if (stand(u + x0, v + z0)) { seen[v * W + u] = 1; queue[top] = v * W + u; top += 1; } else shut[v * W + u] = 1; } }
     const near = (x: number, z: number, r: number) => { for (let a = -r; a <= r; a += 1) for (let b = -r; b <= r; b += 1) if (seen[(Math.round(z - z0) + b) * W + Math.round(x - x0) + a]) return true; return false; };
     const lost: string[] = [];
     runs.forEach((run) => run.openings.forEach((opening) => { const [x, z] = gatePoint(run, opening); if (opening.kind !== 'ward' && !near(x, z, 4)) lost.push(`门 ${opening.name ?? opening.kind} ${Math.round(x * SHRINK)},${Math.round(z * SHRINK)}`); }));

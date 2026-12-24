@@ -111,9 +111,10 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
   <script>
     import { isDownloadFailure } from '../../lib/timeline/load-failure';
     import type { City3D } from '../../lib/timeline/city3d';
-    import type { City } from '../../lib/timeline/city-model';
+    import { readHash, type City, type WalkView } from '../../lib/timeline/city-model';
 
     const root = document.querySelector<HTMLElement>('[data-city]')!;
+    const enter = root.querySelector<HTMLButtonElement>('[data-walk]');
     const city = JSON.parse(root.querySelector('[data-city-json]')!.textContent!) as City;
     const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
     const map = root.querySelector<SVGSVGElement>('.cp-map')!;
@@ -141,6 +142,8 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
         text.append(name, spotOf(id).text);
       } else text.textContent = '点图上的地方，看它是做什么的。';
       box.append(text);
+      // 在平面图上看中哪里，就从哪里进城。
+      if (id && enter) { const into = document.createElement('button'); into.type = 'button'; into.className = 'cp-into'; into.textContent = '走进去看'; into.addEventListener('click', () => walkIn({ place: spotOf(id).name }, into)); box.append(into); }
       box.classList.toggle('is-on', Boolean(id));
       if (id && matchMedia('(max-width: 760px)').matches) box.scrollIntoView({ block: 'nearest' });
       view?.select(id, fly);
@@ -162,7 +165,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
       if (at && (step < at.from || step > (at.to ?? last))) pick('');
       if (record) history.replaceState(null, '', `#${step + 1}`);
     };
-    const fromHash = () => { const n = Number(location.hash.replace(/^#(walk-)?/, '')); return Number.isInteger(n) && n >= 1 ? n - 1 : 0; };
+    const fromHash = () => readHash(location.hash).step;
 
     prev.addEventListener('click', () => go(step - 1));
     next.addEventListener('click', () => go(step + 1));
@@ -223,24 +226,30 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
     $('[data-model-home]').addEventListener('click', () => view?.home());
 
     // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
-    const enter = root.querySelector<HTMLButtonElement>('[data-walk]');
-    enter?.addEventListener('click', async () => {
+    let coming = false;
+    const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter) => {
+      if (!enter || coming) return;
+      coming = true;
       enter.disabled = true;
+      if (from && from !== enter) from.textContent = '载入中…';
       enter.textContent = '载入中…';
       try {
         const { openCityWalk } = await import('../../lib/timeline/city-walk');
-        const walk = openCityWalk(city, step, (at) => { go(at); enter.focus(); });
+        const walk = openCityWalk(city, step, (at) => { go(at); (from?.isConnected ? from : enter).focus(); }, arrive);
         if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
         enter.textContent = '走进城里';
       } catch (error) {
         console.error(error);
         enter.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开街景';
       }
+      if (from && from !== enter) from.textContent = '走进去看';
       enter.disabled = false;
-    });
+      coming = false;
+    };
+    enter?.addEventListener('click', () => { void walkIn(); });
 
     window.addEventListener('hashchange', () => go(fromHash(), false));
-    const direct = () => { if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) enter?.click(); };
+    const direct = () => { if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash).view }); };
     window.addEventListener('hashchange', direct);
     go(fromHash(), false);
     direct();

@@ -734,7 +734,8 @@
    "tower": {
     "floors": 5,
     "sides": 8,
-    "look": "wood"
+    "look": "wood",
+    "side": 18
    }
   }
  ],
@@ -3359,7 +3360,22 @@
    "城外": "西边是西湖和群山，东南边是钱塘江。",
    "旧城里": "皇宫在 1277 年失火烧毁，旧址后来改成佛寺，慢慢荒掉。"
   },
-  "show": 2
+  "show": 2,
+  "night": [
+   "old",
+   "linan",
+   "linan",
+   "yuan",
+   "yuan"
+  ],
+  "skyline": [
+   {
+    "name": "西湖群山",
+    "from": 222,
+    "to": 298,
+    "high": 0.7
+   }
+  ]
  },
  "compare": {
   "outline": [
