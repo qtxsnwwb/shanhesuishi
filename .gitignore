@@ -6,3 +6,4 @@ test-results/
 .superpowers/
 .env*
 .cache/
+__pycache__/
