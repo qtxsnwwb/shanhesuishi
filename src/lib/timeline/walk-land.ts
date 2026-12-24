@@ -1,0 +1,29 @@
+/** 整座城从上往下看的一张图，给料子看的：红是有房子、墙的地方（往外晕开一点，墙根屋角就暗下来），绿是人踩秃的地，蓝是离水多近、水有多深。
+ *  地上哪里长草、哪里发湿、水边哪里浅，都照这张图。 */
+import * as THREE from 'three';
+import type { Point } from './city-model';
+import { AIR } from './walk-skin';
+import type { Blocks } from './walk-space';
+
+type Land = { box: [x0: number, z0: number, x1: number, z1: number]; /** 踩秃的地：城里、坊里、院子、大街。 */ bare: Point[][]; /** 园子，长草。 */ green: Point[][]; hills: Point[][]; lakes: Point[][]; rivers: Array<{ line: Point[]; half: number }>; blocks: Blocks };
+/** 离岸几米，蓝是多少：岸上 6 米开始发潮，岸边正好一半，水里 5 米以外算深。 */
+const SHORE: Array<[number, number]> = [[6, .1], [3.5, .22], [1.6, .36], [0, .52], [-1.2, .64], [-2.6, .78], [-5, 1]];
+
+export function landMap({ box: [x0, z0, x1, z1], bare, green, hills, lakes, rivers, blocks }: Land, small: boolean) {
+  const [wide, deep] = [x1 - x0, z1 - z0]; const k = (small ? 1024 : 2048) / Math.max(wide, deep); const canvas = document.createElement('canvas'); canvas.width = Math.ceil(wide * k); canvas.height = Math.ceil(deep * k);
+  const pen = canvas.getContext('2d')!; pen.fillStyle = '#000'; pen.fillRect(0, 0, canvas.width, canvas.height); pen.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); pen.lineJoin = 'round'; pen.lineCap = 'round';
+  const trace = (points: Point[], closed = true) => { pen.beginPath(); points.forEach(([x, z], i) => (i ? pen.lineTo(x, z) : pen.moveTo(x, z))); if (closed) pen.closePath(); };
+  const tone = (r: number, g: number, b: number) => `rgb(${[r, g, b].map((v) => Math.round(v * 255)).join()})`;
+  pen.fillStyle = tone(0, 1, 0); bare.forEach((ring) => { trace(ring); pen.fill(); });
+  pen.fillStyle = tone(0, .16, 0); green.forEach((ring) => { trace(ring); pen.fill(); }); pen.fillStyle = tone(0, 1, 0); hills.forEach((ring) => { trace(ring); pen.fill(); }); // 山坡上不撒贴地的草
+  // 水：一圈一圈往里加深。每个颜色取大的，几条河连着也不会叠过头。
+  pen.globalCompositeOperation = 'lighten';
+  for (const [off, blue] of SHORE) { pen.strokeStyle = pen.fillStyle = tone(0, 0, blue); rivers.forEach(({ line, half }) => { if (half + off < .5) return; trace(line, false); pen.lineWidth = (half + off) * 2; pen.stroke(); }); if (off >= 0) lakes.forEach((ring) => { trace(ring); pen.lineWidth = off * 2 || .01; pen.stroke(); pen.fill(); }); }
+  lakes.forEach((ring) => { pen.save(); trace(ring); pen.clip(); pen.globalCompositeOperation = 'lighten'; pen.fillStyle = tone(0, 0, 1); pen.fill(); pen.globalCompositeOperation = 'source-over'; for (const [off, blue] of [...SHORE].reverse()) if (off < 0) { const next = SHORE[SHORE.findIndex(([d]) => d === off) - 1][1]; pen.strokeStyle = tone(0, 0, (blue + next) / 2 - .06); pen.lineWidth = -off * 2; trace(ring); pen.stroke(); } pen.restore(); });
+  // 房子和墙：本身满格，往外晕两圈。
+  pen.globalCompositeOperation = 'lighter';
+  const solid = [...blocks.all()].filter((block) => block.low < 1 && block.top - block.low > 1.1 && !block.crowd && Math.max(block.hw, block.hd) > .7);
+  for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { pen.fillStyle = tone(red, 0, 0); solid.forEach(({ x, z, cos, sin, hw, hd }) => { pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
+  const texture = new THREE.CanvasTexture(canvas); texture.flipY = false; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
+  return { texture, use: () => { AIR.uLand.value = texture; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; texture.dispose(); } };
+}

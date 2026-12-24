@@ -148,6 +148,19 @@
 .cw.is-touch .cw-jump { display: block; }
 .cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border-radius: 3px; background: rgba(24, 17, 10, .8); color: #fdf6e4; font-size: 1.15rem; transform: translate(-50%, -50%); }
 .cw-wait[hidden] { display: none; }
+/* 选人物：六张半身像排成一排，手机上三张一行。 */
+.cw-cast { position: absolute; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: center; gap: 1.4rem; box-sizing: border-box; padding: 1.2rem; overflow-y: auto; background: rgba(18, 12, 6, .82); color: #fdf6e4; }
+.cw-cast[hidden] { display: none; }
+.cw-cast h2 { margin: 0; font-size: 1.8rem; font-weight: 600; letter-spacing: .08em; }
+.cw-cast-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; width: min(76rem, 100%); }
+.cw .cw-hero { display: grid; justify-items: center; gap: .15rem; padding: 0 0 .9rem; overflow: hidden; border-radius: 4px; background: rgba(251, 243, 223, .1); color: #fdf6e4; transition: background .2s; }
+.cw-hero img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; margin-bottom: .6rem; object-fit: cover; }
+.cw-hero b { font-size: 1.3rem; letter-spacing: .1em; } .cw-hero span { font-size: .98rem; }
+.cw .cw-hero:hover { background: rgba(251, 243, 223, .24); }
+.cw .cw-hero[aria-pressed="true"] { background: #a8322a; }
+.cw-cast p { margin: 0; font-size: 1rem; }
+@media (max-width: 760px) { .cw-cast { gap: .9rem; padding: .9rem .7rem; } .cw-cast h2 { font-size: 1.35rem; } .cw-cast-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; } .cw-hero img { margin-bottom: .35rem; } .cw-hero b { font-size: 1.1rem; } .cw-hero span { font-size: .85rem; } .cw-cast p { font-size: .9rem; text-align: center; } }
+@media (max-height: 480px) { .cw-cast { gap: .5rem; padding: .5rem 1rem; } .cw-cast h2 { font-size: 1.15rem; } .cw-hero img { aspect-ratio: 1; object-position: 50% 20%; } .cw-hero span { display: none; } .cw .cw-hero { padding-bottom: .4rem; } }
 /* 地方窄，基本键一次只教一个。 */
 @media (max-width: 1250px) {
   .cw:not(.is-touch) .cw-learn > div:nth-child(n + 2) { display: none; }

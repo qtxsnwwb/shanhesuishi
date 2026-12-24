@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { waterAt, type Dress, type Point } from './city-model';
-import { bare, makePerson, seeded } from './walk-parts';
+import { bare, hue, makePerson, seeded } from './walk-parts';
 import type { WalkWorld } from './walk-world';
+import { luckAt, pieces } from './walk-props';
+import { makeCrowd, type Cast } from './walk-people';
 
 type Kind = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder';
 /** 平民多穿素色、褐色、青蓝；守门的一色。 */
@@ -69,15 +71,16 @@ function boatShapes() {
 }
 
 type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number };
-type Boat = { x: number; z: number; turn: number; phase: number; size: number; path?: { line: Point[]; from: number; to: number; at: number; way: 1 | -1 } };
+type Boat = { x: number; z: number; turn: number; phase: number; size: number; /** 新零件里的哪一种船。 */ model?: 'skiff' | 'ferry' | 'barge'; path?: { line: Point[]; from: number; to: number; at: number; way: 1 | -1 } };
 export type Met = { kind: Kind; /** 是哪一个人：同一个人走开再回来还是他。 */ who: object; shop: boolean; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
 export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
 
-export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Array<'monk' | 'elder'> = []): Life {
+export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Array<'monk' | 'elder'> = [], /** Blender 做的人；没下载成就用原来的方块人。 */ people: Cast | null = null): Life {
   const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard', ...also];
   const group = new THREE.Group(); const random = seeded(3511); const { blocks } = world; const own: Array<{ dispose: () => void }> = [];
   const [robeMat, restMat, boatMat] = [gaitMaterial(true), gaitMaterial(false), new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, side: THREE.DoubleSide })]; own.push(robeMat, restMat, boatMat);
-  const cast = Object.fromEntries(KINDS.map((kind) => {
+  const folk = people && KINDS.every((kind) => people.folk[kind]) ? makeCrowd(people, most) : null; if (folk) { group.add(folk.group); own.push(folk); }
+  const cast = folk ? null : Object.fromEntries(KINDS.map((kind) => {
     const { robe, rest } = shapeOf(kind, dress); const gait = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2); gait.setUsage(THREE.DynamicDrawUsage); robe.setAttribute('gait', gait); rest.setAttribute('gait', gait);
     const pair: THREE.InstancedMesh[] = [new THREE.InstancedMesh(robe, robeMat, most), new THREE.InstancedMesh(rest, restMat, most)]; pair.forEach((mesh) => { mesh.count = 0; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); own.push(mesh, mesh.geometry); });
     return [kind, { gait, pair }];
@@ -129,8 +132,9 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
       one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
     });
   };
-  const draw = () => {
+  const draw = (me: { x: number; z: number }) => {
     let n = 0; [...walkers, ...guards].forEach((one) => { shadow.setMatrixAt(n, matrix.makeTranslation(one.x, one.y + .03, one.z)); n += 1; }); shadow.count = n; shadow.instanceMatrix.needsUpdate = true;
+    if (folk) { folk.draw([...walkers, ...guards].map((one) => ({ ...one, moving: one.pause <= 0, robe: ROBES[one.kind][one.color % ROBES[one.kind].length] })), me); return; } if (!cast) return;
     const count: Record<Kind, number> = { man: 0, woman: 0, porter: 0, guard: 0, monk: 0, elder: 0 };
     [...walkers, ...guards].forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); const robes = ROBES[one.kind]; pair[0].setColorAt(i, color.setHex(robes[one.color % robes.length])); gait.setXY(i, one.phase, one.pause > 0 ? 0 : 1); });
     KINDS.forEach((kind) => { const { gait, pair } = cast[kind]; gait.needsUpdate = true; pair.forEach((mesh) => { mesh.count = count[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); });
@@ -143,14 +147,20 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
     const size = Math.min(1.25, half * .33); const stops = [0, ...Array.from({ length: Math.floor(total / 2) }, (_, i) => i * 2).filter((s) => { const { x, z } = waterAt(line, s); return world.bridges.some((bridge) => Math.hypot(bridge.x - x, bridge.z - z) < bridge.wide / 2 + 2); }), total];
     // 两座桥之间一段水路：有的船靠岸停着，有的来回走。
     for (let i = 1; i < stops.length; i += 1) { const [from, to] = [stops[i - 1] + 6, stops[i] - 6]; if (to - from < 14) continue; const n = Math.min(4, Math.round((to - from) / 26) + 1);
-      for (let k = 0; k < n; k += 1) { const s = from + random() * (to - from); const { x, z, way } = waterAt(line, s); const moving = k === 0 && half > 2.6 && to - from > 22; const off = moving ? 0 : (random() < .5 ? 1 : -1) * (half - .75 * size - .35); boats.push({ x: x - Math.sin(way) * off, z: z + Math.cos(way) * off, turn: -way, phase: random() * 6, size, ...(moving ? { path: { line, from, to, at: s, way: random() < .5 ? 1 : -1 } } : {}) }); } }
+      for (let k = 0; k < n; k += 1) { const s = from + random() * (to - from); const { x, z, way } = waterAt(line, s); const moving = k === 0 && half > 2.6 && to - from > 22; const cargo = !moving && half > 7 && pieces('barge').length > 0 && s - from > 11 && to - s > 11 && luckAt(x, z) < .6; const bulk = cargo ? 3.3 : size; const off = moving ? 0 : (random() < .5 ? 1 : -1) * (half - .75 * bulk - .35); boats.push({ x: x - Math.sin(way) * off, z: z + Math.cos(way) * off, turn: -way, phase: random() * 6, size: bulk, ...(moving ? { path: { line, from, to, at: s, way: random() < .5 ? 1 : -1 } } : {}) }); } }
   });
   world.lakes.forEach((ring) => { const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); const [w, d] = [Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)]; if (Math.min(w, d) < 26) return; for (let i = 0, k = 0; i < 60 && k < Math.min(9, Math.sqrt(w * d) / 14); i += 1) { const [x, z] = [Math.min(...xs) + random() * w, Math.min(...zs) + random() * d]; if (Array.from({ length: 8 }, (_, q) => (q * Math.PI) / 4).every((a) => world.wet(x + Math.cos(a) * 5, z + Math.sin(a) * 5))) { boats.push({ x, z, turn: random() * 6, phase: random() * 6, size: 1.1 }); k += 1; } } });
-  const fleet = boats.length ? new THREE.InstancedMesh(boatShapes(), boatMat, boats.length) : null; if (fleet) { fleet.frustumCulled = false; group.add(fleet); own.push(fleet, fleet.geometry); }
+  // 新零件：小篷船、渡船，宽河边上再停几条漕船。
+  const built = Boolean(pieces('skiff').length); const MODELS = ['skiff', 'ferry', 'barge'] as const; const PARTS = { skiff: ['skiff'], ferry: ['ferry'], barge: ['barge', 'barge-mast', 'barge-stays', 'barge-rudder'] }; const SPOTS: Record<string, [number, number]> = { 'barge-mast': [2.92, 1.55], 'barge-rudder': [1.7, -8.88] };
+  if (built) boats.forEach((boat) => { boat.model = boat.size > 3 ? 'barge' : luckAt(boat.x, boat.z) < .28 ? 'ferry' : 'skiff'; });
+  type Hull = { mesh: THREE.InstancedMesh; lift: THREE.Matrix4 }; const hulls = Object.fromEntries((built ? MODELS : []).flatMap((model) => { const n = boats.filter((boat) => boat.model === model).length; return n ? [false, true].map((far) => [`${model}${far ? '~' : ''}`, PARTS[model].flatMap((name) => pieces(name, far).map(({ paint, shape }): Hull => { const mesh = new THREE.InstancedMesh(shape, shape.attributes.color ? hue(world.paints[paint]) : world.paints[paint], n); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); own.push(mesh); const [y, z] = SPOTS[name] ?? [0, 0]; return { mesh, lift: new THREE.Matrix4().makeTranslation(0, y, z) }; }))]) : []; })) as Record<string, Hull[]>;
+  const fleet = !built && boats.length ? new THREE.InstancedMesh(boatShapes(), boatMat, boats.length) : null; if (fleet) { fleet.frustumCulled = false; group.add(fleet); own.push(fleet, fleet.geometry); }
   const tilt = new THREE.Euler();
-  const sail = (dt: number, now: number) => { if (!fleet) return; boats.forEach((boat, i) => {
+  const whole = new THREE.Matrix4(); const sail = (dt: number, now: number, me: { x: number; z: number }) => { if (!fleet && !built) return; Object.values(hulls).forEach((list) => list.forEach(({ mesh }) => { mesh.count = 0; })); boats.forEach((boat, i) => {
     if (boat.path) { const { path } = boat; path.at += path.way * dt * .9; if (path.at > path.to || path.at < path.from) { path.way = path.way > 0 ? -1 : 1; path.at = Math.max(path.from, Math.min(path.to, path.at)); } const { x, z, way } = waterAt(path.line, path.at); boat.x = x; boat.z = z; const goal = -way + (path.way > 0 ? 0 : Math.PI); boat.turn += Math.atan2(Math.sin(goal - boat.turn), Math.cos(goal - boat.turn)) * Math.min(1, dt * .8); }
-    const t = now * .001 + boat.phase; matrix.compose(pos.set(boat.x, .22 * boat.size + Math.sin(t * 1.1) * .03, boat.z), spin.setFromEuler(tilt.set(Math.sin(t * .9) * .025, boat.turn, Math.sin(t * .7) * .012, 'YXZ')), scale.setScalar(boat.size)); fleet.setMatrixAt(i, matrix); }); fleet.instanceMatrix.needsUpdate = true; };
+    const t = now * .001 + boat.phase; matrix.compose(pos.set(boat.x, .22 * boat.size + Math.sin(t * 1.1) * .03, boat.z), spin.setFromEuler(tilt.set(Math.sin(t * .9) * .025, boat.turn, Math.sin(t * .7) * .012, 'YXZ')), scale.setScalar(boat.size));
+    if (fleet) { fleet.setMatrixAt(i, matrix); return; } const s = boat.model === 'barge' ? 1 : boat.size / 1.1; matrix.compose(pos.set(boat.x, .04 + Math.sin(t * 1.1) * .025, boat.z), spin.setFromEuler(tilt.set(Math.sin(t * .7) * .01, boat.turn + Math.PI / 2, Math.sin(t * .9) * (boat.model === 'barge' ? .006 : .02), 'YXZ')), scale.setScalar(s));
+    hulls[`${boat.model}${Math.hypot(boat.x - me.x, boat.z - me.z) > (boat.model === 'barge' ? 40 : 22) ? '~' : ''}`].forEach(({ mesh, lift }) => { mesh.setMatrixAt(mesh.count, whole.multiplyMatrices(matrix, lift)); mesh.count += 1; }); }); if (fleet) fleet.instanceMatrix.needsUpdate = true; Object.values(hulls).forEach((list) => list.forEach(({ mesh }) => { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; })); };
 
   // ---- 灯 ----  城门的灯天天点，店铺和人家的灯只在有夜市的地方点。
   const lampShape = mergeGeometries([new THREE.SphereGeometry(.2, 8, 6).scale(1, 1.15, 1), new THREE.CylinderGeometry(.1, .1, .5, 6)].map((g) => { g.deleteAttribute('uv'); return g; }))!; const lampMat = new THREE.MeshBasicMaterial({ color: 0xffa948 }); own.push(lampShape, lampMat);
@@ -174,7 +184,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
     },
     hull: (x, y, z) => boats.some((boat) => { const [dx, dz] = [x - boat.x, z - boat.z]; if (y > 1.6 * boat.size || Math.abs(dx) + Math.abs(dz) > 5 * boat.size) return false; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; return Math.abs(dx * c - dz * s) < 2.7 * boat.size && Math.abs(dx * s + dz * c) < boat.size; }),
     fend: (x, z) => { for (const boat of boats) { const [dx, dz] = [x - boat.x, z - boat.z]; const long = 2.5 * boat.size; const wide = .8 * boat.size + .4; if (Math.abs(dx) + Math.abs(dz) > (long + wide) * 1.5) continue; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; const [l, m] = [dx * c - dz * s, dx * s + dz * c]; const at = Math.max(-long + wide * .6, Math.min(long - wide * .6, l)); const gap = Math.hypot(l - at, m) || .01; if (gap >= wide) continue; const [pl, pm] = [at + ((l - at) / gap) * wide, (m / gap || (l === at ? 1 : 0)) * wide]; x = boat.x + pl * c + pm * s; z = boat.z - pl * s + pm * c; } return [x, z]; },
-    update: (dt, now, me, busy) => { if (busy !== busyNow) { busyNow = busy; filled = false; walkers.length = 0; } const first = !filled; if (!still || first) { moveAll(still ? .001 : dt, me); draw(); } if (!still || first) sail(still ? 0 : dt, now); place(me); },
+    update: (dt, now, me, busy) => { if (busy !== busyNow) { busyNow = busy; filled = false; walkers.length = 0; } const first = !filled; if (!still || first) { moveAll(still ? .001 : dt, me); draw(me); } if (!still || first) sail(still ? 0 : dt, now, me); place(me); },
     night: (gates, homes) => { strings[0].lights.visible = gates; strings[1].lights.visible = homes; lit = [...(gates ? strings[0].list : []), ...(homes ? strings[1].list : [])]; lampAt = [1e9, 0]; if (gates !== dark) { dark = gates; bulbs.forEach((bulb) => { if (dark) group.add(bulb); else bulb.removeFromParent(); }); } },
     dispose: () => { own.forEach((item) => item.dispose()); group.removeFromParent(); },
   };

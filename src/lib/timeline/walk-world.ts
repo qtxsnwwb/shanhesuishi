@@ -3,8 +3,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isLive, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type PalacePlan, type Point } from './city-model';
 import { makeRooms, type House, type Rooms, type Site } from './walk-rooms';
-import { bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, roofBlock, tentBlock, wedge } from './walk-parts';
+import { hideSlot, hue, bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, roofBlock, tentBlock, wedge } from './walk-parts';
+import { landMap } from './walk-land';
+import { richPaints, type Skins } from './walk-skin';
 import { towerHouse, type Tower } from './walk-tower';
+import { hasProps, luckAt, makeFine, pieces, setProp, useProps, type Fine, type Props } from './walk-props';
+import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
+import { waterPaint } from './walk-water';
 import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
 
 export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string };
@@ -39,7 +44,7 @@ export type WalkWorld = {
   /** 街道比正南正北斜多少。 */
   lean: number;
   paints: Record<Paint, THREE.Material>;
-  cull: (x: number, z: number, far: number) => void; dispose: () => void;
+  refine: (x: number, z: number, flying: boolean) => boolean; cull: (x: number, z: number, far: number) => void; dispose: () => void;
 };
 /** 石岸多高。 */
 export const CURB = .34;
@@ -48,14 +53,20 @@ type Shapes = ReturnType<typeof makeShapes>;
 const tuftShape = () => { const position: number[] = []; for (let i = 0; i < 11; i += 1) { const a = i * 2.4; const [c, s] = [Math.cos(a), Math.sin(a)]; const [r, high, tip] = [.02 + (i % 4) * .045, .1 + (i % 5) * .035, .05 + (i % 3) * .04]; position.push(c * r - s * .016, 0, s * r + c * .016, c * r + s * .016, 0, s * r - c * .016, c * (r + tip), high, s * (r + tip)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); return g; };
 const makeShapes = () => ({ tuft: tuftShape(), wheel: new THREE.TorusGeometry(.62, .07, 5, 16), house: houseShapes(), cap: houseShapes(['window'], 'plain', 6.5), row: houseShapes(['window', 'window', 'door', 'window', 'window'], 'window'), gate: houseShapes(['door'], 'door'), shop: houseShapes(['open', 'open', 'open']), tree: treeShapes(), box: boxOf(1, 1, 1, 1), wall: boxOf(9, 2, .4), post: mergeGeometries([boxOf(.2, 1.15, .2), boxOf(.26, .2, .26).translate(0, 1.1, 0)])!, pot: new THREE.LatheGeometry([[0, 0], [.26, 0], [.44, .35], [.4, .68], [.2, .86], [.25, .96]].map(([x, y]) => new THREE.Vector2(x, y)), 10), sack: new THREE.SphereGeometry(.45, 10, 7), cloth: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), flag: new THREE.PlaneGeometry(1, 1), cone: new THREE.ConeGeometry(1, 1, 14).translate(0, .5, 0), drum: new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, .5, 0) });
 
-let kept: { era: Era; paints: Record<Paint, THREE.Material>; shapes: Shapes } | null = null;
+/** 新质感：下载好的贴图，small 是手机上的省料版。不给就用老料子。 */
+export type Rich = { skins: Skins; small: boolean; /** Blender 做的物件；没下载成是 null，照原来的画。 */ props?: Props | null };
+let kept: { era: Era; rich: boolean; paints: Record<Paint, THREE.Material>; shapes: Shapes } | null = null;
 /** 贴图和形状做一次，换步时接着用；换了时代才重做。 */
-const stock = (era: Era) => { if (kept?.era !== era) { disposeStock(); kept = { era, paints: makePaints(era), shapes: makeShapes() }; } return kept!; };
+const stock = (era: Era, rich?: Rich) => {
+  if (kept && kept.era === era && kept.rich === Boolean(rich)) return kept;
+  disposeStock(); const shapes = makeShapes(); if (rich) { shapes.tree.grown = growTrees(rich.small); shapes.tuft = grownTuft(14, .2, .42, 31); }
+  kept = { era, rich: Boolean(rich), paints: rich ? richPaints(era, rich.skins, rich.small, leafPaints(rich.skins), waterPaint(rich.skins), waterPaint(rich.skins, true)) : makePaints(era), shapes }; return kept;
+};
 const pick = <T>(value: T | T[] | undefined, step: number, or: T): T => (Array.isArray(value) ? value[step] : value) ?? or;
 const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
-export function buildWorld(city: City, step: number): WalkWorld {
-  const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era); const fresh = () => new Chunk(era); const open = openStreets(city, step);
+export function buildWorld(city: City, step: number, rich?: Rich): WalkWorld {
+  const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null); const fresh = () => new Chunk(era); const open = openStreets(city, step);
   const group = new THREE.Group(); const blocks = new Blocks(); const runs = wallRuns(city, step); const random = seeded(977);
   const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number }> = []; const own: THREE.BufferGeometry[] = [];
   /** reach：小物件离多远就不画了。 */
@@ -67,7 +78,8 @@ export function buildWorld(city: City, step: number): WalkWorld {
   const royal: Paint = city.roof === 'yellow' ? 'gold' : 'tile'; const arch = look.outer === 'brick' && city.roof === 'yellow';
   const lay = (geometry: THREE.BufferGeometry, y: number, name: Paint) => { const mesh = new THREE.Mesh(geometry, paints[name]); mesh.position.y = y; mesh.receiveShadow = true; own.push(geometry); group.add(mesh); };
   /** 贴地的一块，贴图按米铺。 */
-  const plate = (ring: Point[], y: number, name: Paint, unit = 22) => { const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / unit, uv.getY(i) / unit); lay(geometry, y, name); };
+  const trodden: Point[][] = []; const blade: Paint = rich ? 'blade' : 'tint';
+  const plate = (ring: Point[], y: number, name: Paint, unit = 22) => { if (name === 'ground' || name === 'stone') trodden.push(ring); const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / unit, uv.getY(i) / unit); lay(geometry, y, name); };
   const strip = (x0: number, z0: number, x1: number, z1: number, y: number, name: Paint) => plate([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, name);
 
   // ---- 这一步有什么 ----
@@ -80,6 +92,8 @@ export function buildWorld(city: City, step: number): WalkWorld {
   const rivers = city.rivers.filter((river) => isLive(river, step)).map((river) => { const line = river.points.map(toWalk); const xs = line.map(([x]) => x); const zs = line.map(([, z]) => z); const half = river.width / SHRINK / 2; return { line, half, box: [Math.min(...xs) - 20, Math.min(...zs) - 20, Math.max(...xs) + 20, Math.max(...zs) + 20] }; });
   const inBox = (box: number[], x: number, z: number, pad = 0) => x > box[0] - pad && x < box[2] + pad && z > box[1] - pad && z < box[3] + pad;
   const nearRiver = (x: number, z: number, pad: number) => rivers.some(({ line, half, box }) => inBox(box, x, z) && lineGap(line, x, z) < half + pad);
+  // 树种按地方大致分：水边柳树，山上松柏多，寺观、宫里松柏和槐榆间着来，别处都是阔叶树。
+  shapes.tree.sort = (x, z, y) => { const chance = Math.abs(Math.sin(x * 4.13 + z * 9.71) * 9371.3) % 1; if (y > 1) return chance < .62 ? 'pine' : 'broad'; if (chance < .8 && (nearRiver(x, z, 11) || waters.some((ring, i) => inBox(waterBox[i], x, z, 11) && lineGap(ring, x, z, true) < 11))) return 'willow'; return chance < .55 && zones.some(({ zone, ring, box }) => (zone.kind === 'temple' || zone.kind === 'palace') && inBox(box, x, z) && inRing(ring, x, z)) ? 'pine' : 'broad'; };
   const axis = city.axis && isLive(city.axis, step) ? city.axis.points.map(toWalk) : null; const lane = avenueHalf(city);
   const doors = runs.flatMap((run) => run.openings.map((opening) => ({ run, opening, at: gatePoint(run, opening) })));
   const heavyDoors = doors.filter(({ opening }) => opening.kind === 'city' || opening.kind === 'palace');
@@ -201,7 +215,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
   const cloths = [0xa3392c, 0x35606e, 0xc99a3f, 0x6d7d4a, 0xd9c9a3]; const pots = [0x8c5a3a, 0x5f6b52, 0xb58a56, 0x6b4a35]; const sacks = [0xcdb88c, 0xb99f70, 0xd8c8a2];
   // 门口的零碎另用一串随机数，不打乱原来房子的排法。
   const chance = seeded(4127); const one = <T>(list: T[]) => list[Math.floor(chance() * list.length)]; const greens = [0x7f8f4a, 0x93984f, 0x6d8443, 0xa39a58];
-  const tuft = (chunk: Chunk, x: number, z: number, size = 1) => { const s = size * (.7 + chance() * .8); chunk.put('tuft', shapes.tuft, 'tint', place(x, 0, z, chance() * 6, s, s * (.7 + chance() * .5), s), one(greens)); };
+  const tuft = (chunk: Chunk, x: number, z: number, size = 1) => { const s = size * (.7 + chance() * .8); chunk.put('tuft', shapes.tuft, blade, place(x, 0, z, chance() * 6, s, s * (.7 + chance() * .5), s), rich ? (one(greens), undefined) : one(greens)); };
   /** 平民的门多是黑漆或本色木头，不用朱红。 */
   const leaves = era === 'ming' ? [0x2a2421, 0x2a2421, 0x4a3527, 0x33302c] : [0x6b4c31, 0x57402b, 0x7a5a3b, 0x463425];
   const doorway = (chunk: Chunk, x: number, z: number, dir: 1 | -1, left: number, right: number) => {
@@ -210,11 +224,11 @@ export function buildWorld(city: City, step: number): WalkWorld {
     const out = z + dir * .62; const side = chance() < .5 ? 1 : -1; const sx = x + side * (2.5 + chance() * 1.2);
     if (sx > left + 1 && sx < right - 1) {
       const pickOne = chance();
-      if (pickOne < .18) for (let i = 0; i < 9; i += 1) chunk.put('log', shapes.box, 'tint', place(sx + (i % 3 - 1) * .24 + (chance() - .5) * .05, Math.floor(i / 3) * .19, out, 0, .19, .17, .7), one([0x7a5a3a, 0x8c6a45, 0x684a2e]));
-      else if (pickOne < .36) { const s = .8 + chance() * .4; chunk.put('pot', shapes.pot, 'tint', place(sx, 0, out, 0, s, s, s), one(pots)); if (chance() < .5) chunk.put('pot', shapes.pot, 'tint', place(sx + .75, 0, out, 0, s * .7, s * .6, s * .7), one(pots)); }
+      if (pickOne < .18) { const pile = setProp(chunk, 'firewood', place(sx, 0, out + dir * .1, dir > 0 ? 0 : Math.PI)); for (let i = 0; i < 9; i += 1) { const [jog, hex] = [chance(), one([0x7a5a3a, 0x8c6a45, 0x684a2e])]; if (!pile) chunk.put('log', shapes.box, 'tint', place(sx + (i % 3 - 1) * .24 + (jog - .5) * .05, Math.floor(i / 3) * .19, out, 0, .19, .17, .7), hex); } }
+      else if (pickOne < .36) { const s = .8 + chance() * .4; const vat = setProp(chunk, 'vat', place(sx, 0, out, s * 9, s, s, s)); const hex = one(pots); if (!vat) chunk.put('pot', shapes.pot, 'pot', place(sx, 0, out, 0, s, s, s), hex); if (chance() < .5) { const hex1 = one(pots); if (!setProp(chunk, 'jar', place(sx + .8, 0, out, s * 5))) chunk.put('pot', shapes.pot, 'pot', place(sx + .75, 0, out, 0, s * .7, s * .6, s * .7), hex1); } }
       else if (pickOne < .5) { chunk.put('stone', shapes.box, 'stone', place(sx, .32, out, 0, 1.5, .12, .42)); for (const s of [.55, -.55]) chunk.put('stone', shapes.box, 'stone', place(sx + s, 0, out, 0, .16, .34, .34)); }
       else if (pickOne < .6) { chunk.put('drum', shapes.drum, 'stone', place(sx, 0, out + dir * .1, 0, .5, .42, .5)); chunk.put('drum', shapes.drum, 'stone', place(sx, .42, out + dir * .1, 0, .36, .2, .36)); chunk.put('stick', shapes.box, 'dark', place(sx + .4, .5, out + dir * .1, .4, .9, .07, .07)); }
-      else if (pickOne < .7) for (const s of [0, .7]) { chunk.put('basket', shapes.drum, 'tint', place(sx + s, 0, out, 0, .32, .3, .32), 0xa07d47); chunk.put('sack', shapes.sack, 'tint', place(sx + s, .3, out, 0, .6, .32, .6), one([0x7f9a4c, 0xc98a3c, 0xb7543c])); }
+      else if (pickOne < .7) for (const s of [0, .7]) { if (setProp(chunk, s ? 'basket-greens' : 'basket-fruit', place(sx + s, 0, out, s * 3))) { chance(); continue; } chunk.put('basket', shapes.drum, 'tint', place(sx + s, 0, out, 0, .32, .3, .32), 0xa07d47); chunk.put('sack', shapes.sack, 'cloth', place(sx + s, .3, out, 0, .6, .32, .6), one([0x7f9a4c, 0xc98a3c, 0xb7543c])); }
     }
     for (let i = 0; i < 4; i += 1) if (chance() < .7) tuft(chunk, left + chance() * (right - left), z + dir * (.42 + chance() * .25), .8);
     return { color, slots };
@@ -251,14 +265,14 @@ export function buildWorld(city: City, step: number): WalkWorld {
       fronts.push([...spot(along, .6), turn]); { const [qx, qz] = spot(along - w1 * .34, .75); lamps.push([qx, tall * .86, qz, 1]); }
       const color = cloths[Math.floor(random() * 5)];
       if (random() < .7 * lively) {
-        const [ax, az] = spot(along, 1); blocks.add(ax, az, w1 * .7, 2.3, 2.8, turn, 2.23, true); chunk.put('cloth', shapes.cloth, 'tint', new THREE.Matrix4().multiplyMatrices(place(ax, 2.5, az, turn), new THREE.Matrix4().makeRotationX(.24)).multiply(place(0, 0, 0, 0, w1 * .7, 1, 2.3)), color);
-        for (const s of [1, -1]) { const [px, pz] = spot(along + s * w1 * .33, 1.95); chunk.put('stick', shapes.box, 'dark', place(px, 0, pz, turn, .09, 2.24, .09)); }
-        chunk.put('stick', shapes.box, 'dark', place(ax, 0, az, turn, w1 * .62, .85, 1)); blocks.add(ax, az, w1 * .64, 1.1, .9, turn);
-        for (let q = -.27; q < .28; q += .065) { const [gx, gz] = spot(along + q * w1, .9 + random() * .3); if (random() < .5) { const s = .4 + random() * .25; chunk.put('pot', shapes.pot, 'tint', place(gx, .85, gz, 0, s, s, s), pots[Math.floor(random() * 4)]); } else chunk.put('sack', shapes.sack, 'tint', place(gx, 1, gz, random() * 3, .55, .38, .5), sacks[Math.floor(random() * 3)]); }
+        const [ax, az] = spot(along, 1); blocks.add(ax, az, w1 * .7, 2.3, 2.8, turn, 2.23, true); const booths = hasProps(); if (booths) { const n1 = Math.max(1, Math.floor((w1 * .72) / 2.95)); for (let q = 0; q < n1; q += 1) { const [bx1, bz1] = spot(along + (q - (n1 - 1) / 2) * 3, 1); setProp(chunk, 'booth', place(bx1, 0, bz1, turn)); setProp(chunk, ['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(bx1, bz1) * 3)], place(bx1, .757, bz1, turn)); } } else chunk.put('cloth', shapes.cloth, 'cloth', new THREE.Matrix4().multiplyMatrices(place(ax, 2.5, az, turn), new THREE.Matrix4().makeRotationX(.24)).multiply(place(0, 0, 0, 0, w1 * .7, 1, 2.3)), color);
+        if (!booths) for (const s of [1, -1]) { const [px, pz] = spot(along + s * w1 * .33, 1.95); chunk.put('stick', shapes.box, 'dark', place(px, 0, pz, turn, .09, 2.24, .09)); }
+        if (!booths) chunk.put('stick', shapes.box, 'dark', place(ax, 0, az, turn, w1 * .62, .85, 1)); blocks.add(ax, az, w1 * .64, 1.1, .9, turn);
+        for (let q = -.27; q < .28; q += .065) { const [gx, gz] = spot(along + q * w1, .9 + random() * .3); if (random() < .5) { const s = .4 + random() * .25; const hex = pots[Math.floor(random() * 4)]; if (!booths) chunk.put('pot', shapes.pot, 'pot', place(gx, .85, gz, 0, s, s, s), hex); } else { const [spin, hex] = [random() * 3, sacks[Math.floor(random() * 3)]]; if (!booths) chunk.put('sack', shapes.sack, 'cloth', place(gx, 1, gz, spin, .55, .38, .5), hex); } }
       }
-      for (let q = 0; q < 3 * lively; q += 1) { const [gx, gz] = spot(along + (random() - .5) * w1 * .9, .5 + random() * .3); if (random() < .5) { const s = .8 + random() * .4; chunk.put('pot', shapes.pot, 'tint', place(gx, 0, gz, 0, s, s, s), pots[Math.floor(random() * 4)]); } else chunk.put('sack', shapes.sack, 'tint', place(gx, .28, gz, random() * 3, .95, .7, .8), sacks[Math.floor(random() * 3)]); }
+      for (let q = 0; q < 3 * lively; q += 1) { const [gx, gz] = spot(along + (random() - .5) * w1 * .9, .5 + random() * .3); if (random() < .5) { const s = .8 + random() * .4; const hex = pots[Math.floor(random() * 4)]; if (!setProp(chunk, luckAt(gx, gz) < .5 ? 'jar' : 'vat', place(gx, 0, gz, s * 7, s, s, s))) chunk.put('pot', shapes.pot, 'pot', place(gx, 0, gz, 0, s, s, s), hex); } else { const [spin, hex] = [random() * 3, sacks[Math.floor(random() * 3)]]; if (!setProp(chunk, ['sack-pile', 'sack-open', 'basket-fruit', 'basket-greens'][Math.floor(luckAt(gx, gz, 3) * 4)], place(gx, 0, gz, turn))) chunk.put('sack', shapes.sack, 'cloth', place(gx, .28, gz, spin, .95, .7, .8), hex); } }
       // 幌子只有颜色，不写店名。
-      if (random() < .5 * lively) { const [px, pz] = spot(along + w1 * .44, 1.2); chunk.put('stick', shapes.box, 'dark', place(px, 0, pz, turn, .1, 5.4, .1)); const [qx, qz] = spot(along + w1 * .44, 1.7); chunk.put('flag', shapes.flag, 'tint', place(qx, 4, qz, turn + Math.PI / 2, .85, 2.5, 1), cloths[Math.floor(random() * 4)]); blocks.add(px, pz, .2, .2, 5.4); }
+      if (random() < .5 * lively) { const [px, pz] = spot(along + w1 * .44, 1.2); const wine = luckAt(px, pz) < .5 && setProp(chunk, 'wine-flag', place(px, 0, pz, turn - Math.PI / 2)); if (!wine) chunk.put('stick', shapes.box, 'dark', place(px, 0, pz, turn, .1, 5.4, .1)); const [qx, qz] = spot(along + w1 * .44, 1.7); const hue1 = cloths[Math.floor(random() * 4)]; if (!wine) chunk.put('flag', shapes.flag, 'flag', place(qx, 4, qz, turn + Math.PI / 2, .85, 2.5, 1), hue1); blocks.add(px, pz, .2, .2, 5.4); }
     }
   };
 
@@ -424,7 +438,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
   /** 圆殿里面：南面一对门，一圈墙，四根大柱，正中供案。 */
   const roundRoom = (chunk: Chunk, x: number, z: number, r: number, y: number, h: number, gap: number) => {
     const edge = r * Math.cos(gap / 2); const n = 16; for (let k = 0; k < n; k += 1) { const a = gap / 2 + ((k + .5) * (Math.PI * 2 - gap)) / n; blocks.add(x + Math.sin(a) * r, z + Math.cos(a) * r, (r * (Math.PI * 2 - gap)) / n + .1, .3, y + h, a, y); }
-    chunk.weld('redwall', boxOf(2.5, h - 2.9, .2), place(x, y + 2.9, z + edge)); blocks.doors.push(doorPair(blocks, place(x, 0, z + edge), [-1.2, 1.2, y + .02, y + 2.9], .3, (s, matrix) => [chunk.put(`round${s}`, boardLeaf(s), 'tint', new THREE.Matrix4().multiplyMatrices(matrix, new THREE.Matrix4().makeScale(1, 1, .08)), 0x7c2a20)]));
+    chunk.weld('redwall', boxOf(2.5, h - 2.9, .2), place(x, y + 2.9, z + edge)); blocks.doors.push(doorPair(blocks, place(x, 0, z + edge), [-1.2, 1.2, y + .02, y + 2.9], .3, (s, matrix) => [chunk.put(`round${s}`, boardLeaf(s), 'timber', new THREE.Matrix4().multiplyMatrices(matrix, new THREE.Matrix4().makeScale(1, 1, .08)), 0x7c2a20)]));
     if (r > 5) for (let k = 0; k < 4; k += 1) { const a = Math.PI / 4 + (k * Math.PI) / 2; const [px, pz] = [x + Math.sin(a) * r * .5, z + Math.cos(a) * r * .5]; chunk.weld('wood', new THREE.CylinderGeometry(.34, .38, h, 12, 1, true).translate(0, y + h / 2, 0), place(px, 0, pz)); blocks.add(px, pz, .6, .6, y + h, 0, y); }
     furnish(chunk, 'temple', place(x, 0, z), y, r * 1.2, r * 1.3, (lx, lz, w, d, high, low = 0) => blocks.add(x + lx, z + lz, w, d, y + high, 0, y + low));
   };
@@ -443,7 +457,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
     const { zone, ring, frame: f, box } = live; const chunk = fresh(); const build = zone.build ?? ''; const wide = Math.min(f.w, f.d);
     const sacred: Paint = zone.kind === 'temple' && royal === 'gold' ? 'gold' : 'tile';
     if (zone.kind === 'water') {
-      plate(ring, .06, 'water');
+      plate(ring, .06, 'lake');
       ring.filter((_, i) => i % Math.max(2, Math.round(ring.length / 60)) === 0).forEach(([x, z]) => { const [cx, cz] = ringCenter(ring); const [dx, dz] = [x - cx, z - cz]; const r = Math.hypot(dx, dz); const [tx, tz] = [x + (dx / r) * (4 + random() * 5), z + (dz / r) * (4 + random() * 5)]; if (blocks.free(tx, tz, 3) && !busy(tx, tz, 2, 2, 0, zone) && !inWater(tx, tz)) tree(chunk, shapes.tree, random, tx, tz, .8 + random() * .4); });
     } else if (zone.kind === 'hill' || zone.kind === 'bridge') return;
     else if (build === 'tower' && zone.kind === 'court' && f.w * f.d > 3000) courts(live, 0, .5);
@@ -472,7 +486,7 @@ export function buildWorld(city: City, step: number): WalkWorld {
       // 园林：一汪水、几块叠石、一座亭子，其余是树。
       if (wide > 34 && !busy(f.x, f.z, wide * .5, wide * .4, f.turn, zone)) { const pond = smoothRing(Array.from({ length: 8 }, (_, i): Point => { const a = (i * Math.PI) / 4; const r = 1 + (i % 2 ? -.16 : .1); return f.at(-f.w * .08 + Math.cos(a) * Math.min(32, f.w * .2) * r, Math.sin(a) * Math.min(20, f.d * .22) * r); }), 4); pool(pond); plate(pond, .06, 'water'); }
       const [px, pz] = f.at(f.w * .27, -f.d * .12); if (!busy(px, pz, 12, 12, f.turn, zone) && blocks.free(px, pz, 7)) hall(chunk, blocks, px, 0, pz, Math.min(11, f.w * .2), 6.5, 3.4, f.turn, { over: 1.7, base: .9, tiles: royal });
-      for (let i = 0; i < Math.min(9, wide / 6); i += 1) { const [rx, rz] = f.at((random() - .5) * f.w * .7, (random() - .5) * f.d * .7); if (blocks.free(rx, rz, 3) && !busy(rx, rz, 3, 3, 0, zone) && !inWater(rx, rz)) { const s = 1 + random() * 1.6; chunk.put('rock', shapes.tree.bush, 'stone', place(rx, s * .3, rz, random() * 6, s, s * 1.4, s)); blocks.add(rx, rz, s * 1.5, s * 1.5, 2); } }
+      for (let i = 0; i < Math.min(9, wide / 6); i += 1) { const [rx, rz] = f.at((random() - .5) * f.w * .7, (random() - .5) * f.d * .7); if (blocks.free(rx, rz, 3) && !busy(rx, rz, 3, 3, 0, zone) && !inWater(rx, rz)) { const s = 1 + random() * 1.6; const spin = random() * 6; if (!setProp(chunk, 'rock3', place(rx, -.05, rz, spin, s * 1.1, s * 1.5, s * 1.1))) chunk.put('rock', shapes.tree.bush, 'stone', place(rx, s * .3, rz, spin, s, s * 1.4, s)); blocks.add(rx, rz, s * 1.5, s * 1.5, 2); } }
       grove(chunk, ring, box, Math.min(260, Math.round(ringArea(ring) / 42)));
     }
     finish(chunk);
@@ -591,8 +605,9 @@ export function buildWorld(city: City, step: number): WalkWorld {
   // 坊里巷口的井、停着的车、荫凉树：周围还留得出两米多的路才放。
   cells.forEach((cell) => { let put = 0; for (let k = 0; k < 40 && put < 4; k += 1) {
     const [x, z] = [cell.x + chance() * cell.w, cell.y + chance() * cell.h]; if (busy(x, z, 2, 2) || !blocks.free(x, z, 1.05) || blocks.free(x, z, 1.5) || ![0, 1, 2, 3].some((q) => { const a = (q * Math.PI) / 2; return blocks.free(x + Math.cos(a) * 2.2, z + Math.sin(a) * 2.2, 1.5); })) continue; const chunk = plot(x, z); const kind = put; put += 1;
-    if (kind === 0) { chunk.put('stone', shapes.box, 'stone', place(x, 0, z, 0, 1.7, .1, 1.7)); for (let q = 0; q < 4; q += 1) { const a = (q * Math.PI) / 2; chunk.put('stone', shapes.box, 'stone', place(x + Math.cos(a) * .48, .1, z + Math.sin(a) * .48, a, .16, .55, 1.12)); } chunk.put('drum', shapes.drum, 'dark', place(x, .12, z, 0, .42, .3, .42)); for (const s of [.75, -.75]) chunk.put('stick', shapes.box, 'dark', place(x + s, 0, z, 0, .09, 1.5, .09)); chunk.put('stick', shapes.box, 'dark', place(x, 1.4, z, 0, 1.7, .09, .09)); blocks.add(x, z, 1.4, 1.2, 1); }
-    else if (kind === 1) { const turn = chance() < .5 ? 0 : Math.PI / 2; const [c, s1] = [Math.cos(turn), Math.sin(turn)]; const at = (l: number, o: number): [number, number] => [x + l * c + o * s1, z - l * s1 + o * c]; chunk.put('board', shapes.box, 'dark', place(x, .62, z, turn, 1.7, .1, 1)); for (const o of [.5, -.5]) { const [px, pz] = at(.75, o * .8); chunk.put('stick', shapes.box, 'dark', place(px, .6, pz, turn, 1.7, .08, .08)); const [wx, wz] = at(-.15, o * 1.24); chunk.put('wheel', shapes.wheel, 'dark', place(wx, .66, wz, turn)); chunk.put('stick', shapes.box, 'dark', place(wx, .62, wz, turn, 1.2, .06, .05)); chunk.put('stick', shapes.box, 'dark', place(wx, .06, wz, turn, .06, 1.2, .05)); } for (const q of [-.4, .15]) { const [px, pz] = at(q, 0); chunk.put('sack', shapes.sack, 'tint', place(px, .9, pz, turn, .75, .6, .85), one(sacks)); } blocks.add(x, z, 1.7, 1.3, 1.1, turn); }
+    if (kind === 0 && setProp(chunk, 'well', place(x, 0, z))) { setProp(chunk, 'pail', place(x + .75, 0, z + .7)); blocks.add(x, z, 1.4, 1.2, 1); }
+    else if (kind === 0) { chunk.put('stone', shapes.box, 'stone', place(x, 0, z, 0, 1.7, .1, 1.7)); for (let q = 0; q < 4; q += 1) { const a = (q * Math.PI) / 2; chunk.put('stone', shapes.box, 'stone', place(x + Math.cos(a) * .48, .1, z + Math.sin(a) * .48, a, .16, .55, 1.12)); } chunk.put('drum', shapes.drum, 'dark', place(x, .12, z, 0, .42, .3, .42)); for (const s of [.75, -.75]) chunk.put('stick', shapes.box, 'dark', place(x + s, 0, z, 0, .09, 1.5, .09)); chunk.put('stick', shapes.box, 'dark', place(x, 1.4, z, 0, 1.7, .09, .09)); blocks.add(x, z, 1.4, 1.2, 1); }
+    else if (kind === 1) { const turn = chance() < .5 ? 0 : Math.PI / 2; const [c, s1] = [Math.cos(turn), Math.sin(turn)]; const at0 = place(x, 0, z, turn + Math.PI / 2); if (setProp(chunk, 'barrow', at0)) { setProp(chunk, 'barrow-load', at0); setProp(chunk, 'barrow-wheel', new THREE.Matrix4().multiplyMatrices(at0, place(0, .46, .12))); one(sacks); one(sacks); blocks.add(x, z, 1.7, 1.3, 1.1, turn); continue; } const at = (l: number, o: number): [number, number] => [x + l * c + o * s1, z - l * s1 + o * c]; chunk.put('board', shapes.box, 'dark', place(x, .62, z, turn, 1.7, .1, 1)); for (const o of [.5, -.5]) { const [px, pz] = at(.75, o * .8); chunk.put('stick', shapes.box, 'dark', place(px, .6, pz, turn, 1.7, .08, .08)); const [wx, wz] = at(-.15, o * 1.24); chunk.put('wheel', shapes.wheel, 'dark', place(wx, .66, wz, turn)); chunk.put('stick', shapes.box, 'dark', place(wx, .62, wz, turn, 1.2, .06, .05)); chunk.put('stick', shapes.box, 'dark', place(wx, .06, wz, turn, .06, 1.2, .05)); } for (const q of [-.4, .15]) { const [px, pz] = at(q, 0); chunk.put('sack', shapes.sack, 'cloth', place(px, .9, pz, turn, .75, .6, .85), one(sacks)); } blocks.add(x, z, 1.7, 1.3, 1.1, turn); }
     else { tree(chunk, shapes.tree, chance, x, z, .62 + chance() * .25); blocks.add(x, z, .4, .4, 4); }
   } });
   // ---- 大片空地 ---- 城里没排房子的地方：种树、种菜，零星几户人家；宫里、衙署、寺观的院子摆仪仗和树。都让开城门、大街和起点。
@@ -610,8 +625,8 @@ export function buildWorld(city: City, step: number): WalkWorld {
         const pair = [1, -1].map((s) => f.at(s * off, lz)); if (!pair.every(([x, z]) => inRing(ring, x, z) && spare(x, z, 3.6))) continue;
         const color = cloth[(i + k) % cloth.length]; pair.forEach(([x, z]) => {
           const chunk = plot(x, z); if (!royalYard || k % 3 === 2) { grow(x, z, .7 + extra() * .25); return; }
-          if (era === 'ming' && k % 3 === 1) { chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, 1.5, .3, 1.5)); chunk.put('drum', shapes.drum, 'tint', place(x, .3, z, 0, .72, 1, .72), 0x8a6a35); blocks.add(x, z, 1.5, 1.5, 1.3); return; }
-          chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, .8, .45, .8)); chunk.put('stick', shapes.box, 'dark', place(x, .4, z, f.turn, .11, 5.2, .11)); chunk.put('flag', shapes.flag, 'tint', place(x + Math.cos(f.turn) * .5, 3, z - Math.sin(f.turn) * .5, f.turn, .9, 2.4, 1), color); blocks.add(x, z, .8, .8, 5.6);
+          if (era === 'ming' && k % 3 === 1) { chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, 1.5, .3, 1.5)); chunk.put('drum', shapes.drum, 'timber', place(x, .3, z, 0, .72, 1, .72), 0x8a6a35); blocks.add(x, z, 1.5, 1.5, 1.3); return; }
+          chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, .8, .45, .8)); chunk.put('stick', shapes.box, 'dark', place(x, .4, z, f.turn, .11, 5.2, .11)); chunk.put('flag', shapes.flag, 'flag', place(x + Math.cos(f.turn) * .5, 3, z - Math.sin(f.turn) * .5, f.turn, .9, 2.4, 1), color); blocks.add(x, z, .8, .8, 5.6);
         });
       }
     });
@@ -621,17 +636,21 @@ export function buildWorld(city: City, step: number): WalkWorld {
       const [x, z] = [gx + (extra() - .5) * 4, gz + (extra() - .5) * 4]; if (!live.some((ring) => inRing(ring, x, z)) || zones.some((item) => item.zone.kind !== 'garden' && inRing(item.ring, x, z)) || !spare(x, z, 5)) continue; const roll = extra(); const roomFor = spare(x, z, 10.5);
       if (roomFor && roll < .22 && homes < 70) { homes += 1; home(plot(x, z), x, z, 13 + extra() * 2, 13, 1); continue; }
       if (roomFor && roll < .6) { // 菜地：几垄土，垄上一溜菜
-        const chunk = plot(x, z); const [w, d] = [9 + extra() * 3, 8 + extra() * 2]; const green = pickIn([0x6d8443, 0x7f8f4a, 0x587a3c]); for (let q = 0; q * 1.5 < d; q += 1) { const lz = z - d / 2 + q * 1.5; chunk.put('ridge', shapes.box, 'earth', place(x, -.02, lz, 0, w, .16, .75)); for (let s = -w / 2 + .5; s < w / 2; s += .8) if (extra() < .88) { const size = .45 + extra() * .25; chunk.put('tuft', shapes.tuft, 'tint', place(x + s, .12, lz, extra() * 6, size, size * .8, size), green); } }
+        const chunk = plot(x, z); const [w, d] = [9 + extra() * 3, 8 + extra() * 2]; const green = pickIn([0x6d8443, 0x7f8f4a, 0x587a3c]); for (let q = 0; q * 1.5 < d; q += 1) { const lz = z - d / 2 + q * 1.5; chunk.put('ridge', shapes.box, 'earth', place(x, -.02, lz, 0, w, .16, .75)); for (let s = -w / 2 + .5; s < w / 2; s += .8) if (extra() < .88) { const size = .45 + extra() * .25; chunk.put('tuft', shapes.tuft, blade, place(x + s, .12, lz, extra() * 6, size, size * (rich ? 2 : .8), size), rich ? undefined : green); } }
         if (extra() < .4) grow(x + w / 2 + 1, z - d / 2, .7); continue;
       }
       if (roll < .93) { grow(x, z, .75 + extra() * .4); if (roomFor && extra() < .6) { const [tx, tz] = [x + 4 + extra() * 2, z + (extra() - .5) * 6]; if (spare(tx, tz, 2)) grow(tx, tz, .6 + extra() * .3); } for (let q = 0; q < 4; q += 1) sprout(x + (extra() - .5) * 5, z + (extra() - .5) * 5); }
-      else { const chunk = plot(x, z); chunk.put('cone', shapes.cone, 'thatch', place(x, 0, z, 0, 1.5, 2.3, 1.5)); blocks.add(x, z, 2.2, 2.2, 1.7); } // 草垛
+      else { const chunk = plot(x, z); if (!setProp(chunk, 'haystack', place(x, 0, z, luckAt(x, z) * 6))) chunk.put('cone', shapes.cone, 'thatch', place(x, 0, z, 0, 1.5, 2.3, 1.5)); blocks.add(x, z, 2.2, 2.2, 1.7); } // 草垛
     }
   }
+  // 灯笼白天也挂着；到夜里由 walk-life 点亮。
+  if (hasProps() && lamps.length) { const chunk = fresh(); lamps.forEach(([x, y, z]) => setProp(chunk, 'lantern', place(x, y, z))); }
   plots.forEach((chunk) => finish(chunk, 105));
+  const fine: Fine | null = hasProps() ? makeFine((name, shape) => (shape.attributes.color ? hue(paints[name]) : paints[name]), hideSlot, rich!.small) : null; if (fine) group.add(fine.group);
 
   // 宫门背后紧贴着城墙的，推开也是墙：一直关着。
   blocks.doors = blocks.doors.filter((door) => door.y > .1 || door.half < 1.7 || [7, -7].every((s) => blocks.free(door.x + door.sin * s, door.z + door.cos * s, .42)));
+  const land = rich ? landMap({ box: [bx - 130, by - 130, bx + bw + 130, by + bh + 130], bare: trodden, green: zones.filter(({ zone }) => zone.kind === 'garden').map(({ ring }) => ring), hills: zones.filter(({ zone }) => zone.kind === 'hill').map(({ ring }) => ring), lakes: waters, rivers, blocks }, rich.small) : null; land?.use();
   const rooms = makeRooms(blocks, era, paints, sites, lowWall); group.add(rooms.group);
   const floors = [...live, ...(live.length ? [] : cells.map((cell): Point[] => [[cell.x, cell.y], [cell.x + cell.w, cell.y], [cell.x + cell.w, cell.y + cell.h], [cell.x, cell.y + cell.h]]))];
   const height = (x: number, z: number) => { const bridge = onBridge(x, z); if (!bridge) return Math.max(slope(x, z), deckAt(x, z)); const l = (x - bridge.x) * Math.cos(bridge.turn) - (z - bridge.z) * Math.sin(bridge.turn); return deck(bridge, l); };
@@ -655,8 +674,10 @@ export function buildWorld(city: City, step: number): WalkWorld {
       if (from && !to && water(x1, z1)) { const top = height(x0, z0); return feet < top - STEP || feet > top + .7; } // 桥上有栏杆，跳起来才翻得过去
       return true;
     },
+    /** 走近的换成细的；飞在天上不换。返回有没有换。 */
+    refine: (x, z, flying) => fine?.update(x, z, flying) ?? false,
     cull: (x, z, far) => parts.forEach((part) => { part.group.visible = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius < Math.min(far, part.reach); }),
-    dispose: () => { rooms.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
+    dispose: () => { land?.dispose(); rooms.dispose(); fine?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
   };
 }
 export const disposeStock = () => { if (!kept) return; Object.values(kept.paints).forEach((paint) => { (paint as THREE.MeshStandardMaterial).map?.dispose(); paint.dispose(); }); kept = null; };

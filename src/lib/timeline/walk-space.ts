@@ -48,6 +48,8 @@ export class Blocks {
   roof(x: number, z: number, w: number, d: number, turn: number, low: number, top: number, pitch: Pitch) { const block = this.add(x, z, w, d, top, turn, low); block.pitch = pitch; return block; }
   /** 拿走一块（换回整座房子时用）。 */
   remove(block: Block) { const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd]; for (let i = Math.floor((block.x - rx - 1) / CELL); i <= Math.floor((block.x + rx + 1) / CELL); i += 1) for (let k = Math.floor((block.z - rz - 1) / CELL); k <= Math.floor((block.z + rz + 1) / CELL); k += 1) { const list = this.cells.get(cellAt(i, k)); const at = list?.indexOf(block) ?? -1; if (at >= 0) list!.splice(at, 1); } this.count -= 1; }
+  /** 所有的块，每块只出现一次。 */
+  all() { const list = new Set<Block>(); this.cells.forEach((cell) => cell.forEach((block) => list.add(block))); return list; }
   near(x: number, z: number) { return this.cells.get(cellAt(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE; }
   /** 半径 r 的人站在这里，被墙推到哪。没碰到就原样返回。给了 feet（脚的高度），够得着的台子、从头顶过去的檐子就不挡。 */
   push(x: number, z: number, r: number, feet?: number): Point {

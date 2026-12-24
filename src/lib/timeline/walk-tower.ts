@@ -14,7 +14,7 @@ export function towerHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, s
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]; const spot = (lx: number, lz: number): [number, number] => [x + lx * cos + lz * sin, z - lx * sin + lz * cos];
   const put = (name: Paint, geometry: THREE.BufferGeometry) => chunk.weld(name, bare(geometry), place(x, 0, z, turn));
   /** 棱柱：n 边，r 是边到中心的距离。hollow 不要上下两个盖。 */
-  const drum = (n: number, low: number, top: number, h: number, y: number, hollow = false) => { const k = 1 / Math.cos(Math.PI / n); const g = new THREE.CylinderGeometry(top * k, low * k, h, n, 1, hollow).rotateY(Math.PI / n).translate(0, y + h / 2, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (uv.getX(i) * low * 6.4) / 5, (uv.getY(i) * h) / 5); return g; };
+  const drum = (n: number, low: number, top: number, h: number, y: number, hollow = false) => { const k = 1 / Math.cos(Math.PI / n); const g = new THREE.CylinderGeometry(top * k, low * k, h, n, 1, hollow).rotateY(Math.PI / n).translate(0, y + h / 2, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (uv.getX(i) * low * 6.4) / 5, (uv.getY(i) * h) / 5); if (n > 16) return g; /* 八角、十二角的塔，每一面是平的 */ const flat = g.toNonIndexed(); flat.computeVertexNormals(); return bare(flat); };
   const base = look === 'dagoba' ? 2 : 2.6; let y = base;
   put('stone', drum(look === 'dagoba' ? 4 : sides, side * .74, side * .72, base, 0));
   /** 一层挡路块：四方的用长方形，多边、圆的用圆。eave 比 top 低就是一圈坡檐；hole 是中间空着多大。 */

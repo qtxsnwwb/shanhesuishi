@@ -1,0 +1,839 @@
+"""做人：头脸、手、各朝衣冠，烘成贴图，带骨骼。
+用法：blender -b --factory-startup -P people.py -- only=man-tang look=1
+服饰是按各朝常见样子做的示意，不对应哪一件出土或传世的衣服。坐标：脸朝 -y，z 朝上，人的左手在 +x。"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from kit import *  # noqa: E402,F403
+import heads  # noqa: E402
+from cloth import armness, sew  # noqa: E402
+
+HEAD = A(0, 0, 1.585)
+SKIN, HAIR, WHITE = hexed(0xc6946c), hexed(0x17120f), hexed(0xe6dcc6)
+# 骨头：0 胯 1 胸 2 头 3/4 左上臂、前臂 5/6 右 7/8 左大腿、小腿 9/10 右
+SHOULDER, HIP, KNEE = (.182, .005, 1.375), (.09, .0, .86), (.095, -.005, .47)
+ELBOW = (.222, .02, 1.11)
+
+
+def sculpt(clay, name, paint_, smooth=1):
+    """捏好的形状变成细网格，paint_(点, 朝向) 返回颜色和能不能染色。"""
+    ob = clay.mesh(name, smooth)
+    p, n = points(ob), normals(ob)
+    rgb, dye = paint_(p, n)
+    full = np.ones((len(p), 4))
+    full[:, :3] = rgb
+    full[:, 3] = dye
+    return colour(ob, full)
+
+
+def plain(rgb, dye=0., vary=.12, scale=40, streak=None):
+    def f(p, n):
+        q = p * np.array(streak) if streak else p
+        k = 1 + vary * (noise(q, scale, 3) * .6 + noise(q, scale * 2.7, 5) * .4)
+        return np.outer(k, np.asarray(rgb, float)), np.full(len(p), float(dye))
+    return f
+
+
+def strands(rgb, way=(1, 1, .15), scale=320):
+    def f(p, n):
+        k = .75 + .55 * noise(p * np.array(way), scale, 7) + .25 * noise(p, 60, 2)
+        return np.outer(np.clip(k, .3, 2), rgb), np.zeros(len(p))
+    return f
+
+
+def beard(rgb, long):
+    c = Clay((-.07, -.135, -.12 - long), (.07, .0, -.02), .0017)
+    c.join(c.path([(-.028, -.080, -.062), (-.012, -.0925, -.0500), (0, -.0945, -.0485), (.012, -.0925, -.0500), (.028, -.080, -.062)], [.003, .0042, .0025, .0042, .003]))
+    for s in (1, -1):
+        c.join(c.path([(s * .028, -.080, -.062), (s * .034, -.078, -.09)], [.003, .0018]), .003)
+        if long > .06:
+            c.join(c.path([(s * .058, -.028, -.055), (s * .046, -.045, -.085), (s * .02, -.066, -.108)], [.005, .007, .008]), .012)
+    c.join(c.path([(0, -.081, -.084), (0, -.090, -.108), (0, -.086, -.108 - long * .55), (0, -.078, -.112 - long)], [.007, .014, .013 if long > .06 else .009, .003], (1.25, .7, 1)), .012)
+    c.d = c.d - .0011 * np.sin(c.x * 900 + c.z * 25) * st(-c.z, .05, .09)
+    ob = sculpt(c, 'beard', strands(rgb, (1, 1, .08), 420), 0)
+    return place(ob, points(ob) + HEAD)
+
+
+# ---------- 冠帽 ----------
+def headgear(kind):
+    c = Clay((-.23, -.23, -.12), (.23, .23, .25), .0026) if kind == 'brim' else Clay((-.15, -.15, -.13), (.15, .19, .28), .0021)
+    black, brown = hexed(0x201b1a), hexed(0x3a2a20)
+    crown = c.egg((0, .012, .028), (.083, .101, .093))
+    above = lambda z0, tilt=.18: c.z - z0 + (c.y + .02) * tilt  # 帽沿，后面低一点
+    paint_ = plain(black, vary=.25, scale=70)
+    if kind == 'futou':
+        d = np.maximum(crown, -above(.050))
+        d = smin(d, c.egg((0, .046, .118), (.066, .052, .056)), .035)
+        c.join(d)
+        c.join(np.maximum(np.maximum(c.egg((0, .012, .028), (.0855, .1035, .12)), -above(.047)), above(.062)), .004)
+        c.d = c.d + .0007 * np.sin(c.z * 170 + c.x * 90 + np.sin(c.y * 40) * 1.5)
+        c.cut(c.rod((0, .02, .20), (0, .10, .17), .010), .02)
+        for s in (1, -1):
+            c.join(c.path([(s * .012, .112, .055), (s * .034, .128, .01), (s * .047, .122, -.055), (s * .050, .125, -.105)], [.009, .013, .015, .016], (1, .28, 1)), .006)
+        c.join(c.ball((0, .113, .058), .014), .012)
+    elif kind == 'cap':  # 汉：帻，前面一道颜题，顶上隆起
+        c.join(np.maximum(crown, -above(.034)))
+        band = np.maximum(np.maximum(c.egg((0, .012, .028), (.0885, .1065, .12)), -above(.030)), above(.080))
+        c.join(band, .003)
+        ridge = c.box((0, .020, .122), (.036, .075, .021), .012, rot('x', -.18))
+        c.join(ridge, .02)
+        c.d = c.d + .0011 * np.sin(c.y * 260) * (c.z > .085)
+        paint_ = lambda p, n: plain(np.array(hexed(0x33231f)), vary=.3, scale=60)(p, n)
+    elif kind == 'crown':  # 魏晋：小冠束髻，插簪
+        c.join(c.egg((0, .035, .122), (.034, .036, .032)))
+        c.join(np.maximum(c.box((0, .036, .134), (.038, .050, .033), .012, rot('x', -.25)), -c.box((0, .036, .17), (.026, .060, .018), .004, rot('x', -.25))), .004)
+        c.join(c.rod((-.085, .036, .124), (.085, .036, .124), .0032, .0032), .002)
+        paint_ = lambda p, n: plain(np.where(np.abs(p[:, :1]) > .042, hexed(0xb99a5b), hexed(0x2a2320)) if False else hexed(0x2f2622), vary=.25)(p, n)
+    elif kind == 'scarf':  # 宋：高装巾子，外面一重短檐
+        tall = c.box((0, .012, .115), (.066, .072, .088), .016, rot('x', -.05))
+        c.join(np.maximum(crown, -above(.042)))
+        c.join(tall, .02)
+        cuff = np.maximum(np.maximum(c.box((0, .010, .088), (.086, .094, .055), .016, rot('x', -.05)), -c.box((0, .010, .10), (.074, .082, .09), .012, rot('x', -.05))), -(np.abs(c.x) + .35 * (c.y < 0) * 0 - .0) - .02)
+        c.join(cuff, .006)
+        c.d = c.d + .0011 * np.sin(c.z * 150 + c.x * 90 + c.y * 70)
+    elif kind == 'brim':  # 元：笠帽
+        r = np.sqrt(c.x ** 2 + (c.y - .012) ** 2)
+        shell = np.abs(c.z - (.108 - st(r, .07, .21) * .062 - r * .10)) - .0035
+        c.join(np.maximum(shell, r - .205))
+        c.join(np.maximum(c.egg((0, .012, .070), (.082, .098, .088)), .062 - c.z), .012)
+        c.join(c.ball((0, .012, .166), .014), .006)
+        c.join(np.maximum(np.abs(c.egg((0, .012, .075), (.086, .102, .10))) - .003, np.abs(c.z - .088) - .012), .002)
+        for s in (1, -1):
+            c.join(c.path([(s * .080, .0, .065), (s * .078, -.012, -.02), (s * .052, -.04, -.085), (0, -.052, -.122)], [.0022] * 4), .002)
+
+        def paint_(p, n):
+            q = np.hypot(p[:, 0], p[:, 1] - .012)
+            k = 1 + .35 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .012) * 90) * (q > .1) + .2 * noise(p, 80, 1)
+            rgb = np.outer(k, hexed(0x7b5f3e))
+            rgb[(np.abs(p[:, 2] - .088) < .013) & (q < .11)] = hexed(0x4b2018)
+            rgb[p[:, 2] < .045] = hexed(0x3a2a20)
+            return rgb, np.zeros(len(p))
+    elif kind == 'square':  # 明：方巾，四角、上大下小
+        t = c.z - .02
+        half = .066 + t * .16
+        q = np.maximum(np.abs(c.x + 0) - half, np.abs(c.y - .012) - half * 1.12)
+        shell = np.maximum(np.maximum(q, c.z - .182), .036 - c.z)
+        inner = np.maximum(q + .006, .150 - c.z)
+        c.join(np.maximum(shell, -inner))
+        c.d = c.d - .003
+        c.join(np.maximum(crown, -above(.040)), .006)
+        c.d = c.d + .0010 * np.sin(c.x * 95 + c.z * 60) * np.sin(c.z * 80)
+    elif kind == 'wrap':  # 挑夫：头巾裹发，额前打结
+        c.join(np.maximum(crown, -above(.034)))
+        for z0, tilt in ((.050, .30), (.066, -.05), (.082, .20)):
+            pts = [(math.cos(a) * .080, .012 + math.sin(a) * .100, z0 + math.sin(a) * tilt * -.07) for a in np.linspace(0, 2 * math.pi, 21)]
+            c.join(c.path(pts, [.0105] * 21), .008)
+        c.join(c.egg((0, .030, .125), (.040, .042, .030)), .02)
+        for s in (1, -1):
+            c.join(c.path([(0, -.095, .068), (s * .025, -.112, .082), (s * .042, -.108, .066)], [.009, .010, .004], (1, .6, 1)), .006)
+        c.d = c.d + .0012 * np.sin(c.z * 320 + c.x * 50)
+        paint_ = plain(hexed(0x6b6a60), vary=.25, scale=60)
+    elif kind == 'helmet':
+        c.join(np.maximum(c.egg((0, .012, .030), (.090, .108, .112)), .040 - c.z))
+        c.join(np.maximum(np.abs(c.egg((0, .012, .030), (.095, .113, .14))) - .004, np.abs(c.z - .048) - .010), .003)
+        c.join(c.rod((0, .012, .135), (0, .012, .185), .010, .004), .012)
+        neck = np.abs(c.egg((0, .012, -.02), (.112, .122, .16))) - .005
+        c.join(np.maximum(np.maximum(neck, np.maximum(c.z - .045, -.105 - c.z)), -(c.y + .028)), .003)
+        c.d = c.d - .0022 * np.abs(np.sin(c.z * 90)) * (c.z < .036) - .0014 * np.abs(np.sin(np.arctan2(c.x, c.y - .012) * 5)) ** 6 * (c.z > .06) * 2
+
+        def paint_(p, n):
+            k = 1 + .25 * noise(p, 60, 1) + .2 * noise(p, 200, 2)
+            rgb = np.outer(k, np.array([.17, .165, .16]))
+            low = p[:, 2] < .036
+            cell = np.sin(p[:, 2] * 90) * .5 + .5
+            rgb[low] = np.outer((.5 + .7 * cell[low]) * k[low], hexed(0x5b3a28))
+            rgb[(p[:, 2] > .136)] = hexed(0x8c2a1c)
+            return rgb, np.zeros(len(p))
+    ob = sculpt(c, 'hat', paint_, 1)
+    return place(ob, points(ob) + HEAD)
+
+
+# ---------- 身上 ----------
+def profile(z, table):
+    """按高低插出半宽、半厚、前后偏移，再抹圆。"""
+    t = np.array(sorted(table))
+    s = np.linspace(t[0, 0], t[-1, 0], 400)
+    out = []
+    for i in range(1, t.shape[1]):
+        v = np.interp(s, t[:, 0], t[:, i])
+        for _ in range(3):
+            v = np.convolve(np.pad(v, 9, mode='edge'), np.ones(19) / 19, 'valid')
+        out.append(np.interp(z, s, v).astype('f4'))
+    return out
+
+
+BODY = [(1.50, .052, .050, .024), (1.455, .060, .058, .022), (1.425, .098, .072, .018), (1.395, .146, .086, .010), (1.35, .168, .100, .006), (1.28, .174, .112, .0), (1.18, .168, .114, .0), (1.08, .164, .108, .002), (1.02, .158, .104, .004)]
+CUTS = {
+    'long': BODY + [(.93, .182, .124, .002), (.75, .203, .148, .0), (.45, .226, .172, .0), (.14, .252, .196, .0)],
+    'loose': BODY + [(.93, .198, .134, .002), (.75, .226, .160, .0), (.45, .260, .194, .0), (.08, .305, .232, .0)],
+    'skirt': BODY + [(.93, .184, .130, .002), (.75, .215, .162, .0), (.45, .252, .200, .0), (.03, .300, .245, .004)],
+    'high': [r for r in BODY if r[0] > 1.2] + [(1.20, .158, .106, .0), (1.12, .172, .120, .0), (.95, .196, .144, .0), (.75, .220, .168, .0), (.45, .252, .200, .0), (.03, .300, .245, .004)],
+    'short': BODY + [(.93, .180, .122, .002), (.80, .196, .138, .0), (.66, .208, .148, .0)],
+}
+
+
+def band(x, z, a, b):
+    """到一条斜线（胸前的衣领）多远，和沿线走到哪。"""
+    a, b = np.array(a), np.array(b)
+    ab = b - a
+    t = ((x - a[0]) * ab[0] + (z - a[1]) * ab[1]) / (ab @ ab)
+    return np.hypot(x - a[0] - ab[0] * np.clip(t, 0, 1), z - a[1] - ab[1] * np.clip(t, 0, 1)), t
+
+
+def robe(look, female=False):
+    """袍、襦裙、短衣：布料模拟出来的一整件，连袖。collar：cross 交领，round 圆领，open 对襟。"""
+    final = WIDE if look['sleeve'] > .1 else NARROW
+    ob, rest, bones = sew(look, female, CUTS[look['cut']], profile, final)
+    p, n = points(ob), normals(ob)
+    x, y, z = rest.T
+    hem, belt, big, collar = look['hem'], look.get('belt', 1.02), look['sleeve'], look['collar']
+    trim = hexed(look['trim'])
+    k = .93 + .07 * noise(p, 14, 2) + .05 * noise(p, 55, 5) + .04 * noise(p * np.array([1, 1, .2]), 420, 6)
+    rgb, dye, up = np.outer(k * .80, np.ones(3)), np.ones(len(p)), np.zeros(len(p))
+    arm = armness(rest, bones)
+
+    def put(where, col, lift=0.):
+        w = np.clip(np.asarray(where, float), 0, 1)
+        rgb[:] = rgb * (1 - w[:, None]) + np.outer(1 + (k - .93) * 2, col) * w[:, None]
+        dye[:] = dye * (1 - w)
+        up[:] = np.maximum(up, w * lift)
+    if look.get('skirt_c'):
+        put((z < belt) & (arm < .3), hexed(look['skirt_c']))
+    front = (y < .012) & (arm < .3)
+    wide = look.get('band', .021)
+    if collar != 'round':
+        ends = [((-.060, 1.482), (.006, 1.372)), ((.060, 1.482), (-.118, belt + .02))] if collar == 'cross' else [((s * .060, 1.482), (s * .004, 1.352)) for s in (-1, 1)]
+        for i, (a, b) in enumerate(ends):
+            q, _ = band(x, z, a, b)
+            put(st(wide - q, -.0015, .0015) * front, trim, .0035 + .002 * i)
+        if collar == 'open':
+            put(st(wide * .8 - np.abs(np.abs(x) - .014), -.0015, .0015) * front * (z < 1.37), trim, .003)
+            up[front & (np.abs(x) < .0035) & (z < 1.36)] = -.004
+        put((z > 1.436) & (np.hypot(x, y - .02) < .092), trim, .004)
+    else:
+        ring = np.abs(np.hypot(x, (y - .020)) - .078)
+        put(st(.0125 - ring, -.0015, .0015) * (z > 1.40), trim, .004)
+        q, _ = band(x, z, (-.075, 1.425), (-.158, 1.345))
+        up[:] = np.maximum(up, .0028 * st(.004 - q, -.002, .002) * front)
+    if look.get('hemband'):
+        put(st(hem + .055 - z, -.002, .002) * (arm < .3), trim, .002)
+    if big < .1:
+        s, e, w = bones
+        q = rest.copy()
+        q[:, 0] = np.abs(q[:, 0])
+        way = (w - e) / np.linalg.norm(w - e)
+        t = (q - w) @ way
+        put(st(t, -.034, -.031) * (arm > .5), trim, .002)
+        if look.get('bracer'):
+            put(st(t, -.17, -.165) * (arm > .5), hexed(0x4a3324) * (1 + 0 * t[:1]), .002)
+    else:
+        put(st(bones[2][1] + .034 - y, -.002, .002) * (arm > .5), trim, .002)
+    dusty = st(-z, -(hem + .24), -hem) * (.55 + .45 * noise(p, 22, 8)) * (arm < .3)
+    rgb *= 1 - .45 * np.clip(dusty, 0, 1)[:, None] * np.array([.55, .75, 1.])
+    place(ob, p + n * up[:, None])
+    full = np.concatenate([rgb, dye[:, None]], 1)
+    return colour(ob, full)
+
+
+def collar(look, ob, female):
+    """领缘：贴着衣服走的一条带子，盖住裁口。"""
+    p = points(ob)
+    p = p[np.abs(p[:, 0]) < .2]
+    kind, belt, w = look['collar'], look.get('belt', 1.02), look.get('band', .021)
+
+    def on(x, z):
+        q = p[(np.abs(p[:, 0] - x) < .014) & (np.abs(p[:, 2] - z) < .014) & (p[:, 1] < .03)]
+        return float(np.percentile(q[:, 1], 12)) if len(q) else -.09
+    c = Clay((-.18, -.23, belt - .02 if kind != 'open' else look['hem'] + .0), (.18, .14, 1.53), .0030 if kind != 'open' else .0036)
+    trim = hexed(look['trim'])
+    if kind == 'round':
+        pts = [(math.sin(a) * .073, .020 - math.cos(a) * .070, 1.448 - math.cos(a) * .016) for a in np.linspace(0, 2 * math.pi, 25)]
+        c.join(c.path(pts, [.0125] * 25, (1, 1, 1.15), .003, 2))
+        line = [(-.070, 1.428), (-.105, 1.395), (-.140, 1.345)]
+        c.join(c.path([(x, on(x, z) - .002, z) for x, z in line], [.0045] * 3, k=.003, fine=6), .002)
+    else:
+        back = [(math.sin(a) * .067, .026 + math.cos(a) * .044, 1.468 - abs(math.sin(a)) * .006) for a in np.linspace(-1.75, 1.75, 11)]
+        ends = {'cross': [(-.118, belt + .02), (.010, 1.366)], 'open': [(-.016, look['hem'] + .03), (.016, look['hem'] + .03)]}[kind]
+        for s, end in ((-1, ends[1]), (1, ends[0])) if kind == 'cross' else ((-1, ends[0]), (1, ends[1])):
+            top = (s * .058, 1.458)
+            if kind == 'cross':
+                mids = [(top[0] + (end[0] - top[0]) * t, top[1] + (end[1] - top[1]) * t) for t in np.linspace(.10, 1, 9)]
+            else:
+                mids = [(s * v, z) for v, z in ((.054, 1.435), (.036, 1.39), (.020, 1.345), (.016, 1.28))] + [(s * .016, z) for z in np.linspace(1.18, look['hem'] + .03, 9)]
+            lay = [(x, on(x, z) - (.004 if s < 0 else .0075), z) for x, z in mids]
+            half = back[:6][::-1] if s < 0 else back[5:]
+            pts = half + [(s * .064, .0, 1.464)] + lay
+            c.join(c.path(pts, [w * .80] * len(pts), (1, .13, 1), .0015, 8), .001)
+    k = plain(trim, vary=.2, scale=60)
+    return sculpt(c, 'collar', k, 2)
+
+
+def edges(look, ob):
+    """腰带、垂下的带头。贴着垂好的衣服做。"""
+    belt, sash = look.get('belt', 1.02), look.get('sash', .03)
+    if not sash:
+        return None
+    p = points(ob)
+    p = p[(np.abs(p[:, 0]) < .26)]
+    c = Clay((-.25, -.26, belt - .52), (.25, .20, belt + .09), .0034)
+    near = p[np.abs(p[:, 2] - belt) < .02]
+    near = near[np.hypot(near[:, 0], near[:, 1]) < .30]
+    core = near[np.abs(near[:, 0]) < .185]
+    pa, pb, pc = (float(v[0]) for v in profile(np.array([belt]), CUTS[look['cut']]))
+    a, b0, b1 = pa * 1.02, pc - pb * 1.03, pc + pb * 1.03
+    my, hb = (b0 + b1) / 2, (b1 - b0) / 2
+    th = np.arctan2(c.x, -(c.y - my))
+    r = np.sqrt((c.x / a) ** 2 + ((c.y - my) / hb) ** 2)
+    c.join(np.maximum(np.abs((r - 1.045) * hb) - .0060 - .0014 * np.sin(c.z * 330 + np.sin(th * 3) * 2) * (sash > .02), np.abs(c.z - belt + .005 * np.sin(th + 1)) - sash))
+    if look.get('tails'):
+        for s, long in ((-.014, .46), (.020, .38)):
+            pts = []
+            for i, zz in enumerate(np.linspace(belt - .01, belt - long, 8)):
+                xx = s * (1 + i * .28)
+                q = p[(np.abs(p[:, 0] - xx) < .02) & (np.abs(p[:, 2] - zz) < .03)]
+                pts.append((xx, float(q[:, 1].min()) - .008 if len(q) else -hb - .01, zz))
+            c.join(c.path(pts, [.010, .012, .014, .015, .016, .017, .018, .018], (1, .30, 1)), .004)
+        c.join(c.egg((.002, b0 - .012, belt), (.024, .014, .020)), .008)
+    else:
+        c.join(c.box((.0, b0 - .008, belt), (.020, .006, sash * .95), .003), .002)
+    return sculpt(c, 'sash', plain(hexed(look['sash_c']), vary=.3, scale=70), 1)
+
+
+def armor(look):
+    """札甲：一排排甲片。"""
+    z0, z1 = look['armor']
+    c = Clay((-.31, -.26, z0 - .02), (.31, .25, z1 + .06), .0034)
+    a, b, yc = profile(c.z, CUTS[look['cut']])
+    th = np.arctan2(c.x / a, -(c.y - yc) / b)
+    row = c.z / .036
+    lane = th * 13 / math.pi + np.floor(row) * .5
+    plate = .0055 * (1 - (row % 1)) + .0022 * np.abs(np.sin(lane * math.pi)) ** .4
+    fat = 1.13 + .10 * st(-c.z, -1.0, -z0) + .02 * st(c.z, 1.05, 1.2)
+    shell = np.abs((np.sqrt((c.x / a) ** 2 + ((c.y - yc) / b) ** 2) - fat) * np.minimum(a, b) - plate) - .006
+    arms = np.minimum(c.egg((.225, .01, 1.28), (.075, .085, .115)), c.egg((-.225, .01, 1.28), (.075, .085, .115)))
+    c.join(np.maximum(np.maximum(shell, np.maximum(c.z - z1, z0 - c.z)), -arms))
+    for s in (1, -1):  # 披膊的肩带
+        c.join(c.path([(s * .085, -.112, z1 - .02), (s * .098, -.075, 1.445), (s * .100, .02, 1.462), (s * .095, .10, 1.42), (s * .085, .118, z1 - .02)], [.022] * 5, (1, .34, .5)), .006)
+    c.join(np.maximum(np.abs(shell * 0 + (np.sqrt((c.x / a) ** 2 + ((c.y - yc) / b) ** 2) - 1.17) * np.minimum(a, b)) - .009, np.abs(c.z - 1.02) - .022), .002)
+    base = hexed(look['plate'])
+
+    def ink(p, n):
+        pa, pb, pc = profile(p[:, 2], CUTS[look['cut']])
+        t = np.arctan2(p[:, 0] / pa, -(p[:, 1] - pc) / pb)
+        row_ = p[:, 2] / .036
+        k = 1 + .25 * noise(p, 40, 1) + .15 * noise(p, 200, 2)
+        cell = .45 + .75 * (1 - (row_ % 1)) ** .6
+        rgb = np.outer(k * cell, base)
+        lace = np.abs((t * 13 / math.pi + np.floor(row_) * .5) % 1 - .5) < .05
+        rgb[lace] = hexed(0x7a2a1c)
+        rgb[(np.abs(p[:, 2] - 1.02) < .021)] = hexed(0x2a1a12)
+        rgb[p[:, 2] < z0 + .012] = hexed(0x7a2a1c)
+        return rgb, np.zeros(len(p))
+    return sculpt(c, 'armor', ink, 0)
+
+
+def hand(wrist, way, curl=.5, female=False, turn=0.):
+    """左手，自然半握。way 是手指大致朝向。"""
+    k = .90 if female else 1
+    c = Clay((-.06, -.06, -.02), (.06, .06, .20), .0016)
+    # 自己的坐标：z 向指尖，掌心朝 -x，大拇指在 -y。
+    c.join(c.rod((0, 0, -.01), (0, 0, .03), .025, .026, (.78, 1, 1)))
+    c.join(c.box((0, .002, .058), (.0125, .038, .042), .012), .022)
+    c.join(c.egg((-.008, -.024, .045), (.014, .018, .028)), .015)
+    for i, (y, long, r) in enumerate(((-.030, .070, .0085), (-.010, .078, .0088), (.011, .072, .0085), (.031, .056, .0076))):
+        p, a = np.array([0, y, .094 - abs(y - .0) * .10]), .18 + curl * .4 + i * .05
+        pts = [p]
+        for seg_, bend in ((.46, curl * .75), (.30, curl * .85), (.24, curl * .5)):
+            p = p + np.array([-math.sin(a), y * .12, math.cos(a)]) * long * seg_
+            pts.append(p)
+            a += bend
+        c.join(c.path([tuple(q) for q in pts], [r, r * .95, r * .88, r * .74], k=.004), .006)
+    c.join(c.path([(-.006, -.030, .040), (-.018, -.050, .066), (-.026, -.052, .092), (-.034, -.046, .112)], [.012, .0105, .0095, .0075], k=.005), .010)
+
+    def ink(p, n):
+        kk = 1 + .07 * noise(p, 60, 1) + .06 * noise(p, 220, 2)
+        rgb = np.outer(kk, SKIN * (1.1 if female else .95))
+        knuckle = np.exp(-((p[:, 2] - .098) / .010) ** 2) * (n[:, 0] > .3)
+        rgb *= 1 + knuckle[:, None] * np.array([.04, -.12, -.15])
+        return rgb, np.full(len(p), .5)
+    ob = sculpt(c, 'hand', ink, 1)
+    m = frame(way, (0, 1, 0)) @ rot('z', turn)
+    return place(ob, (points(ob) * k) @ m.T + np.array(wrist))
+
+
+def leg(look, female=False):
+    """左腿：裤子和鞋靴。boots 高筒靴，shoes 布鞋，bare 挽起裤腿露出小腿、草鞋。"""
+    foot = look['feet']
+    h, k, a = np.array(HIP), np.array(KNEE), np.array((.098, .018, .085))
+    c = Clay((-.0, -.21, -.004), (.20, .13, .90), .0034)
+    cloth_ = smin(c.rod(h, k, .074, .056), c.rod(k, a + A(0, 0, .02), .056, .046), .04)
+    along = c.z
+    cloth_ += .0042 * np.sin(along * 88 + np.sin(np.arctan2(c.x - .095, c.y) * 2) * 2) * (.35 + np.exp(-((along - .47) / .09) ** 2) + np.exp(-((along - .14) / .07) ** 2))
+    if foot == 'bare':
+        cloth_ = np.maximum(cloth_, .44 - c.z)
+        cloth_ = smin(cloth_, np.maximum(c.rod(k, a, .076, .070), np.abs(c.z - .452) - .018), .006)
+        c.join(c.path([k, (.097, .014, .33), (.098, .016, .20), tuple(a)], [.050, .054, .042, .034]))
+    c.join(cloth_, .003)
+    sole = c.box((.100, -.055, .012), (.043, .125, .012), .010)
+    upper = smin(c.egg((.100, -.095, .036), (.041, .085, .034)), c.egg((.098, .020, .050), (.037, .052, .050)), .04)
+    upper = np.maximum(upper, .006 - c.z)
+    if foot == 'boots':
+        tube = c.path([(.098, .016, .05), (.098, .014, .16), (.096, .004, .32)], [.044, .049, .060])
+        tube += .0032 * np.sin(c.z * 120 + c.y * 40) * np.exp(-((c.z - .11) / .06) ** 2)
+        c.join(np.maximum(tube, c.z - .325), .004)
+        c.join(upper, .03)
+    elif foot == 'bare':
+        c.join(upper + .004, .02)
+        for y in (-.10, -.05, .0):
+            c.join(np.maximum(np.abs(upper + .002) - .004, np.abs(c.y - y + (c.z - .03) * .4) - .006))
+    else:
+        c.join(np.maximum(upper, c.z - .070 - st(c.y, -.05, .03) * .015), .006)
+        if look.get('uptoe'):
+            c.join(c.path([(.1, -.165, .03), (.1, -.187, .05), (.1, -.180, .068)], [.022, .015, .010], (1.4, 1, 1)), .02)
+        c.join(c.rod((.098, .018, .06), tuple(a + A(0, 0, .04)), .037, .046), .01)
+    c.join(sole, .004)
+    if look['cut'] != 'short':
+        c.d = np.maximum(c.d, c.z - max(.16, look['hem'] + .20))
+    trouser = hexed(look.get('trouser', 0xcfc4ab))
+    shoe = hexed(look.get('shoe', 0x221c19))
+
+    def ink(p, n):
+        kk = 1 + .10 * noise(p, 30, 1) + .08 * noise(p, 160, 2)
+        rgb = np.outer(kk, trouser)
+        top = {'boots': .325, 'bare': .44}.get(foot, .085)
+        if foot == 'bare':
+            rgb[p[:, 2] < .436] = np.outer(kk[p[:, 2] < .436], SKIN * .85)
+            strap = (p[:, 2] < .08) & (np.abs(np.sin((p[:, 1] - (p[:, 2] - .03) * -.4) * math.pi / .05)) < .35)
+            rgb[strap] = hexed(0xa58a55)
+        elif foot == 'boots':
+            on = p[:, 2] < top
+            rgb[on] = np.outer(kk[on], shoe)
+        else:
+            on = (p[:, 2] < .072 + st(p[:, 1], -.05, .03) * .015)
+            rgb[on] = np.outer(kk[on], shoe)
+        rgb[p[:, 2] < .022] = hexed(0xcfc3a5 if foot != 'bare' else 0x9a8050) * .8
+        rgb *= 1 - .35 * st(-p[:, 2], -.16, -.0)[:, None] * np.array([.4, .6, .85])
+        return rgb, np.zeros(len(p))
+    return sculpt(c, 'leg', ink, 1)
+
+
+def mirror(ob):
+    new = copy(ob)
+    p = points(new)
+    p[:, 0] *= -1
+    place(new, p)
+    new.data.flip_normals()
+    return new
+
+
+# ---------- 谁穿什么 ----------
+NARROW = ((.166, .005, 1.368), (.206, .02, 1.108), (.222, -.075, .885))
+WIDE = ((.166, .005, 1.368), (.214, .010, 1.118), (.190, -.215, 1.045))
+MEN = {
+    'han': dict(cut='loose', hem=.10, collar='cross', trim=0x2f2420, sash_c=0x2d2420, sleeve=.30, tails=1, feet='shoes', uptoe=1, hat='cap', seed=1),
+    'jin': dict(cut='loose', hem=.07, collar='cross', trim=0x5d6b62, sash_c=0x55625a, sleeve=.42, tails=1, feet='shoes', uptoe=1, hat='crown', seed=2, deep=0.111, band=.025),
+    'tang': dict(cut='long', hem=.24, collar='round', trim=0x8d7f66, sash_c=0x2a1d17, sleeve=.040, sash=.017, belt=.985, feet='boots', hat='futou', seed=3, slit=1, deep=0.068),
+    'song': dict(cut='long', hem=.16, collar='cross', trim=0xd9ccb0, sash_c=0x3a2c22, sleeve=.24, tails=1, feet='shoes', hat='scarf', seed=4),
+    'yuan': dict(cut='long', hem=.20, collar='cross', trim=0x4a2f1c, sash_c=0x5a2a1c, sleeve=.040, sash=.052, feet='boots', hat='brim', seed=5, pleats=17, deep=0.085, band=.016),
+    'ming': dict(cut='loose', hem=.12, collar='cross', trim=0xe6dcc8, sash_c=0x2b2a33, sleeve=.34, sash=.012, feet='shoes', hat='square', seed=6, deep=0.076, band=.024),
+}
+WOMEN = {
+    'han': dict(cut='skirt', hem=.03, collar='cross', trim=0x3a2620, sash_c=0x3a2620, sleeve=.30, sash=.045, tails=1, hemband=1, feet='shoes', seed=11, deep=0.076),
+    'jin': dict(cut='skirt', hem=.03, collar='cross', trim=0xcdbb94, sash_c=0x8b4a3a, skirt_c=0xb9a988, sleeve=.36, sash=.04, tails=1, feet='shoes', seed=12, deep=0.119, pleats=15),
+    'tang': dict(cut='high', hem=.03, collar='cross', trim=0xd8c79c, sash_c=0xc8a860, skirt_c=0x9a4a34, sleeve=.045, sash=.016, belt=1.19, tails=1, feet='shoes', seed=13, deep=0.128, pleats=16, shawl=0xc9b27a),
+    'song': dict(cut='skirt', hem=.03, collar='open', trim=0xd9c79f, sash_c=0xcdbf9f, skirt_c=0xc9bda2, sleeve=.20, sash=0, feet='shoes', seed=14, deep=0.085, pleats=14, coat=1),
+    'yuan': dict(cut='skirt', hem=.03, collar='cross', trim=0x6a4a34, sash_c=0x6a4a34, skirt_c=0x8a7a5c, sleeve=.20, sash=.02, feet='shoes', seed=15, deep=0.093, pleats=14),
+    'ming': dict(cut='skirt', hem=.03, collar='cross', trim=0xe6dcc8, sash_c=0xcdbf9f, skirt_c=0xc2b48f, sleeve=.24, sash=.012, belt=.96, feet='shoes', seed=16, deep=0.128, pleats=18, hemband=0),
+}
+OTHERS = {
+    'porter': dict(cut='short', hem=.70, collar='cross', trim=0x8a7b5e, sash_c=0x5a4a36, sleeve=.043, sash=.028, tails=1, feet='bare', hat='wrap', trouser=0x8d8266, seed=21, yoke=1, deep=0.051, who=dict(thin=1, skin=SKIN * np.array([.78, .72, .68]))),
+    'monk': dict(cut='loose', hem=.13, collar='cross', trim=0x5f4526, sash_c=0x5f4526, sleeve=.32, sash=.014, feet='shoes', hat=None, seed=22, who=dict(bald=1), beads=1, kasaya=1),
+    'elder': dict(cut='loose', hem=.10, collar='cross', trim=0x4b443a, sash_c=0x4b443a, sleeve=.28, tails=1, feet='shoes', hat='scarf', seed=23, who=dict(old=1, hair=hexed(0xb8b2a6)), staff=1),
+    'guard-han': dict(cut='short', hem=.62, collar='cross', trim=0x7a2f22, sash_c=0x2a1d17, sleeve=.043, bracer=1, sash=.024, feet='boots', hat='helmet', trouser=0x6d5a45, seed=31, armor=(.80, 1.40), plate=0x3a3632, spear=1),
+    'guard-tang': dict(cut='short', hem=.55, collar='round', trim=0x7a2f22, sash_c=0x2a1d17, sleeve=.043, bracer=1, sash=.024, feet='boots', hat='helmet', trouser=0x6d5a45, seed=32, armor=(.66, 1.40), plate=0x57412f, spear=1),
+    'guard-ming': dict(cut='short', hem=.50, collar='round', trim=0x7a2f22, sash_c=0x2a1d17, sleeve=.043, bracer=1, sash=.030, feet='boots', hat='helmet', trouser=0x57463a, seed=33, armor=(.60, 1.41), plate=0x4d4b4a, spear=1),
+}
+
+
+def ribbon(name, pts, wide, face_, folds=5, deep=.010, n=10):
+    """一条布带：沿曲线走，横向带几道褶。face_ 是每个点上带子朝外的方向。"""
+    line, w = curve(pts, wide, n)
+    out = np.stack([np.interp(np.linspace(0, 1, len(line)), np.linspace(0, 1, len(face_)), np.array(face_, float)[:, i]) for i in range(3)], 1)
+    way = np.gradient(line, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    side = np.cross(way, out)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    out = np.cross(side, way)
+    m = 25
+    u = np.linspace(-1, 1, m)
+    t = np.linspace(0, 1, len(line))[:, None]
+    lift = np.sin(u * folds * 2.2 + np.sin(t * 9) * .8) * deep * (.6 + .4 * np.sin(t * 13 + u * 2))
+    v = line[:, None] + side[:, None] * (w[:, None] * u * 1.)[:, :, None] + out[:, None] * lift[:, :, None]
+    faces = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(len(line) - 1) for j in range(m - 1)]
+    return make(name, v.reshape(-1, 3), faces)
+
+
+def shawl(rgb):
+    """唐：搭在两臂上的披帛。"""
+    half = [(.0, .160, 1.215), (.10, .152, 1.230), (.195, .100, 1.225), (.262, .040, 1.12), (.285, -.045, 1.02), (.272, -.120, .955), (.275, -.135, .84), (.282, -.130, .62), (.276, -.122, .42), (.270, -.128, .28)]
+    out = [(0, 1, .1), (.3, 1, .1), (.8, .7, .1), (1, .3, .1), (1, -.2, .2), (.6, -.8, .2), (.5, -.9, 0), (.4, -.9, 0), (.4, -.9, 0), (.4, -.9, 0)]
+    wide = [.105, .100, .080, .062, .052, .050, .052, .058, .062, .064]
+    pts = [(-x, y, z) for x, y, z in half[:0:-1]] + half
+    face_ = [(-x, y, z) for x, y, z in out[:0:-1]] + out
+    ob = ribbon('shawl', pts, wide[:0:-1] + wide, face_, 6, .011)
+    p = points(ob)
+    k = 1 + .10 * noise(p, 30, 1) + .05 * noise(p, 300, 2)
+    c = np.ones((len(p), 4))
+    c[:, :3] = np.outer(k, rgb)
+    c[:, 3] = 0
+    return colour(ob, c)
+
+
+def shift(ob):
+    return place(ob, points(ob) + HEAD)
+
+
+def props(look):
+    out = []
+    if look.get('yoke'):  # 一根扁担、两个筐
+        c = Clay((-.16, -1.24, .22), (.44, 1.24, 1.52), .0078)
+        ys = np.linspace(-1.02, 1.02, 13)
+        c.join(c.path([(.135, y, 1.462 - .055 * (y / 1.02) ** 2) for y in ys], [.020 + .008 * (1 - abs(y)) for y in ys], (1.3, 1, .7)))
+        for m in (1, -1):
+            y0 = m * .94
+            r = np.sqrt((c.x - .135) ** 2 + (c.y - y0) ** 2)
+            wide = .165 + (c.z - .26) * .26
+            wall = np.abs(r - wide) - .012
+            c.join(np.maximum(np.maximum(wall, c.z - .56), .27 - c.z))
+            c.join(np.maximum(r - wide, np.abs(c.z - .28) - .012))
+            c.join(np.sqrt((r - .243) ** 2 + (c.z - .56) ** 2) - .016, .008)
+            for a in range(4):
+                d = a * math.pi / 2 + .78
+                c.join(c.rod((.135 + math.cos(d) * .235, y0 + math.sin(d) * .235, .56), (.135, y0, 1.405), .0085))
+            rnd = np.random.RandomState(5 + m)
+            for _ in range(16):
+                a, q = rnd.uniform(0, 6.28), rnd.uniform(0, .15)
+                c.join(c.egg((.135 + math.cos(a) * q, y0 + math.sin(a) * q, .55 + rnd.uniform(-.02, .045)), (.052, .052, .044)), .004)
+
+        def ink(p, n):
+            k = 1 + .2 * noise(p, 40, 1) + .15 * noise(p, 130, 2)
+            rgb = np.outer(k, hexed(0x6b4d2e))
+            low = p[:, 2] < .585
+            y = np.where(p[:, 1] > 0, .94, -.94)
+            r = np.hypot(p[:, 0] - .135, p[:, 1] - y)
+            weave = np.sin(p[:, 2] * 330) * np.sin(np.arctan2(p[:, 0] - .135, p[:, 1] - y) * 46)
+            rgb[low] = np.outer(k[low] * (.8 + .35 * weave[low]), hexed(0xa07d47))
+            fruit = (p[:, 2] > .50) & (p[:, 2] < .66) & (r < .20)
+            rgb[fruit] = np.where((p[fruit, 1] > 0)[:, None], hexed(0x6f8a45), hexed(0xc9792c)) * k[fruit][:, None]
+            rope = (p[:, 2] > .66) & (p[:, 2] < 1.385)
+            rgb[rope] = hexed(0x8a734c)
+            return rgb, np.zeros(len(p))
+        out.append((sculpt(c, 'yoke', ink, 1), 1, 1100))
+    if look.get('beads'):
+        c = Clay((-.15, -.22, 1.05), (.15, .14, 1.52), .0022)
+        for a in np.linspace(0, 2 * math.pi, 45)[:-1]:
+            x, z = math.sin(a) * .092, 1.31 - math.cos(a) * .175
+            y = -.128 + .10 * float(st(z, 1.33, 1.49)) ** 1.2 * 1.35
+            c.join(c.ball((x, y, z), .0098))
+        out.append((sculpt(c, 'beads', plain(hexed(0x3f2517), vary=.3), 0), 1, 500))
+    if look.get('staff'):
+        c = Clay((.17, -.29, 0), (.31, -.17, 1.34), .0034)
+        c.join(c.path([(.232, -.235, .0), (.238, -.232, .4), (.228, -.236, .8), (.236, -.234, 1.20), (.246, -.236, 1.31)], [.0125, .013, .0135, .015, .020], k=.01))
+        c.d = c.d + .0018 * np.sin(c.z * 45)
+        out.append((sculpt(c, 'staff', plain(hexed(0x6b4d2e), vary=.3, streak=(1, 1, .08), scale=120), 1), 6, 160))
+    if look.get('spear'):
+        c = Clay((.21, -.13, 0), (.31, -.03, 2.55), .0040)
+        c.join(c.rod((.262, -.080, .01), (.262, -.080, 2.22), .0145, .013))
+        c.join(np.maximum(c.box((.262, -.080, 2.34), (.026, .0075, .16), .003, rot('y', 0)), (np.abs(c.x - .262) - (2.50 - c.z) * .16)), .004)
+        c.join(c.rod((.262, -.080, 2.14), (.262, -.080, 2.24), .018, .015), .004)
+        c.join(c.path([(.262, -.080, 2.16), (.262, -.080, 2.02)], [.020, .036], k=.01) + .003 * np.sin(np.arctan2(c.x - .262, c.y + .08) * 9), .004)
+
+        def ink(p, n):
+            k = 1 + .3 * noise(p * np.array([1, 1, .06]), 130, 2)
+            rgb = np.outer(k, hexed(0x5b3b28))
+            rgb[p[:, 2] > 2.17] = np.outer(k[p[:, 2] > 2.17], np.array([.42, .42, .43]))
+            tassel = (p[:, 2] > 1.99) & (p[:, 2] < 2.165) & (np.hypot(p[:, 0] - .262, p[:, 1] + .08) > .0165)
+            rgb[tassel] = hexed(0x8a2618)
+            return rgb, np.zeros(len(p))
+        out.append((sculpt(c, 'spear', ink, 0), 4, 200))
+    return out
+
+
+def kasaya():
+    """袈裟：斜披左肩，绕过右腋下。"""
+    c = Clay((-.31, -.27, .30), (.31, .27, 1.47), .0042)
+    a, b, yc = profile(c.z, CUTS['loose'])
+    y = c.y - yc
+    th = np.arctan2(c.x / a, -y / b)
+    shell = np.abs((np.sqrt((c.x / a) ** 2 + (y / b) ** 2) - 1.13 - .025 * np.sin(th * 7 + c.z * 14 + np.sin(c.z * 9))) * np.minimum(a, b)) - .0055
+    edge = c.z - (1.27 + c.x * 1.25)
+    low = (.42 + .10 * np.sin(th + .6)) - c.z
+    c.join(np.maximum(np.maximum(shell, edge), low), .004)
+
+    def ink(p, n):
+        th = np.arctan2(p[:, 0], -p[:, 1])
+        k = 1 + .14 * noise(p, 25, 1) + .06 * noise(p, 240, 2)
+        rgb = np.outer(k, hexed(0x7a3320))
+        seam = (np.abs(((p[:, 2] - p[:, 0] * .15) / .17) % 1 - .5) > .46) | (np.abs((th / .52) % 1 - .5) > .45)
+        rgb[seam] *= np.array([.55, .52, .5])
+        rgb[(p[:, 2] - (1.27 + p[:, 0] * 1.25)) > -.03] = np.outer(k[(p[:, 2] - (1.27 + p[:, 0] * 1.25)) > -.03], hexed(0xa87a36))
+        return rgb, np.zeros(len(p))
+    return sculpt(c, 'kasaya', ink, 1)
+
+
+CROWD = {  # 不能选的几种人，脸各有各的
+    'porter': dict(heads.FACES['ranger'], skin=0xb07d58, jaw=.049, stubble=.8, style='knot'),
+    'monk': dict(heads.FACES['scholar'], skin=0xd2a27c, bald=1, style=None),
+    'elder': dict(heads.FACES['scholar'], skin=0xcb9c78, old=1, hair=hexed(0xb8b2a6), eye=(.0156, .0044), style='knot'),
+    'guard-han': dict(heads.FACES['ranger'], style=None), 'guard-tang': dict(heads.FACES['ranger'], style=None, skin=0xc08e68), 'guard-ming': dict(heads.FACES['ranger'], style=None),
+}
+
+
+def shrink(ob, female=False):
+    size = .925 if female else .945
+    return place(ob, (points(ob) - HEAD - A(0, .03, -.13)) * size + A(0, .03, -.13) + HEAD)
+
+
+def build(name):
+    """返回一组零件：(细网格, 主要跟哪根骨头, 减到多少面, 哪一份)。身子和头分开，头由 heads.py 另做。"""
+    kind, _, dress = name.partition('-')
+    look = dict({'man': MEN, 'woman': WOMEN}[kind][dress] if kind in ('man', 'woman') else OTHERS[name])
+    f = kind == 'woman'
+    parts = []
+    if name in CROWD:
+        who = CROWD[name]
+        parts.append((shrink(shift(heads.face(who))), 2, 1500))
+        if who['style']:
+            tint = (.42, .40, .36) if who.get('old') else (.0135, .0095, .0080)
+            parts.append((shrink(shift(heads.hair(who['style'], False, .0024, tint))), 2, 500))
+        if who.get('old'):
+            parts.append((shrink(beard(who['hair'], .11)), 2, 260))
+    if look.get('hat'):
+        parts.append((shrink(headgear(look['hat'])), 2, 620, 'hat' if kind == 'man' else 'body'))
+    say('头、帽子')
+    coat = robe(look, f)
+    parts.append((coat, 'robe', 2700))
+    parts.append((edges(look, coat), 0 if look.get('belt', 1.02) < 1.1 else 1, 260))
+    parts.append((collar(look, coat, f), 1 if look['collar'] != 'open' else 'robe', 420))
+    if look.get('armor'):
+        parts.append((armor(look), 'robe', 900))
+    parts = [q for q in parts if q[0]]
+    if look['collar'] != 'round':  # 领口里露出的中衣
+        c = Clay((-.12, -.12, 1.30), (.12, .13, 1.50), .003)
+        a, b, yc = profile(c.z, CUTS[look['cut']])
+        c.join(np.maximum(np.maximum((np.sqrt((c.x / a) ** 2 + ((c.y - yc) / b) ** 2) - .93) * np.minimum(a, b), c.z - 1.468), 1.31 - c.z))
+        for s in (1, -1):
+            c.join(c.path([(s * .050, .0, 1.464), (s * .045, -.040, 1.440), (s * -.010, -.082, 1.375)], [.009, .010, .010], (1, .5, 1)), .004)
+        parts.append((sculpt(c, 'inner', plain(WHITE, vary=.1), 1), 1, 160))
+    say('衣服')
+    bones = WIDE if look['sleeve'] > .1 else NARROW
+    w, e = np.array(bones[2]), np.array(bones[1])
+    way = (w - e) / np.linalg.norm(w - e)
+    h = hand(w + way * .008 + (A(0, 0, .004) if look['sleeve'] > .1 else 0), way + A(-.10, 0, -.1), .75 if look.get('spear') or look.get('staff') else .5, f)
+    parts += [(h, 4, 300), (mirror(h), 6, 300)]
+    g = leg(look, f)
+    if look['hem'] < .06:  # 裙子拖到地的，脚收小一点，别从裙摆里戳出来
+        p = points(g)
+        k = .74 + .26 * st(p[:, 2], .10, .24)
+        p[:, 0] = .092 + (p[:, 0] - .098) * k
+        p[:, 1] = .012 + (p[:, 1] - .018) * k
+        place(g, p)
+    parts += [(g, 'legL', 330), (mirror(g), 'legR', 330)]
+    if look.get('shawl'):
+        parts.append((shawl(hexed(look['shawl'])), 1, 320))
+    if look.get('kasaya'):
+        parts.append((kasaya(), 'robe', 420))
+    parts += props(look)
+    if f:  # 女子骨架小一些
+        for item in parts:
+            if item[1] != 2:
+                place(item[0], points(item[0]) * A(.90, .95, 1))
+    say('手脚、配件')
+    return look, parts
+
+
+def weigh(ob, how, look):
+    """每个点跟哪两根骨头、各占多少。"""
+    p = points(ob)
+    n = len(p)
+    bone, load = np.zeros((n, 4)), np.zeros((n, 4))
+
+    def two(a, b, k):
+        bone[:, 0], bone[:, 1], load[:, 0], load[:, 1] = a, b, 1 - k, k
+    if how == 'mane':  # 长发：下半截跟着背走
+        two(2, 1, st(-p[:, 2], .10, .26))
+    elif isinstance(how, int):
+        two(how, how, np.zeros(n))
+        if how == 2:
+            z = p[:, 2] if p[:, 2].max() > 1 else p[:, 2] + HEAD[2]
+            k = st(-z, -1.475, -1.42)
+            two(2, 1, k)
+    elif how in ('legL', 'legR'):
+        i = 7 if how == 'legL' else 9
+        two(i, i + 1, st(-p[:, 2], -.54, -.40))
+    else:
+        belt = min(look.get('belt', 1.02), 1.0)
+        down = st(-p[:, 2], -(belt - .04), -(belt - .42))
+        side = st(p[:, 0], -.10, .10)
+        up = st(p[:, 2], .98, 1.12)
+        bone[:] = [0, 7, 9, 1]
+        load[:, 1], load[:, 2] = down * side, down * (1 - side)
+        load[:, 3] = up
+        load[:, 0] = np.clip(1 - down - up, 0, 1)
+        if how == 'robe':
+            s, e, w = (np.array(v) for v in (WIDE if look['sleeve'] > .1 else NARROW))
+            q = p.copy()
+            q[:, 0] = np.abs(q[:, 0])
+            t = (q - s) @ (e - s) / ((e - s) @ (e - s))
+            inner = s[0] + (e[0] - s[0]) * np.clip(t, 0, 1) - .066
+            arm = st(t, -.12, .30) * st(q[:, 0], inner - .012, inner + .012)
+            if look['sleeve'] > .1:
+                arm = np.maximum(arm, st(-q[:, 1], .165, .20) * (q[:, 2] > e[2] - look['sleeve'] - .1) * st(q[:, 0], .10, .13))
+                fore = st(-q[:, 1], .0, .07) * st(-q[:, 2], -1.22, -1.14)
+            else:
+                fore = st((q - e) @ (w - e) / ((w - e) @ (w - e)), -.12, .16)
+            for side_, i in ((1, 3), (-1, 5)):
+                on = (arm > .5) & (np.sign(p[:, 0]) == side_)
+                bone[on] = [i, i + 1, 1, 1]
+                load[on] = np.stack([(1 - fore) * arm, fore * arm, 1 - arm, arm * 0], 1)[on]
+    load /= load.sum(1, keepdims=True)
+    whole = np.round(load * 255)
+    whole[:, 0] += 255 - whole.sum(1)
+    return bone.astype('u1'), whole.astype('u1')
+
+
+def pose_down(parts):
+    """给渲染图用：什么都不动。"""
+
+
+def main(name, opt):
+    clean()
+    if opt.get('cloth'):
+        kind, _, d = name.partition('-')
+        look = {'man': MEN, 'woman': WOMEN}[kind][d] if kind in ('man', 'woman') else OTHERS[name]
+        sew(look, kind == 'woman', CUTS[look['cut']], profile, WIDE if look['sleeve'] > .1 else NARROW)
+        return
+    if not opt.get('look'):
+        look, parts = build(name)
+        pack(name, 'people', parts, look, 1024)
+        return
+    look, parts = build(name)
+    who = opt.get('head', 'scholar' if name.startswith('man') else 'lady')
+    if name.split('-')[0] in ('man', 'woman'):
+        heads.STEP[0] = .0024
+        _, more = heads.head(who)
+        bare_ = opt.get('hat') == '0'
+        if not bare_:
+            more = more[:2] if name.startswith('man') else more
+        else:
+            for q in [q for q in parts if q[-1] == 'hat']:
+                drop(q[0])
+                parts.remove(q)
+        parts += [(shift(ob), 2, n) for ob, n in more]
+    dyed = hexed(int(opt.get('dye', '6f7f70'), 16)) * 1.25
+    for q in parts:
+        ob = q[0]
+        c = colours(ob).copy()
+        c[:, :3] *= 1 - st(c[:, 3:], .68, .92) * (1 - dyed)
+        colour(ob, np.concatenate([c[:, :3], np.ones((len(c), 1))], 1), 'Show')
+        dress(ob, paint('Show', .82))
+    plane = make('floor', [(-4, -4, 0), (4, -4, 0), (4, 4, 0), (-4, 4, 0)], [(0, 1, 2, 3)])
+    dress(colour(plane, (.34, .27, .20)), paint('Col', .82))
+    shots = {'a': ((1.25, -4.4, 1.35), (0, 0, .87), (620, 980), 76), 'f': ((.16, -1.6, 1.55), (0, 0, 1.42), (800, 900), 70), 'b': ((-2.2, 4.0, 1.5), (0, 0, .87), (620, 980), 76), 'p': ((.30, -2.6, 1.50), (0, 0, 1.40), (600, 800), 88), 't': ((.45, -1.55, 1.25), (0, 0, 1.10), (800, 1000), 48)}
+    for key in opt['look']:
+        eye, at, size, lens = shots[key]
+        globals()['look'](WORK / (f'hero-{who}.jpg' if key == 'p' else f'{name}-{key}.jpg'), eye, at, size, lens, 16, (52, 0, 26))
+        say('图', f'{name}-{key}.jpg')
+
+
+def pack(name, folder, parts, look, size):
+    """算暗部、减面、展开、烘贴图、写零件库。parts 第四项是哪一份：body、hat、gear。"""
+    import bpy
+    scene = bpy.context.scene
+    highs = [p[0] for p in parts]
+    for ob in highs:
+        ob.data.color_attributes.new('Shade', 'FLOAT_COLOR', 'POINT')
+        ob.data.color_attributes.active_color = ob.data.color_attributes['Shade']
+        ob.data.color_attributes.render_color_index = ob.data.color_attributes.active_color_index
+        dress(ob, paint('Col'))
+    scene.cycles.samples = 16
+    if not scene.world:
+        scene.world = bpy.data.worlds.new('w')
+    scene.world.light_settings.distance = .35
+    scene.render.bake.target = 'VERTEX_COLORS'
+    scene.render.bake.use_selected_to_active = False
+    for ob in highs:
+        only(ob)
+        bpy.ops.object.bake(type='AO')
+    scene.render.bake.target = 'IMAGE_TEXTURES'
+    say('暗部')
+    lows, weights, groups = [], [], []
+    for i, q in enumerate(parts):
+        ob, how, faces = q[:3]
+        shade = colours(ob, 'Shade')[:, :1]
+        c = colours(ob).copy()
+        c[:, :3] *= .32 + .68 * np.clip(shade, 0, 1) ** .9
+        colour(ob, c)
+        low = copy(ob, f'low{i}')
+        if 'rest' in low.data.attributes:
+            low.data.attributes.remove(low.data.attributes['rest'])
+        for at in [x.name for x in low.data.color_attributes]:
+            low.data.color_attributes.remove(low.data.color_attributes[at])
+        thin(low, faces)
+        lows.append(low)
+        weights.append(weigh(low, how, look))
+        groups.append(q[3] if len(q) > 3 else 'body')
+    for i, ob in enumerate(highs):  # 烘焙时各件挪开，免得烘到别的件上
+        place(ob, points(ob) + A(i * 3., 0, 0))
+        place(lows[i], points(lows[i]) + A(i * 3., 0, 0))
+    counts = [len(o.data.vertices) for o in lows]
+    first = np.cumsum([0] + counts)
+    for ob, at, n in zip(lows, first, counts):  # 合到一起时点的先后会变，先编上号
+        ob.data.attributes.new('tag', 'INT', 'POINT').data.foreach_set('value', np.arange(at, at + n, dtype='i4'))
+    low = fuse('low', lows)
+    tag = np.empty(len(low.data.vertices), 'i4')
+    low.data.attributes['tag'].data.foreach_get('value', tag)
+    assert sorted(tag) == list(range(sum(counts)))
+    which = np.repeat(np.arange(len(counts)), counts)[tag]
+    bone, load = np.concatenate([w[0] for w in weights])[tag], np.concatenate([w[1] for w in weights])[tag]
+    x = lambda mid: mid[:, 0] - np.round(mid[:, 0] / 3.) * 3.
+    grow = lambda mid: 1 + 1.3 * ((np.abs(x(mid)) < .07) & (mid[:, 1] < -.03) & (mid[:, 2] > (1.46 if folder == 'people' else -.13)))
+    unfold(low, 60, .004, grow)
+    say('展开', sum(len(p.vertices) - 2 for p in low.data.polygons), '面')
+    out = bake(highs, low, size, .012, 1, 'x', ('color', 'mask', 'normal'))
+    say('烘焙')
+    p = points(low)
+    p[:, 0] -= which * 3.
+    if folder == 'heads':
+        p += HEAD
+    place(low, p)
+    where = OUT / folder
+    where.mkdir(parents=True, exist_ok=True)
+    picture(out['color'], where / f'{name}_c.webp', True, 80)
+    n = out['normal'].copy()
+    n[..., 2] = out['mask'][..., 0]
+    picture(n, where / f'{name}_n.webp', False, 82)
+    made = {}
+    for g in dict.fromkeys(groups):
+        mine = np.isin(which, [i for i, k in enumerate(groups) if k == g])
+        one = copy(low, g)
+        prune(one, ~mine)
+        made[g] = tris(one, None, (bone[mine], load[mine]))
+        far = thin(copy(one, g + '~far'), {'body': 1300 if folder == 'people' else 700, 'hat': 180}.get(g, 90))
+        a, q = p[mine], points(far)
+        pick = np.array([np.argmin(((a - v) ** 2).sum(1)) for v in q])
+        made[g + '~far'] = tris(far, None, (bone[mine][pick], load[mine][pick]))
+    write(where / f'{name}.bin', made, {'arm': 'wide' if look.get('sleeve', 0) > .1 else 'narrow', 'slim': [.90, .95] if name.startswith('woman') else [1, 1]})
+
+
+if __name__ == '__main__':
+    opt = args()
+    everyone = [f'man-{d}' for d in MEN] + [f'woman-{d}' for d in WOMEN] + list(OTHERS)
+    names = everyone if opt.get('only', 'all') == 'all' else opt['only'].split(',')
+    for one in names:
+        say('——', one)
+        main(one, opt)
