@@ -105,6 +105,7 @@
 .cw-say { position: absolute; bottom: 2.2rem; left: 52%; z-index: 1; display: grid; justify-items: center; width: min(38rem, 44vw); color: #fdf6e4; text-align: center; text-shadow: 0 1px 6px rgba(0, 0, 0, .8), 0 0 2px rgba(0, 0, 0, .7); transform: translateX(-50%); pointer-events: none; }
 .cw-say::before { content: ''; position: absolute; inset: -2.6rem -6rem -2.4rem; z-index: -1; background: radial-gradient(closest-side, rgba(18, 12, 6, .8) 40%, rgba(18, 12, 6, .56) 68%, transparent); }
 .cw-say b { color: #f1cf8c; font-size: 1.1rem; font-weight: 400; } .cw-say p { text-wrap: balance; margin: .2rem 0 .4rem; font-size: 1.4rem; line-height: 1.6; } .cw-say small { color: rgba(251, 243, 223, .85); font-size: .92rem; }
+/* 窗口不够宽时，说话先让地名说明让开 */ @media (min-width: 761px) and (max-width: 1400px) and (min-height: 521px) { .cw.is-talking .cw-card { visibility: hidden; } }
 .cw.is-talking :is(.cw-learn, .cw-tip), .cw.is-touch.is-near :is(.cw-learn, .cw-tip) { display: none; }
 /* 照片。 */
 .cw-shot { position: absolute; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 1.2rem; background: rgba(18, 12, 6, .93); }

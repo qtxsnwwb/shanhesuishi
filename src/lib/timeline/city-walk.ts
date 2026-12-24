@@ -11,7 +11,7 @@ import type { Sight } from './walk-sights';
 import { HOURS, LOOKS, makeSky, NIGHTS, type Hour } from './walk-sky';
 import { makeSound } from './walk-sound';
 import { makeWake } from './walk-swim';
-import { CALLED, linesFor, type Speaker } from './walk-talk';
+import { looksAt, makeTalk, type Look } from './walk-talk';
 import { gatePoint, pushDoors, SHRINK, spotAt, STEP, TALL, toWalk, type Run } from './walk-space';
 import { buildWorld, disposeStock, type WalkWorld } from './walk-world';
 
@@ -170,19 +170,20 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   };
 
   // ---- 说话 ----
-  let near: ReturnType<Life['meet']> = null; let speaking: { x: number; z: number; until: number } | null = null; const turn: Record<string, number> = {};
-  const whoIs = (one: NonNullable<typeof near>): Speaker => (one.kind === 'guard' ? 'guard' : one.kind === 'porter' ? 'porter' : one.shop ? 'shop' : 'folk');
+  let near: ReturnType<Life['meet']> = null; let speaking: { x: number; z: number; until: number } | null = null; let chat = makeTalk(city.name, step);
+  /** 铺子跟前的男子、妇人当店家；其余按样子来。身份头一回照面时定下，走开再回来还是他。 */
+  const lookOf = (one: NonNullable<typeof near>): Look => (one.shop && (one.kind === 'man' || one.kind === 'woman') ? 'shop' : one.kind);
   function hushTalk() { speaking = null; speech.hidden = true; dialog.classList.remove('is-talking'); }
   const talk = () => {
-    if (!near || mode === 'fly') return; const who = whoIs(near); const lines = linesFor(city.name, step, who); if (!lines.length) return; const key = `${step}${who}`; const one = lines[(turn[key] = (turn[key] ?? -1) + 1) % lines.length];
-    near.stay(me); speaker.textContent = CALLED[who]; sentence.textContent = one.says; basis.textContent = `依据${one.from}，按史书改写，不是原话`; speech.hidden = false; dialog.classList.add('is-talking'); speaking = { x: near.x, z: near.z, until: performance.now() + 5000 + one.says.length * 190 }; call.hidden = true; dirty = true;
+    if (!near || mode === 'fly') return; const one = chat.pick(near.who, lookOf(near)); if (!one) return;
+    near.stay(me); speaker.textContent = one.called; sentence.textContent = one.says; basis.textContent = !one.from ? '' : `参考${one.from}，不是原话`; speech.hidden = false; dialog.classList.add('is-talking'); speaking = { x: near.x, z: near.z, until: performance.now() + 5000 + one.says.length * 190 }; call.hidden = true; dirty = true;
   };
   call.addEventListener('click', talk);
   /** 隔一小会儿看一次：跟前有没有能说话的人，话说完了没有。 */
   const listen = (now: number) => {
     if (speaking && (now > speaking.until || Math.hypot(speaking.x - me.x, speaking.z - me.z) > 7)) hushTalk();
-    near = mode === 'fly' || me.air || me.afloat || !life ? null : life.meet(me.x, me.z, view.yaw, me.foot); if (near && !linesFor(city.name, step, whoIs(near)).length) near = null;
-    const show = Boolean(near) && !(speaking && now < speaking.until - 2500); if (show) { const text = CALLED[whoIs(near!)]; if (call.dataset.who !== text) { call.dataset.who = text; call.replaceChildren(...(touch ? [] : [node('kbd', '', 'E')]), `和${text}说话`); } } call.hidden = !show; dialog.classList.toggle('is-near', show);
+    near = mode === 'fly' || me.air || me.afloat || !life ? null : life.meet(me.x, me.z, view.yaw, me.foot); if (!chat.any) near = null;
+    const show = Boolean(near) && !(speaking && now < speaking.until - 2500); if (show) { const text = chat.roleOf(near!.who, lookOf(near!)).called; if (call.dataset.who !== text) { call.dataset.who = text; call.replaceChildren(...(touch ? [] : [node('kbd', '', 'E')]), `和${text}说话`); } } call.hidden = !show; dialog.classList.toggle('is-near', show);
   };
   const mouth = new THREE.Vector3();
   const placeCall = () => { if (call.hidden || !near) return; mouth.set(near.x, near.y + 2.15, near.z).project(camera); if (mouth.z > 1) { call.hidden = true; return; } call.style.transform = `translate(${Math.round(clamp((mouth.x * .5 + .5) * wide, 110, wide - 110))}px, ${Math.round(clamp((-mouth.y * .5 + .5) * high, barHigh + 50, high * .66))}px) translate(-50%, -100%)`; };
@@ -200,7 +201,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     // 先让「正在搭」显示出来，再动手。
     requestAnimationFrame(() => setTimeout(() => {
       if (closed) return;
-      life?.dispose(); world?.dispose(); world = buildWorld(city, step); scene.add(world.group); if (small || weak) world.rooms.limit(8, 5); life = makeLife(world, dressOf(step), weak ? 24 : small ? 44 : 120, still); scene.add(life.group); if (dressOf(step) !== dress) { person.dispose(); dress = dressOf(step); person = makePerson(dress); scene.add(person.group); } if (mode !== 'fly') land(me.x, me.z); hushTalk(); near = null; call.hidden = true;
+      life?.dispose(); world?.dispose(); world = buildWorld(city, step); scene.add(world.group); if (small || weak) world.rooms.limit(8, 5); life = makeLife(world, dressOf(step), weak ? 24 : small ? 44 : 120, still, (['monk', 'elder'] as const).filter((look) => looksAt(city.name, step, look))); chat = makeTalk(city.name, step); scene.add(life.group); if (dressOf(step) !== dress) { person.dispose(); dress = dressOf(step); person = makePerson(dress); scene.add(person.group); } if (mode !== 'fly') land(me.x, me.z); hushTalk(); near = null; call.hidden = true;
       const map = drawMap(city, step); sheet.innerHTML = map.html; sheet.dataset.view = map.view.join(' '); makeTags(world.runs); places.reset(world, step); settleIn(); shadowAt.x = 1e9; setHour(hour); wait.hidden = true; dirty = true; spotNow = ''; sinceSlow = 0; frames = 0;
     }, 30));
   }
@@ -383,5 +384,5 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   leave.addEventListener('click', () => { dialog.close(); close(); }); dialog.addEventListener('close', close);
   setMode('follow'); setStep(startStep); dialog.focus(); raf = requestAnimationFrame(frame);
   // 检查用：读出和改动位置。
-  return { state: () => ({ x: me.x, z: me.z, mode, step, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), places, talk, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, info: () => ({ ...renderer.info.render, ratio, far }), close: () => dialog.close() };
+  return { state: () => ({ x: me.x, z: me.z, mode, step, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), places, talk, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], info: () => ({ ...renderer.info.render, ratio, far }), close: () => dialog.close() };
 }
