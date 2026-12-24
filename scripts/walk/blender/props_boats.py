@@ -289,13 +289,13 @@ def barge():
 def plain(name, h):
     """船的省面版：零碎太多，硬减面会烂，另搭一个只有大块的。"""
     t = Thing(name, 4)
-    h.build(t, 2, 8, .07)
+    h.build(t, 2 if name == 'barge' else 1, 8 if name == 'barge' else 6, .07)
     dark = (.030, .022, .016)
     if name == 'skiff':
-        h.deck(t, .02, .97, .17, 4)
-        arch(t, -.95, 1.35, 1.46, .42, .98, 6, 1, ribs=0)
+        h.deck(t, .02, .97, .17, 2)
+        arch(t, -.95, 1.35, 1.46, .42, .98, 5, 1, ribs=0)
     elif name == 'ferry':
-        h.deck(t, .02, .98, .30, 4)
+        h.deck(t, .02, .98, .30, 3)
         for s in (1, -1):
             t.box(T, (s * .98, 0, .42), (.34, 4.6, .20), 0x8a6844)
     else:
@@ -330,7 +330,7 @@ def wheel(name, r, spokes, thick=.075, hub=.13, tyre=True):
     """木轮：轮心在原点，轴沿左右方向（网页 x）。"""
     t = Thing(name, 8)
     turn = rot('y', 1.5708)
-    n = 28
+    n = 10 if Thing.plain else 24
     a = np.arange(n) / n * 6.28318
     ring = [(r, -thick / 2), (r, thick / 2), (r - .085 * r / .6, thick / 2), (r - .085 * r / .6, -thick / 2)]
     P = [(z, math.cos(q) * rr, math.sin(q) * rr) for rr, z in ring for q in a]
@@ -345,9 +345,11 @@ def wheel(name, r, spokes, thick=.075, hub=.13, tyre=True):
             uv += [(w[0], u), (w[0], u + .22 * r), (w[1], u + .22 * r), (w[0], u), (w[1], u + .22 * r), (w[1], u)]
     col = np.array([hexed(0x7a5b3c) * (1.12 if (i * spokes // n) % 2 else .88) for _k in range(4) for i in range(n) for _q in range(6)])
     t.raw(T, P, F, uv, col, 30)
-    if tyre:
+    if tyre and not Thing.plain:
         for q in a[::2]:  # 铁钉
             t.box('pot', (0, math.cos(q) * r, math.sin(q) * r), (.022, .022, .022), 0x2b2826, rot('x', q))
+    if Thing.plain:
+        spokes //= 3
     for i in range(spokes):
         q = i / spokes * 6.28318
         d = np.array([0, math.cos(q), math.sin(q)])
@@ -364,13 +366,15 @@ def wagon():
     L, W, z = 2.7, 1.12, 1.02
     for s in (1, -1):
         t.beam(T, (s * .50, 1.45, z - .06), (s * .46, -3.5, z + .06), .10, .085, 0x6b4c32, bevel=.012)
-        for k in range(8):
+        for k in range(0, 8, 3 if Thing.plain else 1):
             y = -1.25 + k * .37
             t.box(T, (s * (W / 2 + .02), y, z + .27), (.045, .055, .56), 0x6b4c32)
         for q in (.10, .27, .44):
             t.box(T, (s * (W / 2 - .01), .05, z + q), (.028, L, .13), OLD)
         t.box(T, (s * (W / 2 + .02), .05, z + .56), (.075, L + .1, .055), 0x5e432e, bevel=.008)
-    for k in range(9):
+    if Thing.plain:
+        t.box(T, (0, .05, z + .01), (W, L, .035), DECK)
+    for k in range(0 if Thing.plain else 9):
         t.box(T, (0, -1.24 + k * .322, z + .01), (W, .305, .035), DECK, vary=.16)
     for y in (-1.27, 1.37):
         t.box(T, (0, y, z + .20), (W, .035, .36), OLD)
@@ -382,6 +386,14 @@ def wagon():
     t.rod('cloth', [(.36, -3.42, z + .07), (.30, -3.42, z + .30), (0, -3.42, z + .40), (-.30, -3.42, z + .30), (-.36, -3.42, z + .07)], .025, 0x5a4028, 6, False, fine=2)
     t.rod(T, [(.48, -2.9, z + .02), (.50, -3.0, .02)], .028, 0x6b4c32, 6)
     g = Thing('wagon-load', 10)  # 货：粮袋，盖席
+    if Thing.plain:  # 远看：下面一垛鼓鼓的袋子，上面一张席
+        for s in (1, -1):
+            for i in range(3):
+                g.box('cloth', (s * .27, .05 + (i - 1) * .80, z + .29), (.50, .74, .50), 0xa99064, taper=(.86, .9))
+        g.sheet('mat', lambda u, v: ((u - .5) * 1.14, -1.08 + v * 1.8, z + .55 + .22 * np.sin(np.clip(u, 0, 1) * 3.1416)), 3, 1, MAT, (1.25, 1.8), .012)
+        w = wheel('wagon-wheel', r, 16)
+        w.at0 = [(.66, .12, r), (-.66, .12, r)]
+        return [t, g, w]
     for i in range(3):
         for k in range(2):
             for lv in range(2):
@@ -422,6 +434,10 @@ def barrow():
     for s in (1, -1):
         for y in (-.42, .22):
             g.move((s * .43, y, .67))
+            if Thing.plain:
+                g.lathe('cloth', (0, 0, 0), [(.19, 0), (.24, .2), (.09, .42), (0, .5)], 0xa99064, 7, 180)
+                g.move()
+                continue
             g.lathe('cloth', (0, 0, 0), [(.0, .0), (.15, 0), (.205, .05), (.215, .17), (.195, .30), (.13, .39), (.045, .43), (.036, .45), (.070, .50), (.055, .515), (0, .48)], g.tint(0xa99064, .14), 12, 180, 1.25)
             g.rod('cloth', [(math.cos(a) * .046, math.sin(a) * .046, .44) for a in np.linspace(0, 6.283, 8)], .011, ROPE, 4, False)
             g.move()
@@ -430,7 +446,7 @@ def barrow():
     return [t, g, w]
 
 
-FAR = {'wagon': 260, 'wagon-load': 620, 'wagon-wheel': 130, 'barrow': 160, 'barrow-load': 300, 'barrow-wheel': 90}
+FAR = ('wagon', 'wagon-load', 'wagon-wheel', 'barrow', 'barrow-load', 'barrow-wheel')  # 省面版另搭一个粗的
 web = lambda p: [round(float(v), 3) for v in (p[0], p[2], -p[1])]
 
 
@@ -439,21 +455,29 @@ def main(opt):
         clean()
         groups = [skiff(), barge(), ferry()] if key == 'boats' else [(wagon(), None), (barrow(), None)]
         parts, info = {}, {}
+        Thing.plain = True
+        rough = {t.name: t for q in (wagon(), barrow()) for t in q} if key == 'carts' else {}
+        Thing.plain = False
         for things, h in groups:
             for t in things:
                 t.shade(.8 if key == 'boats' else .5, 22, key != 'boats' and 'wheel' not in t.name)
+                t.bare(False)
                 parts.update(t.parts())
                 if t.name == 'barge-mast':
                     m = Thing(t.name, 6)
                     m.rod(T, [(0, 0, -2.10), (0, 0, 6.8)], [.13, .075], 0x86663f, 5)
                     parts.update(m.parts(t.name + '~far'))
                 elif h and t is things[0]:
+                    Thing.plain = t.name != 'barge'
                     small = plain(t.name, h)
+                    Thing.plain = False
                     small.shade(.8, 22, False)
                     say(t.name, '省面版', sum(small.faces().values()))
                     parts.update(small.parts(t.name + '~far'))
                 if t.name in FAR:
-                    parts.update(t.far(FAR[t.name]).parts(t.name + '~far'))
+                    small = rough[t.name].shade(.5, 22, 'wheel' not in t.name).bare('wheel' not in t.name)
+                    say(t.name, '省面版', sum(small.faces().values()))
+                    parts.update(small.parts(t.name + '~far'))
                 p = np.concatenate([b[0] for v in t.bits.values() for b in v])
                 lo, hi = p.min(0), p.max(0)
                 info[t.name] = {'box': [round(float(q), 3) for q in (lo[0], lo[2], -hi[1], hi[0], hi[2], -lo[1])]}

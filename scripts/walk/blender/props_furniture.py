@@ -21,7 +21,9 @@ def low_table(name='desk-low', w=1.4, d=.6, h=.36, col=DARK):
     for s in (1, -1):
         t.box(T, (s * (w / 2 - .02), 0, h + .015), (.045, d, .05), col, rot('y', s * .35), bevel=.006)
         t.box(T, (s * (w / 2 - .17), 0, .025), (.07, d * .94, .05), col, bevel=.008)
-        for k in range(7):
+        if Thing.plain:  # 一排曲栅足当一块板
+            t.box(T, (s * (w / 2 - .16), 0, h / 2 + .01), (.03, d * .82, h - .07), hexed(col) * .7)
+        for k in range(0 if Thing.plain else 7):
             y = (k - 3) * d * .135
             x = s * (w / 2 - .17)
             t.rod(T, [(x, y, .04), (x + s * .045, y, .13), (x + s * .02, y, .24), (x - s * .02, y, h - .03)], [.012, .013, .013, .012], col, 5, False)
@@ -43,6 +45,16 @@ def couch():
     """榻：矮，四面开壶门。"""
     t = Thing('couch-low', 4)
     w, d, h = 2., 1.1, .34
+    if Thing.plain:
+        t.box(T, (0, 0, h - .03), (w, d, .06), DARK)
+        t.box(T, (0, 0, .15), (w - .10, d - .10, .24), hexed(DARK) * .35)
+        for a in (1, -1):
+            for b in (1, -1):
+                t.box(T, (a * (w / 2 - .05), b * (d / 2 - .05), .155), (.09, .09, .31), DARK)
+            t.box(T, (0, a * (d / 2 - .045), .27), (w - .1, .06, .08), DARK)
+            t.box(T, (0, a * (d / 2 - .045), .03), (w - .1, .06, .06), DARK)
+        t.box(T, (0, 0, h + .004), (w - .16, d - .16, .012), 0xb3a071)
+        return t
     t.box(T, (0, 0, h - .03), (w, d, .06), DARK, bevel=.01)
     for s in (1, -1):
         for ax, long, other in ((0, w, d), (1, d, w)):
@@ -109,14 +121,15 @@ def screen(name, high):
 def rack(name, tall=1.75, w=1.5, goods='books'):
     """架子：四层，放卷轴、书函或者瓶罐。"""
     t = Thing(name, 7)
-    r = t.r
+    r = np.random.default_rng(7)  # 只管哪格放什么，细的和省面的一个样
     d = .40
+    far = Thing.plain
     for a in (1, -1):
         for b in (1, -1):
-            t.box(T, (a * w / 2, b * (d / 2 - .025), tall / 2), (.05, .05, tall), DARK, bevel=.006)
+            t.box(T, (a * w / 2, b * (d / 2 - .025), tall / 2), (.05, .05, tall), DARK, bevel=.006 if b < 0 else 0)
     levels = [.12, .55, .98, 1.40][:4]
     for z in levels + [tall - .03]:
-        t.box(T, (0, 0, z), (w + .02, d, .032), DARK, bevel=.005)
+        t.box(T, (0, 0, z), (w + .02, d, .032), DARK)
     for z in levels[:3 if tall < 1.6 else 4]:
         x = -w / 2 + .09
         while x < w / 2 - .12:
@@ -126,19 +139,27 @@ def rack(name, tall=1.75, w=1.5, goods='books'):
             if goods == 'books':
                 if r.random() < .5:  # 一摞书函
                     n, bw = int(r.integers(1, 4)), .17
+                    hue_ = [[0x4d5b6c, 0x6c4a3a, 0xa89a78][int(r.integers(3))] for _ in range(n)]
+                    if far:
+                        t.box('cloth', (x + bw / 2, 0, z + .016 + n * .033), (bw, .26, n * .066), hue_[-1])
+                        x += bw + .04
+                        continue
                     for q in range(n):
-                        t.box('cloth', (x + bw / 2, r.uniform(-.02, .02), z + .016 + .035 + q * .066), (bw, .26, .06), [0x4d5b6c, 0x6c4a3a, 0xa89a78][int(r.integers(3))])
+                        t.box('cloth', (x + bw / 2, t.r.uniform(-.02, .02), z + .016 + .035 + q * .066), (bw, .26, .06), hue_[q])
                         t.box('cloth', (x + bw / 2 + .003, -.02, z + .016 + .035 + q * .066), (bw, .235, .046), 0xd8ccb0)
                     x += bw + .04
+                elif far:
+                    t.box('cloth', (x + .093, 0, z + .062), (.17, .31, .10), 0xb3a481, taper=(.6, 1))
+                    x += .21
                 else:  # 一堆卷轴
                     for q in range(5):
                         cx, cz = x + .035 + (q % 3) * .058 + (.029 if q > 2 else 0), z + .045 + (.05 if q > 2 else 0)
                         t.rod('cloth', [(cx, -.16, cz), (cx, .15, cz)], .026, 0xcdbd98, 5)
-                        t.box(T, (cx, -.17, cz), (.014, .03, .014), 0x4a2a1a)
+                        t.rod(T, [(cx, -.16, cz), (cx, -.19, cz)], [.011, .002], 0x4a2a1a, 4, False)
                     x += .21
             else:
                 s = r.uniform(.075, .11)
-                jar_at(t, (x + s, 0, z + .016), s, r.uniform(1.6, 2.7), [0x8c5a3a, 0x5f6b52, 0xb9b59c, 0x5a4535, 0x7a8a78][int(r.integers(5))], int(r.integers(4)), 7)
+                jar_at(t, (x + s, 0, z + .016), s, r.uniform(1.6, 2.7), [0x8c5a3a, 0x5f6b52, 0xb9b59c, 0x5a4535, 0x7a8a78][int(r.integers(5))], int(r.integers(4)), 6)
                 x += s * 2 + .03
     return t
 
@@ -250,7 +271,11 @@ JARS = [
 
 
 def jar_at(t, c, r, tall, col, kind=0, n=14, lid=False):
-    prof = np.array(JARS[kind])[[1, 3, 4, 5, -4, -3, -2, -1] if n < 10 else slice(None)] * [r, r * tall / JARS[kind][-3][1]]
+    if Thing.plain and r < .15:
+        z = r * tall
+        t.lathe('pot', c, np.array([(.62, 0), (1.04, .5), (.42, 1.)] + ([(0, .98)] if r < .075 else [])) * [r, z], t.tint(hexed(col) * [.95, .92, .88], .05), 4, 180) if r >= .06 else None
+        return
+    prof = np.array(JARS[kind])[[1, 4, 5, -4, -3, -1] if n < 7 else [1, 3, 4, 5, -4, -3, -2, -1] if n < 10 else slice(None)] * [r, r * tall / JARS[kind][-3][1]]
     base = hexed(col)
 
     def ink(p):
@@ -290,15 +315,18 @@ def crocks():
     s.rod('pot', [(.18, .07, .09), (.215, .07, .14), (.228, .07, .185)], [.012, .008, .006], 0x93a894, 6, fine=2)
     s.rod('pot', [(.10, .07, .198), (.05, .07, .185), (.045, .07, .12), (.062, .07, .075)], .006, 0x93a894, 5, fine=2)
     s.lathe('timber', (0, .01, -.004), [(.24, 0), (.255, .004), (.262, .018), (.25, .018), (.24, .010), (0, .010)], 0x7a2f22, 18)
-    for k in ('pot',):
+    for k in s.bits.keys() & {'pot'}:
         s.bits[k] = [(p + (0, 0, .007), n, u, c_) for p, n, u, c_ in s.bits[k]]
     return [a, b, c, v, s]
 
 
 # ---------- 筐、布、粮 ----------
-def weave(t, c, prof, n=15, col=0xa07d47, rim=.016, bottom=True):
-    """编的筐：一圈圈鼓起来，深浅交错。"""
+def weave(t, c, prof, n=15, col=0xa07d47, rim=.016, bottom=True, full=False):
+    """编的筐：一圈圈鼓起来，深浅交错。full 是装满的，里面不用做。"""
     prof = np.array(prof, float)
+    if Thing.plain:
+        t.lathe('cloth', c, [prof[0], prof[-1] + (rim, 0)], hexed(col) * .80, 8, 180)
+        return None if full else t.lathe('cloth', np.array(c) + (0, 0, prof[-1, 1]), [(prof[-1, 0] + rim, 0), (prof[-1, 0] * .5, -.6 * np.ptp(prof[:, 1])), (0, -.6 * np.ptp(prof[:, 1]))], hexed(col) * .42, 8, 180)
     m = max(4, int((prof[-1, 1] - prof[0, 1]) / .048))
     z = np.linspace(prof[0, 1], prof[-1, 1], m * 2 + 1)
     r = np.interp(z, prof[:, 1], prof[:, 0]) + np.where(np.arange(len(z)) % 2, .007, -.003)
@@ -312,43 +340,50 @@ def weave(t, c, prof, n=15, col=0xa07d47, rim=.016, bottom=True):
     t.lathe('cloth', c, np.stack([r, z], 1), ink, n, 180)
     top = np.array(c) + (0, 0, z[-1])
     t.rod('cloth', [top + (math.cos(a) * r[-1], math.sin(a) * r[-1], 0) for a in np.linspace(0, 2 * math.pi, n + 1)], rim, col, 5, False)
+    if full:
+        return
     if bottom:
         t.lathe('cloth', np.array(c) + (0, 0, z[0] + .02), [(r[0], 0), (0, .001)], base * .3, n)
-    t.lathe('cloth', c, np.stack([r - .012, z], 1)[::-1], base * .35, n, 180)
+    t.lathe('cloth', c, np.stack([r - .012, z], 1)[::-2], base * .35, n, 180)
 
 
 def heap(t, c, r, col, n=26, size=.045, dome=.09, seed=3, stem=None):
     """堆尖的果子、菜。"""
     q = np.random.default_rng(seed)
+    if Thing.plain:
+        t.lathe('pot', c, [(r, -.02), (r * .62, dome * .75), (0, dome + size * .6)], lambda p: np.outer(1 + .22 * np.sin(np.arange(len(p)) * 2.4), hexed(col)) * .85, 7, 60)
+        return
     t.lathe('cloth', c, [(r, -.02), (r * .7, dome * .55), (0, dome)], hexed(col) * .4, 10, 180)
     for i in range(n):
         a, k = i * 2.4, math.sqrt((i + .5) / n)
         at = np.array(c) + (math.cos(a) * r * k * .88, math.sin(a) * r * k * .88, dome * (1 - k * k) + size * .25)
         s = size * q.uniform(.82, 1.15)
-        t.lathe('pot', at, [(0, -s * .85), (s * .8, -s * .45), (s, 0), (s * .8, s * .5), (.0, s * .72)], t.tint(col, .16), 6, 180)
+        t.lathe('pot', at, [(s * .8, -s * .45), (s, .05 * s), (s * .72, s * .55), (0, s * .72)], t.tint(col, .16), 6, 180)
 
 
 def baskets():
     a = Thing('basket', 30)
     weave(a, (0, 0, 0), [(.22, .0), (.27, .10), (.31, .34)])
     b = Thing('basket-fruit', 31)
-    weave(b, (0, 0, 0), [(.22, 0), (.27, .10), (.31, .28)])
+    weave(b, (0, 0, 0), [(.22, 0), (.27, .10), (.31, .28)], full=True)
     heap(b, (0, 0, .24), .285, 0xb5572a, 24, .050)
     c = Thing('basket-greens', 32)
-    weave(c, (0, 0, 0), [(.22, 0), (.27, .10), (.31, .28)])
+    weave(c, (0, 0, 0), [(.22, 0), (.27, .10), (.31, .28)], full=True)
     q = np.random.default_rng(8)
     c.lathe('cloth', (0, 0, .26), [(.28, 0), (.2, .06), (0, .08)], hexed(0x3a4a22) * .7, 12, 180)
-    for i in range(9):  # 一棵棵白菜
+    if Thing.plain:
+        c.lathe('cloth', (0, 0, .27), [(.29, -.02), (.25, .10), (.10, .17), (0, .15)], lambda p: np.outer(1 + .35 * np.sin(np.arange(len(p)) * 2.4), hexed(0x5f7a38)), 8, 0)
+    for i in range(0 if Thing.plain else 9):  # 一棵棵白菜
         ang, k = i * 2.4, math.sqrt((i + .4) / 9) * .2
         way = unit((math.cos(ang) * .8, math.sin(ang) * .8, 1.1))
         at = np.array([math.cos(ang) * k, math.sin(ang) * k, .27 + .05 * (1 - k * 4)])
-        c.rod('cloth', [at, at + way * .06, at + way * .12], [.030, .038, .030], 0xbcc48c, 6, vary=.1)
+        c.rod('cloth', [at, at + way * .06, at + way * .12], [.030, .038, .030], 0xbcc48c, 6, False, vary=.1)
         for j in range(5):
             b2 = j * 1.257 + ang
             side = unit(np.cross(way, (math.cos(b2), math.sin(b2), .3)))
             c.sheet('cloth', lambda u, v, at=at, way=way, side=side: tuple((at + way * .08)[i_] + way[i_] * v * .13 + side[i_] * (v * .035 + .015) + np.cross(way, side)[i_] * (u - .5) * .10 * (.6 + v) for i_ in range(3)), 2, 2, c.tint(0x5a7a34, .25), (.1, .13), both=True)
     d = Thing('tray', 33)  # 簸箕、扁筐：晒干货
-    weave(d, (0, 0, .0), [(.33, 0), (.38, .075)], 20, 0xb08d55, .013)
+    weave(d, (0, 0, .0), [(.33, 0), (.38, .075)], 20, 0xb08d55, .013, full=True)
     d.sheet('cloth', lambda u, v: (np.cos(u * 6.2832) * v * .35, np.sin(u * 6.2832) * v * .35, .045 + .035 * (1 - v ** 2) + .006 * np.sin(u * 40 + v * 23)), 18, 4, lambda P, u, v: np.outer(1 + .35 * noise(P, 60, 2), hexed(0xb98a42)), (1, .4))
     return [a, b, c, d]
 
@@ -363,10 +398,10 @@ def textiles():
             col = cols[k % 6]
             k += 1
             a.rod('cloth', [(x, -.33, z), (x, .33, z)], .078, col, 12, vary=.05)
-            for e in (1, -1):  # 卷起来的截面
+            for e in () if Thing.plain else (1, -1):  # 卷起来的截面
                 a.lathe('cloth', (x, e * .331, z), [(0, 0)] * 2, col, 3) if False else None
                 a.rod('timber', [(x, e * .33, z), (x, e * .36, z)], .016, 0x8a6a42, 6)
-            a.sheet('cloth', lambda u, v, x=x, z=z: (x - .078 - .004 + 0 * u, (u - .5) * .64, z + .01 - v * .075), 1, 1, hexed(col) * 1.1, (.6, .1), both=True)
+            None if Thing.plain else a.sheet('cloth', lambda u, v, x=x, z=z: (x - .078 - .004 + 0 * u, (u - .5) * .64, z + .01 - v * .075), 1, 1, hexed(col) * 1.1, (.6, .1), both=True)
     b = Thing('cloth-bolts', 35)  # 叠成方的绢帛
     for i in range(5):
         b.box('cloth', (((i * 7) % 3 - 1) * .012, ((i * 5) % 3 - 1) * .012, .035 + i * .068), (.44, .30, .062), cols[(i * 2 + 1) % 6], bevel=.022, vary=.05)
@@ -389,7 +424,7 @@ def sacks():
     for s in (1, -1):
         c.join(c.rod((s * .30, 0, .13), (s * .37, 0, .14), .055, .075, (.6, 1.3, .55)), .05)
     c.cut(c.box((0, 0, -.1), (1, 1, .1), 0))
-    body = thin(c.mesh('s', 1), 420)
+    body = thin(c.mesh('s', 1), 40 if Thing.plain else 330)
     r.solid('cloth', body, lambda p, n: np.outer(1 + .10 * noise(p, 14, 1) + .06 * noise(p, 60, 2), hexed(0xb39a6c)))
     r.rod('cloth', [(-.335, -.09, .13), (-.335, 0, .175), (-.335, .09, .13), (-.335, 0, .095), (-.335, -.09, .13)], .010, 0x7a6038, 4, False)
     pile = Thing('sack-pile', 38)
@@ -407,13 +442,13 @@ def lanterns():
     a = Thing('lantern', 40)  # 挂着的纱灯，原点在灯正中
     prof = [(.085, -.20), (.155, -.15), (.195, -.05), (.20, .04), (.165, .14), (.085, .20)]
     a.lathe('lamp', (0, 0, 0), prof, lambda p: np.outer(1 - .35 * st(np.abs(p[:, 2]), .1, .2), np.array([.86, .40, .16])), 16, 180)
-    for k in range(8):
+    for k in range(0 if Thing.plain else 8):
         q = k / 8 * 2 * math.pi
         a.rod(T, [(math.cos(q) * r * 1.012, math.sin(q) * r * 1.012, z) for r, z in prof], .0045, 0x3a2418, 3, False)
-    for z, h in ((-.215, .03), (.215, .03)):
+    for z, h in () if Thing.plain else ((-.215, .03), (.215, .03)):  # 省面版只留纱罩：灯料子夜里会亮，盖子、穗子不能用它
         a.lathe(T, (0, 0, z), [(0, -h / 2), (.095, -h / 2), (.098, h / 2), (0, h / 2)], 0x4a2418, 12)
     a.rod(T, [(0, 0, .22), (0, 0, .45)], .006, 0x3a2a1c, 4)
-    a.rod('cloth', [(0, 0, -.23), (0, 0, -.30), (0, 0, -.44)], [.010, .020, .028], 0x9a2a1e, 7)
+    None if Thing.plain else a.rod('cloth', [(0, 0, -.23), (0, 0, -.30), (0, 0, -.44)], [.010, .020, .028], 0x9a2a1e, 7)
     b = Thing('lamp-stand', 41)  # 铁灯架、油盏
     b.lathe('pot', (0, 0, 0), [(.0, 0), (.13, 0), (.12, .025), (.03, .05), (.017, .09), (.015, .55), (.028, .58), (.015, .61), (.014, 1.16), (.03, 1.19), (0, 1.19)], 0x2a2724, 10)
     b.lathe('pot', (0, 0, 1.185), [(0, 0), (.035, .0), (.075, .035), (.08, .042), (.07, .038), (0, .018)], 0x6d6a48, 12)
@@ -449,11 +484,12 @@ def booth():
     for a in (1, -1):
         for b, h in ((-1, 2.42), (1, 2.05)):
             t.rod(T, [(a * (w / 2 - .08), b * (d / 2 - .1), 0), (a * (w / 2 - .10), b * (d / 2 - .1), h)], [.034, .028], 0x9a8048, 7)
-        t.rod(T, [(a * (w / 2 - .10), -d / 2 - .12, 2.44), (a * (w / 2 - .10), d / 2 + .05, 2.0)], .024, 0x9a8048, 6)
-    for y, z in ((-d / 2 + .1, 2.42), (d / 2 - .1, 2.07)):
+        if not Thing.plain:
+            t.rod(T, [(a * (w / 2 - .10), -d / 2 - .12, 2.44), (a * (w / 2 - .10), d / 2 + .05, 2.0)], .024, 0x9a8048, 6)
+    for y, z in () if Thing.plain else ((-d / 2 + .1, 2.42), (d / 2 - .1, 2.07)):  # 省面版不要棚下的横竿：远看只剩一串碎亮点
         t.rod(T, [(-w / 2 - .06, y, z), (w / 2 + .06, y, z)], .024, 0x9a8048, 6)
     sag = lambda u, v: .05 * np.sin(u * math.pi * 2) ** 2 * np.sin(v * math.pi) + .08 * np.sin(u * math.pi) * np.sin(v * math.pi)
-    t.sheet('cloth', lambda u, v: ((u - .5) * (w + .24), (v - .5) * (d + .34), 2.545 - v * .45 - sag(u, v)), 12, 7, 0xb7a27a, (w, d), .004)
+    t.sheet('cloth', lambda u, v: ((u - .5) * (w + .24), (v - .5) * (d + .34), 2.545 - v * .45 - sag(u, v)), 12, 7, 0xb7a27a, (w, d), .008)  # 棚顶要两层：单层的底下会有影子的花纹；隔得太开又会和竹竿搅在一起
     t.sheet('cloth', lambda u, v: ((u - .5) * (w + .24), -(d + .34) / 2 - .012 + .012 * np.sin(u * 30) * v, 2.54 - v * (.22 + .025 * np.cos(u * 18 * math.pi))), 36, 2, 0xa88f64, (w, .25), .003)
     t.box(T, (0, -.38, .74), (2.1, .72, .035), 0x9a7a4a, bevel=.005)  # 摊板架在两条马凳上
     for a in (1, -1):
@@ -486,7 +522,7 @@ def stalls():
             b.lathe('cloth', (x, .06, n * .105), [(.185, 0), (.15, .05), (.03, .085), (.02, .11), (0, .112)], 0xa88a54, 12)
     for m in range(14):
         b.lathe('cloth', (.12 + (m % 4) * .115 + (m // 4 % 2) * .05, -.10 + (m // 4) * .095, (m // 12) * .018), [(.050, 0), (.053, .010), (.045, .020), (0, .022)], q.uniform(.85, 1.1) * hexed(0xb98a4a), 8, 180)
-    weave(b, (.80, .04, 0), [(.15, 0), (.18, .13)], 13, 0xa07d47, .011)
+    weave(b, (.80, .04, 0), [(.15, 0), (.18, .13)], 13, 0xa07d47, .011, full=True)
     heap(b, (.80, .04, .11), .165, 0xa83a26, 15, .034, .05)
     c = Thing('wares-sundry', 47)  # 梳篦、扇子、草鞋、线团
     for i in range(6):
@@ -541,7 +577,14 @@ def pail(t, c):
 def firewood():
     t = Thing('firewood', 50)
     q = t.r
-    for row in range(5):
+    for row in range(5 if Thing.plain else 0):
+        wide, z = (8 - row) * .115, .055 + row * .10
+        t.box('bark', (0, 0, z), (wide - .03, .80, .10), (.8, .8, .8))
+        for i in range(8 - row):
+            x, y, r = (i - (7 - row) / 2) * .115, q.uniform(.38, .47), .056
+            for e in (1, -1):
+                t.raw(T, [(x - r, e * y, z), (x, e * y, z - r), (x + r, e * y, z), (x, e * y, z + r)], [(0, 1, 2), (0, 2, 3)] if e < 0 else [(0, 2, 1), (0, 3, 2)], [(0, 0), (.05, 0), (.05, .05), (0, .05)], t.tint(0xb8935f, .15), 0)
+    for row in range(0 if Thing.plain else 5):
         for i in range(8 - row):
             x, z = (i - (7 - row) / 2) * .115, .055 + row * .10
             r = q.uniform(.042, .060)
@@ -566,7 +609,13 @@ SETS = {
     'goods': lambda: [*crocks(), *baskets(), *textiles(), *sacks(), *stalls()],
     'street': lambda: [*lanterns(), *flags(), booth(), *well(), *firewood()],
 }
-FAR = {'rack-books': 1300, 'rack-pots': 420, 'bed': 300, 'couch-low': 200, 'sack-pile': 420, 'cloth-hung': 260, 'wares-pottery': 300, 'wares-food': 380, 'wares-sundry': 200, 'booth': 260, 'firewood': 220, 'basket-fruit': 260, 'basket-greens': 300}
+# 省面版：照原样另搭一个粗的（props_common 里的 Thing.plain）。能只用一种料子的只用一种，画的批次少一半。值是留哪种料子，None 是照旧。
+FAR = {
+    'desk-low': None, 'table-low': None, 'armrest': None, 'seat-mat': 'cloth', 'bench': None, 'stool': None, 'couch-low': 'cloth', 'screen-low': 'cloth', 'desk': None, 'table': None, 'chair': T, 'bed': 'cloth', 'counter': None, 'screen': 'cloth', 'rack-books': 'cloth', 'rack-pots': T,
+    'jar': 'pot', 'pot': 'pot', 'vat': 'pot', 'dishes': 'pot', 'basket': 'cloth', 'basket-fruit': 'cloth', 'basket-greens': 'cloth', 'tray': 'cloth', 'cloth-rolls': 'cloth', 'cloth-bolts': 'cloth', 'cloth-hung': 'cloth', 'sack': 'cloth', 'sack-pile': 'cloth', 'sack-open': 'cloth', 'wares-pottery': 'pot', 'wares-food': 'cloth', 'wares-sundry': 'cloth',
+    'lantern': 'lamp', 'lamp-stand': 'pot', 'wine-flag': 'cloth', 'sign-post': T, 'booth': 'cloth', 'well': 'cloth', 'firewood': 'cloth', 'haystack': 'thatch',
+}
+HANG = ('lantern',)  # 不落地的
 LAY = {'low': 4, 'high': 5, 'goods': 7, 'street': 5}
 
 
@@ -575,17 +624,29 @@ def main(opt):
         clean()
         things = SETS[key]()
         for t in things:
-            t.shade(.5, 24, t.name not in ('lantern',))
+            t.shade(.5, 24, t.name not in HANG)
         say(key, {t.name: sum(t.faces().values()) for t in things})
-        parts, sizes = {}, {}
+        parts, sizes, small = {}, {}, {}
+        Thing.plain = True
+        for name in [t.name for t in things if t.name in FAR]:
+            Thing.only = FAR[name]
+            small[name] = next(t for t in SETS[key]() if t.name == name)
+        Thing.plain, Thing.only = False, None
         for t in things:
+            t.bare(t.name not in HANG)
             parts.update(t.parts())
-            if t.name in FAR:
-                parts.update(t.far(FAR[t.name]).parts(t.name + '~far'))
+            if t.name in small:
+                small[t.name].shade(.5, 24, t.name not in HANG).bare(t.name not in HANG)
+                if t.name.startswith('rack'):  # 架子靠墙，省面版不要背面
+                    small[t.name].cut(lambda n: n[:, 1] < .6)
+                parts.update(small[t.name].parts(t.name + '~far'))
             p = np.concatenate([b[0] for v in t.bits.values() for b in v])
             lo, hi = p.min(0), p.max(0)
             sizes[t.name] = [round(float(q), 3) for q in (lo[0], lo[2], -hi[1], hi[0], hi[2], -lo[1])]
+        say(key, '去掉看不见的面以后', {t.name: (sum(t.faces().values()), sum(small[t.name].faces().values()) if t.name in small else 0) for t in things})
         write(PROPS / f'furniture-{key}.bin' if key in ('low', 'high') else PROPS / f'{key}.bin', parts, {'box': sizes, 'note': '名字是「东西|料子」；color 是染色乘暗部；uv 单位米，timber 的 v 顺木纹；原点在底面正中，正面朝 +z'})
+        if opt.get('far'):  # 看省面版
+            things = [small.get(t.name, t) for t in things]
         if opt.get('look'):
             stage()
             n = LAY[key]

@@ -23,6 +23,20 @@ def unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
+def spare(line, gap):
+    """一条折线，去掉离直线不到 gap 的点。"""
+    if len(line) < 3:
+        return line
+    a, b = line[0], line[-1]
+    d = b - a
+    k = np.clip(((line - a) @ d) / max(1e-9, d @ d), 0, 1)
+    off = np.linalg.norm(line - a - k[:, None] * d, axis=1)
+    i = int(off.argmax())
+    if off[i] < gap:
+        return np.array([a, b])
+    return np.concatenate([spare(line[:i + 1], gap)[:-1], spare(line[i:], gap)])
+
+
 def soften(P, T, angle):
     """每个三角形角的朝向：夹角小于 angle 的相邻面抹圆，其余留棱。"""
     a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
@@ -43,8 +57,13 @@ def soften(P, T, angle):
     return out
 
 
+TWO = ('cloth', 'mat', 'lamp')  # 网页里这几种料子两面都画，薄片只要做一面
+
+
 class Thing:
-    """一件东西。各种料子各攒一堆三角形。"""
+    """一件东西。各种料子各攒一堆三角形。
+    plain 打开时，同一个搭法搭出来的是省面版：不倒棱，圆的少分几段，太小的零碎不要。only 是省面版只用哪一种料子（画的批次少）。"""
+    plain, only = False, None
 
     def __init__(self, name, seed=1):
         self.name, self.r, self.bits = name, np.random.default_rng(seed), {}
@@ -64,6 +83,9 @@ class Thing:
         col = np.asarray(hexed(col) if isinstance(col, int) else col, float)
         col = np.tile(col, (T.size, 1)) if col.ndim == 1 else col[T.ravel()] if len(col) == len(P) and len(col) != T.size else col
         p = P[T.ravel()] @ self.m.T + self.at
+        if Thing.plain and Thing.only and paint_ != Thing.only:
+            col = col * (.8 if paint_ == 'timber' else mean(paint_))  # 换了料子，把原来贴图的颜色补上
+            paint_ = Thing.only
         self.bits.setdefault(paint_, []).append((p, n @ self.m.T, uv, col))
         return self
 
@@ -77,6 +99,11 @@ class Thing:
         h = np.array(size, float) / 2
         c = np.array(c, float)
         long = int(np.argmax(h))
+        if Thing.plain:
+            bevel, col = 0, self.tint(col, vary)
+            vary = 0
+            if np.sort(h)[1] < .012 or h.max() < .03:
+                return self
         P, T = [], []
         if bevel > 0:
             b = min(bevel, h.min() * .8)
@@ -133,6 +160,8 @@ class Thing:
         T = np.array(T)
         fn = unit(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]))
         main = np.argmax(np.abs(fn), 1)
+        if Thing.plain and h[long] > 6 * np.sort(h)[1]:  # 细长的料，两头不要
+            T, fn, main = T[main != long], fn[main != long], main[main != long]
         q = P[T]
         uv = np.empty((len(T), 3, 2))
         for ax in range(3):
@@ -160,6 +189,12 @@ class Thing:
         if fine:
             pts, radii = curve(pts, radii, fine)
         pts, radii = np.asarray(pts, float), np.asarray(radii, float)
+        if Thing.plain:
+            if radii.max() < .007 or (len(pts) > 4 and np.linalg.norm(pts[0] - pts[-1]) < .02):  # 太细的、绕成圈的绳
+                return self
+            keep_ = np.unique(np.round(np.linspace(0, len(pts) - 1, min(len(pts), 3))).astype(int))
+            pts, radii, caps = pts[keep_], radii[keep_], caps and radii.max() > .06
+            n, angle = (3 if radii.max() < .04 else 4 if radii.max() < .07 else 6), 180
         m = len(pts)
         way = unit(np.concatenate([pts[1:2] - pts[:1], pts[2:] - pts[:-2], pts[-1:] - pts[-2:-1]]) if m > 2 else np.repeat(pts[1:] - pts[:1], 2, 0))
         side = unit(np.cross(way[0], (0, 0, 1) if abs(way[0][2]) < .9 else (0, 1, 0)))
@@ -195,6 +230,15 @@ class Thing:
     def lathe(self, paint_, c, prof, col, n=16, angle=45, squash=1., vary=.10, inside=False):
         """车出来的东西：prof 是（半径，高）从下到上。"""
         prof = np.array(prof, float)
+        if Thing.plain:
+            wide = prof[:, 0].max()
+            if wide < .025 and np.ptp(prof[:, 1]) < .2:
+                return self
+            if wide < .06 and np.ptp(prof[:, 1]) < .2:  # 饼、线团、梳子这么大的，一个小尖顶就够
+                n, angle, prof = 4, 180, np.array([(wide, prof[:, 1].min()), (0, prof[:, 1].max())])
+            else:
+                prof = spare(prof, max(.006, wide * .10))
+                n = min(n, 10 if wide > .6 else 8 if wide > .16 else 6 if wide > .07 else 5)
         P, uv, T = [], [], []
         run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(prof, axis=0).T))])
         big = prof[:, 0].max()
@@ -216,6 +260,10 @@ class Thing:
 
     def sheet(self, paint_, fn, nu, nv, col, size=(1, 1), thick=0., angle=80, both=False):
         """一张面：fn(u, v) 给位置（u、v 都是数组）。size 是展开多少米。"""
+        if Thing.plain:
+            nu, nv = min(nu, 3 if nu < 20 else 10), min(nv, 2 if nu < 20 or nv < 4 else 4)  # 绕成一圈的多留几段
+        if paint_ in TWO and thick <= .006:
+            thick, both = 0., False
         u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij')
         P = np.stack(np.broadcast_arrays(*fn(u.ravel(), v.ravel())), 1).astype(float)
         uv = np.stack([u.ravel() * size[0], v.ravel() * size[1]], 1)
@@ -293,6 +341,52 @@ class Thing:
                 v[j] = (p, n, uv, c * (least + (1 - least) * np.clip(lit, 0, 1) ** power)[same.ravel()][:, None])
         return self
 
+    def cut(self, fits):
+        """只留朝向合适的三角形。"""
+        for key, v in self.bits.items():
+            for i, b in enumerate(v):
+                q = b[0].reshape(-1, 3, 3)
+                at = np.repeat(fits(unit(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]))), 3)
+                v[i] = tuple(np.asarray(x)[at] for x in b)
+        return self
+
+    def bare(self, ground=True, rays=56):
+        """把从外面怎么看都看不见的三角形去掉：贴地的底、叠在一起的里面。ground 是放在地上或台面上的。"""
+        bits = [(k, i) for k, v in self.bits.items() for i in range(len(v))]
+        P = np.concatenate([self.bits[k][i][0] for k, i in bits])
+        tree = BVHTree.FromPolygons(P.tolist(), [(i, i + 1, i + 2) for i in range(0, len(P), 3)])
+        k = np.arange(rays) + .5
+        z = 1 - k / rays * .985
+        a = k * 2.399963
+        hemi = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1)
+        for key, i in bits:
+            b = self.bits[key][i]
+            q = b[0].reshape(-1, 3, 3)
+            fn = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+            big = np.linalg.norm(fn, axis=1)
+            keep_ = np.zeros(len(q), bool)
+            for f in np.flatnonzero(big > 1e-10):
+                n, mid = fn[f] / big[f], q[f].mean(0)
+                spots = [mid, *(q[f] * .86 + mid * .14)]
+                for side in ((1, -1) if key in TWO else (1,)):
+                    way = hemi @ frame(n * side).T
+                    for s in spots:
+                        o = s + n * side * .0015
+                        for w in way:
+                            if ground and w[2] < -.02 and o[2] / -w[2] < .10:
+                                continue
+                            if tree.ray_cast(Vector(o), Vector(w))[3] is None:
+                                keep_[f] = True
+                                break
+                        if keep_[f]:
+                            break
+                    if keep_[f]:
+                        break
+            at = np.repeat(keep_, 3)
+            self.bits[key][i] = tuple(np.asarray(x)[at] for x in b)
+        self.bits = {k: w for k, v in self.bits.items() if (w := [b for b in v if len(b[0])])}
+        return self
+
     def parts(self, name=None, rig=None):
         """写进零件库的样子。rig(点) 返回骨头和权重。"""
         out = {}
@@ -368,6 +462,20 @@ class Thing:
 
 
 TEX = {'hide': ('props/hide', 2, 2), 'timber': ('wood_d', 1, .5), 'bark': ('bark_d', 1, 1), 'mat': ('mat_d', 1, 1), 'thatch': ('thatch_d', 1 / 1.5, 1 / 1.5), 'stone': ('stone_d', 1 / 2.4, 1 / 2.4), 'leaf': ('leaf', 1, 1), 'strand': ('strand', 1, 1), 'needle': ('needle', 1, 1)}
+
+
+def mean(paint_, kept={}):
+    """一种料子的贴图平均是什么颜色。"""
+    if paint_ not in TEX:
+        return 1.
+    if paint_ not in kept:
+        im = bpy.data.images.load(str(ROOT / 'public' / 'walk' / f'{TEX[paint_][0]}.webp'), check_existing=True)
+        px = np.empty(len(im.pixels), 'f4')
+        im.pixels.foreach_get(px)
+        c = px.reshape(-1, 4)[::7, :3]
+        kept[paint_] = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4).mean(0)
+        say('贴图平均色', paint_, kept[paint_].round(3))
+    return kept[paint_]
 
 
 def stuff(paint_):

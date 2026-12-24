@@ -101,7 +101,7 @@ class Tree(Thing):
         near.bits = {'bark': self.bits['bark'], self.leaf: [self.leaves()]}
         thick = Thing(self.name)
         thick.bits = {'bark': self.bits['bark'][:self.main]}
-        far.bits = {**thick.far(150, 180).bits, self.leaf: [self.leaves(.30, 1.75)]}
+        far.bits = {**thick.far(96, 180).bits, self.leaf: [self.leaves(.20, 2.1) if self.leaf != 'strand' else self.leaves(.20, 2.05)]}
         return near, far
 
 

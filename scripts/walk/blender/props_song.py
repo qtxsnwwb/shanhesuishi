@@ -19,6 +19,11 @@ RED, GREEN, GOLD, BLUE, PINK = 0xa8382c, 0x4f7a52, 0xc79a3c, 0x42688a, 0xc98a86
 def blossom(t, c, r, col, q):
     """一团绢花：几圈瓣。"""
     c = np.array(c, float)
+    if Thing.plain:  # 远看就是一团颜色：一个五角
+        k = np.arange(5) * 1.2566 + .3
+        P = np.concatenate([[c + (0, -r * .5, 0)], np.stack([c[0] + np.cos(k) * r * .85, np.full(5, c[1]), c[2] + np.sin(k) * r * .85], 1)])
+        t.raw('cloth', P, [(0, 1 + i, 1 + (i + 1) % 5) for i in range(5)], P[:, [0, 2]], hexed(col) * .95, 0)
+        return
     for ring, (n, k, up) in enumerate(((7, 1., .15), (5, .62, .5))):
         for i in range(n):
             a = i / n * 2 * math.pi + ring * .4 + q.uniform(-.1, .1)
@@ -27,7 +32,7 @@ def blossom(t, c, r, col, q):
             side = unit(np.cross(way, (0, 1, 0)))
             tip = c + way * r * k
             P = [c, c + way * r * k * .55 + side * r * .3, tip, c + way * r * k * .55 - side * r * .3]
-            tri = [(0, 1, 2), (0, 2, 3), (2, 1, 0), (3, 2, 0)]
+            tri = [(0, 1, 2), (0, 2, 3)]
             t.raw('cloth', P, tri, [(0, 0), (.1, .1), (0, .2), (-.1, .1)], hexed(col) * (1.05 - ring * .12), 0)
     t.lathe('cloth', c + (0, -r * .2, -r * .12), [(0, 0), (r * .2, r * .05), (r * .2, r * .2), (0, r * .26)], GOLD, 6)
 
@@ -38,7 +43,7 @@ def swag(t, a, b, drop, wide, col, seed):
     long = float(np.linalg.norm(b - a))
     fn = lambda u, v: tuple((a + (b - a) * u[:, None])[:, i] + (0, -.02 - .035 * np.sin(u * 22 + v * 5 + seed), 0)[i] * np.ones_like(u) - (0, 0, 1)[i] * (np.sin(u * math.pi) * drop + v * wide * (.45 + .55 * np.sin(u * math.pi))) for i in range(3))
     ink = lambda P, u, v: hexed(col) * (.86 + .2 * np.sin(u * 22 + v * 5 + seed))[:, None]
-    t.sheet('cloth', fn, 14, 3, ink, (long, wide), .003)
+    t.sheet('cloth', fn, 10, 1 if Thing.plain else 2, ink, (long, wide), .003)
 
 
 def ribbon(t, a, long, wide, col, seed):
@@ -50,8 +55,14 @@ def ribbon(t, a, long, wide, col, seed):
 def lattice(t, x0, x1, z0, z1, y, n):
     """两根横木之间斜着绑的细竿。"""
     s = (x1 - x0) / n
+    if Thing.plain:  # 细竿隔一根留一根
+        n, s = max(1, n // 2), s * n / max(1, n // 2)
     for i in range(n):
         a = x0 + i * s
+        if Thing.plain:
+            for p, q in ((a, a + s), (a + s, a)):
+                t.raw('cloth', [(p - .02, y, z0), (p + .02, y, z0), (q + .02, y - .03, z1), (q - .02, y - .03, z1)], [(0, 1, 2), (0, 2, 3)], [(0, 0), (.04, 0), (.04, 1), (0, 1)], hexed(POLE) * .8, 0)
+            continue
         t.rod(T, [(a, y, z0), (a + s, y - .03, z1)], .019, POLE, 5)
         t.rod(T, [(a + s, y, z0), (a, y - .05, z1)], .019, POLE, 5)
 
@@ -115,7 +126,7 @@ def umbrella():
     n, r = 16, 1.45
     prof = lambda v: 2.62 - .62 * v ** 1.35
     ink = lambda P, u, v: hexed(0xa79468) * (1 + .07 * np.cos(u * n * 2 * math.pi) - .10 * v)[:, None]
-    t.sheet('cloth', lambda u, v: (np.cos(u * 2 * math.pi) * r * v * (1 - .03 * np.cos(u * n * 2 * math.pi)), .30 + np.sin(u * 2 * math.pi) * r * v * (1 - .03 * np.cos(u * n * 2 * math.pi)), prof(v) - .045 * v * np.abs(np.sin(u * n * math.pi))), n * 3, 5, lambda P, u, v: ink(P, u, v), (9, 1.6), .004)
+    t.sheet('cloth', lambda u, v: (np.cos(u * 2 * math.pi) * r * v * (1 - .03 * np.cos(u * n * 2 * math.pi)), .30 + np.sin(u * 2 * math.pi) * r * v * (1 - .03 * np.cos(u * n * 2 * math.pi)), prof(v) - .045 * v * np.abs(np.sin(u * n * math.pi))), n * 3, 5, lambda P, u, v: ink(P, u, v), (9, 1.6), .008)
     for i in range(n):
         a = i / n * 2 * math.pi
         t.rod(T, [(0, .30, 2.56), (math.cos(a) * r * .98, .30 + math.sin(a) * r * .98, prof(.98) - .03)], .009, POLE, 4)
@@ -159,7 +170,7 @@ def signpost():
         t.rod(T, [(x, 0, 3.2), (x, 0, 2.95)], .009, 0x3a352e, 5)
     t.box(T, (.62, 0, 2.19), (.54, .045, 1.62), 0x4a3424, bevel=.008)
     for s in (1, -1):
-        t.box('cloth', (.62, s * .026, 2.19), (.46, .006, 1.54), 0xe2d3b0, vary=0)
+        t.box('cloth', (.62, s * .026, 2.19), (.46, .006 if not Thing.plain else .013, 1.54), 0xe2d3b0, vary=0)
     return t
 
 
@@ -201,7 +212,7 @@ def sedan():
 
 
 F.SETS['song'] = lambda: [bower('bower', 6.4, 2.5, (2.75, 3.55, 4.35), ((0, 1.25, 2.6), (-2.25, .8, 1.7), (2.25, .8, 1.7)), 66), bower('bower-low', 4.4, 2.1, (2.6, 3.25), ((0, 1.0, 2.2), (-1.6, .6, 1.1), (1.6, .6, 1.1)), 67), umbrella(), lightbox(), signpost(), barrier(), sedan()]
-F.FAR.update({'bower': 1300, 'bower-low': 800, 'umbrella': 200, 'lightbox': 60, 'signpost': 70, 'barrier': 120, 'sedan': 300})
+F.FAR.update({'bower': 'cloth', 'bower-low': 'cloth', 'umbrella': 'cloth', 'lightbox': 'cloth', 'signpost': 'cloth', 'barrier': T, 'sedan': 'cloth'})  # 省面版只留哪种料子
 F.LAY['song'] = 4
 
 if __name__ == '__main__':
