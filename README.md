@@ -82,14 +82,17 @@
 书上的长安、汴京，在这里能自己走进去。九座古都按考古和史书的尺寸搭成 3D 世界，打开网页就能进，不用下载游戏。
 
 <p align="center">
-  <a href="https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3"><img src="./docs/images/walk-hero.jpg" alt="一个小人站在隋唐洛阳端门的城头，望着清晨的应天门和宫城" width="92%"/></a>
+  <a href="https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3"><img src="./docs/images/walk-hero.jpg" alt="一位公子站在隋唐洛阳应天门的城楼上，望着清晨的明堂和天堂" width="92%"/></a>
 </p>
 <p align="center">
-  <em>武则天时的洛阳：清晨登上端门，望见应天门。点图就能走进去</em>
+  <em>武则天时的洛阳：清晨登上应天门，明堂和天堂就在眼前。点图就能走进去</em>
 </p>
 
 **挑一座城进去**：[汉长安](https://shanhesuishi.pages.dev/c/汉长安/#walk-4) · [汉魏洛阳](https://shanhesuishi.pages.dev/c/汉魏洛阳/#walk-5) · [邺城](https://shanhesuishi.pages.dev/c/邺城/#walk-1) · [建康](https://shanhesuishi.pages.dev/c/建康/#walk-4) · [隋唐长安](https://shanhesuishi.pages.dev/c/隋唐长安/#walk-2) · [隋唐洛阳](https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3) · [汴京](https://shanhesuishi.pages.dev/c/汴京/#walk-3) · [临安](https://shanhesuishi.pages.dev/c/临安/#walk-3) · [北京](https://shanhesuishi.pages.dev/c/北京/#walk-4)
 
+- **看名楼**：未央宫、铜雀台、永宁寺塔、含元殿、明堂、白矾楼、午门、天坛……每座城的地标按史书和考古资料单独建模，出处写在说明里。
+- **走进《清明上河图》**：汴京城外的虹桥和汴河两岸，照着画搭出来，漕船、脚店、柳岸都在。
+- **选个人物**：三男三女，衣冠跟着朝代换。
 - **随便走**：能跑能跳，能翻墙、游泳，推门进屋，登城楼、爬高塔，还能飞起来看全城。
 - **跟人聊天**：卖酒的、说书的、僧人、挑夫，各说各的行当，多聊几句又有新的话；讲到的掌故都注明参考哪本史书。
 - **换年代**：同一座城能回到不同时候，看它修起来，也看它被烧毁。
@@ -99,11 +102,11 @@
 <table>
   <tr>
     <td width="50%"><img src="./docs/images/walk-gate.jpg" alt="黄昏时的隋唐长安明德门"/><br/><em>黄昏，从明德门进长安</em></td>
-    <td width="50%"><img src="./docs/images/walk-talk.jpg" alt="在汴京街上和报晓的行者说话"/><br/><em>汴京街头，和报晓的行者搭话</em></td>
+    <td width="50%"><img src="./docs/images/walk-talk.jpg" alt="在汴京御街上和一位老人说话"/><br/><em>汴京御街，听老人讲从前</em></td>
   </tr>
   <tr>
-    <td width="50%"><img src="./docs/images/walk-night.jpg" alt="夜里的南宋临安中瓦，铺子点着灯"/><br/><em>临安夜市，铺子还亮着灯</em></td>
-    <td width="50%"><img src="./docs/images/walk-swim.jpg" alt="在汴河里游泳，远处是旧宋门"/><br/><em>跳进汴河游一段</em></td>
+    <td width="50%"><img src="./docs/images/walk-night.jpg" alt="夜里的南宋临安中瓦，沿街铺子点着灯"/><br/><em>临安夜市，铺子还亮着灯</em></td>
+    <td width="50%"><img src="./docs/images/walk-swim.jpg" alt="在汴河里游泳，前面是漕船和虹桥"/><br/><em>跳进汴河，游到虹桥底下</em></td>
   </tr>
   <tr>
     <td width="50%"><img src="./docs/images/walk-fly.jpg" alt="从空中看明代北京外城"/><br/><em>飞起来看明代北京</em></td>
