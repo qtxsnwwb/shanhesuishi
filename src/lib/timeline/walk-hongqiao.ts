@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { City, Point, Sign, WalkView } from './city-model';
 import { loadKit, type Kit } from './walk-kit';
 import { landMap } from './walk-land';
-import { Chunk, hideSlot, hue, place, type Paint } from './walk-parts';
+import { massed, Chunk, hideSlot, hue, place, type Paint } from './walk-parts';
 import { luckAt, makeFine, setProp, setTree, useProps } from './walk-props';
 import { makeRooms } from './walk-rooms';
 import { Blocks, inRing, SHRINK, STEP } from './walk-space';
@@ -103,7 +103,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
   // ---- 两岸的铺子和人家：走近了才画全部的梁架 ----
   const houses = spots.house.map(([x, y, , turn, size]) => ({ x, z: -y, turn, at: place(x, BANK, -y, turn, size, size, size), size })); fronts.push([sx, sz + 3.8, 0], [-5, 0, 0], [0, .6, 0], [5, 0, Math.PI], [15.6, 0, 0], [-16, 0, 0], [16.5, 13, 0], ...[88, 104, 122, 140].map((x): [number, number, number] => [x, 0, 0]), [-88, 0, 0], [-100, 0, 0]);
   houses.forEach(({ x, z, turn, size }) => { blocks.add(x, z, 10.2 * size, 6.4 * size, BANK + 3.6, turn); blocks.roof(x, z, 11.7 * size, 8.6 * size, turn, BANK + 3.4 * size, BANK + 6.4 * size, { eave: BANK + 3.75 * size, half: 5.8 * size, thin: .35 }); if (Math.abs(z) < 62 && Math.abs(x) < 62) fronts.push([x + Math.sin(turn) * 3.8, z + Math.cos(turn) * 3.8, turn]); });
-  const row = (shape: THREE.BufferGeometry, paint: Paint, fine: boolean) => { const mesh = new THREE.InstancedMesh(shape, paintOf(paint, shape), houses.length); mesh.frustumCulled = false; own.push(mesh); solid(mesh); if (!fine) houses.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); else mesh.count = 0; return mesh; };
+  const row = (shape: THREE.BufferGeometry, paint: Paint, fine: boolean) => { const mesh = new THREE.InstancedMesh(shape, massed(paintOf(paint, shape)), houses.length); mesh.frustumCulled = false; own.push(mesh); solid(mesh); if (!fine) houses.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); else mesh.count = 0; return mesh; };
   const detail = pieces('house-').flatMap(({ name, paint, shape }) => { const fine = name === '木' || name === '石'; const mesh = row(shape, paint, fine); return fine ? [mesh] : []; });
   const NEAR = rich?.small ? 18 : 30; let [hx, hz] = [1e9, 1e9]; const showNear = (x: number, z: number) => { if (Math.hypot(x - hx, z - hz) < 2.5) return false; [hx, hz] = [x, z]; const close = houses.filter((one) => Math.hypot(one.x - x, one.z - z) < NEAR); detail.forEach((mesh) => { mesh.count = close.length; close.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); mesh.instanceMatrix.needsUpdate = true; }); return true; };
 

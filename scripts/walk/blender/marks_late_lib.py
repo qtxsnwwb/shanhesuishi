@@ -972,8 +972,9 @@ def finish(S, name):
                 attrs['color'] = np.tile([*(hexed(color) if color is not None else (1, 1, 1)), 1], (m, 1))
                 if paint == 'tint':  # 石头不能一片死白：大块的深浅、凹处和朝下的地方暗一点
                     p, up = attrs['position'], attrs['normal'][:, 1]
-                    tone = noise(p.astype('f4'), .9, 3).ravel() * .11 + noise(p.astype('f4'), 3.1, 8).ravel() * .07
-                    attrs['color'][:, :3] = np.round(np.clip(attrs['color'][:, :3] * (.93 + tone + .09 * up)[:, None], 0, 1) * 85) / 85
+                    k = 1. if color is None or max(hexed(color)[:3]) > .55 else 2.4  # 灰石头比白石头斑驳
+                    tone = (noise(p.astype('f4'), .9, 3).ravel() * .10 + noise(p.astype('f4'), 3.1, 8).ravel() * .07) * k
+                    attrs['color'][:, :3] = np.round(np.clip(attrs['color'][:, :3] * (.93 + tone + .07 * k * up)[:, None], 0, 1) * 85) / 85
             for k, v in attrs.items():
                 whole.setdefault(k, []).append(v)
             ids.append(index + n)

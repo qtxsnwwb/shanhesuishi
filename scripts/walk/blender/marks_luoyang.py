@@ -90,13 +90,20 @@ def mingtang(S):
             stairs(S, 0, 20.5, 5.6, 1.6, 2.7)
             # 铁渠：象辟雍的一圈水，四面有桥
     n = 24 if S.far else 48
-    for r, paint, y in ((23.6, 'dark', .30), (25.2, 'dark', .30)):
-        S.put(paint, Part().lathe([(r + .16, 0), (r + .16, y), (r - .16, y), (r - .16, 0)], n))
-    S.put('water', _ringplate(23.7, 25.1, .16, n))
+    mid = 30.6  # 台基四角离中心 29 米，水渠整圈都在外面
+    for i in range(60):  # 渠边跨不过去，要从四面的桥上过
+        t = 2 * math.pi * (i + .5) / 60
+        if min(abs(math.sin(t)), abs(math.cos(t))) * mid > 4:
+            S.block(math.sin(t) * mid, math.cos(t) * mid, 3.3, 2., .5, 0, t)
+    for r in (mid - .9, mid + .9):
+        S.put('tint', Part().lathe([(r + .14, 0), (r + .14, .3), (r - .14, .3), (r - .14, 0)], n), color=0x4b4a46)
+    S.put('water', _ringplate(mid - .8, mid + .8, .24, n))
     for q in range(4):
         with S.at(0, 0, 0, q * math.pi / 2):
-            S.box('stone', 5.6, .34, 2.6, (0, 0, 24.4))
-            S.block(0, 24.4, 5.6, 2.6, .34)
+            S.box('stone', 5.6, .56, 2.6, (0, 0, mid))
+            S.block(0, mid, 5.6, 2.6, .56)
+            for z, turn in ((mid + 1.3, 0), (mid - 1.3, math.pi)):  # 桥两头的踏步
+                stairs(S, 0, z, 5.2, .56, .8, turn=turn, cheeks=False)
     with S.at(0, 1.6, 0):
         # 下层：方的，四面各按方位上色
         w, h = 31., 5.2

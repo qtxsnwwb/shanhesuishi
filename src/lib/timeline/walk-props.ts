@@ -2,7 +2,7 @@
  *  零件由 scripts/walk/blender/props_*.py 做出来，放在 public/walk/props。没下载成时各处照原来的画法。 */
 import * as THREE from 'three';
 import { loadKit, type Kit } from './walk-kit';
-import type { Chunk, Era, Paint, Slot } from './walk-parts';
+import { massed, type Chunk, type Era, type Paint, type Slot } from './walk-parts';
 
 type Piece = { paint: Paint; shape: THREE.BufferGeometry };
 export type Props = { fine: Map<string, Piece[]>; far: Map<string, Piece[]>; kits: Kit[]; low: boolean };
@@ -57,7 +57,7 @@ export function makeFine(paintOf: (name: Paint, shape: THREE.BufferGeometry) => 
   const rowOf = (name: string, rough: boolean) => { const key = rough ? `${name}~` : name; if (!rows.has(key)) { const list = (rough ? props?.far : props?.fine)?.get(name) ?? []; rows.set(key, { list, meshes: list.map(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, paintOf(paint, shape), rough ? crowd : room); mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = !(rough && small); mesh.receiveShadow = true; group.add(mesh); return mesh; }) }); } return rows.get(key)!; };
   const fill = (name: string, rough: boolean, all: Placed[]) => { if (!all.length && !rows.has(rough ? `${name}~` : name)) return; const { meshes, list } = rowOf(name, rough); meshes.forEach((mesh, q) => {
     const dyed = list[q].paint === 'cloth' && (mesh.instanceColor || all.some((one) => one.tint !== undefined)); all.forEach((one, i) => { mesh.setMatrixAt(i, one.matrix); if (dyed) mesh.setColorAt(i, color.setHex(one.tint ?? 0xffffff)); });
-    mesh.count = all.length; mesh.visible = all.length > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); };
+    if (mesh.instanceColor && !mesh.userData.dyed) { mesh.userData.dyed = true; mesh.material = massed(mesh.material as THREE.Material, true); } mesh.count = all.length; mesh.visible = all.length > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); };
   let last = { x: 1e9, z: 1e9 }; let active: Placed[] = []; const shown = new Map<string, Placed[]>(); const queue = new Set<string>();
   /** 看看身边每件该画成什么样，和现在不一样的那几种排进队里。 */
   const plan = (x: number, z: number, far: boolean) => {

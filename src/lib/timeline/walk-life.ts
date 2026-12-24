@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { waterAt, type Dress, type Point } from './city-model';
-import { bare, hue, makePerson, seeded } from './walk-parts';
+import { bare, hue, makePerson, massed, seeded } from './walk-parts';
 import type { WalkWorld } from './walk-world';
 import { hasProps, luckAt, pieces } from './walk-props';
 import { makeCrowd, type Cast } from './walk-people';
@@ -153,7 +153,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   // 新零件：小篷船、渡船，宽河边上再停几条漕船。
   const built = Boolean(pieces('skiff').length); const MODELS = ['skiff', 'ferry', 'barge'] as const; const PARTS = { skiff: ['skiff'], ferry: ['ferry'], barge: ['barge', 'barge-mast', 'barge-stays', 'barge-rudder'] }; const SPOTS: Record<string, [number, number]> = { 'barge-mast': [2.92, 1.55], 'barge-rudder': [1.7, -8.88] };
   if (built) boats.forEach((boat) => { boat.model = boat.size > 3 ? 'barge' : luckAt(boat.x, boat.z) < .28 ? 'ferry' : 'skiff'; });
-  type Hull = { mesh: THREE.InstancedMesh; lift: THREE.Matrix4 }; const hulls = Object.fromEntries((built ? MODELS : []).flatMap((model) => { const n = boats.filter((boat) => boat.model === model).length; return n ? [false, true].map((far) => [`${model}${far ? '~' : ''}`, PARTS[model].flatMap((name) => pieces(name, far).map(({ paint, shape }): Hull => { const mesh = new THREE.InstancedMesh(shape, shape.attributes.color ? hue(world.paints[paint]) : world.paints[paint], n); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = !far; mesh.receiveShadow = true; group.add(mesh); own.push(mesh); const [y, z] = SPOTS[name] ?? [0, 0]; return { mesh, lift: new THREE.Matrix4().makeTranslation(0, y, z) }; }))]) : []; })) as Record<string, Hull[]>;
+  type Hull = { mesh: THREE.InstancedMesh; lift: THREE.Matrix4 }; const hulls = Object.fromEntries((built ? MODELS : []).flatMap((model) => { const n = boats.filter((boat) => boat.model === model).length; return n ? [false, true].map((far) => [`${model}${far ? '~' : ''}`, PARTS[model].flatMap((name) => pieces(name, far).map(({ paint, shape }): Hull => { const mesh = new THREE.InstancedMesh(shape, massed(shape.attributes.color ? hue(world.paints[paint]) : world.paints[paint]), n); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = !far; mesh.receiveShadow = true; group.add(mesh); own.push(mesh); const [y, z] = SPOTS[name] ?? [0, 0]; return { mesh, lift: new THREE.Matrix4().makeTranslation(0, y, z) }; }))]) : []; })) as Record<string, Hull[]>;
   const fleet = !built && boats.length ? new THREE.InstancedMesh(boatShapes(), boatMat, boats.length) : null; if (fleet) { fleet.frustumCulled = false; group.add(fleet); own.push(fleet, fleet.geometry); }
   const tilt = new THREE.Euler();
   const whole = new THREE.Matrix4(); const sail = (dt: number, now: number, me: { x: number; z: number }) => { if (!fleet && !built) return; Object.values(hulls).forEach((list) => list.forEach(({ mesh }) => { mesh.count = 0; })); boats.forEach((boat, i) => {

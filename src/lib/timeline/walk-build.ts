@@ -73,7 +73,7 @@ export class Bake {
   seal() {
     this.bins.forEach((bin, paint) => {
       const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(bin.spot.slice(0, bin.n * 3), 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(bin.way.slice(0, bin.n * 3), 3)); geometry.setAttribute('uv', new THREE.BufferAttribute(bin.uv.slice(0, bin.n * 2), 2)); geometry.setIndex(new THREE.BufferAttribute(bin.n < 65536 ? new Uint16Array(bin.index.subarray(0, bin.i)) : bin.index.slice(0, bin.i), 1));
-      const mesh = new THREE.Mesh(geometry, this.paints[paint]); mesh.receiveShadow = true; mesh.castShadow = paint === 'dou' || paint === 'ridge'; mesh.userData.own = true; this.group.add(mesh);
+      const mesh = new THREE.Mesh(geometry, this.paints[paint]); mesh.receiveShadow = true; mesh.castShadow = paint === 'dou' || paint === 'ridge'; mesh.userData.own = true; mesh.matrixAutoUpdate = false; this.group.add(mesh);
     }); this.bins.clear(); return this;
   }
   dispose() { this.undo.forEach((one) => one()); this.group.children.forEach((mesh) => { if (mesh.userData.own) (mesh as THREE.Mesh).geometry.dispose(); }); this.group.removeFromParent(); }

@@ -232,13 +232,18 @@ function level(list: THREE.BufferGeometry[]) {
     return geometry;
   });
 }
-const huedPaints = new WeakMap<THREE.Material, THREE.Material>();
-/** 零件自己带颜色（磨损、墙脚的暗、一根根椽子的深浅）的，用同一种料子的带色版本。灯光一类后来才改的数跟着原来的走。 */
-export function hue(paint: THREE.Material) {
-  if ((paint as THREE.MeshStandardMaterial).vertexColors) return paint; let own = huedPaints.get(paint);
-  if (!own) { own = paint.clone(); own.vertexColors = true; own.onBeforeCompile = paint.onBeforeCompile; const key = paint.customProgramCacheKey(); own.customProgramCacheKey = () => key; if ('emissiveIntensity' in paint) Object.defineProperty(own, 'emissiveIntensity', { get: () => (paint as THREE.MeshStandardMaterial).emissiveIntensity, set: () => {} }); const made = own; paint.addEventListener('dispose', () => { made.dispose(); huedPaints.delete(paint); }); huedPaints.set(paint, own); }
-  return own;
+type Guise = 'hue' | 'mass' | 'tint';
+const guises = new WeakMap<THREE.Material, Partial<Record<Guise, THREE.Material>>>();
+/** 同一种料子的分身。灯光一类后来才改的数跟着原来的走，着色程序也是同一份。 */
+function guise(paint: THREE.Material, kind: Guise) {
+  let set = guises.get(paint); if (!set) { set = {}; guises.set(paint, set); const all = set; paint.addEventListener('dispose', () => { Object.values(all).forEach((one) => one.dispose()); guises.delete(paint); }); }
+  if (!set[kind]) { const own = paint.clone(); own.onBeforeCompile = paint.onBeforeCompile; const key = paint.customProgramCacheKey(); own.customProgramCacheKey = () => key; if ('emissiveIntensity' in paint) Object.defineProperty(own, 'emissiveIntensity', { get: () => (paint as THREE.MeshStandardMaterial).emissiveIntensity, set: () => {} }); set[kind] = own; }
+  return set[kind]!;
 }
+/** 零件自己带颜色（磨损、墙脚的暗、一根根椽子的深浅）的，用同一种料子的带色版本。 */
+export function hue(paint: THREE.Material) { if ((paint as THREE.MeshStandardMaterial).vertexColors) return paint; const own = guise(paint, 'hue'); own.vertexColors = true; return own; }
+/** 成批画的用成批的分身，染了色的再分开：单件、成批混用一份料子，三维库每次切换都要重新核对着色程序，几百批下来每帧多花好几毫秒。 */
+export const massed = (paint: THREE.Material, tinted = false) => guise(paint, tinted ? 'tint' : 'mass');
 /** 攒进 Chunk 里的一件东西：画出来以后还能挪动、藏起来。 */
 export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 };
 export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) return; slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
@@ -357,6 +362,10 @@ export class Chunk {
     let box: [number, number, number, number] | null = null; const add = (x: number, z: number) => { box = box ? [Math.min(box[0], x), Math.min(box[1], z), Math.max(box[2], x), Math.max(box[3], z)] : [x, z, x, z]; };
     this.many.forEach(({ items }) => items.forEach(([slot]) => add(slot.matrix.elements[12], slot.matrix.elements[14]))); this.solid.forEach((list) => list.forEach((shape) => { const p = shape.attributes.position; add(p.getX(0), p.getZ(0)); })); return box as [number, number, number, number] | null;
   }
+  /** 铺得很开的一块（整圈城墙的垛口一类）：成批的小件按位置分给各个格子，看不见的格子就不用画。 */
+  scatter(home: (x: number, z: number) => Chunk) {
+    this.many.forEach((from, full) => from.items.forEach((item) => { const chunk = home(item[0].matrix.elements[12], item[0].matrix.elements[14]); let mine = chunk.many.get(full); if (!mine) { mine = { ...from, items: [] }; chunk.many.set(full, mine); } item[0].index = mine.items.length; mine.items.push(item); })); this.many.clear();
+  }
   /** 把另一块并进来，画的批次就少了。那一块的记号照样能用。 */
   absorb(other: Chunk) {
     other.many.forEach((from, full) => { const mine = this.many.get(full); if (!mine) { this.many.set(full, from); return; } from.items.forEach((item) => { item[0].index = mine.items.length; mine.items.push(item); }); });
@@ -365,7 +374,7 @@ export class Chunk {
   build(paints: Record<Paint, THREE.Material>) {
     const group = new THREE.Group(); const color = new THREE.Color();
     this.many.forEach(({ geometry, paint: name, items }, key) => {
-      const mesh = new THREE.InstancedMesh(geometry, geometry.attributes.color ? hue(paints[name]) : paints[name], items.length);
+      const mesh = new THREE.InstancedMesh(geometry, massed(geometry.attributes.color ? hue(paints[name]) : paints[name], items.some(([, tint]) => tint !== undefined)), items.length);
       items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
       mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);

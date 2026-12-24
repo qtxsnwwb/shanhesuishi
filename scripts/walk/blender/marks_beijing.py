@@ -70,10 +70,10 @@ def yuanqiu(S):
     """三层圆坛，青琉璃的坛面和栏板，四面各有九级白石台阶。外面一圈矮墙，四面开门。"""
     y = 0.
     for r, h, inn in ((19.2, 2.59, 14.3), (14.4, 2.59, 9.3), (9.45, 2.88, 0)):
-        paved(S, 'pot', r, h, y, BLUES, inn, 72, True)
+        paved(S, 'pot', r, h, y, BLUES, inn, 54, True)
         S.put('tint', Part().lathe([(r + .14, 0), (r + .14, .3), (r + .02, .34)], 20 if S.far else 64), (0, y, 0), color=WHITE)
         if not S.far or r > 19:
-            ring_rail(S, r - .25, y + h, [(a, 1.75) for a in CROSS], 32, BLUE, 'pot', 2.6)
+            ring_rail(S, r - .25, y + h, [(a, 1.75) for a in CROSS], 24, BLUE, 'pot', 3.)
         for a in CROSS:
             with S.at(0, 0, 0, a):
                 stairs(S, 0, r - .05, 3., h, 2.9, low=y, color=WHITE, paint='tint', n=9)
@@ -106,8 +106,8 @@ def daxiang(S):
     """大享殿：三层白石圆台上的三重檐圆殿，瓦从上到下是青、黄、绿。"""
     y = 0.
     for r, h, inn in ((25., 1.9, 21.3), (21.4, 1.9, 17.7), (17.8, 1.9, 11.4)):
-        paved(S, 'tint', r, h, y, WHITES, inn, 48)
-        ring_rail(S, r - .25, y + h, [(0, 2.6), (math.pi, 2.6)], 32, WHITE, 'tint', 2.9)
+        paved(S, 'tint', r, h, y, WHITES, inn, 40)
+        ring_rail(S, r - .25, y + h, [(0, 2.6), (math.pi, 2.6)], 24, WHITE, 'tint', 3.6)
         for a in (0., math.pi):
             with S.at(0, 0, 0, a):
                 stairs(S, 0, r - .05, 4.8, h, 3.1, low=y, color=WHITE, paint='tint')
@@ -118,7 +118,7 @@ def daxiang(S):
         t = 6.2 + ring_dou(S, 11.8, 6.2, n, 1.1, 1)
         for k, (r, inn, rise, color, wall) in enumerate(((14.6, 9.9, 2.9, GREEN, 9.8), (12.4, 7.4, 2.9, YELLOW, 7.3), (10., .6, 6.6, BLUE, 0))):
             with S.at(0, t, 0):
-                round_roof(S, r, inn, rise, 'pot', color, 'pot', color, over=2.6, seg=60, ribs=int(2 * math.pi * r / .72), raft=1., bend=.3)
+                round_roof(S, r, inn, rise, 'pot', color, 'pot', color, over=2.6, seg=60, ribs=int(2 * math.pi * r / .9), raft=1.2, bend=.3)
             t += rise - .15
             if wall:  # 两重檐之间露出的一圈窗和斗拱
                 ring_walls(S, wall, n, 1.7, 'w', (), 1., y=t)
@@ -136,12 +136,12 @@ def huangqiong(S):
         round_hall(S, 5.4, 4.2, 8, (0,), 0)
         t = 4.2 + ring_dou(S, 5.3, 4.2, 8, .8, 2)
         with S.at(0, t, 0):
-            round_roof(S, 7.2, 4.2, 1.9, 'pot', BLUE, 'pot', BLUE, over=1.8, seg=40, bend=.3)
+            round_roof(S, 7.2, 4.2, 1.9, 'pot', BLUE, 'pot', BLUE, over=1.8, seg=40, bend=.3, ribs=44, raft=1.)
         t += 1.8
         ring_walls(S, 4.1, 8, 1.2, 'w', (), .8, y=t)
         t += 1.2 + ring_dou(S, 4., t + 1.2, 8, .7, 2)
         with S.at(0, t, 0):
-            round_roof(S, 5.9, .4, 3.8, 'pot', BLUE, 'pot', BLUE, over=1.7, seg=40, bend=.3)
+            round_roof(S, 5.9, .4, 3.8, 'pot', BLUE, 'pot', BLUE, over=1.7, seg=40, bend=.3, ribs=36, raft=1.)
             S.put('gold', _plain(Part().lathe([(.6, -.2), (.6, .1), (.35, .4), (.55, .8), (.6, 1.1), (0, 1.9)], 8 if S.far else 14)), (0, 3.75, 0))
 
 
@@ -308,6 +308,103 @@ def chengtian(S):
             S.lamp(x, 3., 5.)
 
 
+def daming(S):
+    """大明门（清代改叫大清门）：皇城最南面的门，单层砖石门，正中三个门洞，单檐歇山黄琉璃顶。
+    《国朝宫史》卷十一：「正中为阙三，皇城之第一门也」。尺寸没查到，是示意。"""
+    P, clear, wide, deep, H = 4.4, 4.8, 25., 8., 6.4
+    span = 3 * P + 2 * 2.6
+    side = (wide - span) / 2
+    S.box('stone', wide + 2.4, .045, deep + 3., (0, 0, 0))  # 铺地都贴着地面，不登记挡块，行人才肯走
+    red_coat(S, 3, wide, deep, clear, P, H)
+    for x, w in ((-span / 2 - side / 2, side), (-P / 2 - 1.3, 2.6), (P / 2 + 1.3, 2.6), (span / 2 + side / 2, side)):
+        S.box('redwall', w, clear, deep, (x, 0, 0), skip='tb')
+        S.block(x, 0, w, deep, H)
+        for f in (1, -1):
+            S.box('stone', w + .16, .95, .16, (x, 0, f * (deep / 2 + .06)), 0 if f > 0 else math.pi, skip='bk')
+    for s in (1, -1):
+        S.box('stone', deep + .3, .95, .16, (s * (wide / 2 + .06), 0, 0), s * math.pi / 2, skip='bk')
+    for cx in (-P - 2.6, 0, P + 2.6):
+        S.block(cx, 0, P, deep, H, clear)
+        half, spring, n = P / 2, clear - P / 2, 6 if S.far else 14
+        v, face = Part(), Part()
+        for k in range(n):
+            (x0, y0), (x1, y1) = ((math.cos(a) * half, spring + math.sin(a) * half) for a in (math.pi * k / n, math.pi * (k + 1) / n))
+            v.quad((x0, y0, -deep / 2), (x0, y0, deep / 2), (x1, y1, deep / 2), (x1, y1, -deep / 2))
+            for f in (1, -1):  # 券脸石
+                e = lambda x, y, r: (x * r, spring + (y - spring) * r, f * (deep / 2 + .1))
+                q = [e(x0, y0, 1.), e(x0, y0, 1.17), e(x1, y1, 1.17), e(x1, y1, 1.)]
+                face.face(q if f > 0 else q[::-1], [(0, 0)] * 4)
+        S.put('brick', v, (cx, 0, 0))
+        S.put('tint', face, (cx, 0, 0), color=WHITE)
+        if S.far:
+            continue
+        for s in (1, -1):  # 门扇敞着，贴在两边
+            S.box('timber', .12, 3.6, 1.9, (cx + s * (P / 2 - .12), .1, -1.2), color=0x842d21)
+            stud = Part()
+            for r in range(7):
+                for c in range(5):
+                    stud.box(.05, .09, .09, (cx + s * (P / 2 - .2), .45 + r * .46, -1.2 + (c - 2) * .34))
+            S.put('gold', _plain(stud))
+    for f in (1, -1):  # 额枋和石匾
+        S.box('dou', wide + .3, .5, .2, (0, H - .5, f * (deep / 2 + .12)), 0 if f > 0 else math.pi, skip='bk')
+    S.box('gold', 3., 1., .16, (0, H - 1.42, deep / 2 + .16), skip='k')
+    S.box('tint', 2.7, .74, .1, (0, H - 1.29, deep / 2 + .24), color=BLUE, skip='k')
+    hh = dougong(S, wide, deep, H, 7, 2, 2, None, True)
+    S.box('wood', wide - .2, hh + .2, deep - .2, (0, H - .05, 0), skip='tb')
+    with S.at(0, H + hh, 0):
+        roof(S, wide + 3.4, deep + 3.4, (deep + 3.4) * .36, 'xie', over=1.7, **GOLD)
+    for x in (-3.5, 3.5):
+        S.lamp(x, 3.6, deep / 2 + .5)
+
+
+def slabs(S, wide, long):
+    """石板路：一块块铺，颜色略有深浅。"""
+    if S.far:
+        S.box('tint', wide, .05, long, color=0xa9a294)
+        return
+    rng = np.random.default_rng(5)
+    TONES = [0xa9a294, 0x9f988a, 0xb2ab9c, 0x969082]
+    bags = [Part() for _ in TONES]
+    rows = round(long / 1.5)
+    for i in range(rows):
+        cuts = [-wide / 2, -1.3, 1.3, wide / 2] if i % 2 else [-wide / 2, -2.4, -1.3, 1.3, 2.4, wide / 2]
+        for a, b in zip(cuts, cuts[1:]):
+            bags[rng.integers(4)].box(b - a - .03, .05, long / rows - .03, ((a + b) / 2, 0, (i + .5 - rows / 2) * long / rows), skip='b')
+    for b, c in zip(bags, TONES):
+        S.put('tint', b, color=c)
+
+
+def yudao(S):
+    """大明门里的御道，铺石板。"""
+    slabs(S, 7., 56.)
+
+
+def qipan(S):
+    """大明门和正阳门之间的一段石板路。"""
+    slabs(S, 7., 15.)
+
+
+def langfang(S, units):
+    """千步廊：连檐通脊的一长列朝房，前头带廊子，黄琉璃顶。三间一组，正面 +z。"""
+    bay = 2.8
+    long = units * 3 * bay
+    S.box('stone', long + .5, .3, 6.1, (0, 0, .1))
+    S.block(0, .1, long + .5, 6.1, .3)
+    gallery(S, (-long / 2, 0), (long / 2, 0), .3, 5.2, 3., bay=bay, rails=False, **GOLD)
+    S.block(0, -.75, long, 3.5, 5.6)
+    for i in range(units):
+        with S.at((i + .5 - units / 2) * 3 * bay, .3, -.75):
+            if S.far:
+                S.box('red', 3 * bay, 3., 3.5, skip='tb')
+            else:
+                walls(S, 3 * bay, 3.5, 3., 3, 1, 'wd', 'p', 'p', columns=False, lintels=False)
+    hr = (2.6 + .8) * .55
+    for s in (1, -1):  # 山墙
+        q = [(0, 0, 2.6), (0, 0, -2.6), (0, 3.3, -2.6), (0, 3.2 + hr, 0), (0, 3.3, 2.6)]
+        q = [q[1], q[0], q[4], q[3], q[2]] if s < 0 else q
+        S.put('redwall', Part().face(q, [(z, y) for _, y, z in q]), (s * (long / 2 - .02), .3, 0))
+
+
 def jinshui(S):
     """外金水河和七座石桥，当中的御路桥最宽。"""
     half, high = 2.6, 1.15
@@ -382,7 +479,7 @@ def spiral():
         a, z, g = rng.random() * 6.28, 1.7 + rng.random() * 5.1, 1 if i % 2 else -1
         w = lambda da, dz: (math.cos(a + da * g) * .475, math.sin(a + da * g) * .475, z + dz)
         c.join(c.path([w(0, 0), w(.16, .10), w(.30, .03), w(.22, -.07), w(-.2, -.08), w(-.62, -.02)], [.035, .055, .055, .05, .045, .015], fine=3), .02)
-    return carved(c, 'spiral', 5200, 1, 1, 50)
+    return carved(c, 'spiral', 3800, 1, 1, 50)
 
 
 def huabiao(S):
@@ -418,4 +515,9 @@ M.add('午门长庑', wumen_yi)
 M.add('承天门', chengtian, ((18, 14, 34), (0, 12, 0)))
 M.add('金水桥', jinshui, ((14, 9, 22), (0, 0, 0)))
 M.add('华表', huabiao, ((4, 6, 9), (0, 5, 0)))
+M.add('大明门', daming, ((14, 7, 26), (0, 4, 0)))
+M.add('御道', yudao)
+M.add('棋盘街', qipan)
+M.add('千步廊', langfang, ((14, 7, 18), (0, 2, 0)), units=5)
+M.add('千步廊折', langfang, units=3)
 M.save()

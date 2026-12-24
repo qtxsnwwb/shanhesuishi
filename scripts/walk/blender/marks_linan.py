@@ -1,12 +1,12 @@
 """临安的地标：朝天门（三个样子）、丽正门、太庙、丰乐楼、德寿宫小西湖。
 朝天门：《咸淳临安志》《皇城图》上南宋只剩左右两座门台，元末改名拱北楼；丽正门：《梦粱录》卷八；太庙：1995 年发掘，《梦粱录》卷八；
-丰乐楼：《梦粱录》卷十二，夏永《丰乐楼图》；德寿宫：考古发掘，《梦粱录》卷八。木构都照南宋样子推测。"""
+丰乐楼：《梦粱录》卷十二，夏永《丰乐楼图》；德寿宫：考古发掘，《梦粱录》卷八。勾栏：《武林旧事》卷六、《梦粱录》卷十九。木构都照南宋样子推测。"""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from marks_late_lib import *  # noqa: E402,F401,F403
-from marks_bianjing_parts import fence, hall_open, rock  # noqa: E402
+from marks_bianjing_parts import fence, goulan, hall_open, rock  # noqa: E402
 
 M = Marks('linan', '临安地标', 'song')
 COPPER = dict(tile='pot', color=0x7d6233, trim='pot', tcolor=0x6b5229)
@@ -119,7 +119,7 @@ def deshou(S):
     S.put('water', w).put('stone', c)
     S.block(0, 3.4, 11.4, 6.2, .9)
     for i, (seed, x, z, h, wide) in enumerate(((11, -1.2, -1.9, 5.4, 2.1), (12, 1.6, -1.5, 4.3, 1.8), (13, 4., -1.2, 2.9, 1.4), (12, -3.8, -1.4, 3.1, 1.3))):
-        rock(S, seed, h, wide, 1500, (x, 0, z), i * .8, 0x848d88)
+        rock(S, seed, h, wide, 1500, (x, 0, z), i * .8, 0x929388)
     with S.at(0, 0, -6.4):  # 池边的小堂
         base(S, 8.6, 4.4, .5)
         stairs(S, 0, 2.2, 2.4, .5, .9)
@@ -143,4 +143,5 @@ M.add('太庙', taimiao, ((14, 12, 28), (0, 3, 0)))
 M.add('丰乐楼', fengle, ((18, 12, 30), (0, 7, 0)))
 M.add('德寿宫殿', deshou_hall)
 M.add('德寿宫园子', deshou, ((12, 11, 20), (0, 2, 0)))
+M.add('勾栏', goulan, ((3.2, 2.2, 7.4), (-.5, 1.9, -5)))
 M.save()
