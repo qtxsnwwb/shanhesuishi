@@ -21,8 +21,8 @@
 
 <p align="center">
   <a href="https://shanhesuishi.pages.dev"><b>立即打开</b></a> ·
-  <a href="#-时空柱">时空柱</a> ·
-  <a href="#-历史舆图">历史舆图</a> ·
+  <a href="#%EF%B8%8F-时空柱">时空柱</a> ·
+  <a href="#%EF%B8%8F-历史舆图">历史舆图</a> ·
   <a href="#-走进都城的-3d-世界">走进都城</a> ·
   <a href="#-读懂一件事">读懂一件事</a> ·
   <a href="#-还能怎么玩">还能怎么玩</a> ·

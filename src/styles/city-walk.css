@@ -148,16 +148,25 @@
 .cw.is-touch .cw-jump { display: block; }
 .cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border-radius: 3px; background: rgba(24, 17, 10, .8); color: #fdf6e4; font-size: 1.15rem; transform: translate(-50%, -50%); }
 .cw-wait[hidden] { display: none; }
-/* 窄一些：年代只留年份，选中的那一个才写名字。 */
+/* 地方窄，基本键一次只教一个。 */
 @media (max-width: 1250px) {
-  /* 地方窄，基本键一次只教一个。 */
   .cw:not(.is-touch) .cw-learn > div:nth-child(n + 2) { display: none; }
   .cw-learn > div { display: flex; align-items: center; gap: .8rem; }
-  .cw-bar { grid-template-columns: auto 1fr auto; column-gap: 1.4rem; }
+}
+/* 窄一些：年代只留年份，选中的那一个才写名字。城名四个字、年代六个的（隋唐洛阳）在 1400 宽的屏幕上就放不下全名了。 */
+@media (max-width: 1430px) {
+  .cw-bar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1.4rem; }
   .cw-years { justify-content: center; }
   .cw-year { flex: 0 1 5.4rem; width: auto; min-width: 0; padding-bottom: 1.6rem; }
   .cw-year span { position: absolute; bottom: .1rem; left: 50%; display: none; transform: translateX(-50%); }
   .cw-year[aria-pressed="true"] span { display: block; }
+}
+/* 平板：右边的按钮改成图标在上、名字在下，和手机一样。 */
+@media (min-width: 761px) and (max-width: 960px) {
+  .cw-bar { column-gap: .8rem; }
+  .cw-tools { gap: .1rem; }
+  .cw-tool { display: grid; align-content: center; justify-items: center; gap: .1rem; min-width: 2.75rem; padding: 0 .3rem; font-size: .9rem !important; line-height: 1.2; }
+  .cw-pick .cw-tool::after { display: none; }
 }
 @media (max-width: 760px) {
   .cw-bar { grid-template-columns: 1fr auto; padding: .5rem .7rem 0; row-gap: .25rem; }

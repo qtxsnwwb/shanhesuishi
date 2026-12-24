@@ -176,6 +176,12 @@ test.describe('都城布局', () => {
     await page.goto('about:blank'); await enter(); await expect(lesson(steps[1])).toBeVisible(); await expect(walk.locator('.cw-learn > div, .cw-learn-spot')).toHaveCount(phone ? 1 : 2);
   });
 
+  test('走进城里：城名长、年代多的城，窗口窄一些右上角的按钮也不出屏', async ({ page }) => {
+    test.skip(test.info().project.name === 'mobile', '手机另有排法');
+    await page.goto('/c/隋唐洛阳/#walk-3'); const more = page.getByRole('dialog', { name: /^走进.*隋唐洛阳/ }).getByRole('button', { name: '操作' }).first(); await expect(more).toBeVisible({ timeout: 40_000 });
+    for (const width of [1440, 1366, 1280, 1024, 900, 800]) { await page.setViewportSize({ width, height: 760 }); await expect.poll(() => more.evaluate((one) => one.getBoundingClientRect().right <= innerWidth), { message: `${width} 宽` }).toBe(true); }
+  });
+
   test('走进城里：名胜能带路、能直接到，到过的打勾；走到人跟前能说话，说的话带出处', async ({ page }) => {
     test.slow();
     await page.goto('/c/临安/#walk-3'); const walk = page.getByRole('dialog', { name: /^走进.*临安/ });
