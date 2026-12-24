@@ -127,7 +127,8 @@ test.describe('都城布局', () => {
   });
 
   test('走进城里：连按几下空格翻过城墙，沿着马道走上城头，城楼的门推得开', async ({ page }) => {
-    test.setTimeout(150_000);
+    // 云端没有显卡，一秒只画几帧，人走得慢：等的时间放宽些。
+    test.setTimeout(240_000);
     await page.goto('/c/隋唐长安/#walk-2'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
     const state = () => page.evaluate(() => (window as any).cityWalk.state());
     // 城里贴着外城墙站好，面朝城外。
@@ -144,10 +145,10 @@ test.describe('都城布局', () => {
     }).toPass({ timeout: 50_000 });
     // 马道：不用跳，从地面走到城头。
     const high = await page.evaluate(() => { const walk = (window as any).cityWalk; const way = walk.world().ways[0]; walk.put(...way.foot); walk.look(Math.atan2(way.top[0] - way.foot[0], way.top[1] - way.foot[1]), .2); return way.high; });
-    await page.keyboard.down('ArrowUp'); await expect.poll(async () => (await state()).y, { timeout: 20_000 }).toBeGreaterThan(high - .1); await page.keyboard.up('ArrowUp');
+    await page.keyboard.down('ArrowUp'); await expect.poll(async () => (await state()).y, { timeout: 50_000 }).toBeGreaterThan(high - .1); await page.keyboard.up('ArrowUp');
     // 城楼：站在门外朝门走，走到门里面。
     const door = await page.evaluate(() => { const walk = (window as any).cityWalk; const door1 = walk.world().blocks.doors.find((item: any) => item.y > 7); walk.put(door1.x + door1.sin * 2.2, door1.z + door1.cos * 2.2, door1.y); walk.look(Math.atan2(-door1.sin, -door1.cos), .1); return { x: door1.x, z: door1.z, sin: door1.sin, cos: door1.cos }; });
-    await page.keyboard.down('ArrowUp'); await expect.poll(async () => { const now = await state(); return (now.x - door.x) * door.sin + (now.z - door.z) * door.cos; }, { timeout: 20_000 }).toBeLessThan(-.6); await page.keyboard.up('ArrowUp'); expect((await state()).y).toBeGreaterThan(7);
+    await page.keyboard.down('ArrowUp'); await expect.poll(async () => { const now = await state(); return (now.x - door.x) * door.sin + (now.z - door.z) * door.cos; }, { timeout: 50_000 }).toBeLessThan(-.6); await page.keyboard.up('ArrowUp'); expect((await state()).y).toBeGreaterThan(7);
   });
 
   test('走进城里：先教基本键，做过就消；走到城墙跟前才提示翻墙；「操作」里随时能查', async ({ page }) => {
@@ -184,7 +185,7 @@ test.describe('都城布局', () => {
     await panel.getByRole('button', { name: /^西湖/ }).click(); await expect(panel.getByRole('heading', { level: 3 })).toContainText('西湖');
     // 带路：清单收起，画面里有标，地图上画出路线，不想去了能取消。
     await panel.getByRole('button', { name: '带我走过去' }).click(); await expect(panel).toBeHidden(); await expect(walk.locator('.cw-mark')).toContainText('西湖');
-    await expect(walk.locator('.cw-sheet .is-way')).toHaveCount(1, { timeout: 20_000 }); await expect(open).toContainText(/西湖.*米/);
+    await expect(walk.locator('.cw-sheet .is-way')).toHaveCount(1, { timeout: 60_000 }); await expect(open).toContainText(/西湖.*米/);
     await walk.getByRole('button', { name: '不去了' }).click(); await expect(walk.locator('.cw-mark')).toBeHidden(); await expect(open).toContainText('名胜');
     // 直接到，到了就打勾；Esc 先收清单，不离开街景。
     await open.click(); await panel.getByRole('button', { name: /^雷峰塔/ }).click(); await panel.getByRole('button', { name: '直接到' }).click();
