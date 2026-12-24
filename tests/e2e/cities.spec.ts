@@ -4,9 +4,9 @@ const CHANGAN = `/c/${encodeURIComponent('隋唐长安')}/`;
 // 立体模型要 WebGL，无头浏览器默认不开软件渲染。
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } });
 
-/** 街景顶栏：点开一格，选一项。 */
+/** 街景右上角：点开一格，选一项。年代直接摆在线上，不用点开。 */
 const choose = async (walk: Locator, name: string, option: string | RegExp) => {
-  await walk.getByRole('button', { name: new RegExp(`^${name}：`) }).click();
+  if (name !== '年代') await walk.getByRole('button', { name: new RegExp(`^${name}：`) }).click();
   await walk.getByRole('group', { name }).getByRole('button', { name: option }).click();
 };
 
@@ -70,9 +70,9 @@ test.describe('都城布局', () => {
     await choose(walk, '视角', '第一视角');
     await expect(walk.getByRole('button', { name: '视角：第一视角' })).toBeVisible();
     // 点开的菜单按 Esc 只收菜单，不离开街景。
-    await walk.getByRole('button', { name: /^年代：/ }).click();
+    await walk.getByRole('button', { name: /^视角：/ }).click();
     await page.keyboard.press('Escape');
-    await expect(walk.getByRole('group', { name: '年代' })).toBeHidden();
+    await expect(walk.getByRole('group', { name: '视角' })).toBeHidden();
     await choose(walk, '年代', /三处宫/);
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
@@ -96,7 +96,7 @@ test.describe('都城布局', () => {
     await sound.click();
     await expect(sound).toHaveAttribute('aria-pressed', 'true');
     await sound.click();
-    // 顶栏一行放得下，和地图、说明不叠在一起。
+    // 顶上放得下，和地图、说明不叠在一起。
     const boxes = await Promise.all(['.cw-leave', '.cw-years', '.cw-modes', '.cw-hours', '.cw-loud', '.cw-map', '.cw-card'].map(async (name) => ({ name, box: (await walk.locator(name).boundingBox())! })));
     const hit = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).filter(({ box: b }) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1).map((other) => `${name} 压着 ${other.name}`));
     expect(hit).toEqual([]);
@@ -137,7 +137,7 @@ test.describe('都城布局', () => {
     await panel.getByRole('link', { name: /北京/ }).click();
     const walk = page.getByRole('dialog', { name: /^走进.*北京/ });
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
-    await expect(walk.getByRole('button', { name: /^年代：.*加筑外城/ })).toBeVisible();
+    await expect(walk.getByRole('button', { name: /加筑外城/ })).toHaveAttribute('aria-pressed', 'true');
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
     await expect(page).toHaveURL(/#4$/);
   });
