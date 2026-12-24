@@ -4,7 +4,7 @@ import { CITIES } from '../../src/lib/timeline/cities';
 import { readHash, walkHash, walkStart } from '../../src/lib/timeline/city-model';
 import { toWalk } from '../../src/lib/timeline/walk-space';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
-import { LINES, linesFor } from '../../src/lib/timeline/walk-talk';
+import { commonSays, looksAt, makeTalk, rolesOf, TALKS, talksAt, type Look } from '../../src/lib/timeline/walk-talk';
 import { buildWorld } from '../../src/lib/timeline/walk-world';
 
 beforeAll(() => {
@@ -26,6 +26,28 @@ describe('位置写进网址', () => {
 });
 
 describe('和城里人说话', () => {
-  it('城名、步数对得上，句句有出处', () => { LINES.forEach((line) => { const city = CITIES.find((item) => item.name === line.city)!; expect(city, line.city).toBeTruthy(); expect(line.steps[1]).toBeLessThan(city.steps.length); expect(line.steps[0]).toBeLessThanOrEqual(line.steps[1]); expect(line.from).toMatch(/^《.+》/); expect(line.says.length).toBeLessThan(62); }); });
-  it('九座城默认进去的年代，兵和路人都有话说', () => { CITIES.forEach((city) => { const step = city.walk!.show; expect(linesFor(city.name, step, 'folk').length, `${city.name} ${step}`).toBeGreaterThan(0); expect(linesFor(city.name, step, 'guard').length, `${city.name} ${step}`).toBeGreaterThan(0); }); });
+  const LOOKS: Look[] = ['guard', 'shop', 'porter', 'man', 'woman', 'monk', 'elder'];
+  const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  it('城名、步数对得上，句句有出处，没有重样的', () => {
+    const seen = new Set<string>();
+    TALKS.forEach((talk) => { const city = CITIES.find((item) => item.name === talk.city)!; expect(city, talk.city).toBeTruthy(); expect(talk.steps[0]).toBeLessThanOrEqual(talk.steps[1]); expect(talk.steps[1]).toBeLessThan(city.steps.length); if (talk.look !== 'all') expect(talk.called).not.toBe('');
+      talk.says.forEach((say) => { expect(say.from, say.text).toMatch(/^《.+》/); expect(say.text.length, say.text).toBeLessThan(63); expect(say.text, '古人不说公元').not.toMatch(/\d{3,4} ?年/); const key = `${talk.city}${say.text}`; expect(seen.has(key), key).toBe(false); seen.add(key); }); });
+  });
+  it('九座城默认进去的年代，至少三十句、八种身份，样样人都有话说', () => {
+    const table = CITIES.map((city) => { const step = city.walk!.show; const roles = LOOKS.filter((look) => looksAt(city.name, step, look)).flatMap((look) => rolesOf(city.name, step, look)); return { city: city.name, step, roles: roles.length, says: roles.reduce((sum, role) => sum + role.says.length, 0) + commonSays(city.name, step).length }; });
+    console.table(table); table.forEach((row) => { expect(row.says, row.city).toBeGreaterThanOrEqual(30); expect(row.roles, row.city).toBeGreaterThanOrEqual(8); });
+    CITIES.forEach((city) => LOOKS.filter((look) => look !== 'monk' && look !== 'elder').forEach((look) => expect(looksAt(city.name, city.walk!.show, look), `${city.name} ${look}`).toBe(true)));
+  });
+  it('一个人的身份不变，说的是自己身份的话；没听完以前不重样', () => {
+    CITIES.forEach((city) => { const step = city.walk!.show; for (let seed = 1; seed < 6; seed += 1) {
+      const chat = makeTalk(city.name, step, dice(seed * 977)); const one = {}; const role = chat.roleOf(one, 'shop'); const all = [...role.says, ...commonSays(city.name, step)]; const heard: string[] = [];
+      all.forEach(() => { const said = chat.pick(one, 'shop')!; expect(said.called).toBe(role.called); expect(said.says.endsWith(said.text)).toBe(true); heard.push(said.text); });
+      expect(new Set(heard)).toEqual(new Set(all.map((say) => say.text))); expect(role.says.map((say) => say.text)).toContain(heard[0]);
+      const bye = chat.pick(one, 'shop')!; expect(bye.from, '说完了就请你去问别人').toBe(''); expect(bye.called).toBe(role.called); expect(chat.pick(one, 'shop')!.from, '过后再问从头说起').not.toBe('');
+    } });
+  });
+  it('挨着问十个路人，十句都不一样，身份也不止一种', () => {
+    CITIES.forEach((city) => { const chat = makeTalk(city.name, city.walk!.show, dice(4321)); const said = Array.from({ length: 10 }, (_, i) => chat.pick({}, (['man', 'woman', 'shop', 'man', 'porter'] as const)[i % 5])!); expect(new Set(said.map((one) => one.text)).size, city.name).toBe(10); expect(new Set(said.map((one) => one.called)).size, city.name).toBeGreaterThan(1); });
+  });
+  it('没有史料的年代不搭话', () => { const quiet = CITIES.flatMap((city) => city.steps.map((_, step) => [city.name, step] as const)).filter(([name, step]) => !talksAt(name, step)); expect(quiet.length).toBeGreaterThan(0); quiet.forEach(([name, step]) => expect(makeTalk(name, step).any).toBe(false)); });
 });

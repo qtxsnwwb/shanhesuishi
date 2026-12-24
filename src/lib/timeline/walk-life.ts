@@ -6,14 +6,14 @@ import { waterAt, type Dress, type Point } from './city-model';
 import { bare, makePerson, seeded } from './walk-parts';
 import type { WalkWorld } from './walk-world';
 
-type Kind = 'man' | 'woman' | 'porter' | 'guard';
-const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard'];
+type Kind = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder';
 /** 平民多穿素色、褐色、青蓝；守门的一色。 */
 const ROBES: Record<Kind, number[]> = {
   man: [0x8d7350, 0x6b6658, 0x5f7079, 0xa08a62, 0x7c5a44, 0x55604c, 0xb3a68a],
   woman: [0xa8584a, 0x7f8f6a, 0xb98a4c, 0x6d7f92, 0xc3a58c, 0x8a5a6a],
-  porter: [0x9a8258, 0x75694f, 0x86745a], guard: [0x4b3a34],
+  porter: [0x9a8258, 0x75694f, 0x86745a], guard: [0x4b3a34], monk: [0xa8742f, 0x8c6a3c, 0x6f6a5e], elder: [0x7d7766, 0x6e5f4c, 0x8a8f86],
 };
+const SKIN = 0xe0b48c;
 const colored = (geometry: THREE.BufferGeometry, hex: number, swing = 0, pivot = 0) => {
   const g = bare(geometry); g.deleteAttribute('uv'); const count = g.attributes.position.count; const c = new THREE.Color(hex);
   g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => [c.r, c.g, c.b]).flat(), 3));
@@ -28,6 +28,9 @@ function shapeOf(kind: Kind, dress: Dress) {
     const [swing, pivot] = up ? [up.userData.swing as number, up.position.y] : [0, 0]; const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
     // 女子不戴冠帽，梳髻，裙子拖到脚面。
     if (kind === 'woman' && part.parent?.position.y === 1.6 && g.boundingBox === null) { g.computeBoundingBox(); if (g.boundingBox!.min.y > 1.63) return; }
+    // 僧人光头；老人头发花白，帽子照戴。
+    const skull = part.parent?.position.y === 1.6; if (kind === 'monk' && skull && color !== SKIN) return;
+    if (kind === 'elder' && skull && (part.geometry as THREE.SphereGeometry).parameters?.radius === .124) { rest.push(colored(g, 0xb9b4aa, swing, pivot)); return; }
     if (part.material === model.robe) robe.push(colored(g, 0xffffff, swing, pivot)); else rest.push(colored(g, color, swing, pivot));
   });
   const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -39,6 +42,8 @@ function shapeOf(kind: Kind, dress: Dress) {
     rest.push(colored(box(.06, .05, 2.1, .2, 1.45, 0), 0x6b4d2e));
     for (const s of [1, -1]) { rest.push(colored(new THREE.CylinderGeometry(.26, .2, .32, 9).translate(.2, .5, s * .98), 0xa07d47), colored(new THREE.SphereGeometry(.2, 7, 5).scale(1.1, .6, 1.1).translate(.2, .67, s * .98), s > 0 ? 0x6f8a45 : 0xc98a3c)); for (const e of [.16, -.16]) rest.push(colored(box(.015, .82, .015, .2 + e, 1.05, s * .98), 0x4d3a26)); }
   }
+  if (kind === 'monk') rest.push(colored(new THREE.TorusGeometry(.17, .017, 4, 18).rotateX(-.95).translate(0, 1.385, .1), 0x4a3020)); // 一串念珠
+  if (kind === 'elder') rest.push(colored(new THREE.ConeGeometry(.055, .2, 6).rotateX(Math.PI).translate(0, 1.44, .115), 0xcdc8bd), colored(new THREE.CylinderGeometry(.018, .024, 1.25, 6).translate(.36, .625, .16), 0x6b4d2e)); // 胡子和拐杖
   if (kind === 'guard') { rest.push(colored(box(.045, 2.5, .045, .36, 1.25, .12), 0x5b3b28), colored(new THREE.ConeGeometry(.06, .3, 5).translate(.36, 2.62, .12), 0xb9bcc0), colored(new THREE.CylinderGeometry(.262, .245, .5, 9).scale(1, 1, .8).translate(0, 1.18, 0), 0x6d5a45)); }
   model.dispose();
   return { robe: mergeGeometries(robe)!, rest: mergeGeometries(rest)! };
@@ -65,10 +70,11 @@ function boatShapes() {
 
 type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number };
 type Boat = { x: number; z: number; turn: number; phase: number; size: number; path?: { line: Point[]; from: number; to: number; at: number; way: 1 | -1 } };
-export type Met = { kind: Kind; shop: boolean; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
-export type Life = { group: THREE.Group; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
+export type Met = { kind: Kind; /** 是哪一个人：同一个人走开再回来还是他。 */ who: object; shop: boolean; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
+export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
 
-export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean): Life {
+export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Array<'monk' | 'elder'> = []): Life {
+  const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard', ...also];
   const group = new THREE.Group(); const random = seeded(3511); const { blocks } = world; const own: Array<{ dispose: () => void }> = [];
   const [robeMat, restMat, boatMat] = [gaitMaterial(true), gaitMaterial(false), new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, side: THREE.DoubleSide })]; own.push(robeMat, restMat, boatMat);
   const cast = Object.fromEntries(KINDS.map((kind) => {
@@ -89,12 +95,12 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   };
   const drop = (me: { x: number; z: number }, near: number): Walker | null => {
     for (let k = 0; k < 14; k += 1) {
-      const kind: Kind = random() < .42 ? 'man' : random() < .62 ? 'woman' : 'porter'; let [x, z] = [0, 0]; const close = fronts.filter(([sx, sz]) => { const d = Math.hypot(sx - me.x, sz - me.z); return d > near && d < 72; });
+      const extra = also.find(() => random() < .11); const kind: Kind = extra ?? (random() < .42 ? 'man' : random() < .62 ? 'woman' : 'porter'); let [x, z] = [0, 0]; const close = fronts.filter(([sx, sz]) => { const d = Math.hypot(sx - me.x, sz - me.z); return d > near && d < 72; });
       if (close.length > 3 && random() < .72) { const [sx, sz, turn] = close[Math.floor(random() * close.length)]; const out = 2.6 + random() * 3; x = sx + Math.sin(turn) * out + (random() - .5) * 4; z = sz + Math.cos(turn) * out + (random() - .5) * 4; }
       else if (random() < .75) { const way = Math.floor(random() * 4) * (Math.PI / 2) + world.lean; const long = reach(me.x, me.z, way, 72); if (long < near + 4) continue; const r = near + random() * (long - near); const off = (random() - .5) * 16; x = me.x + Math.sin(way) * r + Math.cos(way) * off; z = me.z + Math.cos(way) * r - Math.sin(way) * off; }
       else { const a = random() * Math.PI * 2; const r = near + random() * (72 - near); x = me.x + Math.cos(a) * r; z = me.z + Math.sin(a) * r; if (!world.inside(x, z)) continue; }
       if (!open(x, z, .7)) continue;
-      const one: Walker = { kind, x, z, way: 0, speed: kind === 'porter' ? 1.5 : 1 + random() * .5, phase: random() * 6, pause: random() < .25 && kind !== 'porter' ? 3 + random() * 9 : 0, look: random(), color: Math.floor(random() * 99), size: (kind === 'woman' ? .93 : 1) * (.95 + random() * .09), fixed: false, y: 0 };
+      const one: Walker = { kind, x, z, way: 0, speed: kind === 'porter' ? 1.5 : kind === 'elder' ? .7 : 1 + random() * .5, phase: random() * 6, pause: random() < .25 && kind !== 'porter' ? 3 + random() * 9 : 0, look: random(), color: Math.floor(random() * 99), size: (kind === 'woman' ? .93 : 1) * (.95 + random() * .09), fixed: false, y: 0 };
       one.way = DIRS[Math.floor(random() * 8)] + world.lean; steer(one, true); if (reach(x, z, one.way, 9) < 7) continue; one.y = world.height(x, z); return one;
     }
     return null;
@@ -125,7 +131,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   };
   const draw = () => {
     let n = 0; [...walkers, ...guards].forEach((one) => { shadow.setMatrixAt(n, matrix.makeTranslation(one.x, one.y + .03, one.z)); n += 1; }); shadow.count = n; shadow.instanceMatrix.needsUpdate = true;
-    const count: Record<Kind, number> = { man: 0, woman: 0, porter: 0, guard: 0 };
+    const count: Record<Kind, number> = { man: 0, woman: 0, porter: 0, guard: 0, monk: 0, elder: 0 };
     [...walkers, ...guards].forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); const robes = ROBES[one.kind]; pair[0].setColorAt(i, color.setHex(robes[one.color % robes.length])); gait.setXY(i, one.phase, one.pause > 0 ? 0 : 1); });
     KINDS.forEach((kind) => { const { gait, pair } = cast[kind]; gait.needsUpdate = true; pair.forEach((mesh) => { mesh.count = count[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); });
   };
@@ -161,10 +167,10 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   const shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.4, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false }), most + 14); shadow.count = 0; shadow.frustumCulled = false; group.add(shadow); own.push(shadow, shadow.geometry, shadow.material as THREE.Material);
 
   return {
-    group, crowd: () => nearby,
+    group, crowd: () => nearby, folks: () => walkers.map(({ kind, x, z, way }) => ({ kind, x, z, way })),
     meet: (x, z, face, foot) => {
       let best: { one: Walker; d: number } | null = null; for (const one of [...walkers, ...guards]) { const [dx, dz] = [one.x - x, one.z - z]; const d = Math.hypot(dx, dz); if (d > 3.2 || Math.abs(one.y - foot) > 1.2 || d >= (best?.d ?? 9) || (d > .7 && (dx * Math.sin(face) + dz * Math.cos(face)) / d < .35)) continue; best = { one, d }; }
-      if (!best) return null; const { one } = best; return { kind: one.kind, shop: one.kind !== 'guard' && one.kind !== 'porter' && fronts.some(([fx, fz]) => Math.hypot(fx - one.x, fz - one.z) < 4.2), x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) one.pause = 9; } };
+      if (!best) return null; const { one } = best; return { kind: one.kind, who: one, shop: one.kind !== 'guard' && one.kind !== 'porter' && fronts.some(([fx, fz]) => Math.hypot(fx - one.x, fz - one.z) < 4.2), x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) one.pause = 9; } };
     },
     hull: (x, y, z) => boats.some((boat) => { const [dx, dz] = [x - boat.x, z - boat.z]; if (y > 1.6 * boat.size || Math.abs(dx) + Math.abs(dz) > 5 * boat.size) return false; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; return Math.abs(dx * c - dz * s) < 2.7 * boat.size && Math.abs(dx * s + dz * c) < boat.size; }),
     fend: (x, z) => { for (const boat of boats) { const [dx, dz] = [x - boat.x, z - boat.z]; const long = 2.5 * boat.size; const wide = .8 * boat.size + .4; if (Math.abs(dx) + Math.abs(dz) > (long + wide) * 1.5) continue; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; const [l, m] = [dx * c - dz * s, dx * s + dz * c]; const at = Math.max(-long + wide * .6, Math.min(long - wide * .6, l)); const gap = Math.hypot(l - at, m) || .01; if (gap >= wide) continue; const [pl, pm] = [at + ((l - at) / gap) * wide, (m / gap || (l === at ? 1 : 0)) * wide]; x = boat.x + pl * c + pm * s; z = boat.z - pl * s + pm * c; } return [x, z]; },

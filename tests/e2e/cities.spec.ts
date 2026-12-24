@@ -195,6 +195,8 @@ test.describe('都城布局', () => {
     const call = walk.getByRole('button', { name: /和守门的兵说话/ }); await expect(call).toBeVisible({ timeout: 15_000 });
     const said = walk.locator('.cw-say'); if (page.viewportSize()!.width < 760) await call.dispatchEvent('click'); else await page.keyboard.press('e');
     await expect(said).toContainText('守门的兵'); await expect(said).toContainText('《梦粱录》'); await expect(said).toContainText('不是原话');
+    // 再问同一个人，还是他，说的是另一句。
+    const first = await said.innerText(); await page.evaluate(() => (window as any).cityWalk.talk()); await expect(said).toContainText('守门的兵'); expect(await said.innerText()).not.toBe(first);
     await page.evaluate(() => (window as any).cityWalk.goTo(200, 300)); await expect(said).toBeHidden({ timeout: 15_000 });
   });
 
