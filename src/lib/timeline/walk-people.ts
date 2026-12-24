@@ -113,10 +113,10 @@ export function makeHero(cast: Cast) {
   const [neck, arms, fores, thighs, shins] = [bones[2], [bones[3], bones[5]], [bones[4], bones[6]], [bones[7], bones[9]], [bones[8], bones[10]]]; const loose = wide ? .45 : .95;
   const step = (walked: number, pace: number, air = false, ground = 0, wet?: { k: number; go: number; beat: number; low: number }) => {
     shade.visible = !wet || wet.k < .3; shade.position.y = .03 - ground; body.position.set(0, 0, 0); body.rotation.x = 0; bones.forEach((bone) => bone.rotation.set(0, 0, 0));
-    if (air) { thighs[0].rotation.x = -.8; thighs[1].rotation.x = .3; shins[0].rotation.x = 1; shins[1].rotation.x = .7; arms.forEach((arm, i) => { arm.rotation.set(-.4, 0, (i ? -1 : 1) * .6); fores[i].rotation.x = -.5; }); body.rotation.x = .06; }
+    if (air) { thighs[0].rotation.x = -.42; thighs[1].rotation.x = .16; shins[0].rotation.x = .5; shins[1].rotation.x = .3; arms.forEach((arm, i) => { arm.rotation.set(wide ? -.12 : -.4, 0, (i ? -1 : 1) * (wide ? .22 : .5)); fores[i].rotation.x = wide ? -.05 : -.5; }); body.rotation.x = .06; }
     else {
-      const go = Math.min(1, pace); const run = Math.max(0, pace - 1); const beat = walked * 2.1; const long = (.40 + .3 * run) * go;
-      [0, 1].forEach((i) => { const at = beat + i * Math.PI; thighs[i].rotation.x = Math.sin(at) * long - .04 * go; shins[i].rotation.x = Math.max(0, Math.cos(at + .5)) * (.65 + .5 * run) * go; arms[i].rotation.x = -Math.sin(at) * long * loose; fores[i].rotation.x = -(.10 + .22 * go + .7 * run) * (wide ? .3 : 1) - Math.max(0, Math.sin(at)) * .2 * go; });
+      const go = Math.min(1, pace); const run = Math.max(0, pace - 1); const beat = walked * 2.1; const long = (.36 + .1 * run) * go; // 穿着袍子，腿抬高了会戳出来
+      [0, 1].forEach((i) => { const at = beat + i * Math.PI; thighs[i].rotation.x = Math.sin(at) * long - .04 * go; shins[i].rotation.x = Math.max(0, Math.cos(at + .5)) * (.34 + .12 * run) * go; arms[i].rotation.x = -Math.sin(at) * long * loose; fores[i].rotation.x = -(.10 + .22 * go + .7 * run) * (wide ? .3 : 1) - Math.max(0, Math.sin(at)) * .2 * go; });
       if (wide) fores.forEach((fore, i) => { fore.rotation.y = (i ? 1 : -1) * FOLD * (1 - go); }); // 宽袖站着时两手拢在身前
       bones[1].rotation.y = Math.sin(beat) * .07 * go; bones[0].rotation.y = -Math.sin(beat) * .05 * go; neck.rotation.y = -Math.sin(beat) * .05 * go; body.position.y = (Math.abs(Math.cos(beat)) - .5) * .034 * go; body.rotation.x = .03 * go + .07 * run;
     }
@@ -131,11 +131,11 @@ export function makeHero(cast: Cast) {
 
 // ---------- 行人 ----------
 /** 走路的动作放在显卡里算：每人一个步子的相位、幅度和肤色深浅。 */
-const WALK_HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; uniform vec3 uPivot[11]; uniform float uLoose, uFold; varying float vTone;
+const WALK_HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; uniform vec3 uPivot[11]; uniform float uLoose, uFold, uShin; varying float vTone;
   vec3 tip(vec3 p, vec3 o, float a) { float c = cos(a), s = sin(a); vec3 q = p - o; return o + vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z); }
   vec3 bent(int i, vec3 p, float k) {
     float way = i == 5 || i == 6 || i == 9 || i == 10 ? 3.14159 : 0.0; float s = sin(gait.x + way), go = gait.y;
-    if (i == 8 || i == 10) p = tip(p, uPivot[i] * k, max(0.0, cos(gait.x + way + .5)) * .62 * go); if (i >= 7) return tip(p, uPivot[i == 8 ? 7 : i == 10 ? 9 : i] * k, (s * .38 - .04) * go);
+    if (i == 8 || i == 10) p = tip(p, uPivot[i] * k, max(0.0, cos(gait.x + way + .5)) * uShin * go); if (i >= 7) return tip(p, uPivot[i == 8 ? 7 : i == 10 ? 9 : i] * k, (s * .38 - .04) * go);
     if (i == 4 || i == 6) { float f = (i == 4 ? -uFold : uFold) * (1.0 - go), c = cos(f), n = sin(f); vec3 o = uPivot[i] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x); p = tip(p, o, (-.08 - .2 * go) * uLoose); } if (i >= 3) return tip(p, uPivot[i == 4 ? 3 : i == 6 ? 5 : i] * k, -s * .36 * go * uLoose); return p; }
   vec3 posed(vec3 p, float k) { return (bent(int(bone.x + .5), p, k) * load.x + bent(int(bone.y + .5), p, k) * load.y + bent(int(bone.z + .5), p, k) * load.z + bent(int(bone.w + .5), p, k) * load.w) / dot(load, vec4(1.0)); }`;
 const WALK: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
@@ -145,7 +145,7 @@ export function makeCrowd(cast: Cast, most: number) {
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
   const copy = (geometry: THREE.BufferGeometry) => { const one = new THREE.InstancedBufferGeometry(); one.index = geometry.index; Object.entries(geometry.attributes).forEach(([name, value]) => one.setAttribute(name, value)); return one; };
   for (const [kind, { body, heads, manes, tint: ink }] of Object.entries(cast.folk) as Array<[Folk, NonNullable<Cast['folk'][Folk]>]>) {
-    const { wide, slim } = shapeInfo(body); const uniforms = { uPivot: { value: pivots(wide, slim) }, uFold: { value: wide ? FOLD : 0 }, uLoose: { value: kind === 'guard' ? .15 : wide ? .45 : 1 } };
+    const { wide, slim } = shapeInfo(body); const uniforms = { uPivot: { value: pivots(wide, slim) }, uFold: { value: wide ? FOLD : 0 }, uShin: { value: kind === 'porter' || kind === 'guard' ? .62 : .34 }, uLoose: { value: kind === 'guard' ? .15 : wide ? .45 : 1 } };
     const moves: Extra = { head: WALK_HEAD, vertex: WALK, tone: true }; const paint = <M extends THREE.Material>(material: M) => { const before = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, uniforms); before.call(material, shader, renderer); }; own.push(material); return material; };
     const cloth = paint(skinOf(body, 'walk-cloth', moves)); const faces = heads.map((head) => paint(faceOf(head, 'walk', moves))); const mane = paint(maneOf(cast.hair, 'walk', ink, moves)); const gear = kind === 'woman' ? paint(gearOf('walk', moves)) : null; const joined = (far: string) => { const parts = [body.kit.parts[`body${far}`], body.kit.parts[`hat${far}`]].filter(Boolean); if (parts.length < 2) return parts[0]; const one = mergeGeometries(parts)!; own.push(one); return one; };
     for (const far of ['', '~far']) { const suit = joined(far); const room = far ? most : Math.min(10, most); const fine = far || '~mid'; heads.forEach((head, k) => {
