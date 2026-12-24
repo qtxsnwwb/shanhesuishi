@@ -179,7 +179,9 @@ test.describe('都城布局', () => {
   test('走进城里：城名长、年代多的城，窗口窄一些右上角的按钮也不出屏', async ({ page }) => {
     test.skip(test.info().project.name === 'mobile', '手机另有排法');
     await page.goto('/c/隋唐洛阳/#walk-3'); const more = page.getByRole('dialog', { name: /^走进.*隋唐洛阳/ }).getByRole('button', { name: '操作' }).first(); await expect(more).toBeVisible({ timeout: 40_000 });
-    for (const width of [1440, 1366, 1280, 1024, 900, 800]) { await page.setViewportSize({ width, height: 760 }); await expect.poll(() => more.evaluate((one) => one.getBoundingClientRect().right <= innerWidth), { message: `${width} 宽` }).toBe(true); }
+    // 只量按钮，先把画面停下，免得电脑忙不过来；各家电脑的字宽窄不一，要留出余量。
+    await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+    for (const width of [1600, 1536, 1440, 1366, 1280, 1024, 900, 800, 390, 360]) { await page.setViewportSize({ width, height: 760 }); await expect.poll(() => more.evaluate((one) => innerWidth - one.getBoundingClientRect().right), { message: `${width} 宽，「操作」右边的余量`, timeout: 20_000 }).toBeGreaterThan(width > 760 ? 8 : 1); }
   });
 
   test('走进城里：名胜能带路、能直接到，到过的打勾；走到人跟前能说话，说的话带出处', async ({ page }) => {
