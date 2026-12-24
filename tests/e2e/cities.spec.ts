@@ -238,6 +238,7 @@ test.describe('都城布局', () => {
     await toggle.click();
     await panel.getByRole('link', { name: /北京/ }).click();
     const walk = page.getByRole('dialog', { name: /^走进.*北京/ });
+    await expect(walk).toBeVisible({ timeout: 30_000 }); // 先等城的程序下载好，不然下一句一上来就算过
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await expect(walk.getByRole('button', { name: /加筑外城/ })).toHaveAttribute('aria-pressed', 'true');
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
