@@ -36,7 +36,7 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   const seek = () => { const me = act.here(); search = goal && world ? findWay(world, [me.x, me.z], goal) : null; at = 0; asked = performance.now(); };
   const go = (sight: Sight) => { stop(); goal = sight; drop.hidden = false; seek(); pin(sheet, sight); };
   open.addEventListener('click', () => toggle(panel.hidden !== false)); shutButton.addEventListener('click', () => { toggle(false); open.focus(); }); drop.addEventListener('click', () => { stop(); open.focus(); });
-  lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); act.jumpTo(sight); });
+  lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); act.jumpTo(sight); /* 落点可能被墙挤开一两步，点了就算到了 */ seen.add(sight.name); showCount(); say(`到了：${sight.name}`, performance.now()); });
 
   return {
     row, panel, mark, news, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => list, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
