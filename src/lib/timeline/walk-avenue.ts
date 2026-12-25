@@ -11,7 +11,7 @@ type Way = { a: Point; ux: number; uz: number };
 type Row = [off: number, high: number, tone: number];
 /** 沿街一带起伏的土：cross 是横断面（离中线多远、多高、多深的颜色），顺着街每 step 米取一道，高低左右都随位置微微变。
  *  shut 是两头要不要收口：收口的一头，沟沿和沟底抹成一样高。 */
-function bank({ a, ux, uz }: Way, from: number, to: number, mid: number, cross: Row[], step: number, shut: [boolean, boolean], tinted = true) {
+function bank({ a, ux, uz }: Way, from: number, to: number, mid: number, cross: Row[], step: number, shut: [boolean, boolean]) {
   const n = Math.max(1, Math.ceil((to - from) / step)); const position: number[] = []; const uv: number[] = []; const index: number[] = []; const color: number[] = []; const w = cross.length; const tall = Math.max(...cross.map(([, high]) => high));
   for (let i = 0; i <= n; i += 1) {
     const at = from + ((to - from) * i) / n; const end = (i === 0 && shut[0]) || (i === n && shut[1]);
@@ -22,7 +22,7 @@ function bank({ a, ux, uz }: Way, from: number, to: number, mid: number, cross: 
     });
     if (i) for (let k = 0; k < w - 1; k += 1) { const [p, q] = [(i - 1) * w + k, i * w + k]; index.push(p, p + 1, q, p + 1, q + 1, q); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (tinted) g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
 }
 const DITCH: Row[] = [[-2.05, -.02, 1], [-1.35, .15, 1.03], [-.92, .27, 1.08], [-.52, .13, .60], [-.24, .02, .40], [.24, .02, .40], [.52, .13, .60], [.92, .27, 1.08], [1.35, .15, 1.03], [2.05, -.02, 1]];
 /** 一段土沟：两边堆起的沟沿，里头是湿泥，平时没有水。shut：两头是不是到头了。 */
