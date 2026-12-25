@@ -1,8 +1,7 @@
-/** 树和草：主干分枝，枝头挂一片片带叶子的薄片，跟着风轻轻晃。槐榆一类阔叶树、水边的柳树、山上和寺庙里的松柏。
- *  树种按地方大致分，不对应哪一棵；小人身边的草是跟着人走的一小片，走到哪长到哪。 */
+/** 现搭的简单树：树的零件没下载成时才用。平时的树在 walk-forest.ts，草在 walk-grass.ts。墙根、田里的草丛和它们的料子还在这里。 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { AIR, coat, type Skins } from './walk-skin';
+import { coat, type Skins } from './walk-skin';
 
 export type Wood = 'broad' | 'willow' | 'pine';
 type Leafage = 'leaf' | 'strand' | 'needle';
@@ -77,7 +76,7 @@ const leafy = (map: THREE.Texture | null, name: string, amount: number, colour: 
     ['#include <map_fragment>', `#include <map_fragment>\n${map ? `{ vec2 td = vMapUv * vec2(${size[0].toFixed(1)}, ${size[1].toFixed(1)}); float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .32; }` : ''}`],
     ['#include <color_fragment>', `vec3 leafTint = vec3(1.0); \n#ifdef USE_INSTANCING_COLOR\nleafTint = vColor / max(vec3(.001), vColor);\n#endif\n${colour}`],
     ['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'],
-    ['#include <opaque_fragment>', `{ vec3 look = normalize(vWp - cameraPosition); float through = pow(max(dot(look, uSun), 0.0), 3.0); outgoingLight += diffuseColor.rgb * uSunTint * (.05 + through * ${thru.toFixed(2)}); }\n#include <opaque_fragment>`],
+    ['#include <opaque_fragment>', `{ vec3 look = normalize(vWp - cameraPosition); float through = pow(max(dot(look, uSun), 0.0), 3.0); outgoingLight += diffuseColor.rgb * uSunTint * (.05 + through * ${thru.toFixed(2)}) * smoothstep(1.9, 4.0, uSunTint.r + uSunTint.g + uSunTint.b); /* 夜里为 0：月光下叶子不透亮，免得发绿光 */ }\n#include <opaque_fragment>`],
   ],
 });
 export const leafPaints = (skins: Skins) => ({
@@ -94,21 +93,5 @@ export function tuftShape(blades: number, high: number, spread: number, seed = 7
   return leaves.build();
 }
 
-/** 跟着人走的一片草：格子固定在地上，人往前走，身后的就挪到前头去。秃地上不长。 */
-/** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。 */
-export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0) {
-  const [count, room] = small ? [1500, 34] : [6500, 54]; const shape = tuftShape(small ? 7 : 9, .27, .5, 91); const r = luck(4177); const spots = new Float32Array(count * 4); for (let i = 0; i < count; i += 1) spots.set([r() * room, r() * room, r() * 6.283, .5 + r() * .8], i * 4);
-  const geometry = new THREE.InstancedBufferGeometry(); geometry.index = shape.index; Object.entries(shape.attributes).forEach(([name, value]) => geometry.setAttribute(name, value)); geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); geometry.instanceCount = count;
-  const uHere = { value: new THREE.Vector2() };
-  const material = coat(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, roughness: 1 }), 'meadow', {
-    uniforms: { uHere }, head: 'attribute vec4 spot; uniform vec2 uHere; uniform sampler2D uLand; uniform vec4 uLandBox; varying float vDry;',
-    vertex: [['#include <begin_vertex>', `vec3 transformed = vec3(position);
-      { vec2 at = spot.xy + floor((uHere - spot.xy) / ${room.toFixed(1)} + .5) * ${room.toFixed(1)}; vec2 q = (at - uLandBox.xy) * uLandBox.zw; vec3 land = q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec3(0.0) : texture2D(uLand, q).rgb;
-      float patchy = sin(at.x * .31 + sin(at.y * .23) * 2.0) * sin(at.y * .37 + 1.7) * .5 + .5; float seed = fract(spot.w * 7.31 + spot.z); float room1 = 1.0 - smoothstep(${(room * .32).toFixed(1)}, ${(room * .49).toFixed(1)}, distance(at, uHere));
-      float grow = (1.0 - smoothstep(.12, .5, land.g)) * step(seed, .45 + patchy * .75) + smoothstep(.10, .3, land.r) * step(seed, .32) * step(.5, land.g) * .8; grow *= step(land.r, .5) * step(land.b, .47) * room1${bare ? ` * step(${bare.toFixed(1)}, abs(at.x))` : ''}; float c = cos(spot.z), s = sin(spot.z); float big = spot.w * grow * (.75 + patchy * .5);
-      transformed = vec3(c * position.x + s * position.z, position.y, -s * position.x + c * position.z) * big; float gust = sin(uTime * 1.6 + at.x * .4 + at.y * .3) * .5 + sin(uTime * 3.3 + at.x * 1.3) * .25; transformed.x += gust * color.g * color.g * .07; transformed.xz += at; vDry = fract(seed * 3.7) * .7 + (1.0 - patchy) * .3; }`]],
-    pixel: 'varying float vDry;', paint: [['#include <color_fragment>', 'diffuseColor.rgb = mix(mix(vec3(.075, .110, .022), vec3(.165, .195, .045), vDry), vec3(.33, .265, .13), smoothstep(.80, .98, vDry * .7 + vColor.b * .35)) * vColor.r;'], ['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'], ['#include <opaque_fragment>', '{ float through = pow(max(dot(normalize(vWp - cameraPosition), uSun), 0.0), 3.0); outgoingLight += diffuseColor.rgb * uSunTint * (.04 + through * .6); }\n#include <opaque_fragment>']],
-  });
-  const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh);
-  return { mesh, follow: (x: number, z: number, on: boolean) => { uHere.value.set(x, z); mesh.visible = on && Boolean(AIR.uLand.value); }, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); mesh.removeFromParent(); } };
-}
+/** 草挪到 walk-grass.ts 了。 */
+export { makeGrass } from './walk-grass';

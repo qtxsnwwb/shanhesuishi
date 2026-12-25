@@ -1,7 +1,9 @@
 /** Blender 做的物件：树、家具、货摊、井、车、船。远处摆省面的，走近了换成细的，走开再换回去；小件和大殿里的家具再远就不画。
  *  零件由 scripts/walk/blender/props_*.py 做出来，放在 public/walk/props。没下载成时各处照原来的画法。 */
 import * as THREE from 'three';
+import { clearWood, makeForest, plant, TREE } from './walk-forest';
 import { loadKit, type Kit } from './walk-kit';
+import { loadLeaf } from './walk-leaf';
 import { massed, type Chunk, type Era, type Paint, type Slot } from './walk-parts';
 
 type Piece = { paint: Paint; shape: THREE.BufferGeometry };
@@ -18,7 +20,7 @@ export const instead = (era: Era): Record<string, string> => (era === 'han' ? { 
 /** 汉晋用火把和油灯，不挂灯笼。 */
 export const usesFlames = (era: Era) => era === 'han' || era === 'jin';
 export async function loadProps(era: Era): Promise<Props | null> {
-  const low = sitsLow(era); const kits = await Promise.all(['trees', 'trees2', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))); if (kits.some((kit) => !kit)) return null;
+  const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
   const props: Props = { fine: new Map(), far: new Map(), kits: kits as Kit[], low };
   (kits as Kit[]).forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
   if (low) Object.entries(instead(era)).forEach(([name, other]) => [props.fine, props.far].forEach((list) => { const own = list.get(other); if (own) list.set(name, own); }));
@@ -28,19 +30,18 @@ export async function loadProps(era: Era): Promise<Props | null> {
 /** 街上的牲口各站在哪、头朝哪：肚子底下要有一团暗影。long 是身子多长。 */
 const HERD: Record<string, number> = { ox: 1.7, horse: 1.6, camel: 1.9, donkey: 1.25 };
 export const herd = () => shelf.placed.filter(({ name }) => HERD[name]).map(({ name, x, z, matrix }) => ({ x, y: matrix.elements[13], z, long: HERD[name], way: Math.atan2(matrix.elements[8], matrix.elements[10]) }));
-export const useProps = (props: Props | null) => { shelf.now = props; shelf.placed = []; shelf.built = false; };
+export const useProps = (props: Props | null, era: Era = 'tang') => { shelf.now = props; shelf.placed = []; shelf.built = false; clearWood(era); };
 export const hasProps = () => Boolean(shelf.now);
-export const pieces = (name: string, rough = false) => (shelf.now && ((rough && shelf.now.far.get(name)) || shelf.now.fine.get(name))) || [];
+export const pieces = (name: string, rough = false) => (shelf.now && !TREE.test(name) && ((rough && shelf.now.far.get(name)) || shelf.now.fine.get(name))) || [];
 
 /** 一件东西最长的一边，米。 */
 const sizeOf = (name: string) => { for (const kit of shelf.now?.kits ?? []) { const box = (kit.extra.box as Record<string, number[]> | undefined)?.[name]; if (box) return Math.max(box[3] - box[0], box[4] - box[1], box[5] - box[2]); } return 9; };
-const TREE = /^(broad|willow|pine|cypress|bush)/;
 /** 这些是小件，或者一家门口摆一堆的：远了看不清，只在身边一圈里画。 */
 const LOOSE = /^(jar|pot|bottle|vat|dishes|basket|tray|cloth-rolls|cloth-bolts|sack|wares|pail|lantern|lamp-stand)/;
 
 /** 摆一件。close 是屋里的：走近了才开的屋子直接用细的；大殿、官署搭城时就摆好了，也只在身边画。没有这一套时返回 false，由各处按老样子画。 */
 export function setProp(chunk: Chunk, name: string, matrix: THREE.Matrix4, { close = false, tint }: { close?: boolean; tint?: number } = {}): boolean {
-  if (!shelf.now) return false; const inside = close && !shelf.built; const both = !close && !LOOSE.test(name) && shelf.now.far.has(name);
+  if (!shelf.now) return false; if (TREE.test(name)) return plant(name, matrix); const inside = close && !shelf.built; const both = !close && !LOOSE.test(name) && shelf.now.far.has(name);
   const slots = ((close && !inside) || both ? pieces(name, both) : []).map(({ paint, shape }) => chunk.put(`p-${name}${both ? '~' : ''}`, shape, paint, matrix, paint === 'cloth' ? tint : undefined));
   if (!close || inside) shelf.placed.push({ name, x: matrix.elements[12], z: matrix.elements[14], matrix, tint, slots, inside, now: slots.length ? 1 : 0, want: 0 }); return true;
 }
@@ -48,21 +49,21 @@ export function setProp(chunk: Chunk, name: string, matrix: THREE.Matrix4, { clo
 const CELL = 16;
 /** 走到多近换成细的（near），多远以外不画（out；大件一直画着，不看这个）。手机上都再近一些。 */
 const reachOf = (name: string, inside: boolean, small: boolean): [near: number, out: number] => {
-  if (TREE.test(name)) return small ? [14, 14] : [24, 24]; const size = sizeOf(name); const rough = shelf.now!.far.has(name);
+  const size = sizeOf(name); const rough = shelf.now!.far.has(name);
   const out = Math.min(inside ? 32 : 60, Math.max(26, size * 60)) * (small ? .6 : 1); return rough ? [(size < 1.2 || inside ? 10 : 15) * (small ? .6 : 1), out] : [Math.min(out, small ? 18 : 30), Math.min(out, small ? 18 : 30)];
 };
 /** 按位置定的一个数，0 到 1：不动用搭城的随机数。 */
 export const luckAt = (x: number, z: number, k = 1) => Math.abs(Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453) % 1;
 /** 身边的换成细的。搭完城以后做一次，之后每走两米看一回，要换的分几帧换完。 */
 export function makeFine(paintOf: (name: Paint, shape: THREE.BufferGeometry) => THREE.Material, hide: (slot: Slot, gone: boolean) => void, small: boolean) {
-  const { placed, now: props } = shelf; shelf.built = true; const group = new THREE.Group(); const cells = new Map<string, Placed[]>(); const color = new THREE.Color();
+  const { placed, now: props } = shelf; shelf.built = true; const group = new THREE.Group(); const forest = makeForest(small); group.add(forest.group); const cells = new Map<string, Placed[]>(); const color = new THREE.Color();
   /** 每种最多几件细的、几件省面的；细的加起来最多多少面，近的先得。 */
   const [room, crowd, most] = small ? [16, 60, 45_000] : [40, 200, 130_000];
   placed.forEach((one) => { const key = `${Math.floor(one.x / CELL)},${Math.floor(one.z / CELL)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(one); });
   const reaches = new Map<string, [number, number]>(); const reach = (one: Placed) => { const key = one.name + (one.inside ? '|' : ''); if (!reaches.has(key)) reaches.set(key, reachOf(one.name, one.inside, small)); return reaches.get(key)!; };
   const heavy = new Map<string, number>(); const facesOf = (name: string) => { if (!heavy.has(name)) heavy.set(name, pieces(name).reduce((sum, { shape }) => sum + (shape.index?.count ?? shape.attributes.position.count) / 3, 0)); return heavy.get(name)!; };
   type Row = { meshes: THREE.InstancedMesh[]; list: Piece[] }; const rows = new Map<string, Row>();
-  const rowOf = (name: string, rough: boolean) => { const key = rough ? `${name}~` : name; if (!rows.has(key)) { const list = (rough ? props?.far : props?.fine)?.get(name) ?? []; rows.set(key, { list, meshes: list.map(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, paintOf(paint, shape), rough ? crowd : room); mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = !(rough && small); mesh.receiveShadow = true; group.add(mesh); return mesh; }) }); } return rows.get(key)!; };
+  const rowOf = (name: string, rough: boolean) => { const key = rough ? `${name}~` : name; if (!rows.has(key)) { const list = (rough ? props?.far : props?.fine)?.get(name) ?? []; rows.set(key, { list, meshes: list.map(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, paintOf(paint, shape), rough ? crowd : room); mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = !(rough && small) && !/^bit-(pebbles|leaves|drift|skirt|sprout|weeds|stones)/.test(name); mesh.receiveShadow = true; group.add(mesh); return mesh; }) }); } return rows.get(key)!; };
   const fill = (name: string, rough: boolean, all: Placed[]) => { if (!all.length && !rows.has(rough ? `${name}~` : name)) return; const { meshes, list } = rowOf(name, rough); meshes.forEach((mesh, q) => {
     const dyed = list[q].paint === 'cloth' && (mesh.instanceColor || all.some((one) => one.tint !== undefined)); all.forEach((one, i) => { mesh.setMatrixAt(i, one.matrix); if (dyed) mesh.setColorAt(i, color.setHex(one.tint ?? 0xffffff)); });
     if (mesh.instanceColor && !mesh.userData.dyed) { mesh.userData.dyed = true; mesh.material = massed(mesh.material as THREE.Material, true); } mesh.count = all.length; mesh.visible = all.length > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); };
@@ -85,19 +86,18 @@ export function makeFine(paintOf: (name: Paint, shape: THREE.BufferGeometry) => 
     fill(name, false, all.filter((one) => one.now === 2)); fill(name, true, all.filter((one) => one.now === 1 && !one.slots.length)); shown.set(name, all);
   };
   return {
-    group,
+    group, /** 告诉柳树水在哪边。 */ shore: forest.shore,
     /** 每帧叫一次。返回要不要马上重画影子：走着换的时候，省面版的影子已经在了，不用重画；忽然到了别处才要。 */
     update: (x: number, z: number, far = false) => {
-      const step = Math.hypot(x - last.x, z - last.z); if (step >= 2) { last = { x, z }; plan(x, z, far); } if (!queue.size) return false;
-      const jump = step > 12; let n = jump ? Infinity : 2; for (const name of queue) { if ((n -= 1) < 0) break; queue.delete(name); swap(name); } return jump;
+      const moved = forest.update(x, z, far); const step = Math.hypot(x - last.x, z - last.z); if (step >= 2) { last = { x, z }; plan(x, z, far); } if (!queue.size) return moved;
+      const jump = step > 12; let n = jump ? Infinity : 2; for (const name of queue) { if ((n -= 1) < 0) break; queue.delete(name); swap(name); } return jump || moved;
     },
-    dispose: () => { rows.forEach(({ meshes }) => meshes.forEach((mesh) => mesh.dispose())); group.removeFromParent(); },
+    dispose: () => { forest.dispose(); rows.forEach(({ meshes }) => meshes.forEach((mesh) => mesh.dispose())); group.removeFromParent(); },
   };
 }
 export type Fine = ReturnType<typeof makeFine>;
 
-/** 一棵树长哪种、多大：size 是原来那套小树的大小。同一片地里种同一种，画的批次少一大半；高矮、转向各不相同。 */
-export function setTree(chunk: Chunk, kind: 'broad' | 'willow' | 'pine', chance: number, x: number, y: number, z: number, turn: number, size: number): boolean {
-  if (!shelf.now) return false; const patch = luckAt(Math.floor(x / 64) + .37, Math.floor(z / 64) + .71); const name = kind === 'broad' ? `broad${1 + Math.floor(patch * 3)}` : kind === 'willow' ? `willow${1 + Math.floor(patch * 2)}` : ['pine1', 'pine2', 'cypress1'][Math.floor(patch * 3)];
-  const s = size * (.94 + chance * .18); return setProp(chunk, name, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(s, s * (.92 + ((chance * 7) % 1) * .2), s)));
+/** 种一棵树：size 是原来那套小树的大小，高矮各不相同。具体种哪一种、长什么样在 walk-forest.ts 里定。water 是朝哪边临水。 */
+export function setTree(chunk: Chunk, kind: 'broad' | 'willow' | 'pine' | 'ginkgo', chance: number, x: number, y: number, z: number, turn: number, size: number, water?: number): boolean {
+  if (!shelf.now) return false; const s = size * (.90 + chance * .20); return plant(kind, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(s, s * (.90 + ((chance * 7) % 1) * .2), s)), water);
 }

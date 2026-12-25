@@ -182,6 +182,18 @@ export function lashOf(mane: THREE.BufferGeometry | undefined): THREE.BufferGeom
   if (!keep.length) return null; const one = new THREE.BufferGeometry(); Object.entries(mane.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setIndex(keep); return one;
 }
 
+/** 马褂、布甲的下沿底下，袍子原来往里缩进去一圈，远看像束着腰。把缩进去的那一段放宽到刚好在下沿里面，别处不动。 */
+const TUCKED = new Set(['ma', 'jia']);
+export function easeSkirt(shape: THREE.BufferGeometry): THREE.BufferGeometry {
+  const [low, top] = [.58, .80]; const one = shape.clone(); const [from, face] = [shape.getAttribute('position'), shape.getAttribute('normal')]; const [at, out] = [new Float32Array(from.count * 3), new Float32Array(from.count * 3)]; const n = new THREE.Vector3();
+  for (let i = 0; i < from.count; i += 1) {
+    const [x, y, z] = [from.getX(i), from.getY(i), from.getZ(i)]; n.fromBufferAttribute(face, i); let grow = 1;
+    if (y > low && y < top) { const t = Math.min(1, (y - low) / .16); const round = Math.hypot(x / (.170 - .002 * t), z / (.121 - .013 * t)); if (round > .5 && round < 1) { grow = (1 - (1 - round) * .15) / round; n.y *= .25; n.normalize(); } }
+    at.set([x * grow, y, z * grow], i * 3); out.set([n.x, n.y, n.z], i * 3);
+  }
+  one.setAttribute('position', new THREE.BufferAttribute(at, 3)); one.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return one;
+}
+
 // ---------- 满街的人 ----------
 const HAT_UP = new THREE.Matrix4().makeTranslation(0, 1.585, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(new THREE.Matrix4().makeTranslation(0, -1.585, 0));
 const MALE_HATS = ['nuan', 'ling', 'guapi', 'zhan', 'kui', 'lamahat'];
@@ -211,7 +223,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     }) as [Pool, Pool]; pools.set(key, pair); return pair;
   };
   const bodyPool = (name: string) => pool(`body|${name}`, () => {
-    const { kit, map, relief } = set.bodies[name]; const joined = (far: string) => { const both = [kit.parts[`body${far}`], kit.parts[`hat${far}`]].filter(Boolean); return both.length > 1 ? keep(mergeGeometries(both)!) : both[0]; };
+    const { kit, map, relief } = set.bodies[name]; const joined = (far: string) => { const cut = kit.parts[`body${far}`]; const both = [cut && TUCKED.has(name) ? keep(easeSkirt(cut)) : cut, kit.parts[`hat${far}`]].filter(Boolean); return both.length > 1 ? keep(mergeGeometries(both)!) : both[0]; };
     const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\nfloat main_; diffuseColor.rgb = wear(diffuseColor.rgb, diffuseColor.a, texture2D(normalMap, vNormalMapUv).b, main_); diffuseColor.rgb = embroider(diffuseColor.rgb, main_) * vTone; diffuseColor.a = 1.0;'], ['#include <normal_fragment_maps>', RELIEF]] });
     return [[joined(''), joined('~far'), fit(cloth, { ...standing(name), uOld: { value: name.includes('/') ? 1 : 0 } }, 'qing-cloth')]];
   }, () => standing(name));

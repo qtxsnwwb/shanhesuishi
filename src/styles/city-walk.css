@@ -204,6 +204,14 @@
 @media (min-width: 761px) and (max-width: 1365px) {
   .cw-bar.is-joined { grid-template-columns: 1fr auto; row-gap: .1rem; } .is-joined .cw-years { grid-row: 2; grid-column: 1 / -1; }
 }
+/* 画质：宽屏在右上角有自己的一格；再窄就放不下了，收进「操作」最下面。 */
+.cw-quality-in { display: none; }
+@media (max-width: 1320px) {
+  .cw-quality { display: none; }
+  .cw-quality-in { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .7rem; padding-top: .6rem; border-top: 1px solid rgba(251, 243, 223, .22); }
+  .cw-quality-in span { margin-right: .3rem; color: #f1cf8c; }
+  .cw .cw-quality-in button { min-height: 2.75rem; padding: 0 1rem; border-radius: 3px; }
+}
 /* 平板：右边的按钮改成图标在上、名字在下，和手机一样。 */
 @media (min-width: 761px) and (max-width: 1120px) {
   .cw-bar { column-gap: .8rem; }

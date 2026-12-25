@@ -33,14 +33,17 @@ export function mendGable(shape: THREE.BufferGeometry | undefined) {
   index.needsUpdate = true; if (normal) normal.needsUpdate = true; return turned;
 }
 
-export function coatHongqiao(kit: Kit) {
+/** grained 为真：桥身换了扫描材质，木纹里已带着褪色朱红，这里不再刷，免得叠成两层。 */
+export function coatHongqiao(kit: Kit, grained = false) {
   const part = (name: string) => kit.parts[name];
-  tint(part('bridge-拱骨|timber'), (x, y, z) => mix(RED, FADED, drift(x, y, z) * .8));
-  tint(part('bridge-横木|timber'), (x, y, z) => mix(RED, FADED, drift(x, y, z) * .7));
-  // 栏杆：扶手天天有人摸，磨得露出木头；底下还红
-  tint(part('bridge-栏杆|timber'), (x, y, z) => mix(mix(RED, FADED, .2 + drift(x, y, z) * .6), BARE, y < 6.8 ? .22 * drift(z, x, y) : 0));
-  // 桥板：中间走人走车，磨出木头本色，两边颜色深
-  tint(part('bridge-桥板|timber'), (x, y, z) => mix(WORN, BARE, step(Math.abs(z), .9, 3.2)));
+  if (!grained) {
+    tint(part('bridge-拱骨|timber'), (x, y, z) => mix(RED, FADED, drift(x, y, z) * .8));
+    tint(part('bridge-横木|timber'), (x, y, z) => mix(RED, FADED, drift(x, y, z) * .7));
+    // 栏杆：扶手天天有人摸，磨得露出木头；底下还红
+    tint(part('bridge-栏杆|timber'), (x, y, z) => mix(mix(RED, FADED, .2 + drift(x, y, z) * .6), BARE, y < 6.8 ? .22 * drift(z, x, y) : 0));
+    // 桥板：中间走人走车，磨出木头本色，两边颜色深
+    tint(part('bridge-桥板|timber'), (x, y, z) => mix(WORN, BARE, step(Math.abs(z), .9, 3.2)));
+  }
   const wall = part('house-墙|white'); mendGable(wall);
   // 外墙的明暗也烘反了，黑成一片：外面这一层重新给，墙脚溅了泥水深一点
   if (wall?.attributes.color && !wall.userData.coated) {

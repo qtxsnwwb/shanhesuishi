@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../../src/lib/timeline/walk-kit';
-import { BANNERS, hangBraid, isQing, lashOf, post, QING_NAMES, roleOf, QING_FILES } from '../../src/lib/timeline/walk-people-qing';
+import { BANNERS, easeSkirt, hangBraid, isQing, lashOf, post, QING_NAMES, roleOf, QING_FILES } from '../../src/lib/timeline/walk-people-qing';
 
 const folder = 'public/walk/qing'; const open = (path: string) => { const raw = gunzipSync(readFileSync(path)); return readKit(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer); };
 const share = (kind: Parameters<typeof roleOf>[0], n = 1000, as?: string) => { const tally: Record<string, number> = {}; for (let i = 0; i < n; i += 1) { const role = roleOf(kind, (i + .5) / n, as); tally[role] = (tally[role] ?? 0) + 1 / n; } return tally; };
@@ -22,6 +22,13 @@ describe('清朝的人', () => {
       const back = (y: number) => { let far = 0; for (const x of [-.006, .006]) { ray.set(new THREE.Vector3(x, y, -2), new THREE.Vector3(0, 0, 1)); const hit = ray.intersectObjects(solid)[0]; if (hit) far = Math.max(far, -hit.point.z); } return far; };
       const rows = new Map<number, number[]>(); const p = braid.getAttribute('position'); for (let i = 0; i < p.count; i += 1) { at.fromBufferAttribute(p, i); const k = Math.round(at.y / .04); rows.set(k, [...(rows.get(k) ?? []), -at.z]); }
       for (const [k, list] of rows) { const y = k * .04; if (y > 1.6) continue; const mid = list.reduce((a, b) => a + b, 0) / list.length; expect(mid, `${name} 高 ${y.toFixed(2)}`).toBeGreaterThan(back(y) - .002); if (y < 1.35) expect(mid - back(y), `${name} 高 ${y.toFixed(2)}`).toBeLessThan(.09); }
+    }
+  });
+  it.skipIf(!existsSync(`${folder}/ma.bin`))('马褂和布甲底下的袍子不缩成束腰，也不戳出下沿', () => {
+    for (const name of ['ma', 'jia']) for (const part of ['body', 'body~far']) {
+      const solid = new THREE.Mesh(easeSkirt(open(`${folder}/${name}.bin`).parts[part]), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); const ray = new THREE.Raycaster();
+      const wide = (y: number, turn: number) => { ray.set(new THREE.Vector3(0, y, 0), new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn))); return Math.max(0, ...ray.intersectObject(solid).map(({ distance }) => distance).filter((d) => d < .2)); };
+      for (const turn of [0, .8, 1.57, 2.4, 3.14]) { const hem = wide(.80, turn); for (const y of [.74, .70, .66]) { expect(wide(y, turn), `${name} ${part} ${turn} 高 ${y}`).toBeGreaterThan(hem * .85); expect(wide(y, turn), `${name} ${part} ${turn} 高 ${y}`).toBeLessThan(hem * 1.06); } }
     }
   });
   it('只从头发里挑出睫毛和胡子', () => { const elder = lashOf(open('public/walk/heads/elder.bin').parts['mane~mid'])!; const young = lashOf(open('public/walk/heads/scholar.bin').parts['mane~mid'])!; expect(elder.index!.count).toBeGreaterThan(young.index!.count); expect(young.index!.count).toBeLessThan(open('public/walk/heads/scholar.bin').parts['mane~mid'].index!.count / 3); });
