@@ -30,11 +30,13 @@ type Tint = [number, number, number];
 /** 新质感的天光：颜色是真实的亮度，不是屏幕上的颜色。high 是头顶，mid 是半空，haze 是天边（也是雾的颜色），glow 是朝着太阳那边的天边；
  *  lit、shade 是云的亮面、暗面；cover 是云多不多；env 是天光照下来多亮；fog 是每米多浓；bright 是曝光。 */
 type Air = { high: Tint; mid: Tint; haze: Tint; glow: Tint; sun: Tint; power: number; lit: Tint; shade: Tint; cover: number; env: number; fog: number; bright: number; hill: Tint };
+/** 街上真点着的那几盏灯：只照亮身边两三米，光是暖黄的，不把整条街染成橙色。灯是 walk-life.ts 里挂的，天黑才有。 */
+export const smallLamps = (group: THREE.Object3D | undefined) => { for (const one of group?.children ?? []) { const lamp = one as THREE.PointLight; if (!lamp.isPointLight || lamp.decay === 2) continue; lamp.decay = 2; lamp.distance = 8; lamp.color.setRGB(.62, .36, .16); } };
 export const AIRS: Record<Hour, Air> = {
   dawn: { high: [.20, .33, .56], mid: [.52, .60, .72], haze: [.66, .63, .62], glow: [1.30, .86, .48], sun: [1, .70, .42], power: 4.3, lit: [1.25, .92, .68], shade: [.50, .49, .56], cover: .5, env: .56, fog: .0028, bright: 1.55, hill: [.16, .19, .24] },
-  day: { high: [.13, .33, .78], mid: [.40, .66, 1.02], haze: [.60, .70, .82], glow: [.92, .90, .82], sun: [1, .87, .70], power: 6.5, lit: [1.12, 1.04, .94], shade: [.56, .60, .67], cover: .5, env: .58, fog: .0012, bright: 1.6, hill: [.12, .17, .18] },
+  day: { high: [.13, .33, .78], mid: [.40, .66, 1.02], haze: [.60, .70, .82], glow: [.92, .90, .82], sun: [1, .87, .70], power: 6.5, lit: [1.12, 1.04, .94], shade: [.56, .60, .67], cover: .5, env: .64, fog: .0012, bright: 1.6, hill: [.12, .17, .18] },
   dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.9, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .66, fog: .0022, bright: 1.42, hill: [.10, .09, .14] },
-  night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.52, .66, 1], power: .85, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 1.2, fog: .0026, bright: 2.6, hill: [.004, .006, .011] },
+  night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.46, .64, 1], power: .8, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 1.7, fog: .0026, bright: 2.6, hill: [.004, .006, .011] },
 };
 const HEAVEN = `varying vec3 vWay; uniform vec3 uSun, uHaze, uGlow, uHigh, uMid, uDisc, uLit, uShade; uniform float uCover, uPlain;
   float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
@@ -53,7 +55,7 @@ function makeHeaven(renderer: THREE.WebGLRenderer, scene: THREE.Scene, small: bo
       more.uHigh.value.setRGB(...air.high); more.uMid.value.setRGB(...air.mid); more.uDisc.value.setRGB(...air.sun).multiplyScalar(air.power); more.uLit.value.setRGB(...air.lit); more.uShade.value.setRGB(...air.shade); more.uCover.value = air.cover;
       more.uPlain.value = 0; eye.update(renderer, room); more.uPlain.value = 1; const old = soft; soft = blur.fromScene(room, .015); old?.dispose(); scene.background = cube.texture; scene.environment = soft.texture; scene.environmentIntensity = air.env;
       const [high, mid, haze, cloud] = [air.high, air.mid, air.haze, air.lit.map((v, i) => v * .55 + air.shade[i] * .45)]; const mix = (to: THREE.Color, parts: Array<[number[], number]>, grey: number) => { to.setRGB(0, 0, 0); parts.forEach(([c, k]) => { to.r += c[0] * k; to.g += c[1] * k; to.b += c[2] * k; }); const l = to.r * .3 + to.g * .59 + to.b * .11; to.r += (l - to.r) * grey; to.g += (l - to.g) * grey; to.b += (l - to.b) * grey; };
-      const soil = haze.map((v, i) => v * [.34, .27, .19][i]); mix(AIR.uAbove.value, [[high, .22], [mid, .34], [haze, .12], [cloud, .32]], .35); mix(AIR.uBeside.value, [[mid, .16], [haze, .22], [cloud, .12], [soil, .5]], .3); mix(AIR.uBelow.value, [[soil, .62]], .1); mix(AIR.uToward.value, [[air.glow, .14]], 0); skyOnWater(cube.texture);
+      const soil = haze.map((v, i) => v * [.34, .27, .19][i]); mix(AIR.uAbove.value, [[high, .22], [mid, .34], [haze, .12], [cloud, .32]], .1); mix(AIR.uBeside.value, [[mid, .16], [haze, .22], [cloud, .12], [soil, .5]], .3); mix(AIR.uBelow.value, [[soil, .62]], .1); mix(AIR.uToward.value, [[air.glow, .14]], 0); skyOnWater(cube.texture);
     },
     dispose: () => { scene.background = null; scene.environment = null; skyOnWater(null); cube.dispose(); soft?.dispose(); blur.dispose(); ball.geometry.dispose(); paint.dispose(); },
   };

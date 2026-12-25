@@ -14,20 +14,20 @@ export const BAKE = { on: false };
 export const BAKED = {
   /** 天光：第一个数是平均，后三个是朝东、朝上、朝南各多亮。1 是空旷的地方。 */ uBakeSky: { value: null as THREE.Data3DTexture | null }, /** 早、中、晚太阳反光各一份，第四份是灯笼。 */ uBakeWarm: { value: null as THREE.Data3DTexture | null }, /** 细图：天光、这一层多高、灯笼。 */ uBakeFloor: { value: null as THREE.Texture | null },
   uBakeLow: { value: new THREE.Vector3() }, uBakeStep: { value: new THREE.Vector3(1, 1, 1) }, uBakeAt: { value: new THREE.Vector4(0, 0, 1, 1) }, uBakeHigh: { value: new THREE.Vector2(0, 1) },
-  uBakePick: { value: new THREE.Vector3() }, uBakeSun: { value: new THREE.Color() }, uBakeLamp: { value: new THREE.Color() }, uBakeLeast: { value: .05 },
+  uBakePick: { value: new THREE.Vector3() }, uBakeSun: { value: new THREE.Color() }, uBakeLamp: { value: new THREE.Color() }, uBakeLeast: { value: .1 },
 };
 /** 像素里的几段。layer 是「这一点就在走路那一层上」。 */
 export const BAKE_PIXEL = `uniform sampler3D uBakeSky, uBakeWarm; uniform sampler2D uBakeFloor; uniform vec3 uBakeLow, uBakeStep, uBakePick, uBakeSun, uBakeLamp; uniform vec4 uBakeAt; uniform vec2 uBakeHigh; uniform float uBakeLeast; vec4 bakeA; vec3 bakeW, bakeF; float bakeLayer;
   void bakeLook() { vec3 n = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 q = (vWp + n * .55 - uBakeLow) * uBakeStep; bakeA = texture(uBakeSky, q.xzy) * vec4(1.3333, 2.0, 2.0, 2.0) - vec4(0.0, 1.0, 1.0, 1.0);
     vec4 w = texture(uBakeWarm, q.xzy); bakeF = texture2D(uBakeFloor, (vWp.xz - uBakeAt.xy) * uBakeAt.zw).rgb; bakeLayer = smoothstep(.55, .85, n.y) * smoothstep(.42, .16, abs(vWp.y - uBakeHigh.x - bakeF.g * uBakeHigh.y));
-    float lamp = mix(w.a * w.a, bakeF.b * bakeF.b, bakeLayer); bakeW = uBakeSun * dot(w.rgb, uBakePick) + uBakeLamp * lamp; }
+    float lamp = mix(w.a * w.a, bakeF.b * bakeF.b, bakeLayer); lamp *= lamp / (lamp + .05); bakeW = uBakeSun * dot(w.rgb, uBakePick) + uBakeLamp * lamp; }
   float bakeOpen(vec3 n) { return clamp(mix(bakeA.x + dot(bakeA.yzw, n), bakeF.r * 1.3333, bakeLayer), uBakeLeast, 1.3); }
 `;
 /** 换掉 walk-skin.ts 里那段均匀的天光。零件自己的缝隙只压散光，不压太阳。 */
 export const BAKE_AMBIENT = `
   bakeLook(); float bakeSelf = 1.0;
   #if defined( USE_COLOR_ALPHA )
-    bakeSelf = vColor.a;
+    bakeSelf = .4 + .6 * vColor.a;
   #endif
   #if defined( RE_IndirectDiffuse )
     { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); iblIrradiance += PI * bakeSelf * (skyLight(wn) * bakeOpen(wn) + bakeW); }
@@ -68,7 +68,7 @@ export async function shadeParts(light: Light | null) {
   await Promise.all(Object.entries(light?.head.parts ?? {}).map(async ([name, spots]) => { const kit = await loadKit(name); for (const [part, [at, n]] of Object.entries(spots)) { const color = kit?.parts[part]?.attributes.color; if (!color || color.itemSize !== 4 || color.count !== n) continue; const to = color.array as Uint8Array; for (let i = 0; i < n; i += 1) to[i * 4 + 3] = light!.parts[at + i]; color.needsUpdate = true; } }));
 }
 /** 换天色时叫。sun 是太阳的颜色乘亮度。 */
-export function lightHour(hour: Hour, sun: THREE.Color) { const { pick, lamp } = PICK[hour]; BAKED.uBakePick.value.set(...pick); BAKED.uBakeSun.value.copy(sun).multiply(new THREE.Color().setRGB(1, .84, .64)); BAKED.uBakeLamp.value.setRGB(1, .50, .19).multiplyScalar(lamp * 2.2); }
+export function lightHour(hour: Hour, sun: THREE.Color) { const { pick, lamp } = PICK[hour]; BAKED.uBakePick.value.set(...pick); BAKED.uBakeSun.value.copy(sun).multiply(new THREE.Color().setRGB(1, .90, .78)); BAKED.uBakeLamp.value.setRGB(1, .58, .26).multiplyScalar(lamp * 2.6); }
 /** 算过光的范围里，灯笼的光已经算好，真的灯就熄掉（一盏真灯每个像素都要算一遍）；走出去再点上。 */
 export const dimBulbs = (group: THREE.Object3D | undefined, x: number, z: number, light: Light | null) => { if (!light || !group) return; const off = inLight(x, z, light); for (const one of group.children) if ((one as THREE.PointLight).isPointLight) one.visible = !off; };
 const inLight = (x: number, z: number, light: Light) => { const { x: fx, z: fz, w, h, step } = light.head.floor; return x > fx + 12 && z > fz + 6 && x < fx + w * step - 6 && z < fz + h * step - 6; };
