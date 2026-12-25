@@ -104,7 +104,7 @@
 <table>
   <tr>
     <td width="50%"><img src="./docs/images/walk-gate.jpg" alt="黄昏时的隋唐长安明德门"/><br/><em>黄昏，从明德门进长安</em></td>
-    <td width="50%"><img src="./docs/images/walk-talk.jpg" alt="在汴京御街上和一位老人说话"/><br/><em>汴京御街，听老人讲从前</em></td>
+    <td width="50%"><img src="./docs/images/walk-talk.jpg" alt="在汴京宣德楼前和一位老人说话"/><br/><em>汴京宣德楼前，听老人讲京城的事</em></td>
   </tr>
   <tr>
     <td width="50%"><img src="./docs/images/walk-night.jpg" alt="夜里的汴京州桥夜市，沿街摊子点着灯"/><br/><em>汴京州桥夜市，摊子还亮着灯</em></td>
