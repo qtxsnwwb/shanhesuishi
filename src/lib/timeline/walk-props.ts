@@ -15,10 +15,15 @@ const shelf: { now: Props | null; placed: Placed[]; built: boolean } = { now: nu
 
 /** 唐以前坐席、用矮家具；宋以后用高桌椅。 */
 export const sitsLow = (era: Era) => era !== 'song' && era !== 'ming';
+/** 汉代：简册成捆，凭几是直的；两晋到唐：架子上只有纸卷轴。书函到宋代才有。 */
+export const instead = (era: Era): Record<string, string> => (era === 'han' ? { 'rack-books': 'rack-slips', armrest: 'armrest-han' } : sitsLow(era) ? { 'rack-books': 'rack-scrolls' } : {});
+/** 汉晋用火把和油灯，不挂灯笼。 */
+export const usesFlames = (era: Era) => era === 'han' || era === 'jin';
 export async function loadProps(era: Era): Promise<Props | null> {
-  const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
+  const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
   const props: Props = { fine: new Map(), far: new Map(), kits: kits as Kit[], low };
   (kits as Kit[]).forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
+  if (low) Object.entries(instead(era)).forEach(([name, other]) => [props.fine, props.far].forEach((list) => { const own = list.get(other); if (own) list.set(name, own); }));
   return props;
 }
 /** 搭一座城之前先说用哪一套；传 null 就全按老样子。 */

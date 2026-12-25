@@ -164,12 +164,12 @@ class Tree:
                     V.append(p0 * (1, 1, 0) + (np.asarray(at, float) + out * spread * (z > 0) - p0) * (1, 1, 0) + A(0, 0, at[2] - z) + side * (u - .5) * w); U.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * v)); C.append((tone * .85, .06 + .3 * z / long, rnd, 1.))
             F += [(0, 2, 3), (0, 3, 1)]; self.put(np.array(V), np.cross(side, A(0, 0, -1)), U, C, F, .30, .15); at = p0 * (1, 1, 0) + A(0, 0, at[2] - rest); long = h * .97; spread = 0; V, U, C, F = [], [], [], []
         for i in range(segs + 1):
-            t = i / segs; p = np.asarray(at, float) + out * spread * (1 - (1 - t) ** 2.2) * min(1, long / 2) + A(0, 0, -t * long + .10 * math.sin(t * math.pi) * (i > 0))
+            t = i / segs; p = np.asarray(at, float) + out * spread * (1 - (1 - t) ** 2.2) * min(1, long / 2) + A(0, 0, -t * long + (.08 + .22 * spread) * math.sin(t * math.pi) * (i > 0)); slim = .30 + .70 * min(1, t / .4)  # 根上细，往下才散开，冠顶不起一排齐头的带子
             for u in (0, 1):
-                V.append(p + side * (u - .5) * w); U.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * min(1, long / h) * (1 - t))); C.append((tone * (.80 + .22 * t), .06 + .94 * t ** 1.3, rnd, 1.))
+                V.append(p + side * (u - .5) * w * slim); U.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * min(1, long / h) * (1 - t))); C.append((tone * (.80 + .22 * t), .06 + .94 * t ** 1.3, rnd, 1.))
             if i:
                 a = i * 2; F += [(a - 2, a, a + 1), (a - 2, a + 1, a - 1)]
-        self.put(np.array(V), np.cross(side, A(0, 0, -1)), U, C, F, .30, .15)
+        self.put(np.array(V), np.cross(side, A(0, 0, -1)), U, C, F, .14, .15)
 
     def tone(self, p, deep=.42, vary=.07):
         q = (np.asarray(p) - self.heart) / self.reach; d = min(1, float(np.linalg.norm(q))); return float(np.clip(deep + (1 - deep) * d ** 1.4 + .10 * q[2] + self.r.normal(0, vary), .22, 1))
@@ -220,7 +220,7 @@ def leafy(t, P, up, R, kids, names, size, count, thinner, face_up=.35, hang=0., 
 # ---------- 各种树 ----------
 def broad(name, seed, high, wide, fork, lobes, base, names, col, count=820, size=1.0, squash=.8, rise=.0, lean=.25, lift=.12, hang=.12, thinner=.013, dots=900, deep=.42, core=True, step=.24):
     """阔叶树：主干分杈，几团树冠之间留着空当。"""
-    t = Tree(name, seed); r = t.r; off = r.normal(0, lean, 2); top = A(off[0], off[1], fork); mid = (high + fork) / 2; half = (high - fork) / 2; blobs = []
+    t = Tree(name, seed); r = t.r; off = np.clip(r.normal(0, lean, 2), -.24, .24); top = A(off[0], off[1], fork); mid = (high + fork) / 2; half = (high - fork) / 2; blobs = []
     for i in range(lobes):  # 高低错开着绕一圈，每团大小不一
         a = i * 2.39996 + r.uniform(-.35, .35) + seed; k = (i + .5) / lobes; z = mid - half * .58 + half * 1.33 * k * r.uniform(.85, 1.1) + rise * half * .2; d = wide * (.70 - .52 * k ** 1.7) * r.uniform(.82, 1.12); q = wide * r.uniform(.34, .48); blobs.append((A(math.cos(a) * d + off[0], math.sin(a) * d + off[1], z), A(q, q, q * squash)))
     if core:
@@ -246,9 +246,9 @@ def willow(name, seed, high=7.4, wide=3.3, lean=(.2, .1), water=False):
         if math.sin(turn * 5 + ph[1]) > .62 and p[2] < high * .86 and r.random() < .75:
             continue
         long = float(np.clip(p[2] - floor, .7, 6.4 if water and p[0] > .5 else 3.35 if r.random() < .8 else 2.2) * (.70 + .30 * min(1, side + .3)))
-        t.strand(p + (0, 0, .04), o, long, f'liu{1 + int(r.integers(3))}', r.uniform(.85, 1.35), t.tone(p + (0, 0, -.6), .50, .08), 3, r.uniform(.10, .38))
+        t.strand(p + (0, 0, .04), o, long, f'liu{1 + int(r.integers(3))}', r.uniform(.85, 1.35), t.tone(p + (0, 0, -.6), .50, .05), 4, r.uniform(.35, .95) if p[2] > high * .70 else r.uniform(.15, .50))  # 冠顶的先朝外拱出去再垂
     for i in r.choice(ids, 70, True):  # 冠顶上短短的枝叶，免得露出光秃的枝
-        p = P[i]; o = unit((p - t.heart) / t.reach); t.strand(p + (0, 0, .22), o + r.normal(0, .6, 3), r.uniform(.6, 1.1), f'liu{1 + int(r.integers(3))}', 1.5, t.tone(p, .55), 2, .42)
+        p = P[i]; o = unit((p - t.heart) / t.reach); t.strand(p + (0, 0, .22), o + r.normal(0, .6, 3), r.uniform(.6, 1.1), f'liu{1 + int(r.integers(3))}', 1.3, t.tone(p, .55), 3, .75)
     return t, (P, up, R, kids, col)
 
 
@@ -344,7 +344,7 @@ def middle(name, t, grown):
             far.tube(pts[[0, 3, 6]], [.034, .024, .008], 3, col)
     else:
         far.bark = t.bark if name.startswith('guan') else t.bark[:6]
-    kind = name[:-1]; thin = {'liu': (.55, 1.28), 'song': (.34, 1.62), 'bai': (.34, 1.62), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.34, 1.62))
+    kind = name[:-1]; thin = {'liu': (.74, .98), 'song': (.34, 1.62), 'bai': (.34, 1.62), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.34, 1.62))
     return far.pack(thin)
 
 

@@ -1,4 +1,4 @@
-/** 汴京东水门外七里的虹桥一带：按真实大小做的一小段汴河，和九座城共用走路、行人、天色那一套。
+/** 汴京东水门外七里的虹桥一带：按真实大小做的一小段汴河，和七座都城共用走路、行人、天色那一套。
  *  桥、酒楼、河岸由 scripts/walk/blender/hongqiao_pack.py 从 Blender 样板压出来，放在 public/walk/build/hongqiao.bin。
  *  桥长约 21 米、宽约 7.8 米是今人按画推算的；岸上的房屋、摊子、车船是示意。 */
 import * as THREE from 'three';
@@ -109,7 +109,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
 
   // ---- 树、草、摊子、车、牲口 ----
   const chunk = plot;
-  spots.tree.forEach(([x, y0, z, turn, size, kind]) => { const y = x < 0 && Math.abs(y0 + 18.6) < 1 ? -26 : y0; /* 挪开一棵，进来头一眼就能看见桥 */ setTree(chunk(x, -y), kind === 3 && luckAt(x, y) < .6 ? 'broad' : 'willow', luckAt(x, y, 2), x, z - DROP, -y, turn, size, /* 岸边的朝河面歪 */ Math.abs(x) < 16.5 ? (x > 0 ? Math.PI : 0) : undefined); if (Math.abs(x) < 75) blocks.add(x, -y, .7, .7, z - DROP + 3); });
+  spots.tree.forEach(([x0, y0, z, turn, size, kind]) => { /* 挪开两棵：一棵进来头一眼挡着桥，一棵紧贴着岸上的路，回头就挡半个画面 */ const aside = Math.abs(x0 + 16.67) < .1 && Math.abs(y0 + 37.3) < .1; const x = aside ? -22 : x0; const y = aside ? -41 : x < 0 && Math.abs(y0 + 18.6) < 1 ? -26 : y0; setTree(chunk(x, -y), kind === 3 && luckAt(x, y) < .6 ? 'broad' : 'willow', luckAt(x, y, 2), x, z - DROP, -y, turn, size, /* 岸边的朝河面歪 */ Math.abs(x) < 16.5 ? (x > 0 ? Math.PI : 0) : undefined); if (Math.abs(x) < 75) blocks.add(x, -y, .7, .7, z - DROP + 3); });
   /** 摆一件东西，脚下多高就摆多高。wide、deep、high 有数的会挡路。 */
   const put = (name: string, x: number, z: number, turn = 0, size = 1, solidBox?: [number, number, number], up = 0) => { const y = height(x, z); setProp(chunk(x, z), name, place(x, y + up, z, turn, size, size, size)); if (solidBox) blocks.add(x, z, solidBox[0], solidBox[1], y + solidBox[2], turn); };
   /** 离桥头远的草和芦苇隔一丛种一丛，种下的放大一点，省一半的面。 */

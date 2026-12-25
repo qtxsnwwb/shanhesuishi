@@ -32,7 +32,7 @@ const SPECIAL: Record<string, Rule | Rule[]> = {
   '隋唐洛阳/明堂': 'front', '隋唐洛阳/天堂': 'front',
   '汴京/延福宫': 'garden', '汴京/艮岳': 'garden', '汴京/琼林苑': 'park', '汴京/大相国寺': ['temple', 'temple', 'fair', 'fair', 'temple', 'temple'], // 琼林苑三月开放、相国寺每月开几次市，见《东京梦华录》卷七、卷三
   '临安/太学': 'school', '临安/西湖书院': 'school', '临安/太庙': 'altar', '临安/景灵宫': 'altar', '临安/朝天门': null,
-  '北京/皇城': 'yard', '北京/元皇城': ['yard', 'sealed', null, null], '北京/元大内': ['palace', 'sealed', null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明太祖实录》
+  '北京/皇城': 'yard', '北京/元皇城': ['yard', 'sealed', null, null], '北京/元大内': ['palace', 'sealed', null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明史·徐达传》
 };
 /** 打过仗、荒了的年代：街上剩几成人。fields 是城里也成了农田。 */
 const RUINS: Record<string, Record<number, { left: number; fields?: true }>> = { 汉长安: { 4: { left: .35 } }, 汉魏洛阳: { 1: { left: .2 }, 3: { left: .3 }, 5: { left: .4, fields: true } }, 邺城: { 4: { left: .4 } }, 建康: { 5: { left: .5, fields: true } }, 隋唐长安: { 3: { left: .5 } }, 隋唐洛阳: { 4: { left: .4 } } };

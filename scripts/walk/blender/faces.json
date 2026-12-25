@@ -2,20 +2,20 @@
  "scholar": {
   "female": 0,
   "brow": [
-   13,
-   13.2,
-   33,
-   17.8,
+   13.0,
+   12.4,
+   32,
+   16.4,
    47,
-   14.4,
-   6.0
+   13.4,
+   5.6
   ],
   "lash": "eyelashes02",
   "person": {
    "asian": 0.78,
    "weight": -0.2,
    "muscle": 0,
-   "soft": 0.5
+   "soft": 0.25
   },
   "sliders": {
    "eyes/*-eye-height2-incr": 0.35,
@@ -31,10 +31,10 @@
    "nose/nose-point-width-decr": 0.3,
    "nose/nose-greek-incr": 0.3,
    "nose/nose-hump-decr": 0.1,
-   "mouth/mouth-angles-up": 0.45,
+   "mouth/mouth-angles-up": 0.35,
    "mouth/mouth-scale-vert-decr": 0.35,
-   "mouth/mouth-lowerlip-volume-decr": 0.4,
-   "mouth/mouth-upperlip-volume-decr": 0.35,
+   "mouth/mouth-lowerlip-volume-decr": 0.7,
+   "mouth/mouth-upperlip-volume-decr": 0.6,
    "mouth/mouth-cupidsbow-incr": 0.2,
    "cheek/*-cheek-volume-decr": 0.35,
    "cheek/*-cheek-bones-incr": 0.1,
@@ -43,9 +43,11 @@
    "neck/neck-scale-horiz-decr": 0.1,
    "eyes/*-eye-scale-incr": 0.6,
    "chin/chin-bones-incr": 0.25,
-   "chin/chin-width-decr": 0.3,
-   "chin/chin-triangle": 0.25,
-   "chin/chin-height-incr": 0.15
+   "chin/chin-width-decr": 0.1,
+   "chin/chin-triangle": 0.05,
+   "chin/chin-height-incr": 0.15,
+   "mouth/mouth-scale-horiz-incr": 0.35,
+   "mouth/mouth-trans-backward": 1.0
   },
   "skin": 15252376,
   "lip": 11886418,
@@ -55,42 +57,108 @@
   "fix": {
    "jaw": 0.1,
    "chin": 0.16,
-   "eye": 0.12,
-   "long": 0.05,
+   "eye": 0.08,
+   "long": 0,
    "lips": 1,
-   "mouth": 0.06,
+   "mouth": 0,
    "thin": 0.3,
    "short": 0.06,
    "nose": 0.05,
-   "tilt": 0.6,
+   "tilt": 0,
    "brow": 0.03,
    "trough": 0.35
   },
-  "iris": 7.01
+  "iris": 7.2,
+  "style": {
+   "lid": [
+    13.4,
+    -1.5,
+    43.6,
+    1.2,
+    6.0,
+    0.5,
+    4.9,
+    0.55
+   ],
+   "wide": [
+    [
+     -98,
+     29
+    ],
+    [
+     -90,
+     38
+    ],
+    [
+     -80,
+     46.5
+    ],
+    [
+     -70,
+     52.5
+    ],
+    [
+     -60,
+     56.5
+    ],
+    [
+     -50,
+     59.5
+    ],
+    [
+     -40,
+     61.5
+    ],
+    [
+     -20,
+     65
+    ],
+    [
+     0,
+     67.5
+    ],
+    [
+     30,
+     67
+    ]
+   ],
+   "bridge": 2.0,
+   "alar": 0.07,
+   "tip": 0.06,
+   "ridge": 1.4,
+   "point": 0.2,
+   "neck": 0.12,
+   "hollow": 1.2
+  },
+  "irisc": 3810844,
+  "hairline": -9,
+  "bone": 0.3,
+  "lipk": 0.55,
+  "stubble": 0
  },
  "ranger": {
   "female": 0,
   "brow": [
-   12.2,
-   12,
+   11.4,
+   9.0,
    34,
-   18,
-   48.5,
-   15.6,
-   7.0
+   16.8,
+   50.5,
+   17.0,
+   7.8
   ],
   "lash": "eyelashes02",
   "person": {
    "asian": 0.78,
    "weight": -0.2,
    "muscle": 0.4,
-   "soft": 0.38
+   "soft": 0.08
   },
   "sliders": {
    "eyes/*-eye-height2-incr": 0.35,
    "eyes/*-eye-corner2-up": 0.5,
    "eyes/*-eye-eyefold-up": 0.1,
-   "head/head-age-decr": 0.5,
+   "head/head-age-decr": 0.2,
    "head/head-scale-vert-decr": 0.05,
    "head/head-oval": 0.2,
    "head/head-scale-horiz-decr": 0.2,
@@ -100,10 +168,10 @@
    "nose/nose-point-width-decr": 0.3,
    "nose/nose-greek-incr": 0.3,
    "nose/nose-hump-decr": 0.1,
-   "mouth/mouth-angles-up": 0.45,
+   "mouth/mouth-angles-up": 0.15,
    "mouth/mouth-scale-vert-decr": 0.35,
-   "mouth/mouth-lowerlip-volume-decr": 0.4,
-   "mouth/mouth-upperlip-volume-decr": 0.35,
+   "mouth/mouth-lowerlip-volume-decr": 0.7,
+   "mouth/mouth-upperlip-volume-decr": 0.6,
    "mouth/mouth-cupidsbow-incr": 0.2,
    "cheek/*-cheek-volume-decr": 0.35,
    "cheek/*-cheek-bones-incr": 0.1,
@@ -114,7 +182,9 @@
    "chin/chin-bones-incr": 0.45,
    "chin/chin-width-decr": 0.15,
    "chin/chin-triangle": 0.2,
-   "chin/chin-height-incr": 0.2
+   "chin/chin-height-incr": 0.2,
+   "mouth/mouth-scale-horiz-incr": 0.35,
+   "mouth/mouth-trans-backward": 1.0
   },
   "skin": 14264964,
   "lip": 11034190,
@@ -125,36 +195,102 @@
   "fix": {
    "jaw": 0.05,
    "chin": 0.12,
-   "eye": 0.07,
-   "long": 0.09,
+   "eye": 0.08,
+   "long": 0,
    "lips": 1,
-   "mouth": 0.02,
+   "mouth": 0,
    "thin": 0.36,
    "short": 0.03,
    "nose": 0.02,
-   "tilt": 1.2,
+   "tilt": 0,
    "brow": 0.02,
    "trough": 0.35
   },
-  "iris": 6.76
+  "iris": 6.8,
+  "style": {
+   "lid": [
+    13.8,
+    -2.2,
+    44.4,
+    3.6,
+    4.5,
+    0.54,
+    4.0,
+    0.52
+   ],
+   "wide": [
+    [
+     -100,
+     28
+    ],
+    [
+     -92,
+     38
+    ],
+    [
+     -80,
+     49
+    ],
+    [
+     -70,
+     55
+    ],
+    [
+     -60,
+     59
+    ],
+    [
+     -50,
+     61.5
+    ],
+    [
+     -40,
+     63.5
+    ],
+    [
+     -20,
+     66
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     30,
+     67.5
+    ]
+   ],
+   "bridge": 2.6,
+   "alar": 0.06,
+   "tip": 0.05,
+   "ridge": 2.6,
+   "point": 0.6,
+   "neck": 0.08,
+   "hollow": 3.2
+  },
+  "irisc": 2891032,
+  "hairline": -9,
+  "bone": 0.9,
+  "beard": true,
+  "lipk": 0.5
  },
  "noble": {
   "female": 0,
   "brow": [
-   13.2,
-   13.8,
-   33,
-   18.4,
-   47,
-   15,
-   5.4
+   12.8,
+   11.2,
+   35,
+   18.6,
+   50.5,
+   19.2,
+   5.0
   ],
   "lash": "eyelashes02",
   "person": {
    "asian": 0.78,
    "weight": -0.2,
-   "muscle": -0.2,
-   "soft": 0.6
+   "muscle": 0,
+   "soft": 0.2
   },
   "sliders": {
    "eyes/*-eye-height2-incr": 0.35,
@@ -170,10 +306,10 @@
    "nose/nose-point-width-decr": 0.3,
    "nose/nose-greek-incr": 0.3,
    "nose/nose-hump-decr": 0.1,
-   "mouth/mouth-angles-up": 0.45,
+   "mouth/mouth-angles-up": 0.4,
    "mouth/mouth-scale-vert-decr": 0.35,
-   "mouth/mouth-lowerlip-volume-decr": 0.4,
-   "mouth/mouth-upperlip-volume-decr": 0.35,
+   "mouth/mouth-lowerlip-volume-decr": 0.7,
+   "mouth/mouth-upperlip-volume-decr": 0.6,
    "mouth/mouth-cupidsbow-incr": 0.2,
    "cheek/*-cheek-volume-decr": 0.35,
    "cheek/*-cheek-bones-incr": 0.1,
@@ -182,41 +318,109 @@
    "neck/neck-scale-horiz-decr": 0.1,
    "eyes/*-eye-scale-incr": 0.7,
    "chin/chin-bones-incr": 0.15,
-   "chin/chin-width-decr": 0.45,
-   "chin/chin-triangle": 0.4,
-   "chin/chin-height-incr": 0.1
+   "chin/chin-width-decr": 0.2,
+   "chin/chin-triangle": 0.1,
+   "chin/chin-height-incr": 0.1,
+   "mouth/mouth-scale-horiz-incr": 0.35,
+   "mouth/mouth-trans-backward": 1.0
   },
   "skin": 15778720,
-  "lip": 12738650,
+  "lip": 12607578,
   "hairs": 700,
   "fill": 0.5,
   "lipw": 28,
   "fix": {
    "jaw": 0.13,
    "chin": 0.24,
-   "eye": 0.12,
-   "long": 0.1,
+   "eye": 0.08,
+   "long": 0,
    "lips": 1,
-   "mouth": 0.08,
+   "mouth": 0,
    "thin": 0.32,
    "short": 0.05,
    "nose": 0.08,
-   "tilt": 1.6,
+   "tilt": 0,
    "brow": 0.03,
    "trough": 0.35
   },
-  "iris": 7.01
+  "iris": 7.0,
+  "style": {
+   "lid": [
+    13.0,
+    -2.8,
+    46.0,
+    5.2,
+    4.9,
+    0.62,
+    4.0,
+    0.5
+   ],
+   "wide": [
+    [
+     -97,
+     25.5
+    ],
+    [
+     -90,
+     33.5
+    ],
+    [
+     -80,
+     41
+    ],
+    [
+     -70,
+     47
+    ],
+    [
+     -60,
+     51.5
+    ],
+    [
+     -50,
+     55
+    ],
+    [
+     -40,
+     58
+    ],
+    [
+     -20,
+     62.5
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     30,
+     65.5
+    ]
+   ],
+   "bridge": 2.4,
+   "alar": 0.1,
+   "tip": 0.07,
+   "ridge": 1.4,
+   "point": 0,
+   "neck": 0.14,
+   "hollow": 1.3
+  },
+  "irisc": 4206634,
+  "hairline": -9,
+  "bone": 0.34,
+  "lipk": 0.72,
+  "stubble": 0
  },
  "lady": {
   "female": 1,
   "brow": [
    12.5,
-   16.5,
+   15.4,
    31,
-   20.0,
-   45,
-   15.8,
-   4.2
+   19.6,
+   46,
+   15.4,
+   4.0
   ],
   "lash": "eyelashes01",
   "person": {
@@ -238,57 +442,123 @@
    "nose/nose-point-width-decr": 0.3,
    "nose/nose-point-up": 0.25,
    "nose/nose-hump-decr": 0.2,
-   "mouth/mouth-scale-horiz-decr": 0.2,
    "mouth/mouth-cupidsbow-incr": 0.3,
-   "mouth/mouth-angles-up": 0.55,
+   "mouth/mouth-angles-up": 0.4,
    "cheek/*-cheek-bones-decr": 0.35,
    "neck/neck-scale-horiz-decr": 0.25,
-   "mouth/mouth-lowerlip-volume-decr": 0.25,
-   "mouth/mouth-scale-vert-decr": 0.2,
+   "mouth/mouth-lowerlip-volume-decr": 0.45,
+   "mouth/mouth-scale-vert-decr": 0.3,
    "cheek/*-cheek-volume-decr": 0.25,
    "head/head-scale-horiz-decr": 0.15,
    "head/head-age-decr": 0.6,
-   "head/head-scale-vert-decr": 0.2
+   "head/head-scale-vert-decr": 0.2,
+   "mouth/mouth-trans-backward": 0.6,
+   "mouth/mouth-scale-horiz-incr": 0.3,
+   "mouth/mouth-upperlip-volume-decr": 0.2
   },
   "skin": 16042923,
-  "lip": 12536392,
-  "browc": 3088410,
+  "lip": 12076351,
+  "browc": 2759701,
   "hairs": 620,
   "fill": 0.55,
   "lipw": 24,
-  "lipk": 0.75,
+  "lipk": 0.88,
   "fix": {
    "jaw": 0.13,
    "chin": 0.2,
-   "eye": 0.2,
-   "long": 0.05,
+   "eye": 0.08,
+   "long": 0,
    "lips": 1,
-   "mouth": 0.12,
+   "mouth": 0,
    "thin": 0.28,
    "short": 0.07,
    "nose": 0.07,
-   "tilt": 0.6,
+   "tilt": 0,
    "brow": 0.03,
    "trough": 0.85
   },
-  "iris": 7.27,
-  "browk": 0.78,
+  "iris": 7.4,
+  "browk": 1.15,
   "shadow": [
    0.86,
    0.64,
    0.58
-  ]
+  ],
+  "style": {
+   "lid": [
+    12.9,
+    -1.9,
+    44.6,
+    2.8,
+    6.0,
+    0.52,
+    4.7,
+    0.54
+   ],
+   "wide": [
+    [
+     -93,
+     16
+    ],
+    [
+     -86,
+     25
+    ],
+    [
+     -80,
+     32
+    ],
+    [
+     -70,
+     41
+    ],
+    [
+     -60,
+     48
+    ],
+    [
+     -50,
+     54
+    ],
+    [
+     -40,
+     58.5
+    ],
+    [
+     -20,
+     64.5
+    ],
+    [
+     0,
+     67.5
+    ],
+    [
+     30,
+     67
+    ]
+   ],
+   "bridge": 1.6,
+   "alar": 0.11,
+   "tip": 0.09,
+   "apple": 0.8,
+   "point": 1.0,
+   "neck": 0.16,
+   "hollow": 1.0
+  },
+  "irisc": 4598814,
+  "hairline": -9,
+  "bone": 0.12
  },
  "swords": {
   "female": 1,
   "brow": [
-   12,
-   14.8,
+   11.8,
+   12.4,
    33,
-   20.8,
-   46,
-   17.8,
-   4.4
+   19.2,
+   47.5,
+   18.6,
+   4.9
   ],
   "lash": "eyelashes03",
   "person": {
@@ -311,58 +581,124 @@
    "nose/nose-point-width-decr": 0.3,
    "nose/nose-point-up": 0.25,
    "nose/nose-hump-decr": 0.2,
-   "mouth/mouth-scale-horiz-decr": 0.2,
    "mouth/mouth-cupidsbow-incr": 0.3,
-   "mouth/mouth-angles-up": 0.55,
+   "mouth/mouth-angles-up": 0.3,
    "cheek/*-cheek-bones-decr": 0.35,
    "neck/neck-scale-horiz-decr": 0.25,
    "nose/nose-scale-depth-incr": 0.2,
    "chin/chin-prominent-incr": 0.15,
-   "mouth/mouth-lowerlip-volume-decr": 0.25,
-   "mouth/mouth-scale-vert-decr": 0.2,
+   "mouth/mouth-lowerlip-volume-decr": 0.45,
+   "mouth/mouth-scale-vert-decr": 0.3,
    "cheek/*-cheek-volume-decr": 0.45,
    "head/head-scale-horiz-decr": 0.15,
    "head/head-age-decr": 0.6,
-   "head/head-scale-vert-decr": 0.2
+   "head/head-scale-vert-decr": 0.2,
+   "mouth/mouth-trans-backward": 0.6,
+   "mouth/mouth-scale-horiz-incr": 0.42,
+   "mouth/mouth-upperlip-volume-decr": 0.2
   },
   "skin": 15382927,
-  "lip": 12277064,
+  "lip": 11025462,
   "hairs": 640,
   "fill": 0.58,
   "lipw": 24,
-  "lipk": 0.75,
+  "lipk": 0.88,
   "fix": {
    "jaw": 0.14,
    "chin": 0.26,
-   "eye": 0.17,
-   "long": 0.09,
+   "eye": 0.08,
+   "long": 0,
    "lips": 1,
-   "mouth": 0.1,
+   "mouth": 0,
    "thin": 0.32,
    "short": 0.05,
    "nose": 0.07,
-   "tilt": 1.8,
+   "tilt": 0,
    "brow": 0.03,
    "trough": 0.85
   },
-  "iris": 7.12,
-  "browk": 0.78,
+  "iris": 7.2,
+  "browk": 1.15,
   "shadow": [
    0.86,
    0.64,
    0.58
-  ]
+  ],
+  "style": {
+   "lid": [
+    12.7,
+    -2.6,
+    45.0,
+    4.8,
+    5.5,
+    0.6,
+    4.2,
+    0.48
+   ],
+   "wide": [
+    [
+     -94,
+     16
+    ],
+    [
+     -88,
+     23
+    ],
+    [
+     -80,
+     31.5
+    ],
+    [
+     -70,
+     40.5
+    ],
+    [
+     -60,
+     48
+    ],
+    [
+     -50,
+     53.5
+    ],
+    [
+     -40,
+     58
+    ],
+    [
+     -20,
+     64
+    ],
+    [
+     0,
+     67
+    ],
+    [
+     30,
+     66
+    ]
+   ],
+   "bridge": 2.1,
+   "alar": 0.1,
+   "tip": 0.08,
+   "ridge": 0.8,
+   "point": 1.6,
+   "neck": 0.14,
+   "hollow": 1.9
+  },
+  "irisc": 3350813,
+  "hairline": -9,
+  "bone": 0.32
  },
  "girl": {
   "female": 1,
   "brow": [
    13,
-   17.0,
+   16.4,
    30,
-   19.0,
+   18.4,
    43.5,
-   16,
-   4.6
+   15.8,
+   4.8
   ],
   "lash": "eyelashes01",
   "person": {
@@ -384,49 +720,111 @@
    "nose/nose-point-width-decr": 0.3,
    "nose/nose-point-up": 0.25,
    "nose/nose-hump-decr": 0.2,
-   "mouth/mouth-scale-horiz-decr": 0.2,
    "mouth/mouth-cupidsbow-incr": 0.3,
-   "mouth/mouth-angles-up": 0.55,
+   "mouth/mouth-angles-up": 0.5,
    "cheek/*-cheek-bones-decr": 0.35,
    "neck/neck-scale-horiz-decr": 0.25,
    "head/head-round": 0.3,
    "chin/chin-height-decr": 0.35,
    "head/head-age-decr": 0.6,
    "nose/nose-scale-vert-decr": 0.25,
-   "mouth/mouth-lowerlip-volume-decr": 0.25,
-   "mouth/mouth-scale-vert-decr": 0.2,
+   "mouth/mouth-lowerlip-volume-decr": 0.45,
+   "mouth/mouth-scale-vert-decr": 0.3,
    "cheek/*-cheek-volume-decr": 0.25,
    "head/head-scale-horiz-decr": 0.15,
-   "head/head-scale-vert-decr": 0.2
+   "head/head-scale-vert-decr": 0.2,
+   "mouth/mouth-trans-backward": 0.6,
+   "mouth/mouth-scale-horiz-incr": 0.2,
+   "mouth/mouth-upperlip-volume-decr": 0.2
   },
   "skin": 16306870,
-  "lip": 14183016,
-  "browc": 3482653,
+  "lip": 13656668,
+  "browc": 3351322,
   "hairs": 620,
   "fill": 0.5,
   "lipw": 24,
-  "lipk": 0.75,
+  "lipk": 0.88,
   "fix": {
    "jaw": 0.09,
    "chin": 0.22,
-   "eye": 0.27,
-   "long": 0.0,
+   "eye": 0.08,
+   "long": 0,
    "lips": 1,
-   "mouth": 0.18,
+   "mouth": 0,
    "thin": 0.26,
    "short": 0.1,
    "nose": 0.07,
-   "tilt": 0.0,
+   "tilt": 0,
    "brow": 0.02,
    "trough": 0.85
   },
-  "iris": 7.63,
-  "browk": 0.78,
+  "iris": 7.9,
+  "browk": 1.15,
   "shadow": [
    0.86,
    0.64,
    0.58
-  ]
+  ],
+  "style": {
+   "lid": [
+    13.1,
+    -1.2,
+    43.0,
+    0.5,
+    7.4,
+    0.5,
+    5.7,
+    0.5
+   ],
+   "wide": [
+    [
+     -87,
+     18
+    ],
+    [
+     -80,
+     28
+    ],
+    [
+     -72,
+     37
+    ],
+    [
+     -62,
+     47
+    ],
+    [
+     -52,
+     54
+    ],
+    [
+     -42,
+     59.5
+    ],
+    [
+     -20,
+     66
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     30,
+     67
+    ]
+   ],
+   "bridge": 0.9,
+   "alar": 0.13,
+   "tip": 0.1,
+   "apple": 1.4,
+   "point": 0.6,
+   "neck": 0.18,
+   "hollow": 0.2
+  },
+  "irisc": 4993572,
+  "hairline": -9,
+  "bone": 0.0
  },
  "porter": {
   "female": 0,

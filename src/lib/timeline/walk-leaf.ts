@@ -65,7 +65,7 @@ export const lightSwaps = (thin: string): Array<[string, string]> => [
   ['#include <bumpmap_pars_fragment>', `${LEAF_LIGHT}\n#include <bumpmap_pars_fragment>`],
 ];
 /** 缩小看时透明边会把叶子吃掉，补回来。 */
-const FULL = (size: string) => `{ vec2 td = vMapUv * ${size}; float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); /* 柳条细长，补多了会糊成一根带子 */ diffuseColor.a *= 1.0 + mip * (vMapUv.x > .667 ? .05 : .20); }`;
+const FULL = (size: string) => `{ vec2 td = vMapUv * ${size}; float mip = leafMip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); /* 柳条细长，补多了会糊成一根带子 */ diffuseColor.a *= 1.0 + mip * (vMapUv.x > .667 ? .05 : .20); }`;
 /** 每棵树颜色略有深浅：按树根的位置定。 */
 /** 贴图是照着新叶拍的，偏艳：压暗一点、往灰绿靠。 */
 export const DULL = 'vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .87, .84); }';
@@ -82,14 +82,17 @@ const PART = 'if (vPart.x < 1.0 || vPart.y > 0.0) { float g = sieve(); if (g < 1
 
 /** 透明边按多点采样化开，边上不起锯齿。画布自己的透明度不能跟着改，不然边上会透出网页的底色，发白。 */
 export const feather = (material: THREE.Material) => { material.alphaToCoverage = true; material.blending = THREE.CustomBlending; material.blendSrc = THREE.OneFactor; material.blendDst = THREE.ZeroFactor; material.blendSrcAlpha = THREE.ZeroFactor; material.blendDstAlpha = THREE.OneFactor; };
+/** 透明边怎么收：近处叶边要利落；远了一个点里挤着好几片叶子，就按占了几成来画，不然非有即无，满树碎点、锯齿。soft 从 0 到 1。 */
+export const EDGE = (soft: string): [string, string] => ['#include <alphatest_fragment>', `{ float a = diffuseColor.a; float crisp = smoothstep(alphaTest, alphaTest + max(fwidth(a), .001), a); diffuseColor.a = mix(crisp, clamp(a + (sieve() - .5) * .22 * step(.04, a), 0.0, 1.0), ${soft}); if (diffuseColor.a < .05) discard; }`];
 /** 一片片枝叶。thin 透光多少。 */
 export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, sharp: boolean) {
   const material = coat(new THREE.MeshLambertMaterial({ map: leaf.map, alphaTest: .38, side: THREE.DoubleSide, vertexColors: true }), `spray${sharp ? '-soft' : ''}`, {
-    uniforms: { uBand: band, uShadeReach: reach }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; ${SIEVE} ${DULL}`,
+    uniforms: { uBand: band, uShadeReach: reach }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; float leafMip = 0.0; ${SIEVE} ${DULL}`,
     vertex: [...fadeVertex('color.g'), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
     paint: [
       ['#include <map_fragment>', `${PART} { /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
       ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
+      ...(sharp ? [EDGE('smoothstep(.5, 2.0, leafMip)')] : []),
       ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = .85 * (1.0 - smoothstep(uShadeReach * .22, uShadeReach * .70, vPart.z));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
   }); if (sharp) feather(material); return material;

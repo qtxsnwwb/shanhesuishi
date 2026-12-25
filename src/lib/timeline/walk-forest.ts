@@ -2,7 +2,7 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
-import { barkPaint, coat, DULL, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, TINT, WIND, AIR, type Leaf } from './walk-leaf';
+import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
@@ -65,7 +65,7 @@ function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: 
     uniforms, head: `${CARD} uniform vec4 uBand; varying float vShow; varying float vRow;`, pixel: `varying vec4 vCell; varying vec3 vSee, vSide, vLift, vSpread, vHue; varying float vShow, vRow; uniform sampler2D uSheet; uniform float uRows; ${SIEVE} ${LOOK}`,
     vertex: [['#include <begin_vertex>', `vec3 transformed; { vec3 to = cameraPosition - spot.xyz - vec3(0.0, (body.y + body.z) * .5 * form.y, 0.0); float far = distance(spot.xz, cameraPosition.xz); vShow = smoothstep(uBand.x, uBand.y, far); vRow = body.w; vHue = treeTint(spot.xz); if (vShow <= 0.0 || far > uBand.w) { transformed = spot.xyz; vCell = vec4(0.0); vSpread = vec3(0.0); vSide = vLift = vSee = vec3(0.0); } else { stand(to, transformed); float y = max(0.0, transformed.y - spot.y); transformed += windAt(transformed, spot.xz, y, .12 + .03 * y, form.z); } }`]],
     paint: [
-      ['#include <map_fragment>', `{ float g = sieve(); if (g < 1.0 - vShow || (vCell.w > .5 ? g < 1.0 - vSpread.z : g > vSpread.z)) discard; } vec4 seen = peek(vSpread.xy); vec3 rgb = seen.rgb / max(seen.a, .02); diffuseColor = vec4(rgb * rgb * vHue, seen.a);`], ['#include <color_fragment>', ''],
+      ['#include <map_fragment>', `{ float g = sieve(); if (g < 1.0 - vShow || (vCell.w > .5 ? g < 1.0 - vSpread.z : g > vSpread.z)) discard; } vec4 seen = peek(vSpread.xy); vec3 rgb = seen.rgb / max(seen.a, .02); diffuseColor = vec4(rgb * rgb * vHue, seen.a);`], ['#include <color_fragment>', ''], ...(sharp ? [EDGE('.75')] : []),
       ['#include <normal_fragment_begin>', 'vec2 q = vSpread.xy * 2.0 - 1.0; float deep = .84; float blend = 0.0; vec3 nw = normalize(vSide * q.x * .95 + vLift * (q.y * .85 + .10) + vSee * sqrt(max(.05, 1.0 - dot(q, q) * .8)) * .85 + vec3(0.0, .22, 0.0));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
   });

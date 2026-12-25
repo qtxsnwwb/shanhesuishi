@@ -5,16 +5,17 @@ import type { Point } from './city-model';
 import { AIR } from './walk-skin';
 import type { Blocks } from './walk-space';
 
-type Land = { box: [x0: number, z0: number, x1: number, z1: number]; /** 踩秃的地：城里、坊里、院子、大街。 */ bare: Point[][]; /** 园子，长草。 */ green: Point[][]; hills: Point[][]; lakes: Point[][]; rivers: Array<{ line: Point[]; half: number }>; blocks: Blocks };
+type Land = { box: [x0: number, z0: number, x1: number, z1: number]; /** 踩秃的地：城里、坊里、院子、大街。 */ bare: Point[][]; /** 门洞和门前：绿画成九成，墙根的杂草认得出来，不在这里长。 */ lanes?: Point[][]; /** 园子，长草。 */ green: Point[][]; hills: Point[][]; lakes: Point[][]; rivers: Array<{ line: Point[]; half: number }>; blocks: Blocks };
 /** 离岸几米，蓝是多少：岸上 6 米开始发潮，岸边正好一半，水里 5 米以外算深。 */
 const SHORE: Array<[number, number]> = [[6, .1], [3.5, .22], [1.6, .36], [0, .52], [-1.2, .64], [-2.6, .78], [-5, 1]];
 
-export function landMap({ box: [x0, z0, x1, z1], bare, green, hills, lakes, rivers, blocks }: Land, small: boolean) {
+export function landMap({ box: [x0, z0, x1, z1], bare, lanes = [], green, hills, lakes, rivers, blocks }: Land, small: boolean) {
   const [wide, deep] = [x1 - x0, z1 - z0]; const k = (small ? 1024 : 2048) / Math.max(wide, deep); const canvas = document.createElement('canvas'); canvas.width = Math.ceil(wide * k); canvas.height = Math.ceil(deep * k);
   const pen = canvas.getContext('2d')!; pen.fillStyle = '#000'; pen.fillRect(0, 0, canvas.width, canvas.height); pen.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); pen.lineJoin = 'round'; pen.lineCap = 'round';
   const trace = (points: Point[], closed = true) => { pen.beginPath(); points.forEach(([x, z], i) => (i ? pen.lineTo(x, z) : pen.moveTo(x, z))); if (closed) pen.closePath(); };
   const tone = (r: number, g: number, b: number) => `rgb(${[r, g, b].map((v) => Math.round(v * 255)).join()})`;
   pen.fillStyle = tone(0, 1, 0); bare.forEach((ring) => { trace(ring); pen.fill(); });
+  pen.fillStyle = tone(0, .9, 0); lanes.forEach((ring) => { trace(ring); pen.fill(); });
   pen.fillStyle = tone(0, .16, 0); green.forEach((ring) => { trace(ring); pen.fill(); }); pen.fillStyle = tone(0, 1, 0); hills.forEach((ring) => { trace(ring); pen.fill(); }); // 山坡上不撒贴地的草
   // 水：一圈一圈往里加深。每个颜色取大的，几条河连着也不会叠过头。
   pen.globalCompositeOperation = 'lighten';
