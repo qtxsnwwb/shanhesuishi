@@ -124,6 +124,183 @@ def refine(v, jaw=0., chin=0., eye=0., long=0., lips=0., mouth=0., thin=0., shor
     return v
 
 
+UPPER = [12, 14, 11, 10, 9, 1, 0, 2, 3, 4, 5, 6, 7]  # 上下眼皮边上的点，从眼头排到眼尾
+LOWER = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
+
+
+def _lid(order, name):
+    ids = sorted({i for f, _ in base()[2][name] for i in f})
+    return [ids[k] for k in order]
+
+
+def lid_curve(t, spec, up):
+    """眼皮的线：t 从眼头到眼尾。spec 是（眼头 x、高，眼尾 x、高，上眼皮多高、最高处在哪，下眼皮多深、最深处在哪），毫米。"""
+    xi, zi, xo, zo, h, th, d, td = spec
+    peak, tall = (th, h) if up else (td, -d)
+    s = np.clip(t, 0, 1) ** (np.log(.5) / np.log(peak))
+    return xi + (xo - xi) * t, zi + (zo - zi) * t + tall * np.sin(np.pi * s) ** (.82 if up else .95)
+
+
+def stylize(v, lid=None, wide=None, bridge=0., alar=0., tip=0., ridge=0., apple=0., point=0., neck=0., hollow=0., **_):
+    """往国风游戏脸上再走一步，都是直接定尺寸：lid 眼皮的线（见 lid_curve），wide 正面看各高度半张脸多宽 [(高, 宽)…]，
+    bridge 鼻梁垫高几毫米，alar 鼻翼收窄几成，tip 鼻头缩小几成，ridge 眉骨抬高，apple 苹果肌，point 下巴尖往前，neck 脖子收细几成，hollow 颧骨下收进去。"""
+    v = v.copy()
+    c = joint(v, 'l-eye')
+    st = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    skin = np.array(sorted({i for f, _ in base()[2]['body'] for i in f}))
+    mm = lambda: (v - c * np.array([0, 1, 1])) * 100
+    if wide:
+        p = mm()
+        q = p[skin]
+        q = q[(q[:, 2] > -46) & (q[:, 1] > -112) & (np.abs(q[:, 0]) < 85)]
+        want = np.array(sorted(wide), float)
+        at = np.arange(want[0, 0], want[-1, 0] + 1, 3.)
+        now = np.array([np.abs(q[np.abs(q[:, 1] - z) < 5, 0]).max() for z in at])
+        now = np.convolve(np.pad(now, 2, mode='edge'), np.ones(5) / 5, 'valid')
+        k = np.interp(at, want[:, 0], want[:, 1]) / now
+        k = np.convolve(np.pad(k, 3, mode='edge'), np.ones(7) / 7, 'valid')
+        scale = np.interp(p[:, 1], at, k)
+        inner = np.maximum(st(np.abs(p[:, 0]), 14, 40), st(-p[:, 1], 66, 84))
+        v[:, 0] *= 1 + (scale - 1) * inner * st(p[:, 2], -92, -48) * st(p[:, 1], want[0, 0] - 26, want[0, 0]) * st(-p[:, 1], -70, -40)
+    p = mm()
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    face = st(z, -30, -5)
+    push = bridge * np.exp(-(x / 8.5) ** 2) * st(y, -30, -14) * st(-y, -16, -4)
+    push = push + ridge * np.exp(-((x - 22) / 18) ** 2 - ((y - 16) / 7) ** 2) + apple * np.exp(-((x - 34) / 13) ** 2 - ((y + 24) / 11) ** 2)
+    push = push + point * np.exp(-(x / 15) ** 2) * st(-y, 74, 86) * st(-y, 112, 100) - hollow * np.exp(-((x - 42) / 13) ** 2 - ((y + 50) / 14) ** 2)
+    v[:, 2] += push * face / 100
+    v[:, 0] *= 1 - alar * np.exp(-((y + 33) / 9) ** 2) * st(x, 25, 14) * face - tip * np.exp(-((y + 29) / 8) ** 2) * st(x, 13, 7) * face
+    if neck:  # 脖子收细：以脖子中间那根轴往里收，下巴底下慢慢过渡
+        low = st(-y, 88, 122) * st(-y, 215, 165)
+        v[:, 0] *= 1 - neck * low * st(x, 95, 70)
+        v[:, 2] = np.where(low > 0, v[:, 2] - (z + 62) * neck * .55 * low * st(x, 95, 70) / 100, v[:, 2])
+    if lid:
+        cx = (lid[0] + lid[2]) / 2
+        front, r = float((mm()[_lid([5], 'helper-l-eyelashes-2')][0, 2])) + .2, BALL
+        src, dst = [], []
+        p = mm()
+        for order, name, up in ((UPPER, 'helper-l-eyelashes-2', True), (LOWER, 'helper-l-eyelashes-1', False)):
+            a = p[_lid(order, name)]
+            t = (a[:, 0] - a[0, 0]) / (a[-1, 0] - a[0, 0])
+            tx, ty = lid_curve(np.maximum.accumulate(t), lid, up)
+            tz = front - r + np.sqrt(np.maximum(r * r - (tx - cx) ** 2 - ty ** 2, 1.)) + .7
+            keep = st(np.abs(tx - cx), (lid[2] - lid[0]) * .30, (lid[2] - lid[0]) * .5)
+            tz = np.where(tz > a[:, 2], tz, tz * (1 - keep * .85) + a[:, 2] * keep * .85)
+            src += list(a)
+            dst += list(np.stack([tx, ty, tz], 1))
+        body_ = p[skin]
+        body_ = body_[(body_[:, 2] > -25) & (body_[:, 0] > 2)]
+        for a in np.linspace(0, 2 * np.pi, 21)[:-1]:  # 一圈不动的点
+            o = np.array([cx + np.cos(a) * 30, 1 + np.sin(a) * 19])
+            src.append(body_[np.argmin(((body_[:, :2] - o) ** 2).sum(1))])
+            dst.append(src[-1])
+        keep = []  # 挨得太近的控制点只留一个，不然眼角会被扯歪
+        for i in range(len(src)):
+            if all(np.linalg.norm(src[i] - src[j]) > 2.6 for j in keep):
+                keep.append(i)
+        src, dst = np.array(src)[keep], np.array(dst)[keep]
+        phi = lambda d: np.sqrt((d ** 2).sum(-1) + 9.)
+        k = np.linalg.solve(phi(src[:, None] - src[None]) - np.eye(len(src)) * .25, dst - src)
+        ball = np.array(sorted({i for s in 'lr' for g in (f'helper-{s}-eye', f'joint-{s}-eye') for f, _ in base()[2][g] for i in f}))
+        for s in (1, -1):
+            q = p * np.array([s, 1, 1])
+            near = np.hypot((q[:, 0] - cx) / 31, (q[:, 1] - 1) / 21)
+            on = np.flatnonzero((near < 1.25) & (q[:, 2] > -22) & (q[:, 0] > 0))
+            on = np.setdiff1d(on, ball)
+            move = phi(q[on][:, None] - src[None]) @ k * st(near[on], 1.22, .92)[:, None]
+            v[on] += move * np.array([s, 1, 1]) / 100
+    return v
+
+
+@lru_cache(None)
+def _jaws():
+    """嘴周围的点归上唇还是下唇：沿着网格走，离哪边近算哪边。"""
+    import heapq
+    v = shape(person(True)) * 100
+    seam = _seam(v / 100) * 100
+    skin = {i for f, _ in base()[2]['body'] for i in f}
+    lip = np.array(sorted({i for q in _lip_faces() for i in q}))
+    front = v[lip, 2].max()
+    near = {i for i in skin if abs(v[i, 0]) < 45 and abs(v[i, 1] - seam) < 30 and v[i, 2] > front - 45}
+    links = {}
+    for a, b in _edges():
+        if a in near and b in near:
+            links.setdefault(a, []).append(b)
+            links.setdefault(b, []).append(a)
+    mid = [i for i in near if abs(v[i, 0]) < .5 and v[i, 2] > front - 12]
+    seeds = (min(mid, key=lambda i: abs(v[i, 1] - seam - 12)), min(mid, key=lambda i: abs(v[i, 1] - seam + 15)))
+    far = []
+    for one in seeds:
+        d, heap = {one: 0.}, [(0., one)]
+        while heap:
+            r, i = heapq.heappop(heap)
+            if r > d[i]:
+                continue
+            for j in links.get(i, ()):
+                q = r + float(np.linalg.norm(v[i] - v[j]))
+                if q < d.get(j, 1e9):
+                    d[j] = q
+                    heapq.heappush(heap, (q, j))
+        far.append(d)
+    ids = np.array(sorted(near))
+    return ids, np.array([far[0].get(i, 1e9) <= far[1].get(i, 1e9) for i in ids])
+
+
+def shut(v, times=3):
+    """把嘴合上：从正面看两唇之间漏出的缝有多宽，配成左右对称的一条平滑曲线，上唇往下、下唇往上各挪一半。"""
+    v = v.copy()
+    near, above = _jaws()
+    lip = np.array(sorted({i for q in _lip_faces() for i in q}))
+    st = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    half, front = np.abs(v[lip, 0]).max() * 100, v[lip, 2].max() * 100
+    on = set(near.tolist())
+    label = dict(zip(near.tolist(), above.tolist()))
+    tris = [(t, sum(label[i] for i in t) >= 2) for f, _ in base()[2]['body'] if all(i in on for i in f) for t in ((f[0], f[1], f[2]), (f[0], f[2], f[-1])) if len(set(t)) == 3]
+    step = .25
+    for _ in range(times):
+        q = v * 100
+        mid = _seam(v) * 100
+        xs, ys = np.arange(-half, half + step, step), np.arange(mid - 12, mid + 12, step)
+        X, Y = np.meshgrid(xs, ys)
+        depth = [np.full(X.shape, -1e3), np.full(X.shape, -1e3)]
+        for t, up in tris:
+            a, b, c = q[list(t)]
+            area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if area < 1e-6:  # 只算朝前的面，网页里看不见背面
+                continue
+            k1 = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / area
+            k2 = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / area
+            inside = (k1 >= -.001) & (k2 >= -.001) & (k1 + k2 <= 1.001)
+            d = depth[0 if up else 1]
+            d[inside] = np.maximum(d[inside], (a[2] + (b[2] - a[2]) * k1 + (c[2] - a[2]) * k2)[inside])
+        top, low = [], []
+        for k in range(len(xs)):  # 每一列：上唇的下沿、下唇的上沿（只算靠前的那一层）
+            u, l = depth[0][:, k], depth[1][:, k]
+            gu, gl = u > u.max() - 7, l > l.max() - 7
+            top.append(ys[gu].min() if u.max() > -900 else np.nan)
+            low.append(ys[gl].max() if l.max() > -900 else np.nan)
+        top, low = np.array(top), np.array(low)
+        t = xs / half
+        good = np.isfinite(top) & np.isfinite(low) & (np.abs(t) < .97)
+        if not good.any():
+            break
+        even = lambda a: (lambda f: (f + f[::-1]) / 2)(np.interp(t, t[good], a[good]))  # 左右对称，再抹平
+        w = np.exp(-(np.arange(-24, 25) / 12.) ** 2)
+        calm = lambda a: np.convolve(np.pad(even(a), 24, mode='edge'), w / w.sum(), 'valid')
+        gap, line = np.maximum(calm(np.maximum(top - low, 0)), 0), calm(.45 * top + .55 * low)
+        if gap.max() < .3:
+            break
+        tq = q[near, 0] / half
+        g = np.clip(np.interp(tq, t, gap) + .2, 0, 8) * st(np.abs(tq), 1.15, .95)
+        d = q[near, 1] - np.interp(tq, t, line)
+        fade = st(q[near, 2], front - 34, front - 18)
+        v[near, 1] += np.where(above, -.55 * g * st(d, 14, 3), .45 * g * st(-d, 16, 3)) * fade / 100
+    return v
+
+
+BALL = 21.  # 眼珠前面那一片的弧度（毫米），比真人平，眼睛才撑得开
+
+
 @lru_cache(None)
 def _edges():
     f = np.array([q if len(q) == 4 else q + q[-1:] for q, _ in base()[2]['body']])
