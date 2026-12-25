@@ -631,4 +631,6 @@ if __name__ == '__main__':
     M.add('大水法池', dashui_pool, ((9, 6, 17), (0, .4, 0)))
     M.add('喷水塔', jet_tower, ((12, 9, 20), (0, 3.8, 0)))
     more(M)
+    if 'join' in args():  # 只拼其中几件也要写文件
+        M.only = None
     M.save()

@@ -81,13 +81,23 @@ def soften(S, p, at, turn, scale):
     """记下雕花每个点放好以后在哪、朝哪，weather 里换上。"""
     if getattr(p, 'soft', None) is None:
         return
-    m = Y(S.a) @ (Y(turn) if np.isscalar(turn) else np.asarray(turn))
+    m = Y(S.a) @ (np.eye(3) if turn is None else Y(turn) if np.isscalar(turn) else np.asarray(turn))
     v = np.array(p.v) * A(*scale) @ m.T + S.o + Y(S.a) @ np.array(at, float)
     n = p.soft / A(*scale) @ m.T
     SOFT.append((v, n / np.linalg.norm(n, axis=1)[:, None]))
 
 
 SOFT = []
+_put = late.Site.put
+
+
+def _put_soft(self, paint, part, at=(0, 0, 0), turn=None, scale=(1, 1, 1), color=None):
+    """放零件：带着平滑朝向的，顺手记下来。"""
+    soften(self, part, at, turn, scale)
+    return _put(self, paint, part, at, turn, scale, color)
+
+
+late.Site.put = _put_soft
 
 
 def smooth_out(out):
@@ -441,7 +451,7 @@ def drop_part():
     """壁柱上的小花果串，几十处都用，所以是省面的：五颗果、四对折叶。宽约 .5、高 1.5。"""
     p = Part()
     for i, (y, r) in enumerate(((1.36, .10), (1.10, .13), (.80, .125), (.52, .105), (.28, .08))):
-        knob(p, (i % 2 - .5) * .05, y, r * .95, .035, 8)
+        knob(p, (i % 2 - .5) * .05, y, r * .95, .035, 7)
         if i < 4:
             for s in (1, -1):
                 a, b, m = (s * .05, y - .02, .03), (s * .27, y - .22, .05), (s * .19, y - .06, .085)
@@ -489,9 +499,10 @@ def fold(p, root, tip, wide, y, lift, bend=0., teeth=0):
         w = w + bend * L * math.sin(math.pi * t)
         return (x0 + ux * L * t - uz * w, z0 + uz * L * t + ux * w, y + d)
     if teeth:
+        teeth += 2
         ts = [i / teeth for i in range(teeth + 1)]
         ridge = [at(t, 0, lift * (.55 + .45 * math.sin(math.pi * min(1, t * 1.15)) if t < 1 else 0)) for t in ts]
-        w = lambda t: wide * .86 * math.sin(math.pi * min(1, t * .74 + .20)) ** .7
+        w = lambda t: wide * .74 * math.sin(math.pi * min(1, t * .74 + .20)) ** .7
         for s in (1, -1):
             for i in range(teeth):
                 a, b = ts[i], ts[i + 1]
@@ -585,7 +596,7 @@ def shell_part(n=9, w=.52, h=.66, lift=.17):
 def scroll_part(rich=True):
     """C 形卷草，直接起面。样子、大小和 scroll_clay 一样，小处用。"""
     p = Part()
-    k = 1 if rich else .6
+    k = 1 if rich else .54
     n = lambda v: max(4, round(v * k))
     strip(p, spiral((-.60, .36), .25, -math.pi / 2, 1.15, -1, n(12))[::-1] + bend_((-.52, .10), (-.15, -.06), (.34, .02), (.56, .46), n(9)) + spiral((.36, .66), .23, -.35, 1.05, 1, n(11)), [.05, .11, .17, .15, .10, .05], [.07, .11, .13, .12, .08], vein=rich)
     fold(p, (-.08, .10), (.10, .66), .30, .0, .10, -.10, 4 if rich else 0)
@@ -791,8 +802,8 @@ def dolphin_clay():
     for k in (1, -1):
         c.join(c.ball((k * .17, -.50, .52), .07), .02)
         c.join(c.path([(k * .10, -.56, .60), (k * .22, -.46, .64), (k * .27, -.32, .58)], [.04, .05, .02], fine=2), .02)
-        for j in range(3):
-            c.join(c.path([(k * .22, -.22 + j * .06, .46 - j * .14), (k * .40, .02 + j * .05, .50 - j * .16), (k * .44, .18, .42 - j * .15)], [.05, .05, .015], (.6, 1, 1), fine=2), .02)
+        for j in range(2):  # 腮后两片鳍，贴着身子往后收
+            c.join(c.path([(k * .20, -.24 + j * .10, .44 - j * .20), (k * .33, -.02 + j * .08, .52 - j * .20), (k * .33, .20, .50 - j * .18)], [.075, .085, .035], (.55, 1, 1), fine=3), .03)
         c.join(c.path([(0, -.10, 1.30), (k * .20, -.18, 1.46), (k * .40, -.12, 1.58)], [.07, .08, .02], (1, .5, 1), fine=3), .02)
     for j in range(9):  # 背鳍、鳞
         t = j / 8
@@ -822,14 +833,12 @@ def carve(S, name, faces, at, size=1., turn=0., paint='lime', color=MARBLE, flip
         k = (size,) * 3 if np.isscalar(size) else size
         k = (-k[0] if flip else k[0], k[1], k[2])
         S.put(paint, made, at, turn if m is None else m, k, color)
-        soften(S, made, at, turn if m is None else m, k)
         return
     if name == 'lion' and faces < 1200:
         name = 'lionet'
     p = clay_part(name, max(16, faces // 22) if S.far else faces, CARVE[name], lion_clay if name == 'lionet' else None)
     sx, sy, sz = (size,) * 3 if np.isscalar(size) else size
     S.put(paint, p, at, turn if m is None else m, (-sx if flip else sx, sy, sz), color)
-    soften(S, p, at, turn if m is None else m, (-sx if flip else sx, sy, sz))
 
 
 # ---------- 石作 ----------
@@ -902,7 +911,6 @@ def vases(S, a, b, y0, y1=None, color=MARBLE, gap=.34, post=2.6, solid=True, tal
         for j in range(m):
             t = (i + (j + .5) / m * (1 - .3 / (long / n)) + .15 / (long / n)) / n
             S.put(paint, v, a + way * t + up * .12, 0, (1, tall / .62, 1), color)
-            soften(S, v, a + way * t + up * .12, 0, (1, tall / .62, 1))
     if caps:
         pier = once('pier', lambda: Part().box(.34, .93, .34, skip='bt').box(.42, .09, .42, (0, .93, 0), skip='b'))
         for i in range(n + 1):
@@ -914,8 +922,6 @@ def urn(S, x, y, z, k=1., color=MARBLE, paint='lime', flower=None):
     prof = [(.19, 0), (.18, .08), (.07, .17), (.15, .30), (.25, .50), (.27, .66), (.19, .80), (.09, .90), (.16, 1.0), (.08, 1.04), (.07, 1.14), (0, 1.26)]  # 细脚、圆肩、收颈、撇口，口上一个花苞
     p = once(('urn', S.far), lambda: crease(Part().lathe([prof[i] for i in (0, 2, 5, 7, 11)] if S.far else prof, 4 if S.far else 16), 66))
     S.put(paint, p, (x, y, z), 0, (k,) * 3, color)
-    if not S.far:
-        soften(S, p, (x, y, z), 0, (k,) * 3)
     if flower:
         for q in (0, math.pi / 2, math.pi, -math.pi / 2) if not S.far else ():
             carve(S, 'flower', 44, A(x, y + .56 * k, z) + Y(q) @ A(0, 0, .25 * k), .30 * k, q, 'pot', flower)
