@@ -92,7 +92,7 @@ export const restQing = () => { void deco?.then((map) => map?.dispose()); };
 // ---------- 着色 ----------
 /** 每人一份：gait 步子的相位、走没走、肤色深浅；ways 胳膊摆多大、手是不是拢着、小腿抬多高、头多大；dyeA 主色；dyeB 第二种颜色，最后一格是贴哪一格补子；palm 手的颜色，跟着脸走。
  *  骨头的号码和 people.py 一致，另加 11 是辫子：走路时左右轻轻摆，袍子往后撩的时候跟着让一点。 */
-const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; attribute vec4 ways; attribute vec3 dyeA; attribute vec4 dyeB; attribute vec3 palm; uniform vec3 uPivot[11]; uniform float uFold; varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB; varying vec3 vPalm;
+const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; attribute vec4 ways; attribute vec3 dyeA; attribute vec4 dyeB; attribute vec3 palm; uniform vec3 uPivot[11]; uniform float uFold, uThin; varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB; varying vec3 vPalm;
   vec3 tip(vec3 p, vec3 o, float a) { float c = cos(a), s = sin(a); vec3 q = p - o; return o + vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z); }
   vec3 bent(int i, vec3 p, float k) {
     if (i == 11) { float t = clamp((1.52 - p.y) / .62, 0.0, 1.0) * k; return p + vec3(sin(gait.x) * .020 * t * t, 0.0, -.016 * t * t) * gait.y; }
@@ -102,10 +102,12 @@ const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; att
     if (i == 4 || i == 6) { float f = (i == 4 ? -uFold : uFold) * (1.0 - go * (1.0 - ways.y)), c = cos(f), n = sin(f); vec3 o = uPivot[i] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x); p = tip(p, o, (-.08 - .2 * go) * ways.x); }
     if (i >= 3) return tip(p, uPivot[i == 4 ? 3 : i == 6 ? 5 : i] * k, -s * .36 * go * ways.x);
     return p; }
+  /** 头模型的脖子根比清朝的窄领圈粗，往里收一点，后颈才不会穿出领子。uThin 是领圈的高度，0 是不收。 */
+  vec3 slender(vec3 p) { if (uThin < .5) return p; float t = 1.0 - smoothstep(uThin + .035, uThin + .095, p.y); return vec3(p.x * (1.0 - .08 * t), p.y, p.z < -.012 ? -.012 + (p.z + .012) * (1.0 - .15 * t) : p.z); }
   vec3 posed(vec3 p, float k) {
     float top = dot(vec4(equal(floor(bone + .5), vec4(2.0))), load) / dot(load, vec4(1.0)); vec3 neck = vec3(0.0, 1.462, -.02) * k; p = mix(p, neck + (p - neck) * ways.w, top * k);
     return (bent(int(bone.x + .5), p, k) * load.x + bent(int(bone.y + .5), p, k) * load.y + bent(int(bone.z + .5), p, k) * load.z + bent(int(bone.w + .5), p, k) * load.w) / dot(load, vec4(1.0)); }`;
-const VERTEX: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z; vRest = position; vDyeA = dyeA; vDyeB = dyeB; vPalm = palm;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
+const VERTEX: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z; vRest = position; vDyeA = dyeA; vDyeB = dyeB; vPalm = palm;'], ['#include <begin_vertex>', 'vec3 transformed = posed(slender(position), 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
 const PIXEL = 'varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB; varying vec3 vPalm;';
 /** 衣服上哪儿能换颜色：主色在凹凸图的蓝格，第二色和手在颜色图的透明格（0.5 是都没有）。交界处按比例混，不会糊出白边。uOld 是原来就有的衣服，老记法。 */
 const DYED = `uniform float uOld;
@@ -132,7 +134,7 @@ const RELIEF = '{ vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 -
 const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh;
   float speck(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 a = vec4(0.0, 57.0, 113.0, 170.0) + dot(i, vec3(1.0, 57.0, 113.0)); vec4 b = fract(sin(a) * 43758.5453), c = fract(sin(a + 1.0) * 43758.5453); vec4 d = mix(b, c, f.x); return mix(mix(d.x, d.y, f.y), mix(d.z, d.w, f.y), f.z); }
   vec3 scalp(vec3 c) {
-    if (vRest.y < uNeck + (.05 - vRest.z) * .26) discard; // 领子里头的脖子不画，免得从后领露出来
+    if (vRest.y < uNeck + (.05 - vRest.z) * .36) discard; // 领子里头的脖子不画，免得从后领露出来
     float x = abs(vRest.x), back = .063 - vRest.z, up = vRest.y - 1.592; bool lady = uScalp > 1.5 && uScalp < 2.5;
     float front = (lady ? .070 : .073) - .006 * smoothstep(.014, .030, x) - .042 * smoothstep(.030, .064, x); float nape = back > .045 ? -.045 - .055 * smoothstep(.07, .12, back) : .9; float temple = x > .058 && back > .022 ? -.004 - .020 * smoothstep(.030, .045, back) : .9;
     float line = max(min(min(front, nape), temple), back > .045 && back < .085 && x > .062 ? .018 : -.9); float in_ = up - line + (speck(vRest * 900.0) - .5) * .006;
@@ -213,7 +215,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   const HAND = new THREE.Color(0xc6946c); const SCALPS = { shave: 1, comb: 2, bald: 3 };
   const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, ours = true) => pool(`face|${name}|${scalp}|${tint}|${ours}`, () => {
     const head = set.heads[name]; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
-    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: !ours ? -9 : scalp === 'comb' ? 1.292 : 1.366 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
+    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: !ours ? -9 : scalp === 'comb' ? 1.424 : 1.440 }, uThin: { value: !ours ? 0 : scalp === 'comb' ? 1.424 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
     return [[head.kit.parts['face~mid'], head.kit.parts['face~far'], skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
   });
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {
@@ -237,7 +239,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; const [a, b, hand] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const place = (pair: [Pool, Pool], near: boolean, one: Walker, look: Look, cell: number, tone: number) => {
     const row = near && pair[0].n < pair[0].room ? pair[0] : pair[1]; if (row.n >= row.room) return; const i = row.n; row.n += 1; row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn));
-    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? 1 : .66) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b);
+    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? 1 : .42) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b);
   };
   /** 十三米以内用细的，远处用省面的。 */
   const draw = (folks: Walker[], me: { x: number; z: number }) => {

@@ -43,6 +43,45 @@ ARM = {'coat': .62, 'jacket': .30, 'dress': .84, 'tunic': .74}  # 袖子到小�
 LADIES = ('dress', 'skirt', 'tunic')
 
 
+def soften(p, n, far=.030):
+    """肩头抹圆：清朝衣服肩上没有接缝，裁片缝起来的那道棱要化开。只动肩头一小块，慢慢过渡到别处。"""
+    x, z = np.abs(p[:, 0]), p[:, 2]
+    w = st(x, .085, .125) * st(-x, -.245, -.205) * st(z, 1.24, 1.31)
+    out = p.copy()
+    for s in (1, -1):
+        on = np.where((w > .01) & (p[:, 0] * s > 0))[0]
+        near = np.where((x > .05) & (x < .29) & (z > 1.19) & (p[:, 0] * s > 0))[0]
+        near = near[::max(1, len(near) // 5000)]
+        for i in np.array_split(on, max(1, len(on) // 400)):
+            d = ((p[i][:, None] - p[near][None]) ** 2).sum(2)
+            k = np.exp(-d / (far * .55) ** 2) * (n[i] @ n[near].T > .2)
+            mean = k @ p[near] / k.sum(1)[:, None]
+            move = ((mean - p[i]) * n[i]).sum(1) + .0035  # 只沿着面往里外挪；磨平会缩进去一点，补回来
+            out[i] += n[i] * (move * w[i])[:, None]
+    return out
+
+
+def crisp(ob, rest, cut):
+    """领口、大襟那一带的面再切细两刀：镶边只有几毫米宽，面太大画出来是锯齿。"""
+    if cut in ('coat', 'jacket', 'skirt'):
+        return rest
+    import bmesh
+    far = np.full(len(rest), 9.)
+    for a, b in zip(LAPEL[:-1], LAPEL[1:]):
+        far = np.minimum(far, P.band(rest[:, 0], rest[:, 2], a, b)[0])
+    on = (rest[:, 1] < .012) & (far < .034) | (rest[:, 2] > 1.34) & (np.abs(np.hypot(rest[:, 0], rest[:, 1] - .02) - .094) < .014)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if on[e.verts[0].index] and on[e.verts[1].index]], cuts=2, use_grid_fill=True)
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    r = np.empty(len(ob.data.vertices) * 3, 'f4')
+    ob.data.attributes['rest'].data.foreach_get('vector', r)
+    return r.reshape(-1, 3).astype(float)
+
+
 class Cloth:
     """一件衣服，和往上画花边、纽扣的工具。x、y、z 是裁剪时（胳膊张开）的位置，画起来不歪。"""
 
@@ -51,7 +90,9 @@ class Cloth:
         self.female = cut in LADIES
         self.final = short_arm(ARM[cut]) if cut in ARM else P.NARROW
         self.ob, rest, self.bones = sew(self.look, self.female, CUTS[cut], P.profile, self.final)
+        rest = crisp(self.ob, rest, cut)
         self.p, self.n = points(self.ob), normals(self.ob)
+        self.p = soften(self.p, self.n)
         self.x, self.y, self.z = rest.T
         self.arm = armness(rest, self.bones)
         self.body, self.front = self.arm < .3, (self.y < .012) & (self.arm < .3)
@@ -88,7 +129,7 @@ class Cloth:
         for line, x, on in ((LAPEL, self.x, self.front), (SIDE, self.around, self.body)):
             for a, b in zip(line[:-1], line[1:]):
                 far = np.where(on, np.minimum(far, P.band(x + side, self.z, a, b)[0]), far)
-        self.put(st(wide - far, -.0012, .0012) * self.body, rgb, dye, lift, tone)
+        self.put(st(wide - far, -.0020, .0020) * self.body, rgb, dye, lift, tone)
 
     def off(self, a, b):
         """离纽扣中心横着多远；腋下以后的纽扣 a 是离大襟边多远。"""
@@ -153,6 +194,33 @@ def ring(rgb, dye=FIXED, high=.030, r=(.066, .069), low=1.432, tilt=.30, thick=.
     return modify(ob, 'SOLIDIFY', thickness=thick, offset=1)
 
 
+def yoke(c, rgb=None, dye=MAIN, r=(.066, .069), low=1.432, high=.030, tilt=.30):
+    """领圈和衣服之间的垫布：从领圈腰里斜着接到衣服底下，后领那儿就不会露出缝来。"""
+    from mathutils import Vector
+    tree, n, m = P.surface(c.ob), 40, 7
+    a = np.linspace(-math.pi, math.pi, n, endpoint=False)
+    x, y = np.sin(a), -np.cos(a)
+    start = low - .011 + (y + 1) * r[1] * tilt * .55 + .3 * high
+    away = np.linspace(0, .075, m)
+    zs, gone = np.full((m, n), np.nan), np.tile(away[:, None], n)
+    zs[0] = start
+    for j in range(1, m):
+        for i in range(n):
+            hit = tree.ray_cast(Vector((x[i] * (r[0] * 1.07 + away[j]), .012 + y[i] * (r[1] * 1.07 + away[j]), 1.62)), Vector((0, 0, -1)))
+            if hit[0] and hit[0][2] > 1.385:
+                zs[j, i] = hit[0][2] - .012
+    for i in range(n):
+        ok = ~np.isnan(zs[:, i])
+        last = np.where(ok)[0][:4][-1]  # 塞进衣服底下三四厘米就够；再往外出了身子，会从前胸后背支出来
+        gone[last:, i] = away[last]
+        zs[:, i] = np.interp(gone[:, i], away[ok], zs[ok, i])
+    ob = tube_([np.stack([x * (r[0] * 1.07 + gone[j]), .012 + y * (r[1] * 1.07 + gone[j]), zs[j]], 1) for j in range(m)], n, 'yoke')
+    k = np.ones((n * m, 4))
+    k[:, :3] = np.outer(.92 + .06 * noise(points(ob), 60, 2), np.ones(3) * .8 if rgb is None else rgb)
+    k[:, 3] = dye if rgb is None else FIXED
+    return colour(ob, k)
+
+
 def across():
     """小臂的两根横轴：头一根朝外，是手背那边。"""
     x = np.cross((0, 1, 0), FORE)
@@ -198,12 +266,19 @@ def mouth(c, rgb=None, dye=FIXED, wide=.016, out=.0025):
     x, y = across()
     on = (c.arm > .5) & (c.p[:, 0] > 0)
     q = c.p[on] - E_
-    u = q @ FORE
+    u, side = q @ FORE, np.hypot(q @ x, q @ y)
+    side = side < c.look['sleeve'] + .075
+    q, u = q[side], u[side]  # 身侧的布也沾着一点胳膊的份，离小臂远的不算
     end = np.quantile(u, .995)
     near = u > end - .022
     q, u = q[near], u[near]
     flat = np.stack([q @ x, q @ y], 1)
-    mid = (flat.max(0) + flat.min(0)) / 2
+    mid = np.median(flat, 0)
+    for _ in range(4):
+        r = np.linalg.norm(flat - mid, axis=1)
+        keep = r < np.median(r) * 1.5
+        mid = (np.quantile(flat[keep], .97, 0) + np.quantile(flat[keep], .03, 0)) / 2
+    flat = flat[np.linalg.norm(flat - mid, axis=1) < np.median(r) * 1.5]
     a, r = np.arctan2(*(flat - mid).T[::-1]), np.linalg.norm(flat - mid, axis=1)
     way = np.linspace(-math.pi, math.pi, n, endpoint=False)
     gap = np.abs((a[None] - way[:, None] + math.pi) % (2 * math.pi) - math.pi)
@@ -229,7 +304,14 @@ def feet(kind, hem, female=False, trouser=0x3a3f4a, second=False, shoe=0x16130f,
         on = p[:, 2] > {'boots': .33, 'shoes': .088, 'bare': .44}[kind]
         c[on, :3] = c[on, :3] / np.maximum(hexed(trouser), 1e-3) * .80
         c[on, 3] = SECOND
-    return colour(ob, c)
+    colour(ob, c)
+    if kind != 'bare':  # 鞋底收窄、两头收圆，不然像踩着一块木板
+        t = (p[:, 1] + .055) / .125
+        w = st(-p[:, 2], -.040, -.026)
+        p[:, 0] += (p[:, 0] - .100) * (np.sqrt(np.clip(1 - np.abs(t) ** 3 * .62, .1, 1)) * .88 - 1) * w
+        p[:, 1] += (p[:, 1] + .055) * -.10 * w
+        place(ob, p)
+    return ob
 
 
 def hands(female=False, grip=.55, grip_l=None):
@@ -278,8 +360,8 @@ def gua():
     c.dots(spots, .0068, GILT)
     c.cuff(.004, INK)
     c.put(st(SEW['coat']['hem'] + .005 - c.z, -.001, .001) * c.body, INK)
-    parts = [(c.done(), 'robe', 2300), (low, 'robe', 1000)]
-    parts.append((ring(PALE, high=.034), 1, 240))
+    parts = [(c.done(), 'robe', 2800), (low, 'robe', 1000)]
+    parts += [(ring(PALE, high=.034), 1, 240), (yoke(c, NAVY), 1, 200)]
     parts += two(mouth(c, NAVY * .8), 4, 6, 200)
     return parts + two(hoof(NAVY * .9, GILT * .8), 4, 6, 150) + hands() + two(feet('boots', .13), 'legL', 'legR', 300)
 
@@ -296,7 +378,7 @@ def ma():
     c.dots(spots, .0066, GILT * .9)
     c.cuff(.005, INK)
     c.put(st(SEW['jacket']['hem'] + .006 - c.z, -.001, .001) * c.body, INK)
-    parts = [(c.done(), 'robe', 1500), (low, 'robe', 1800), (ring(PALE, high=.028), 1, 220)]
+    parts = [(c.done(), 'robe', 1500), (low, 'robe', 1800), (ring(PALE, high=.028), 1, 220), (yoke(c, None, SECOND), 1, 200)]
     parts += two(mouth(c, INK), 4, 6, 200) + two(mouth(inner, NAVY), 4, 6, 200)
     return parts + hands() + two(feet('boots', .13), 'legL', 'legR', 300)
 
@@ -305,7 +387,7 @@ def pao():
     """一件长袍，不罩褂子：太监、读书人。"""
     c = robe()
     c.cuff(.004, NAVY)
-    return [(c.done(), 'robe', 3000), (ring(PALE, high=.024), 1, 220)] + two(mouth(c, NAVY), 4, 6, 200) + hands() + two(feet('shoes', .13), 'legL', 'legR', 300)
+    return [(c.done(), 'robe', 3500), (ring(PALE, high=.024), 1, 220), (yoke(c), 1, 200)] + two(mouth(c, NAVY), 4, 6, 200) + hands() + two(feet('shoes', .13), 'legL', 'legR', 300)
 
 
 def duan():
@@ -320,7 +402,7 @@ def duan():
     keep, P.CUTS['short'] = P.CUTS['short'], CUTS['short']
     sash = P.edges(dict(SEW['short'], sash=.024, sash_c=0x4a4338, tails=1, belt=1.02), coat)
     P.CUTS['short'] = keep
-    parts = [(coat, 'robe', 2300), (sash, 0, 420), (ring(WARM * .8, high=.018), 1, 200)] + two(mouth(c, WARM), 4, 6, 200)
+    parts = [(coat, 'robe', 2300), (sash, 0, 420), (ring(WARM * .8, high=.018), 1, 200), (yoke(c), 1, 200)] + two(mouth(c, WARM), 4, 6, 200)
     leg = feet('shoes', .70, trouser=0xffffff, second=True, cut='short')
     p, k = points(leg), colours(leg).copy()
     tie = (p[:, 2] > .115) & (p[:, 2] < .175)  # 扎腿带
@@ -390,7 +472,7 @@ def jia():
 def lama():
     """喇嘛：长袍，斜披红氆氇，从左肩搭下来。"""
     c = robe()
-    parts = [(c.done(), 'robe', 2300), (ring(np.ones(3) * .8, SECOND, high=.022), 1, 160)] + two(mouth(c, None, MAIN), 4, 6, 200)
+    parts = [(c.done(), 'robe', 2800), (ring(np.ones(3) * .8, SECOND, high=.022), 1, 160), (yoke(c), 1, 200)] + two(mouth(c, None, MAIN), 4, 6, 200)
     k = Clay((-.32, -.28, .26), (.32, .28, 1.49), .0044)
     a, b, yc = P.profile(k.z, CUTS['robe'])
     y = k.y - yc
@@ -434,7 +516,7 @@ def qi():
     c.put(st(.0026 - np.abs(c.z - hem - .037), -.001, .001) * c.body, GILT * .8, lift=.0036)
     c.dots(KNOTS, .0062, GILT)
     c.dirt(hem)
-    parts = [(c.done(), 'robe', 3000), (ring(np.ones(3) * .8, SECOND, high=.012, r=(.064, .067)), 1, 140)]
+    parts = [(c.done(), 'robe', 3500), (ring(np.ones(3) * .8, SECOND, high=.012, r=(.064, .067)), 1, 140), (yoke(c, None, SECOND), 1, 200)]
     parts += two(mouth(c, None, SECOND), 4, 6, 200) + two(sleeve_in(.80, .043), 4, 6, 90) + hands(True, .45)
     return parts + two(shrink_foot(feet('shoes', hem, True, trouser=0xcfc8ba, shoe=0x8c3a34), .80, .092, .006), 'legL', 'legR', 260)
 
@@ -462,7 +544,7 @@ def ao():
     for q in (1, -1):  # 两边开衩，衩口镶边
         c.put(st(.016 - np.abs(c.around - q * .298), -.001, .001) * (c.z < .84) * c.body, trim, lift=.003)
     c.dots(KNOTS, .0060, GILT)
-    parts = [(c.done(), 'robe', 2300), (low, 'robe', 1300), (ring(A(.62, .60, .54), high=.034, r=(.056, .060), low=1.430), 1, 200)]
+    parts = [(c.done(), 'robe', 2800), (low, 'robe', 1300), (ring(A(.62, .60, .54), high=.034, r=(.056, .060), low=1.430), 1, 200), (yoke(c, trim, r=(.056, .060)), 1, 200)]
     parts += two(mouth(c, trim), 4, 6, 200) + two(sleeve_in(.72, .046), 4, 6, 90) + hands(True, .45)
     return parts + two(shrink_foot(feet('shoes', .035, True, trouser=0xcfc8ba, shoe=0x7a2f34), .62, .080, -.010), 'legL', 'legR', 160)
 
@@ -573,7 +655,12 @@ def export(name):
                     d = colours(ob)[:, 3]
                     colour(ob, np.stack([d > .75, np.abs(d - .25) < .1, np.abs(d - .5) < .1, d * 0 + 1], 1).astype(float))
             how_ = 'color' if what == 'mark' else what
-            np.save(room / f'half-{what}.npy', bake(highs, low, 1024, .012, 1, what, (how_,))[how_])
+            # 离得近的先烘；减过面的地方差得远，没打中的再放远一点补（一上来就放远，袖子会烘上身侧的花边）
+            got, more = (bake(highs, low, 1024, q, 1, f'{what}{q}', (how_,))[how_] for q in (.009, .024))
+            if what == 'color':
+                np.save(room / 'miss.npy', got.sum(2) < 1e-6)
+            got[np.load(room / 'miss.npy')] = more[np.load(room / 'miss.npy')]
+            np.save(room / f'half-{what}.npy', got)
             (room / f'half-{what}.npy').replace(room / f'{what}.npy')
             say('烘', what)
     for ob in highs:

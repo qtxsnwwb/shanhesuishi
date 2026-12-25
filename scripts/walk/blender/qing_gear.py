@@ -119,7 +119,7 @@ def ling():
         for far, col in ((1., 0xa8843a), (.76, 0x2a8a92), (.46, 0x1a2a66)):
             rgb[q < far] = hexed(col) * 1.15
         return rgb
-    return ribbon([(.026, 1.764), (.060, 1.770), (.110, 1.752), (.150, 1.712), (.172, 1.650), (.180, 1.580), (.180, 1.505), (.176, 1.440)], [.007, .008, .009, .012, .020, .031, .036, .024], ink, 'ling', 6, 30)
+    return ribbon([(.022, 1.757), (.055, 1.751), (.100, 1.728), (.140, 1.704), (.166, 1.672), (.172, 1.610), (.168, 1.535), (.160, 1.465)], [.007, .008, .009, .012, .020, .031, .036, .024], ink, 'ling', 6, 30)
 
 
 def guapi():
@@ -392,10 +392,30 @@ def face_of(cut):
     return at
 
 
+def hug(cut):
+    """把一个点推到衣服外头刚好贴着：胸前背后平着推，过了胸口往上就顺着肩膀的弧面推。"""
+    from mathutils import Vector
+    c = Q.Cloth(cut)
+    ob = c.done()
+    place(ob, points(ob) * A(*P.SLIM[c.female], 1))
+    tree = P.surface(ob)
+    drop(ob)
+
+    def out(p, off):
+        mid = A(0, 0, min(p[2], 1.24))
+        way = (p - mid) / np.linalg.norm(p - mid)
+        hit = tree.ray_cast(Vector(mid + way * .6), Vector(-way))
+        if hit[0] is None:
+            return p
+        q = A(*hit[0])
+        return q + way * off if np.linalg.norm(q - p) < .07 else p
+    return out
+
+
 def chao(cut):
     """朝珠：一百零八颗（这里约七十颗），四颗大的「佛头」，胸前两边垂三小串「纪念」。"""
     slim = P.SLIM[cut in Q.LADIES]
-    at = face_of(cut)
+    at, out = face_of(cut), hug(cut)
     front = [(0, 1.080), (.030, 1.092), (.056, 1.130), (.072, 1.190), (.079, 1.260), (.080, 1.320), (.082, 1.372), (.087, 1.408)]
     half = [A(x * slim[0], at(x * slim[0], z * slim[1]) - .010, z * slim[1]) for x, z in front]
     half += [A(x * slim[0], y, z * slim[1]) for x, y, z in ((.094, -.030, 1.452), (.092, .035, 1.462), (.068, .088, 1.470), (0, .108, 1.474))]
@@ -405,6 +425,10 @@ def chao(cut):
     fine = np.array(fine + [half[-1]])
     for _ in range(12):
         fine[1:-1] = (fine[:-2] + 2 * fine[1:-1] + fine[2:]) / 4
+    fine = np.array([out(q, .0075) for q in fine])
+    for _ in range(6):
+        fine[1:-1] = (fine[:-2] + 2 * fine[1:-1] + fine[2:]) / 4
+    fine = np.array([q if np.linalg.norm(out(q, .0065) - A(0, 0, min(q[2], 1.24))) < np.linalg.norm(q - A(0, 0, min(q[2], 1.24))) else out(q, .0065) for q in fine])
     gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
     n = 36
     line = np.stack([np.interp(np.linspace(0, gone[-1], n), gone, fine[:, k]) for k in range(3)], 1)
