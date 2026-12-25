@@ -7,22 +7,22 @@ import { AIRS, LOOKS, makeSky, type Hour } from '../../src/lib/timeline/walk-sky
 import { AIR, useTone } from '../../src/lib/timeline/walk-skin';
 
 type One = { role: QingRole; x: number; z?: number; /** 度，0 是朝着镜头。 */ way?: number; phase?: number; moving?: boolean; color?: number; look?: number };
-type Shot = { list: One[]; from: [number, number, number]; to: [number, number, number]; fov?: number; hour?: Hour; far?: boolean; /** 名字写在脚下。 */ names?: boolean; w?: number; h?: number };
+type Shot = { list: One[]; from: [number, number, number]; to: [number, number, number]; fov?: number; hour?: Hour; far?: boolean; /** 名字写在脚下。 */ names?: boolean; /** 只要这几种，别的还没做好时用。 */ roles?: QingRole[]; w?: number; h?: number };
 let stage: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; crowd: ReturnType<typeof makeQingCrowd>; sky: ReturnType<typeof makeSky>; sun: THREE.DirectionalLight; tags: HTMLElement } | null = null;
 const ALL: Folk[] = ['man', 'woman', 'porter', 'guard', 'monk', 'elder', 'farmer', 'warden', 'official', 'eunuch', 'maid', 'consort', 'student'];
 
-async function open() {
-  if (stage) return stage; const [set, cast] = await Promise.all([loadQing(ALL, ['player', 'playerlady']), loadCast('qing', 'scholar', [])]); if (!set || !cast) throw new Error('清朝的人没下载成');
+async function open(roles?: QingRole[]) {
+  if (stage) return stage; const [set, hair] = await Promise.all([roles ? loadQing([], roles) : loadQing(ALL, ['player', 'playerlady']), new THREE.TextureLoader().loadAsync('/walk/heads/hair.webp')]); if (!set) throw new Error('清朝的人没下载成'); hair.colorSpace = THREE.SRGBColorSpace; hair.anisotropy = 4;
   document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;background:#888;overflow:hidden;font:600 15px "Microsoft YaHei",sans-serif;color:#fff';
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(renderer.domElement); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; useTone(renderer);
   const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(30, 1, .1, 4000); const sky = makeSky({ name: '清', walk: {} } as unknown as City, false); scene.add(sky.group); sky.deepen(renderer, scene);
   const sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.setScalar(3072); sun.shadow.normalBias = .02; Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 500 }); scene.add(sun, sun.target);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a8f80, roughness: .95 })); ground.receiveShadow = true; scene.add(ground);
-  const crowd = makeQingCrowd(set, cast.hair, 60); crowd.group.children.forEach((mesh) => { mesh.castShadow = false; }); scene.add(crowd.group); const tags = document.createElement('div'); document.body.append(tags);
+  const crowd = makeQingCrowd(set, hair, 60); crowd.group.children.forEach((mesh) => { mesh.castShadow = false; }); scene.add(crowd.group); const tags = document.createElement('div'); document.body.append(tags);
   stage = { renderer, scene, camera, crowd, sky, sun, tags }; return stage;
 }
-export async function show({ list, from, to, fov = 30, hour = 'day', far = false, names = false, w = 1600, h = 900 }: Shot) {
-  const { renderer, scene, camera, crowd, sky, sun, tags } = await open(); renderer.setSize(w, h); camera.fov = fov; camera.aspect = w / h; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+export async function show({ list, from, to, fov = 30, hour = 'day', far = false, names = false, roles, w = 1600, h = 900 }: Shot) {
+  const { renderer, scene, camera, crowd, sky, sun, tags } = await open(roles); renderer.setSize(w, h); camera.fov = fov; camera.aspect = w / h; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   sky.set(hour); const air = AIRS[hour]; sun.color.setRGB(...air.sun); sun.intensity = air.power; sun.position.set(...LOOKS[hour].from); renderer.toneMappingExposure = air.bright; renderer.toneMapping = THREE.CustomToneMapping; scene.environmentIntensity = AIR.uAmple.value = air.env;
   const folks = list.map((one, i) => ({ kind: 'man' as Folk, role: one.role, x: one.x, y: 0, z: one.z ?? 0, way: ((one.way ?? 0) * Math.PI) / 180, size: ['maid', 'consort', 'dame', 'bannerwoman', 'hanwoman', 'girl', 'playerlady'].includes(one.role) ? .93 : 1, phase: one.phase ?? i * 1.7, moving: one.moving ?? false, robe: 0, color: one.color ?? i * 7, look: one.look ?? .5 }));
   crowd.draw(folks, far ? { x: 9999, z: 0 } : { x: camera.position.x * 0, z: 0 }); renderer.render(scene, camera); await new Promise((done) => { setTimeout(done, 200); }); renderer.render(scene, camera);

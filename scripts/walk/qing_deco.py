@@ -54,11 +54,11 @@ def cloud(d, x, y, s, col, rim=GOLD):
     stroke(d, [(x + .07 * s, y + .035 * s), (x + .12 * s, y + .045 * s), (x + .16 * s, y + .030 * s)], [.022 * s, .012 * s, .004 * s], col)
 
 
-def waves(d, y0, w=1., rock=True, x0=0.):
+def waves(d, y0, w=1., rock=True, x0=0., foot=(*BLUES, GOLD)):
     """海水江崖：下面斜的水脚，上面一排排浪，中间几块山石。"""
     for x in np.arange(-.3, w + .3, .030):
         i = int(round(x / .030)) % 5
-        d.line([P(x0 + x, 1.), P(x0 + x + .10, y0 + .13)], fill=(BLUES + [GOLD])[i], width=int(.020 * S))
+        d.line([P(x0 + x, 1.), P(x0 + x + .10, y0 + .13)], fill=foot[i], width=int(.020 * S))
     for r, (yy, h) in enumerate(((y0 + .035, 0), (y0 + .075, .5), (y0 + .115, 0))):
         for x in np.arange(-.12, w + .12, .120):
             cx = x0 + x + h * .120
@@ -242,7 +242,7 @@ def flowers():
 
 def sea():
     im, d = cell(2)
-    waves(d, .30, 2.)
+    waves(d, .30, 2., foot=((34, 58, 102), (52, 84, 130), (34, 58, 102), (84, 120, 154), (150, 118, 66)))
     return im
 
 

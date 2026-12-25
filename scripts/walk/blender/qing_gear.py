@@ -41,60 +41,100 @@ def radial(c, y0=.012):
     return np.sqrt((c.x / .088) ** 2 + ((c.y - y0) / .106) ** 2)
 
 
+def lathe(rows, n=36, wave=None, tilt=.13, round_=False):
+    """一圈圈转出来的东西：rows 是 [(半径, 高)…]。帽子的半径按头围算，1 是刚好贴头；round_ 是正圆，半径用米。"""
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    out = []
+    for j, (r, z) in enumerate(rows):
+        k = r * (wave(a, j) if wave else 1)
+        x, y = -np.sin(a) * k * (1 if round_ else .097), np.cos(a) * k * (1 if round_ else .116)
+        out.append(np.stack([x, .012 + y, z - y * tilt], 1))
+    ob = Q.tube_(out, n, 'lathe')
+    c = np.ones((len(rows) * n, 4))
+    c[:, 3] = 0
+    return colour(ob, c)
+
+
+def dye_(ob, rgb, dye=0., vary=.2, scale=140):
+    p = points(ob)
+    c = np.ones((len(p), 4))
+    c[:, :3] = (rgb(p) if callable(rgb) else np.outer(1 + vary * noise(p, scale, 3) + vary * .5 * noise(p, scale * .3, 5), rgb))
+    c[:, 3] = dye
+    return colour(ob, c)
+
+
+def knob(z, rgb, dye, size=1., foot=True):
+    """帽顶上的顶子（或小帽的结子）。"""
+    ball = [(.0068, 0), (.0110, .004), (.0132, .0105), (.0112, .0175), (.0062, .0215), (.0004, .0228)]
+    top = dye_(lathe([(r * size, z + (.0095 if foot else 0) + h * size) for r, h in ball], 14, None, 0, True), rgb, dye, .05)
+    if not foot:
+        return [top]
+    return [top, dye_(lathe([(.017, z - .006), (.0165, z), (.0105, z + .003), (.0095, z + .007), (.0125, z + .0095), (.0062, z + .0105)], 14, None, 0, True), GILT * 1.2, 0, .1)]
+
+
 # ---------- 帽子 ----------
 def nuan(fur=FUR, tall=1., flare=1.):
     """暖帽：一圈皮毛帽檐往上翻，帽顶盖满红缨，顶子是第二种颜色。"""
-    c = Clay((-.16, -.17, 1.58), (.16, .20, 1.83), .0021)
-    q = radial(c)
-    tilt = (c.y - .012) * .13
-    z = c.z + tilt  # 前高后低
-    t = np.clip((z - 1.628) / .066, 0, 1)
-    out = (1.0 + (.20 * flare) * t ** 1.3) * .097
-    brim = np.maximum(np.abs(q * .097 - out - .003) - .0085 * (1 - .35 * t), np.maximum(z - 1.696 * 1. - .0, 1.622 - z))
-    c.join(brim)
-    c.d = c.d + .0016 * noise(np.stack([c.x.ravel(), c.y.ravel(), c.z.ravel()], 1), 230, 4).reshape(c.d.shape) * (c.d < .02)
-    peak = 1.752 * tall + 1.752 * 0
-    dome = q * .097 - (.099 - .097 * np.clip((z - 1.672) / (peak - 1.672), 0, 1.2) ** 1.55)
-    dome = np.maximum(dome * .8, np.maximum(1.655 - z, z - peak))
-    ang = np.arctan2(c.x, c.y - .012)
-    dome = dome + .0017 * np.sin(ang * 46 + np.sin(z * 120) * .7)
-    c.join(dome, .002)
-    c.join(np.maximum(c.egg((0, .012, 1.60), (.0885, .107, .105)), np.maximum(1.612 - z, z - 1.66)), .002)
-    base = peak + .004
-    c.join(c.rod((0, .012, base - .012), (0, .012, base + .006), .012, .010), .002)
-    c.join(c.ball((0, .012, base + .021), .0125), .002)
-    red = lambda p: np.outer(1 + .30 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .012) * 46 + 1.2) + .15 * noise(p * A(1, 1, .2), 200, 3), RED * 1.1)
-    zz = lambda p: p[:, 2] + (p[:, 1] - .012) * .13
-    r = lambda p: np.hypot(p[:, 0] / .088, (p[:, 1] - .012) / .106)
-    ink = pick((lambda p: p[:, 2] > base + .009 - 0, WHITE * 1.1, Q.SECOND), (lambda p: p[:, 2] > base - .008, GILT * 1.2, 0),
-               (lambda p: (zz(p) > 1.676) & (r(p) < 1.02 - 1.0 * np.clip((zz(p) - 1.69) / .062, 0, 1) ** 1.6 + .10), red, 0), (None, fur, 0))
-    return P.sculpt(c, 'nuan', ink, 1)
+    rnd = np.random.RandomState(3)
+    f = lambda r: 1.02 + (r - 1.02) * flare
+    fuzz_ = lambda a, j: 1 + .010 * np.sin(a * 13 + j * 2.1) * np.sin(a * 5 + j) + rnd.uniform(-.006, .006, len(a))
+    brim = lathe([(.96, 1.618), (1.00, 1.614), (f(1.05), 1.622), (f(1.09), 1.640), (f(1.13), 1.660), (f(1.165), 1.679), (f(1.170), 1.691), (f(1.145), 1.698), (f(1.10), 1.694), (1.05, 1.678), (1.02, 1.655)], 44, fuzz_)
+    dye_(brim, lambda p: np.outer(1 + .45 * noise(p * A(1, 1, .35), 420, 3) + .25 * noise(p, 60, 4), fur * 1.25))
+    p = points(brim)
+    c = colours(brim).copy()
+    c[:, :3] *= (1 + .9 * st(p[:, 2] + (p[:, 1] - .012) * .13, 1.675, 1.698))[:, None]  # 毛尖迎着光亮一点
+    colour(brim, c)
+    silk = lambda a, j: 1 + (.012 + .012 * (j % 2)) * np.sin(a * 26 + j * .35)
+    crown = lathe([(1.03, 1.664), (1.01, 1.678), (.90, 1.697), (.74, 1.712), (.55, 1.727), (.36, 1.740), (.18, 1.750), (.08, 1.753)], 52, silk)
+    dye_(crown, lambda p: np.outer(1 + .42 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .012) * 26 + 1.2) + .12 * noise(p, 200, 3), RED * 1.05))
+    return fuse('nuan', [brim, crown] + knob(1.757, WHITE * 1.1, Q.SECOND))
+
+
+def ribbon(line, wides, ink, name='ribbon', m=6, fine=26, bow=.12):
+    """一片顺着 line（在 y–z 面里）走的薄片，横着是 x；中间稍微鼓起。"""
+    line = np.array(line, float)
+    t = np.linspace(0, 1, fine)
+    at = np.linspace(0, 1, len(line))
+    y, z = (np.interp(t, at, line[:, k]) for k in (0, 1))
+    for _ in range(3):
+        y[1:-1], z[1:-1] = (y[:-2] + 2 * y[1:-1] + y[2:]) / 4, (z[:-2] + 2 * z[1:-1] + z[2:]) / 4
+    w = np.interp(t, np.linspace(0, 1, len(wides)), wides) / 2
+    dy, dz = np.gradient(y), np.gradient(z)
+    q = np.hypot(dy, dz)
+    s = np.linspace(-1, 1, m + 1)
+    v = np.stack([np.outer(w, s), y[:, None] - (dz / q)[:, None] * np.outer(w, 1 - s ** 2) * bow * 2, z[:, None] + (dy / q)[:, None] * np.outer(w, 1 - s ** 2) * bow * 2], 2).reshape(-1, 3)
+    ob = make(name, v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(fine - 1) for i in range(m)])
+    c = np.zeros((len(v), 4))
+    c[:, :3] = ink(np.repeat(t, m + 1), np.tile(s, fine), v)
+    colour(ob, c)
+    return modify(ob, 'SOLIDIFY', thickness=.0016, offset=0)
 
 
 def ling():
-    """花翎：从顶子底下往脑后拖下来的孔雀翎。"""
-    c = Clay((-.03, .0, 1.46), (.03, .27, 1.80), .0017)
-    path = [(0, .020, 1.757), (0, .060, 1.762), (0, .125, 1.728), (0, .180, 1.655), (0, .208, 1.580), (0, .216, 1.500)]
-    c.join(c.path(path[:3], [.0052, .0052, .0044], k=.001, fine=5))
-    c.join(c.path(path[2:], [.0045, .0110, .0170, .0130], (1, .22, 1), .001, 8), .002)
-    eye = lambda p: np.hypot(p[:, 0] / .011, (p[:, 2] - 1.560) / .020)
-    return P.sculpt(c, 'ling', pick((lambda p: p[:, 1] < .115, hexed(0x6f9a7a), 0), (lambda p: eye(p) < .45, hexed(0x16204a), 0), (lambda p: eye(p) < .75, hexed(0x1f6f78), 0), (lambda p: eye(p) < 1.05, hexed(0x9a7a34), 0),
-                                    (None, lambda p: np.outer(1 + .5 * np.sin((p[:, 2] + np.abs(p[:, 0]) * 1.2) * 700), hexed(0x2f5a3a)), 0)), 1)
+    """花翎：从顶子底下往脑后拖下来的一根孔雀翎，末了一个「眼」。"""
+    def ink(t, s, v):
+        rgb = np.outer(1 + .45 * np.sin(t * 150 + np.abs(s) * 5), hexed(0x3a6a48))
+        rgb[t < .22] = hexed(0x7fae8a)
+        q = np.hypot(s / .95, (t - .84) / .115)
+        for far, col in ((1., 0xa8843a), (.76, 0x2a8a92), (.46, 0x1a2a66)):
+            rgb[q < far] = hexed(col) * 1.15
+        return rgb
+    return ribbon([(.026, 1.764), (.060, 1.770), (.110, 1.752), (.150, 1.712), (.172, 1.650), (.180, 1.580), (.180, 1.505), (.176, 1.440)], [.007, .008, .009, .012, .020, .031, .036, .024], ink, 'ling', 6, 30)
 
 
 def guapi():
     """小帽（瓜皮帽）：六瓣缝成，红绒结顶。第二种颜色是帽子面。"""
-    c = Clay((-.12, -.13, 1.58), (.12, .15, 1.79), .0019)
-    z = c.z + (c.y - .012) * .13
-    ang = np.arctan2(c.x, c.y - .012)
-    dome = c.egg((0, .012, 1.628), (.0915, .1095, .108)) - .0022 * np.abs(np.cos(ang * 3)) ** .5
-    c.join(np.maximum(dome, 1.634 - z))
-    c.join(np.maximum(np.maximum(c.egg((0, .012, 1.628), (.0945, .1125, .115)), 1.628 - z), z - 1.652), .002)
-    c.cut(np.maximum(c.egg((0, .012, 1.60), (.086, .104, .080)), z - 1.64))
-    c.join(c.ball((0, .012, 1.746), .0125), .002)
-    zz = lambda p: p[:, 2] + (p[:, 1] - .012) * .13
-    seam = lambda p: np.abs(np.cos(np.arctan2(p[:, 0], p[:, 1] - .012) * 3)) < .09
-    return P.sculpt(c, 'guapi', pick((lambda p: p[:, 2] > 1.7375, RED * 1.1, 0), (lambda p: zz(p) < 1.653, INK * 1.3, 0), (seam, INK, 0), (None, A(.8, .8, .8), Q.SECOND)), 1)
+    lobes = lambda a, j: 1 - (.030 if 3 < j < 10 else 0) * (1 - np.abs(np.sin(a * 3)) ** .45)
+    ob = lathe([(.96, 1.630), (.99, 1.624), (1.02, 1.626), (1.03, 1.650), (1.005, 1.654), (.99, 1.672), (.94, 1.694), (.82, 1.715), (.62, 1.731), (.36, 1.741), (.10, 1.744), (.02, 1.744)], 42, lobes)
+    p = points(ob)
+    c = np.ones((len(p), 4))
+    j = np.repeat(np.arange(12), 42)
+    c[:, :3], c[:, 3] = np.outer(.8 * (1 + .08 * noise(p, 90, 1)), np.ones(3)), Q.SECOND
+    rim = j < 5
+    c[rim, :3], c[rim, 3] = np.outer(1 + .2 * noise(p[rim], 120, 2), INK * 1.6), 0
+    c[~rim, :3] *= (.62 + .38 * np.abs(np.sin(np.arctan2(p[~rim, 0], p[~rim, 1] - .012) * 3)) ** .4)[:, None]
+    colour(ob, c)
+    return fuse('guapi', [ob] + knob(1.741, RED * 1.15, 0, 1.0, False))
 
 
 def zhan():
@@ -353,34 +393,37 @@ def face_of(cut):
 
 
 def chao(cut):
-    """朝珠：一百零八颗，四颗大的「佛头」，胸前两边垂三小串「纪念」。"""
+    """朝珠：一百零八颗（这里约七十颗），四颗大的「佛头」，胸前两边垂三小串「纪念」。"""
+    slim = P.SLIM[cut in Q.LADIES]
     at = face_of(cut)
-    c = Clay((-.13, -.20, 1.00), (.13, .16, 1.51), .0021)
-    n, top = 72, 1.452
-    spots = []
-    for a in np.linspace(0, 2 * math.pi, n, endpoint=False):
-        front = math.cos(a) > -.35
-        x = math.sin(a) * (.066 + .016 * max(0, math.cos(a)))
-        z = 1.265 - math.cos(a) * .185
-        if math.cos(a) < -.15:  # 绕过后颈
-            k = float(st(-math.cos(a), .15, .8))
-            y0 = at(x, min(z, 1.40)) - .007
-            y = y0 + (.092 - y0) * k
-            z = z + (top - z) * k * .8
-        else:
-            y = at(x, z) - .007
-        big = min(abs(((a / (2 * math.pi)) * 4) % 1), 1 - ((a / (2 * math.pi)) * 4) % 1) < .012
-        spots.append((x, y, z, .0088 if big else .0060, big))
-    for x, y, z, r, _ in spots:
-        c.join(c.ball((x, y, z), r))
-    strings = []
-    for s, x0, z0 in ((1, .076, 1.240), (1, .070, 1.200), (-1, -.076, 1.225)):
+    front = [(0, 1.080), (.030, 1.092), (.056, 1.130), (.072, 1.190), (.079, 1.260), (.080, 1.320), (.082, 1.372), (.087, 1.408)]
+    half = [A(x * slim[0], at(x * slim[0], z * slim[1]) - .010, z * slim[1]) for x, z in front]
+    half += [A(x * slim[0], y, z * slim[1]) for x, y, z in ((.094, -.030, 1.452), (.092, .035, 1.462), (.068, .088, 1.470), (0, .108, 1.474))]
+    fine = []
+    for a, b in zip(half[:-1], half[1:]):
+        fine += [a + (b - a) * t for t in np.linspace(0, 1, 20, endpoint=False)]
+    fine = np.array(fine + [half[-1]])
+    for _ in range(12):
+        fine[1:-1] = (fine[:-2] + 2 * fine[1:-1] + fine[2:]) / 4
+    gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
+    n = 36
+    line = np.stack([np.interp(np.linspace(0, gone[-1], n), gone, fine[:, k]) for k in range(3)], 1)
+    c = Clay((-.13, -.24, .92), (.13, .16, 1.45), .0021)
+    spots, big = [], []
+    for i, q in enumerate(line):
+        for s in ((1,) if i in (0, n - 1) else (1, -1)):
+            (big if i in (0, 18, n - 1) else spots).append(q * A(s, 1, 1))
+    for q in spots:
+        c.join(c.ball(tuple(q), .0058))
+    for q in big:
+        c.join(c.ball(tuple(q), .0090))
+    small = []
+    for s, x0, z0 in ((1, .092, 1.262), (1, .084, 1.222), (-1, -.090, 1.245)):
         for k in range(6):
-            q = (x0 + s * .010, at(x0 + s * .010, z0 - k * .0095) - .006, z0 - k * .0095)
-            strings.append(q)
-            c.join(c.ball(q, .0040))
-    big = np.array([q[:3] for q in spots if q[4]])
-    small = np.array(strings)
+            x, z = (x0 + s * .004) * slim[0], z0 * slim[1] - k * .0095
+            small.append((x, at(x, z) - .007, z))
+            c.join(c.ball(small[-1], .0040))
+    big, small = np.array(big), np.array(small)
 
     def ink(p, nn):
         rgb = np.tile(hexed(0x7a4a22), (len(p), 1))
@@ -388,6 +431,11 @@ def chao(cut):
         rgb[np.min(np.linalg.norm(p[:, None] - small[None], axis=2), 1) < .0050] = hexed(0x4f8f86)
         return rgb, np.zeros(len(p))
     return P.sculpt(c, 'chao', ink, 0)
+
+
+def slimmed(ob, female=False):
+    """照没收窄的身子摆的，跟着衣服一起收窄。"""
+    return place(ob, points(ob) * A(*P.SLIM[female], 1))
 
 
 def dao():
@@ -401,17 +449,18 @@ def dao():
     grip = lambda p: p[:, 2] > 1.016
     fit = lambda p: dist(p, 1.006, .010) | dist(p, .955, .012) | dist(p, .78, .010) | (p[:, 2] < .455) | (p[:, 2] > 1.130)
     ink = pick((fit, GILT, 0), (grip, lambda p: np.outer(1 + .4 * np.sin(p[:, 2] * 520), hexed(0x3a5a78)), 0), (None, hexed(0x2f3a30), 0))
-    return P.sculpt(c, 'dao', ink, 1)
+    return slimmed(P.sculpt(c, 'dao', ink, 1))
 
 
 def pan():
     """小贩胸前托的浅木盘，布带挂在脖子上，盘里码着糕饼果子。"""
-    c = Clay((-.23, -.46, .93), (.23, .14, 1.48), .0032)
+    face = face_of('short')
+    c = Clay((-.23, -.46, .93), (.23, .14, 1.52), .0032)
     mid, z0 = (0, -.300), 1.02
     c.join(np.maximum(c.box((*mid, z0), (.185, .115, .026), .010), -c.box((*mid, z0 + .020), (.175, .105, .028), .006)))
-    at = face_of('short')
+    at = lambda x, z: face(x * .91, z * .95)
     for s in (1, -1):
-        line = [(s * .165, -.395, z0 + .015), (s * .120, -.245, 1.200), (s * .090, min(at(s * .09, 1.34), -.09) - .010, 1.350), (s * .080, -.030, 1.452), (s * .045, .078, 1.470), (0, .092, 1.468)]
+        line = [(s * .165, -.395, z0 + .015), (s * .120, -.245, 1.200), (s * .090, min(at(s * .09, 1.34), -.09) - .010, 1.350), (s * .094, -.025, 1.458), (s * .070, .084, 1.474), (0, .106, 1.476)]
         c.join(c.path(line, [.007, .008, .009, .009, .009, .009], (1, .5, 1), .002, 8), .001)
     goods, rnd = [], np.random.RandomState(4)
     for i in range(6):
@@ -424,29 +473,31 @@ def pan():
     cakes = lambda p: np.where((p[:, :1] < -.055), hexed(0xe2d2ae), np.where(p[:, :1] < .028, hexed(0xc98a3e), hexed(0xb8321f)))
     inside = lambda p: (np.abs(p[:, 0]) < .172) & (np.abs(p[:, 1] - mid[1]) < .102) & (p[:, 2] > z0 - .004) & (p[:, 2] < z0 + .075)
     strap = lambda p: (p[:, 2] > z0 + .030)
-    return P.sculpt(c, 'pan', pick((inside, cakes, 0), (strap, hexed(0x3a4658), 0), (None, hexed(0x7a5230), 0)), 1)
+    return slimmed(P.sculpt(c, 'pan', pick((inside, cakes, 0), (strap, hexed(0x3a4658), 0), (None, hexed(0x7a5230), 0)), 1))
 
 
 def beads():
     """喇嘛手里、和尚颈上的一挂念珠：挂在颈上。"""
-    at = face_of('robe')
+    face = face_of('robe')
+    at = lambda x, z: face(x * .91, z * .95)
     c = Clay((-.13, -.24, 1.10), (.13, .13, 1.50), .0022)
     for a in np.linspace(0, 2 * math.pi, 54, endpoint=False):
-        x, z = math.sin(a) * .078, 1.30 - math.cos(a) * .160
+        x, z = math.sin(a) * .088, 1.31 - math.cos(a) * .165
         k = float(st(-math.cos(a), .10, .8))
         y = min(at(x, min(z, 1.40)), at(x * .9, min(z, 1.38))) - .034 * (z < 1.36)
         c.join(c.ball((x, y - .006 + (.092 - y) * k, z), .0082))
-    return P.sculpt(c, 'beads', fuzz(hexed(0x5a3018), .3), 0)
+    return slimmed(P.sculpt(c, 'beads', fuzz(hexed(0x5a3018), .3), 0))
 
 
 def longhua():
     """龙华：旗装没有立领，脖子上围一条窄白绸，一头掖进大襟。"""
     ring_ = Q.ring(WHITE, high=.026, r=(.058, .061), low=1.436)
-    at = face_of('dress')
+    face = face_of('dress')
+    at = lambda x, z: face(x * .80, z * .90)
     line = [(.004, 1.446), (-.004, 1.415), (-.022, 1.385), (-.040, 1.362)]
     pts = np.array([(x, min(at(x, z), -.050) - .003, z) for x, z in line])
     end = P.strip('tuck', pts, np.tile(A(1, 0, .3), (4, 1)), np.tile(A(0, -1, .2), (4, 1)), [.026, .026, .022, .014], P.weave(WHITE, .85), None, .0010, 2, m=5, thick=.0016, fine=14)
-    return fuse('longhua', [ring_, end])
+    return slimmed(fuse('longhua', [ring_, end]), True)
 
 
 def zhang():
@@ -515,12 +566,15 @@ def make_one(name, faces):
     return thin(ob, faces)
 
 
-def export(names=None):
+def export(names=None, turn=''):
     """每样单独存一份在 work 里，改了哪样只重做哪样，最后拼成一箱。"""
     shelf = WORK / 'qing-gear'
     shelf.mkdir(parents=True, exist_ok=True)
     for name in names or THINGS:
         _, how, near_, far = THINGS[name]
+        stamp = shelf / f'{name}.ok'
+        if turn and stamp.exists() and stamp.read_text() == turn:
+            continue
         try:
             ob = make_one(name, near_)
         except Exception:
@@ -533,6 +587,7 @@ def export(names=None):
             drop(one)
         drop(ob)
         (shelf / f'{name}.pkl').write_bytes(pickle.dumps(made))
+        stamp.write_text(turn)
         say(name, len(made[name][0]['position']), '点')
     box = {}
     for name in THINGS:

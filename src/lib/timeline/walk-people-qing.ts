@@ -30,7 +30,7 @@ type Look = {
   /** 头皮：shave 剃发留辫，comb 女子梳头，bald 光头。 */ scalp: 'shave' | 'comb' | 'bald';
   main: number[]; second: number[]; /** 贴哪一格补子、团花，和颜色一一对着；没有就是 -1。 */ deco?: number[];
   /** 胡子头发染成什么颜色。 */ hair?: number; /** 小孩：身高几成、头放大几成。 */ size?: number; head?: number;
-  /** 胳膊摆多大，小腿抬多高。 */ swing?: number; shin?: number;
+  /** 胳膊摆多大，小腿抬多高，步子多大（穿长袍的迈小步，不然袍子撑成帐篷）。 */ swing?: number; shin?: number; stride?: number;
 };
 const MEN = ['scholar', 'noble', 'ranger']; const CORAL = 0xb3261c; const LAPIS = 0x24407e;
 const LOOKS: Record<QingRole, Look> = {
@@ -90,9 +90,9 @@ export async function loadQing(kinds: Folk[], more: QingRole[] = []): Promise<Qi
 export const restQing = () => { void deco?.then((map) => map?.dispose()); };
 
 // ---------- 着色 ----------
-/** 每人一份：gait 步子的相位、走没走、肤色深浅；ways 胳膊摆多大、手是不是拢着、小腿抬多高、头多大；dyeA 主色；dyeB 第二种颜色，最后一格是贴哪一格补子。
+/** 每人一份：gait 步子的相位、走没走、肤色深浅；ways 胳膊摆多大、手是不是拢着、小腿抬多高、头多大；dyeA 主色；dyeB 第二种颜色，最后一格是贴哪一格补子；palm 手的颜色，跟着脸走。
  *  骨头的号码和 people.py 一致，另加 11 是辫子：走路时左右轻轻摆，袍子往后撩的时候跟着让一点。 */
-const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; attribute vec4 ways; attribute vec3 dyeA; attribute vec4 dyeB; uniform vec3 uPivot[11]; uniform float uFold; varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB;
+const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; attribute vec4 ways; attribute vec3 dyeA; attribute vec4 dyeB; attribute vec3 palm; uniform vec3 uPivot[11]; uniform float uFold; varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB; varying vec3 vPalm;
   vec3 tip(vec3 p, vec3 o, float a) { float c = cos(a), s = sin(a); vec3 q = p - o; return o + vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z); }
   vec3 bent(int i, vec3 p, float k) {
     if (i == 11) { float t = clamp((1.52 - p.y) / .62, 0.0, 1.0) * k; return p + vec3(sin(gait.x) * .020 * t * t, 0.0, -.016 * t * t) * gait.y; }
@@ -105,14 +105,19 @@ const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; att
   vec3 posed(vec3 p, float k) {
     float top = dot(vec4(equal(floor(bone + .5), vec4(2.0))), load) / dot(load, vec4(1.0)); vec3 neck = vec3(0.0, 1.462, -.02) * k; p = mix(p, neck + (p - neck) * ways.w, top * k);
     return (bent(int(bone.x + .5), p, k) * load.x + bent(int(bone.y + .5), p, k) * load.y + bent(int(bone.z + .5), p, k) * load.z + bent(int(bone.w + .5), p, k) * load.w) / dot(load, vec4(1.0)); }`;
-const VERTEX: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z; vRest = position; vDyeA = dyeA; vDyeB = dyeB;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
-const PIXEL = 'varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB;';
-/** 第四格：1 主色，0.25 第二种颜色。 */
+const VERTEX: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z; vRest = position; vDyeA = dyeA; vDyeB = dyeB; vPalm = palm;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
+const PIXEL = 'varying float vTone; varying vec3 vRest; varying vec3 vDyeA; varying vec4 vDyeB; varying vec3 vPalm;';
+/** 衣服上哪儿能换颜色：主色在凹凸图的蓝格，第二色和手在颜色图的透明格（0.5 是都没有）。交界处按比例混，不会糊出白边。uOld 是原来就有的衣服，老记法。 */
+const DYED = `uniform float uOld;
+  vec3 wear(vec3 c, float a, float b, out float main_) {
+    main_ = mix(b, smoothstep(.68, .92, b), uOld); float second = clamp(a * 2.0 - 1.0, 0.0, 1.0) * (1.0 - uOld), hand = mix(clamp((.5 - a) * 2.5, 0.0, 1.0), 1.0 - smoothstep(.10, .22, abs(b - .5)), uOld);
+    return c * (vec3(1.0) + main_ * (vDyeA * 1.25 - 1.0) + second * (vDyeB.rgb * 1.25 - 1.0) + hand * (vPalm - 1.0)); }`;
+/** 帽子道具的颜色存在点上，第四格：1 主色，0.25 第二种颜色。 */
 const TINT = 'vec3 dyed(vec3 c, float mark) { c *= mix(vec3(1.0), vDyeA * 1.25, smoothstep(.68, .92, mark)); return c * mix(vec3(1.0), vDyeB.rgb * 1.25, 1.0 - smoothstep(.07, .13, abs(mark - .25))); }';
 /** 补子贴前胸后背；团龙、团花贴胸、背、两肩、下摆，龙袍和蟒袍的下摆是海水江崖。前襟正中有一道缝。 */
-const DECO = `${TINT} uniform sampler2D uDeco;
+const DECO = `${DYED} uniform sampler2D uDeco;
   vec4 stamp(float cell, vec2 q) { vec2 k = clamp(q * .5 + .5, .012, .988); vec4 c = texture2D(uDeco, (vec2(mod(cell, 4.0), cell < 4.0 ? 1.0 : 0.0) + k) * vec2(.25, .5)); return max(abs(q.x), abs(q.y)) < 1.0 ? c : vec4(0.0); }
-  vec3 embroider(vec3 c) {
+  vec3 embroider(vec3 c, float main_) {
     float cell = vDyeB.w; if (cell < -.5) return c; float way = vRest.z > 0.0 ? 1.0 : -1.0; vec4 s = vec4(0.0); vec3 p = vRest;
     if (cell < 3.5) s = stamp(cell, vec2(p.x * way, p.y - 1.205) / .096);
     else {
@@ -120,19 +125,20 @@ const DECO = `${TINT} uniform sampler2D uDeco;
       if (abs(p.x) > .115 && p.y > 1.16) { vec4 t = stamp(cell, vec2(p.z + .005, p.y - 1.300) / .056); s = mix(s, t, t.a); }
       vec4 t = stamp(cell, vec2(abs(p.x) - .088, p.y - .56) / .074); s = mix(s, t, t.a * step(abs(p.x), .165));
     }
-    if (cell < 4.5 && p.y < .37) { float turn = atan(p.x, p.z) / 6.28318; vec2 k = vec2(fract(turn * 3.0), clamp((p.y - .10) / .36, .02, .98)); vec4 t = texture2D(uDeco, vec2(.5 + k.x * .496 + .002, k.y * .49)); s = mix(s, t, t.a); }
+    if (cell < 4.5 && p.y < .36) { float turn = atan(p.x, p.z) / 6.28318 * 3.0; vec2 k = vec2(fract(turn), clamp((p.y - .105) / .25, .02, .98)); vec4 t = textureGrad(uDeco, vec2(.5 + k.x * .496 + .002, k.y * .49), vec2(dFdx(p.x), 0.0), vec2(0.0, dFdy(p.y))); s = mix(s, t, t.a * .86 * main_); }
     s.a *= (vRest.z > 0.0 && cell < 3.5) ? smoothstep(.0010, .0024, abs(p.x)) : 1.0; return mix(c, s.rgb * .62, s.a * .94); }`;
 const RELIEF = '{ vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale; normal = normalize(tbn * mapN); }';
 /** 头皮：发际线以上。剃发的泛一层青，头顶后部留一块，头发往辫根梳；女子梳头，底下那层画黑，免得发髻边上露肉。 */
-const SCALP = `uniform float uScalp;
+const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh;
   float speck(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 a = vec4(0.0, 57.0, 113.0, 170.0) + dot(i, vec3(1.0, 57.0, 113.0)); vec4 b = fract(sin(a) * 43758.5453), c = fract(sin(a + 1.0) * 43758.5453); vec4 d = mix(b, c, f.x); return mix(mix(d.x, d.y, f.y), mix(d.z, d.w, f.y), f.z); }
   vec3 scalp(vec3 c) {
+    if (vRest.y < uNeck + (.05 - vRest.z) * .26) discard; // 领子里头的脖子不画，免得从后领露出来
     float x = abs(vRest.x), back = .063 - vRest.z, up = vRest.y - 1.592; bool lady = uScalp > 1.5 && uScalp < 2.5;
     float front = (lady ? .070 : .073) - .006 * smoothstep(.014, .030, x) - .042 * smoothstep(.030, .064, x); float nape = back > .045 ? -.045 - .055 * smoothstep(.07, .12, back) : .9; float temple = x > .058 && back > .022 ? -.004 - .020 * smoothstep(.030, .045, back) : .9;
     float line = max(min(min(front, nape), temple), back > .045 && back < .085 && x > .062 ? .018 : -.9); float in_ = up - line + (speck(vRest * 900.0) - .5) * .006;
     vec3 hair = vec3(.020, .0155, .013) * (.6 + .8 * speck(vRest * vec3(1500.0, 260.0, 260.0)));
     if (lady) return mix(c, hair, smoothstep(-.002, .005, in_));
-    c = mix(c, c * vec3(.70, .755, .80), smoothstep(-.002, .010, in_) * (.72 + .28 * speck(vRest * 2600.0)));
+    c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
     if (uScalp > 2.5) return c; vec3 q = vRest - vec3(0.0, 1.655, -.088); float a = atan(q.x, q.y); return mix(c, hair, 1.0 - smoothstep(.040, .048, length(q) + (speck(vec3(a * 26.0, 0.0, 3.0)) - .5) * .008)); }`;
 type Dispose = { dispose: () => void };
 
@@ -140,7 +146,14 @@ type Dispose = { dispose: () => void };
 /** 每个高度上后背有多靠后：头和衣服都算。 */
 function backOf(shapes: Array<{ geometry: THREE.BufferGeometry; grow?: number }>) {
   const [tall, low, n] = [.015, .7, 72]; const far = new Float32Array(n);
-  for (const { geometry, grow = 1 } of shapes) { const at = geometry.getAttribute('position'); for (let i = 0; i < at.count; i += 1) { const [x, y, z] = [at.getX(i) * grow, 1.462 + (at.getY(i) - 1.462) * grow, -.02 + (at.getZ(i) + .02) * grow]; if (Math.abs(x) > .03) continue; const k = Math.floor((y - low) / tall); for (const j of [k - 1, k, k + 1]) if (j >= 0 && j < n) far[j] = Math.max(far[j], -z); } }
+  const [a, b, c, p] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  for (const { geometry, grow = 1 } of shapes) {
+    const [at, index] = [geometry.getAttribute('position'), geometry.index!]; const read = (v: THREE.Vector3, i: number) => { v.fromBufferAttribute(at, index.getX(i)); return v.set(v.x * grow, 1.462 + (v.y - 1.462) * grow, -.02 + (v.z + .02) * grow); };
+    for (let i = 0; i < index.count; i += 3) { // 面有大有小，在面上均匀取点，不能只看角上的点
+      read(a, i); read(b, i + 1); read(c, i + 2); if (Math.min(a.x, b.x, c.x) > .03 || Math.max(a.x, b.x, c.x) < -.03 || Math.min(a.z, b.z, c.z) > .02) continue; const m = Math.min(40, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / .012));
+      for (let u = 0; u <= m; u += 1) for (let v = 0; v <= m - u; v += 1) { p.copy(a).multiplyScalar(u / m).addScaledVector(b, v / m).addScaledVector(c, (m - u - v) / m); if (Math.abs(p.x) > .03) continue; const k = Math.floor((p.y - low) / tall); for (const j of [k - 1, k, k + 1]) if (j >= 0 && j < n) far[j] = Math.max(far[j], -p.z); }
+    }
+  }
   return (y: number) => { const k = Math.min(n - 1.001, Math.max(0, (y - low) / tall - .5)); const i = Math.floor(k); return far[i] + (far[i + 1] - far[i]) * (k - i); };
 }
 /** 把直的辫子挂到脑后：从留的那块头发底下起，凸出来的地方贴着走，凹进去的地方悬着，慢慢才靠回来。 */
@@ -156,7 +169,7 @@ export function hangBraid(braid: THREE.BufferGeometry, body: THREE.BufferGeometr
 /** 头发那一份里只挑睫毛（贴图右上角）和胡子（嘴以下、脸前头）。 */
 export function lashOf(mane: THREE.BufferGeometry | undefined): THREE.BufferGeometry | null {
   if (!mane?.index) return null; const [at, uv, index] = [mane.getAttribute('position'), mane.getAttribute('uv'), mane.index]; const keep: number[] = [];
-  const good = (i: number) => (uv.getX(i) > .752 && uv.getY(i) > .75) || (at.getY(i) < 1.545 && at.getZ(i) > .045);
+  const good = (i: number) => (uv.getX(i) > .752 && uv.getY(i) > .75) || (at.getY(i) < 1.545 && at.getY(i) > 1.36 && at.getZ(i) > .045 && Math.abs(at.getX(i)) < .05);
   for (let i = 0; i < index.count; i += 3) { const three = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (three.every(good)) keep.push(...three); }
   if (!keep.length) return null; const one = new THREE.BufferGeometry(); Object.entries(mane.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setIndex(keep); return one;
 }
@@ -164,7 +177,7 @@ export function lashOf(mane: THREE.BufferGeometry | undefined): THREE.BufferGeom
 // ---------- 满街的人 ----------
 const HAT_UP = new THREE.Matrix4().makeTranslation(0, 1.585, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(new THREE.Matrix4().makeTranslation(0, -1.585, 0));
 const MALE_HATS = ['nuan', 'ling', 'guapi', 'zhan', 'kui', 'lamahat'];
-type Pool = { room: number; n: number; meshes: THREE.InstancedMesh[]; gait: THREE.InstancedBufferAttribute; ways: THREE.InstancedBufferAttribute; dyeA: THREE.InstancedBufferAttribute; dyeB: THREE.InstancedBufferAttribute };
+type Pool = { room: number; n: number; meshes: THREE.InstancedMesh[]; gait: THREE.InstancedBufferAttribute; ways: THREE.InstancedBufferAttribute; dyeA: THREE.InstancedBufferAttribute; dyeB: THREE.InstancedBufferAttribute; palm: THREE.InstancedBufferAttribute };
 type Walker = Stroller & { /** 指定是哪一种人；不写就按 kind 抽。 */ role?: QingRole; as?: string };
 /** 头一种随机数挑身份，后几种挑颜色、脸、帽子，互不相干。 */
 const luckOf = (one: Stroller, k: number) => { const v = Math.sin(one.color * 12.9898 + one.look * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
@@ -181,20 +194,26 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   const pool = (key: string, make: () => Array<[near: THREE.BufferGeometry, far: THREE.BufferGeometry | null, THREE.Material]>) => {
     let pair = pools.get(key); if (pair) return pair; const shapes = make();
     pair = [false, true].map((far) => {
-      const room = far ? most : Math.min(14, most); const four = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(room * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const row: Pool = { room, n: 0, meshes: [], gait: four(3), ways: four(4), dyeA: four(3), dyeB: four(4) };
-      for (const [close, away, material] of shapes) { const from = far ? away : close; if (!from) continue; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = keep(new THREE.InstancedMesh(shape, material, room)); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); row.meshes.push(mesh); }
+      const room = far ? most : Math.min(14, most); const four = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(room * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const row: Pool = { room, n: 0, meshes: [], gait: four(3), ways: four(4), dyeA: four(3), dyeB: four(4), palm: four(3) };
+      for (const [close, away, material] of shapes) { const from = far ? away : close; if (!from) continue; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB', 'palm'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = keep(new THREE.InstancedMesh(shape, material, room)); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); row.meshes.push(mesh); }
       return row;
     }) as [Pool, Pool]; pools.set(key, pair); return pair;
   };
   const bodyPool = (name: string) => pool(`body|${name}`, () => {
     const { kit, map, relief } = set.bodies[name]; const joined = (far: string) => { const both = [kit.parts[`body${far}`], kit.parts[`hat${far}`]].filter(Boolean); return both.length > 1 ? keep(mergeGeometries(both)!) : both[0]; };
-    const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = embroider(dyed(diffuseColor.rgb, texture2D(normalMap, vNormalMapUv).b)) * vTone;'], ['#include <normal_fragment_maps>', RELIEF]] });
-    return [[joined(''), joined('~far'), fit(cloth, standing(name), 'qing-cloth')]];
+    const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\nfloat main_; diffuseColor.rgb = wear(diffuseColor.rgb, diffuseColor.a, texture2D(normalMap, vNormalMapUv).b, main_); diffuseColor.rgb = embroider(diffuseColor.rgb, main_) * vTone; diffuseColor.a = 1.0;'], ['#include <normal_fragment_maps>', RELIEF]] });
+    return [[joined(''), joined('~far'), fit(cloth, { ...standing(name), uOld: { value: name.includes('/') ? 1 : 0 } }, 'qing-cloth')]];
   });
-  const SCALPS = { shave: 1, comb: 2, bald: 3 };
-  const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c) => pool(`face|${name}|${scalp}|${tint}`, () => {
+  /** 额头正中是什么颜色：头皮、手都照它来，换了新脸也跟着变。 */
+  const fleshes = new Map<string, THREE.Color>(); const fleshOf = (name: string) => {
+    if (!fleshes.has(name)) { const { kit, map } = set.heads[name]; const shape = kit.parts['face~mid']; const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')]; let [best, far] = [0, 9]; for (let i = 0; i < at.count; i += 1) { const d = Math.hypot(at.getX(i) - .018, at.getY(i) - 1.636, at.getZ(i) - .085); if (d < far) { far = d; best = i; } }
+      const color = new THREE.Color(.62, .42, .30); const image = map.image as HTMLImageElement; const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); if (pen && image?.width) { pen.drawImage(image, Math.floor(uv.getX(best) * image.width) - 2, Math.floor((map.flipY ? 1 - uv.getY(best) : uv.getY(best)) * image.height) - 2, 5, 5, 0, 0, 1, 1); const [r, g, b] = pen.getImageData(0, 0, 1, 1).data; color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); } fleshes.set(name, color); }
+    return fleshes.get(name)!;
+  };
+  const HAND = new THREE.Color(0xc6946c); const SCALPS = { shave: 1, comb: 2, bald: 3 };
+  const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, ours = true) => pool(`face|${name}|${scalp}|${tint}|${ours}`, () => {
     const head = set.heads[name]; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
-    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
+    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: !ours ? -9 : scalp === 'comb' ? 1.292 : 1.366 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
     return [[head.kit.parts['face~mid'], head.kit.parts['face~far'], skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
   });
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {
@@ -211,14 +230,14 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   type Ready = { look: Look; body: [Pool, Pool]; faces: Array<[Pool, Pool]>; gears: Array<[Pool, Pool]> }; const ready = new Map<QingRole, Ready | null>();
   const choices = (gear: Look['gear'] = []) => gear.reduce<string[][]>((lists, one) => lists.flatMap((list) => (Array.isArray(one) ? one : [one]).map((name) => [...list, name])), [[]]);
   const prepare = (role: QingRole): Ready | null => {
-    if (!ready.has(role)) { const look = LOOKS[role]; const have = set.bodies[look.body] && look.heads.every((name) => set.heads[name]); ready.set(role, have ? { look, body: bodyPool(look.body), faces: look.heads.map((name) => facePool(name, look.scalp, look.hair)), gears: look.gear || look.scalp === 'shave' ? choices(look.gear).map((names) => gearPool(names, look)) : [] } : null); }
+    if (!ready.has(role)) { const look = LOOKS[role]; const have = set.bodies[look.body] && look.heads.every((name) => set.heads[name]); ready.set(role, have ? { look, body: bodyPool(look.body), faces: look.heads.map((name) => facePool(name, look.scalp, look.hair, !look.body.includes('/'))), gears: look.gear || look.scalp === 'shave' ? choices(look.gear).map((names) => gearPool(names, look)) : [] } : null); }
     return ready.get(role)!;
   };
   (Object.keys(LOOKS) as QingRole[]).forEach(prepare);
-  const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; const [a, b] = [new THREE.Color(), new THREE.Color()];
+  const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; const [a, b, hand] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const place = (pair: [Pool, Pool], near: boolean, one: Walker, look: Look, cell: number, tone: number) => {
     const row = near && pair[0].n < pair[0].room ? pair[0] : pair[1]; if (row.n >= row.room) return; const i = row.n; row.n += 1; row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn));
-    row.gait.setXYZ(i, one.phase, one.moving ? 1 : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell);
+    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? 1 : .66) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b);
   };
   /** 十三米以内用细的，远处用省面的。 */
   const draw = (folks: Walker[], me: { x: number; z: number }) => {
@@ -227,9 +246,10 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       const role = one.role ?? roleOf(one.kind, luckOf(one, 1), one.as); const got = prepare(role); if (!got) continue; const { look, body, faces, gears } = got; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13;
       const k = role === 'banner' ? post.bannerAt(one.x, one.z) % 8 : Math.floor(luckOf(one, 2) * look.main.length); const j = look.second.length === look.main.length ? k : Math.floor(luckOf(one, 3) * look.second.length); a.setHex(look.main[k]); b.setHex(look.second[j]);
       turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size * (look.size ?? 1))); const tone = .92 + one.look * .13; const cell = look.deco?.[k] ?? -1;
-      place(body, near, one, look, cell, tone); place(faces[Math.floor(luckOf(one, 4) * faces.length)], near, one, look, -1, tone); if (gears.length) place(gears[Math.floor(luckOf(one, 5) * gears.length)], near, one, look, -1, tone);
+      const who = Math.floor(luckOf(one, 4) * faces.length); hand.copy(fleshOf(look.heads[who])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);
+      place(body, near, one, look, cell, tone); place(faces[who], near, one, look, -1, tone); if (gears.length) place(gears[Math.floor(luckOf(one, 5) * gears.length)], near, one, look, -1, tone);
     }
-    pools.forEach((pair) => pair.forEach((row) => { [row.gait, row.ways, row.dyeA, row.dyeB].forEach((one) => { one.needsUpdate = true; }); row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); }));
+    pools.forEach((pair) => pair.forEach((row) => { [row.gait, row.ways, row.dyeA, row.dyeB, row.palm].forEach((one) => { one.needsUpdate = true; }); row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); }));
   };
   return { group, draw, dispose: () => { own.forEach((one) => one.dispose()); group.removeFromParent(); } };
 }

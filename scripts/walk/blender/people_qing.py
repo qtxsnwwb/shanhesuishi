@@ -1,7 +1,8 @@
 """清朝（乾隆中后期）的人：八件身上衣服，和一箱帽子、发髻、辫子、手里的东西。依据见 docs/清代人物依据.md。
 用法：blender -b --factory-startup -P people_qing.py -- only=gua,ma,gear    存进 public/walk/qing/
       样子到网页里看：scripts/walk/qing-show.ts
-一件衣服给好几种人穿：能换颜色的地方记在第四格里，1 是主色，0.25 是第二种颜色，0 是固定的颜色。
+一件衣服给好几种人穿：能换颜色的地方记在第四格里，1 是主色，0.25 是第二种颜色，0.5 是手（跟着脸的肤色），0 是固定的颜色。
+存成图时分开放：主色在 _n.webp 的蓝格，第二色和手在 _c.webp 的透明格（0.5 是没有，往上是第二色，往下是手），交界处才不会糊出白边。
 补子、团龙、海水江崖不在这儿画，由网页按位置贴（qing_deco.py 画的那张图）。
 坐标和 people.py 一样：脸朝 -y，z 朝上，人的左手在 +x；清朝衣服往右掩，开口在 -x 那边。"""
 import math
@@ -35,8 +36,8 @@ SEW = {
     'jacket': dict(cut='jacket', hem=.80, sleeve=.068, pleats=5, deep=.022, seed=63, collar='round', sash=0),
     'short': dict(cut='short', hem=.70, sleeve=.046, pleats=9, deep=.040, seed=64, collar='round', sash=.028),
     'dress': dict(cut='dress', hem=.085, sleeve=.062, pleats=5, deep=.040, seed=65, collar='round', sash=0),
-    'skirt': dict(cut='skirt', hem=.035, sleeve=.040, pleats=20, deep=.075, seed=66, collar='round', sash=.02),
-    'tunic': dict(cut='tunic', hem=.52, sleeve=.090, pleats=5, deep=.030, seed=67, collar='round', sash=0),
+    'skirt': dict(step=.0125, frames=36, cut='skirt', hem=.035, sleeve=.040, pleats=20, deep=.075, seed=66, collar='round', sash=.02),
+    'tunic': dict(step=.0125, frames=36, cut='tunic', hem=.52, sleeve=.090, pleats=5, deep=.030, seed=67, collar='round', sash=0),
 }
 ARM = {'coat': .62, 'jacket': .30, 'dress': .84, 'tunic': .74}  # 袖子到小臂的几成
 LADIES = ('dress', 'skirt', 'tunic')
@@ -64,6 +65,7 @@ class Cloth:
         self.rgb = np.outer(k * (.80 if rgb is None else 1.05), np.ones(3) if rgb is None else rgb)
         self.dye, self.up = np.full(len(p), dye if rgb is None else FIXED), np.zeros(len(p))
         self.around = np.arctan2(self.x, -self.y) * .19
+        self.low = cut not in ('coat', 'jacket')  # 大襟的衣服，纽扣一路到身侧；对襟的都在正中
         if silk:  # 暗花：同色团纹，侧着光才看得出来
             cell = .092
             row = np.floor(self.z / cell)
@@ -80,12 +82,17 @@ class Cloth:
         self.dye = np.where(w > .5, dye, self.dye)
         self.up = np.maximum(self.up, w * lift)
 
-    def seam(self, line, wide, rgb=None, dye=FIXED, lift=.002, side=0., where=None, tone=.80):
-        """沿一条折线画一道边。side 往一边偏多少。"""
+    def seam(self, wide, rgb=None, dye=FIXED, lift=.002, side=0., tone=.80):
+        """沿大襟画一道边。side 往一边偏多少。胸前按正面量，到腋下以后顺着身子一圈的长度量，不然侧面会糊成一大块。"""
         far = np.full(len(self.x), 9.)
-        for a, b in zip(line[:-1], line[1:]):
-            far = np.minimum(far, P.band(self.x + side, self.z, a, b)[0])
-        self.put(st(wide - far, -.0012, .0012) * (self.front if where is None else where), rgb, dye, lift, tone)
+        for line, x, on in ((LAPEL, self.x, self.front), (SIDE, self.around, self.body)):
+            for a, b in zip(line[:-1], line[1:]):
+                far = np.where(on, np.minimum(far, P.band(x + side, self.z, a, b)[0]), far)
+        self.put(st(wide - far, -.0012, .0012) * self.body, rgb, dye, lift, tone)
+
+    def off(self, a, b):
+        """离纽扣中心横着多远；腋下以后的纽扣 a 是离大襟边多远。"""
+        return self.x - a if b > 1.24 or abs(a) < 1e-6 and not self.low else self.around - float(np.interp(-b, [-z for _, z in SIDE], [x for x, _ in SIDE])) - a
 
     def cuff(self, wide, rgb=None, dye=FIXED, lift=.002, at=0., tone=.80):
         t = self.tip
@@ -94,12 +101,13 @@ class Cloth:
     def dots(self, spots, r, rgb, lift=.005):
         """纽扣：鼓起来的小圆点。"""
         for a, b in spots:
-            self.put(st(r - np.hypot(self.x - a, self.z - b), -.0012, .0012) * self.front, rgb, FIXED, lift)
+            self.put(st(r - np.hypot(self.off(a, b), self.z - b), -.0012, .0012) * (self.body if self.low and b <= 1.24 else self.front), rgb, FIXED, lift)
 
     def loops(self, spots, long, rgb, near=.0):
         """纽襻：扣子两边的横条。"""
         for a, b in spots:
-            self.put(st(.0018 - np.abs(self.z - b), -.001, .001) * st(long - np.abs(self.x - a), -.001, .001) * self.front * (np.abs(self.x - a) > near), rgb, FIXED, .002)
+            q = np.abs(self.off(a, b))
+            self.put(st(.0018 - np.abs(self.z - b), -.001, .001) * st(long - q, -.001, .001) * (self.body if self.low and b <= 1.24 else self.front) * (q > near), rgb, FIXED, .002)
 
     def dirt(self, hem):
         dusty = st(-self.z, -(hem + .22), -hem) * (.55 + .45 * noise(self.p, 22, 8)) * self.body
@@ -114,8 +122,9 @@ class Cloth:
 
 
 # 大襟：从领口正中往右斜下，过胸前到腋下，再沿身侧直下
-LAPEL = [(.0, 1.436), (-.030, 1.405), (-.078, 1.376), (-.122, 1.340), (-.152, 1.285), (-.166, 1.20), (-.172, 1.05), (-.180, .93), (-.196, .75), (-.222, .45), (-.250, .10)]
-KNOTS = [(-.012, 1.424), (-.092, 1.368), (-.158, 1.262), (-.170, 1.10)]
+LAPEL = [(.0, 1.436), (-.030, 1.405), (-.078, 1.376), (-.122, 1.340), (-.150, 1.290), (-.160, 1.240)]
+SIDE = [(-.245, 1.240), (-.285, 1.12), (-.298, 1.02), (-.298, .05)]
+KNOTS = [(-.012, 1.424), (-.092, 1.368), (-.156, 1.262), (.0, 1.10), (.0, .98)]
 
 
 def tube_(rows, n, name='tube'):
@@ -131,9 +140,9 @@ def ring(rgb, dye=FIXED, high=.030, r=(.066, .069), low=1.432, tilt=.30, thick=.
     a = np.linspace(-math.pi, math.pi, n, endpoint=False)
     rows = []
     for t in np.linspace(0, 1, m + 1):
-        k = 1.10 - .12 * t ** .7
+        k = 1.20 - .22 * t ** .6
         x, y = np.sin(a) * r[0] * k, -np.cos(a) * r[1] * k
-        rows.append(np.stack([x, .012 + y, low + (y + r[1]) * tilt + t * high], 1))
+        rows.append(np.stack([x, .012 + y, low - .016 * (1 - t) + (y + r[1]) * tilt * t ** .5 + t * high], 1))
     ob = tube_(rows, n, 'ring')
     p = points(ob)
     c = np.ones((len(p), 4))
@@ -183,6 +192,34 @@ def sleeve_in(start, r, rgb=(.72, .70, .64)):
     return modify(ob, 'SOLIDIFY', thickness=.003, offset=-1)
 
 
+def mouth(c, rgb=None, dye=FIXED, wide=.016, out=.0025):
+    """袖口外头包一圈边：布料减过面以后袖口会起毛刺，拿这圈盖住，也显得厚实。只做左边。"""
+    n = 24
+    x, y = across()
+    on = (c.arm > .5) & (c.p[:, 0] > 0)
+    q = c.p[on] - E_
+    u = q @ FORE
+    end = np.quantile(u, .995)
+    near = u > end - .022
+    q, u = q[near], u[near]
+    flat = np.stack([q @ x, q @ y], 1)
+    mid = (flat.max(0) + flat.min(0)) / 2
+    a, r = np.arctan2(*(flat - mid).T[::-1]), np.linalg.norm(flat - mid, axis=1)
+    way = np.linspace(-math.pi, math.pi, n, endpoint=False)
+    gap = np.abs((a[None] - way[:, None] + math.pi) % (2 * math.pi) - math.pi)
+    size = np.array([np.quantile(r[g < .30], .8) if (g < .30).any() else np.median(r) for g in gap])
+    size = (np.roll(size, 1) + size * 2 + np.roll(size, -1)) / 4
+    rows = []
+    for at, k in ((end - wide, out * .4), (end - wide * .5, out), (end + .0015, out), (end + .003, -.001), (end - .012, -.005)):
+        rows.append(E_ + FORE * at + np.outer(mid[0] + np.cos(way) * (size + k), x) + np.outer(mid[1] + np.sin(way) * (size + k), y))
+    ob = tube_(rows, n, 'mouth')
+    k = np.ones((n * 5, 4))
+    k[:, :3] = np.outer(1 + .06 * noise(points(ob), 120, 1), np.ones(3) * .8 if rgb is None else rgb)
+    k[n * 4:, :3] *= .5
+    k[:, 3] = dye
+    return colour(ob, k)
+
+
 def feet(kind, hem, female=False, trouser=0x3a3f4a, second=False, shoe=0x16130f, cut='long'):
     """裤子、鞋。second：裤子能换第二种颜色。"""
     ob = P.leg(dict(feet=kind, hem=hem, cut=cut, trouser=trouser, shoe=shoe), female)
@@ -214,12 +251,10 @@ def robe(under=False):
     """长袍。under：外头还要罩褂子，纽扣、大襟都看不见，就不画。"""
     c = Cloth('robe', silk=.0 if under else .07)
     if not under:
-        spots = KNOTS + [(-.176, .98)]
-        c.seam(LAPEL, .0035, NAVY * .8, lift=.0025)
-        c.dots(spots, .0062, GILT * .8)
-        c.loops([(x + .014, z) for x, z in spots[1:]], .020, NAVY, .006)
-    for s in (1, -1):  # 两边开衩
-        c.put(st(.0030 - np.abs(c.around - s * .298), -.001, .001) * (c.z < .52) * c.body, INK)
+        c.seam(.0035, NAVY * .8, lift=.0025)
+        c.dots(KNOTS, .0062, GILT * .8)
+        c.loops([(x + .014, z) for x, z in KNOTS[1:]], .020, NAVY, .006)
+    c.put(st(.0030 - np.abs(c.around - .298), -.001, .001) * (c.z < .52) * c.body, INK)  # 开衩
     c.put(st(SEW['robe']['hem'] + .006 - c.z, -.001, .001) * c.body, NAVY * .7)
     c.dirt(SEW['robe']['hem'])
     return c
@@ -245,6 +280,7 @@ def gua():
     c.put(st(SEW['coat']['hem'] + .005 - c.z, -.001, .001) * c.body, INK)
     parts = [(c.done(), 'robe', 2300), (low, 'robe', 1000)]
     parts.append((ring(PALE, high=.034), 1, 240))
+    parts += two(mouth(c, NAVY * .8), 4, 6, 200)
     return parts + two(hoof(NAVY * .9, GILT * .8), 4, 6, 150) + hands() + two(feet('boots', .13), 'legL', 'legR', 300)
 
 
@@ -261,6 +297,7 @@ def ma():
     c.cuff(.005, INK)
     c.put(st(SEW['jacket']['hem'] + .006 - c.z, -.001, .001) * c.body, INK)
     parts = [(c.done(), 'robe', 1500), (low, 'robe', 1800), (ring(PALE, high=.028), 1, 220)]
+    parts += two(mouth(c, INK), 4, 6, 200) + two(mouth(inner, NAVY), 4, 6, 200)
     return parts + hands() + two(feet('boots', .13), 'legL', 'legR', 300)
 
 
@@ -268,13 +305,13 @@ def pao():
     """一件长袍，不罩褂子：太监、读书人。"""
     c = robe()
     c.cuff(.004, NAVY)
-    return [(c.done(), 'robe', 3000), (ring(PALE, high=.024), 1, 220)] + hands() + two(feet('shoes', .13), 'legL', 'legR', 300)
+    return [(c.done(), 'robe', 3000), (ring(PALE, high=.024), 1, 220)] + two(mouth(c, NAVY), 4, 6, 200) + hands() + two(feet('shoes', .13), 'legL', 'legR', 300)
 
 
 def duan():
     """短打：短袄系布腰带，裤脚扎起来。第二种颜色是裤子。"""
     c = Cloth('short')
-    c.seam(LAPEL[:8] + [(-.186, .70)], .0035, NAVY, lift=.0025)
+    c.seam(.0035, NAVY, lift=.0025)
     c.dots(KNOTS, .0062, NAVY)
     c.cuff(.030, WARM)
     c.put(st(.706 - c.z, -.001, .001) * c.body, NAVY)
@@ -283,7 +320,7 @@ def duan():
     keep, P.CUTS['short'] = P.CUTS['short'], CUTS['short']
     sash = P.edges(dict(SEW['short'], sash=.024, sash_c=0x4a4338, tails=1, belt=1.02), coat)
     P.CUTS['short'] = keep
-    parts = [(coat, 'robe', 2300), (sash, 0, 420), (ring(WARM * .8, high=.018), 1, 200)]
+    parts = [(coat, 'robe', 2300), (sash, 0, 420), (ring(WARM * .8, high=.018), 1, 200)] + two(mouth(c, WARM), 4, 6, 200)
     leg = feet('shoes', .70, trouser=0xffffff, second=True, cut='short')
     p, k = points(leg), colours(leg).copy()
     tie = (p[:, 2] > .115) & (p[:, 2] < .175)  # 扎腿带
@@ -316,6 +353,7 @@ def jia():
     c.cuff(.022, dye=SECOND, lift=.003)
     c.put(st(.0055 - np.hypot((c.tip % .043) - .0215, c.y % .046 - .023), -.001, .001) * sleeve * (c.fore < .85), GILT * 1.1, lift=.003)
     low = c.done(peep(c, 'jacket', .14))
+    ends = two(mouth(c, None, SECOND, .022, .004), 4, 6, 200)
     c = Cloth('jacket')
     c.put(st(.020 - np.abs(c.x), -.001, .001) * c.front * (c.z < 1.45), dye=SECOND, lift=.003)
     c.put(st(.0022 - np.abs(c.x), -.001, .001) * c.front * (c.z < 1.44), INK * .5)
@@ -324,7 +362,7 @@ def jia():
     c.put(st(.0058 - r, -.0012, .0012) * on * c.body * (~c.front | (np.abs(c.x) > .027)), GILT * 1.1, lift=.004)
     c.cuff(.020, dye=SECOND, lift=.003)
     c.dots([(.0, z) for z in (1.40, 1.28, 1.16, 1.04, .92)], .0062, GILT)
-    parts = [(c.done(), 'robe', 1500), (low, 'robe', 1700)]
+    parts = [(c.done(), 'robe', 1500), (low, 'robe', 1700)] + ends + two(mouth(c, None, SECOND, .020, .004), 4, 6, 200)
     k = Clay((.06, -.14, 1.14), (.34, .15, 1.48), .0030)  # 护肩：两片搭在肩头
     shell = np.abs(k.egg((.186, .004, 1.300), (.094, .104, .140))) - .0045
     k.join(np.maximum(np.maximum(shell, 1.205 - k.z - (k.x - .18) * .15), .108 - k.x))
@@ -352,7 +390,7 @@ def jia():
 def lama():
     """喇嘛：长袍，斜披红氆氇，从左肩搭下来。"""
     c = robe()
-    parts = [(c.done(), 'robe', 2300), (ring(np.ones(3) * .8, SECOND, high=.022), 1, 160)]
+    parts = [(c.done(), 'robe', 2300), (ring(np.ones(3) * .8, SECOND, high=.022), 1, 160)] + two(mouth(c, None, MAIN), 4, 6, 200)
     k = Clay((-.32, -.28, .26), (.32, .28, 1.49), .0044)
     a, b, yc = P.profile(k.z, CUTS['robe'])
     y = k.y - yc
@@ -385,19 +423,19 @@ def qi():
     """旗装：一件到脚的直身长袍，不收腰；领口、大襟、袖口镶边是第二种颜色。"""
     c = Cloth('dress', silk=.09)
     hem, neck = SEW['dress']['hem'], np.hypot(c.x, c.y - .02)
-    c.seam(LAPEL, .0115, dye=SECOND, lift=.0030, side=-.010)
-    c.seam(LAPEL, .0022, GILT * .8, lift=.0036, side=-.0245)
-    c.seam(LAPEL, .0018, INK, lift=.001)
+    c.seam(.0115, dye=SECOND, lift=.0030, side=-.010)
+    c.seam(.0022, GILT * .8, lift=.0036, side=-.0245)
+    c.seam(.0018, INK, lift=.001)
     c.put(st(.094 - neck, -.0015, .0015) * (c.z > 1.36), dye=SECOND, lift=.0032)
     c.put(st(.0022 - np.abs(neck - .0975), -.001, .001) * (c.z > 1.36), GILT * .8, lift=.0036)
     c.cuff(.030, dye=SECOND, lift=.003)
     c.cuff(.0045, GILT * .8, lift=.0036, at=.036)
     c.put(st(hem + .030 - c.z, -.001, .001) * c.body, dye=SECOND, lift=.003)
     c.put(st(.0026 - np.abs(c.z - hem - .037), -.001, .001) * c.body, GILT * .8, lift=.0036)
-    c.dots(KNOTS + [(-.174, .98)], .0062, GILT)
+    c.dots(KNOTS, .0062, GILT)
     c.dirt(hem)
     parts = [(c.done(), 'robe', 3000), (ring(np.ones(3) * .8, SECOND, high=.012, r=(.064, .067)), 1, 140)]
-    parts += two(sleeve_in(.80, .043), 4, 6, 90) + hands(True, .45)
+    parts += two(mouth(c, None, SECOND), 4, 6, 200) + two(sleeve_in(.80, .043), 4, 6, 90) + hands(True, .45)
     return parts + two(shrink_foot(feet('shoes', hem, True, trouser=0xcfc8ba, shoe=0x8c3a34), .80, .092, .006), 'legL', 'legR', 260)
 
 
@@ -414,8 +452,8 @@ def ao():
     low = c.done(~((c.z < SEW['tunic']['hem'] + .08) & c.body))
     c = Cloth('tunic', silk=.08)
     trim, hem, neck = hexed(0x222a3a), SEW['tunic']['hem'], np.hypot(c.x, c.y - .02)
-    c.seam(LAPEL, .0100, trim, lift=.0030, side=-.009)
-    c.seam(LAPEL, .0020, A(.62, .60, .52), lift=.0034, side=-.0225)
+    c.seam(.0100, trim, lift=.0030, side=-.009)
+    c.seam(.0020, A(.62, .60, .52), lift=.0034, side=-.0225)
     c.put(st(.092 - neck, -.0015, .0015) * (c.z > 1.36), trim, lift=.0032)
     c.cuff(.044, A(.66, .63, .54), lift=.003)
     c.cuff(.008, trim, lift=.0036)
@@ -423,9 +461,9 @@ def ao():
     c.put(st(hem + .022 - c.z, -.001, .001) * c.body, trim, lift=.003)
     for q in (1, -1):  # 两边开衩，衩口镶边
         c.put(st(.016 - np.abs(c.around - q * .298), -.001, .001) * (c.z < .84) * c.body, trim, lift=.003)
-    c.dots(KNOTS + [(-.174, .98)], .0060, GILT)
+    c.dots(KNOTS, .0060, GILT)
     parts = [(c.done(), 'robe', 2300), (low, 'robe', 1300), (ring(A(.62, .60, .54), high=.034, r=(.056, .060), low=1.430), 1, 200)]
-    parts += two(sleeve_in(.72, .046), 4, 6, 90) + hands(True, .45)
+    parts += two(mouth(c, trim), 4, 6, 200) + two(sleeve_in(.72, .046), 4, 6, 90) + hands(True, .45)
     return parts + two(shrink_foot(feet('shoes', .035, True, trouser=0xcfc8ba, shoe=0x7a2f34), .62, .080, -.010), 'legL', 'legR', 160)
 
 
@@ -452,25 +490,138 @@ def weigh(ob, how, look, _own=P.weigh):
     return _own(ob, how, look)
 
 
+def shade(low, size=512):
+    """暗部直接烘在减过面的那份上：比给细模型每个点算快得多。"""
+    import bpy
+    scene = bpy.context.scene
+    m = bpy.data.materials.new('dark')
+    m.use_nodes = True
+    node = m.node_tree.nodes.new('ShaderNodeTexImage')
+    m.node_tree.nodes.active = node
+    node.image = im = bpy.data.images.new('dark', size, size, float_buffer=True, alpha=False)
+    im.colorspace_settings.name = 'Non-Color'
+    dress(low, m)
+    only(low)
+    scene.world = scene.world or bpy.data.worlds.new('w')
+    scene.world.light_settings.distance = .35
+    scene.cycles.samples = 48
+    b = scene.render.bake
+    b.use_selected_to_active, b.margin, b.target = False, 6, 'IMAGE_TEXTURES'
+    bpy.ops.object.bake(type='AO')
+    a = np.empty(size * size * 4, 'f4')
+    im.pixels.foreach_get(a)
+    a = a.reshape(size, size, 4)[::-1, :, 0]
+    big = np.pad(np.repeat(np.repeat(a, 2, 0), 2, 1), 1, 'edge')
+    return (big[1:-1, 1:-1] * 2 + big[:-2, 1:-1] + big[2:, 1:-1] + big[1:-1, :-2] + big[1:-1, 2:]) / 6
+
+
 def export(name):
-    parts, f = body(name)
-    say('做好', name)
-    keep, P.weigh = P.SLIM, weigh
-    P.SLIM = {True: keep[f], False: keep[f]}  # pack 按名字认男女，这里直接给
-    P.pack(name, 'qing', parts, LOOK, 1024)
-    P.SLIM = keep
+    """一件衣服分几道工序，每道做完就存在 work/qing-stage 里：机器忙的时候半路停了，下回接着做。"""
+    import bpy
+    import json
+    room = WORK / 'qing-stage' / name
+    room.mkdir(parents=True, exist_ok=True)
+    save = lambda f: (bpy.ops.wm.save_as_mainfile(filepath=str(room / 'half.blend'), copy=True), (room / 'half.blend').replace(room / f))
+    if not (room / 'done.blend').exists():
+        if not (room / 'high.blend').exists():
+            parts, f = body(name)
+            low, how = [], []
+            for i, (ob, way, faces) in enumerate(parts):
+                for at in [x.name for x in ob.data.color_attributes if x.name != 'Col']:
+                    ob.data.color_attributes.remove(ob.data.color_attributes[at])
+                ob.name = f'high{i}'
+                how.append([way, faces])
+            (room / 'how.json').write_text(json.dumps([how, f]))
+            save('high.blend')
+            say('细模型')
+        else:
+            bpy.ops.wm.open_mainfile(filepath=str(room / 'high.blend'))
+        how, f = json.loads((room / 'how.json').read_text())
+        highs, lows, w = [bpy.data.objects[f'high{i}'] for i in range(len(how))], [], []
+        for i, (ob, (way, faces)) in enumerate(zip(highs, how)):
+            one = copy(ob, f'low{i}')
+            for at in [x.name for x in one.data.attributes if x.name in ('rest', 'Col')]:
+                one.data.attributes.remove(one.data.attributes[at])
+            thin(one, faces)
+            b, k = weigh(one, way, LOOK)
+            w.append((b, k, np.full(len(b), i)))
+            place(one, points(one) + A(i * 3., 0, 0))  # 烘焙时各件挪开，免得烘到别的件上
+            place(ob, points(ob) + A(i * 3., 0, 0))
+            lows.append(one)
+        first = 0
+        for one in lows:  # 合到一起时点的先后会变，先编上号
+            n = len(one.data.vertices)
+            one.data.attributes.new('tag', 'INT', 'POINT').data.foreach_set('value', np.arange(first, first + n, dtype='i4'))
+            first += n
+        low = fuse('low', lows)
+        tag = np.empty(len(low.data.vertices), 'i4')
+        low.data.attributes['tag'].data.foreach_get('value', tag)
+        bone, load, which = (np.concatenate([q[k] for q in w])[tag] for k in range(3))
+        np.savez(room / 'bones.npz', bone=bone, load=load, which=which)
+        unfold(low, 60, .004)
+        save('done.blend')
+        say('展开', sum(len(q.vertices) - 2 for q in low.data.polygons), '面')
+    bpy.ops.wm.open_mainfile(filepath=str(room / 'done.blend'))
+    how, f = json.loads((room / 'how.json').read_text())
+    d = np.load(room / 'bones.npz')
+    bone, load, which, low = d['bone'], d['load'], d['which'], bpy.data.objects['low']
+    highs = [bpy.data.objects[f'high{i}'] for i in range(len(how))]
+    for what in ('color', 'normal', 'mark'):
+        if not (room / f'{what}.npy').exists():
+            if what == 'mark':  # 三种能换颜色的地方各占一格：主色、第二色、手
+                for ob in highs:
+                    d = colours(ob)[:, 3]
+                    colour(ob, np.stack([d > .75, np.abs(d - .25) < .1, np.abs(d - .5) < .1, d * 0 + 1], 1).astype(float))
+            how_ = 'color' if what == 'mark' else what
+            np.save(room / f'half-{what}.npy', bake(highs, low, 1024, .012, 1, what, (how_,))[how_])
+            (room / f'half-{what}.npy').replace(room / f'{what}.npy')
+            say('烘', what)
+    for ob in highs:
+        drop(ob)
+    p = points(low)
+    p[:, 0] -= which * 3.
+    place(low, p)
+    colour_, n = np.load(room / 'color.npy'), np.load(room / 'normal.npy').copy()
+    colour_ = colour_ * (.32 + .68 * np.clip(shade(low), 0, 1) ** .9)[..., None]
+    mark = np.clip(np.load(room / 'mark.npy'), 0, 1)
+    n[..., 2] = mark[..., 0]
+    clear = .5 + .5 * mark[..., 1] - .4 * mark[..., 2]
+    clear = np.where(clear <= .04045, clear / 12.92, ((clear + .055) / 1.055) ** 2.4)  # picture 会一起转一次，先转回去
+    colour_ = np.concatenate([colour_, clear[..., None]], 2)
+    where = OUT / 'qing'
+    where.mkdir(parents=True, exist_ok=True)
+    picture(colour_, where / f'{name}_c.webp', True, 80)
+    picture(n, where / f'{name}_n.webp', False, 82)
+    made = {'body': tris(low, None, (bone, load))}
+    far = thin(copy(low, 'far'), 700)
+    pick = np.argmin(((points(far)[:, None] - p[None]) ** 2).sum(2), 1)
+    made['body~far'] = tris(far, None, (bone[pick], load[pick]))
+    write(where / f'{name}.bin', made, {'arm': 'narrow', 'slim': list(P.SLIM[f])})
+    for old in room.iterdir():
+        old.unlink()
+    say('全部好了', name)
 
 
 if __name__ == '__main__':
     opt = args()
+    turn, stamps, left = opt.get('turn', ''), WORK / 'qing-stage', 0
+    stamps.mkdir(parents=True, exist_ok=True)
     for one in [q for q in (opt.get('only') or '').split(',') if q]:
+        stamp = stamps / f'{one}.ok'  # 同一批里做过的不再做：机器忙，到点停了，下回接着来
+        if turn and stamp.exists() and stamp.read_text() == turn:
+            continue
         clean()
         say('——', one)
         try:
-            if one == 'gear':
+            if one in SEW:  # 只算布，存起来给后头用
+                Cloth(one)
+            elif one == 'gear':
                 import qing_gear as G
-                G.export([q for q in (opt.get('gear') or '').split(',') if q])
+                G.export([q for q in (opt.get('gear') or '').split(',') if q], turn)
             else:
                 export(one)
+            stamp.write_text(turn)
         except Exception:  # 一件做坏了，别的接着做
             traceback.print_exc()
+            left += 1
+    say('整批做完', '' if not left else f'坏了 {left} 件')
