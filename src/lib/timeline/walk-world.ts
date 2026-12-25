@@ -23,7 +23,7 @@ import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, mar
 export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string };
 /** 借这套程序搭一段街，再接上自己做的地方（虹桥）：put 在动工前把那边的东西摆好，返回那边的地面情况。 */
 export type Guest = (tools: { blocks: Blocks; group: THREE.Group; paints: Record<Paint, THREE.Material>; plot: (x: number, z: number) => Chunk; fronts: WalkWorld['fronts']; lamps: WalkWorld['lamps']; posts: WalkWorld['posts'] }) => { box: [number, number, number, number]; bare: Point[][]; rivers: Array<{ line: Point[]; half: number }>; /** 可以零散长树、种菜、盖村舍的地方。 */ wild: Point[][]; /** 草房和庄稼地。 */ cottages: Array<[x: number, z: number, w: number, d: number, turn: number]>; fields: Array<[x: number, z: number, w: number, d: number]>; /** 这里已经占了。 */ keep: (x: number, z: number, r: number) => boolean };
-export type WalkWorld = { /** 有名字的店。 */ signs?: Signed[];
+export type WalkWorld = { /** 有名字的店。 */ signs?: Signed[]; /** 大街行道树的位置，找站处时好让开树冠。 */ crowns?: Point[];
   group: THREE.Group; blocks: Blocks; runs: Run[]; bridges: Bridge[];
   /** 露着的水面：行人不下水，桥上不算。 */
   wet: (x: number, z: number) => boolean;
@@ -79,7 +79,7 @@ const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * 
 
 export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest): WalkWorld {
   const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null); useBuild(rich?.build ?? null); const built = hasBuild(); const fresh = () => new Chunk(era); const open = openStreets(city, step);
-  const group = new THREE.Group(); const blocks = new Blocks(); const runs = wallRuns(city, step); const random = seeded(977);
+  const group = new THREE.Group(); const blocks = new Blocks(); const crowns: Point[] = []; const runs = wallRuns(city, step); const random = seeded(977);
   const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number; fades: Array<{ mesh: THREE.InstancedMesh; until: number }> }> = [];
   /** 成批的小件，远到在画面上只剩三四个点那么大就不画：一座城远处的垛口、窗格、斗拱有几十万面。 */
   const tiny = (built: THREE.Group) => built.children.flatMap((mesh) => { if (!(mesh instanceof THREE.InstancedMesh)) return []; const { geometry } = mesh; if (!geometry.boundingSphere) geometry.computeBoundingSphere(); const at = new THREE.Matrix4(); let most = 0; for (let i = 0; i < mesh.count; i += 1) { mesh.getMatrixAt(i, at); most = Math.max(most, at.getMaxScaleOnAxis()); } const until = (geometry.boundingSphere!.radius * 2 * most) / .006; return until < 460 ? [{ mesh, until }] : []; }); const own: THREE.BufferGeometry[] = [];
@@ -572,7 +572,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
       for (const s of [1, -1]) {
         const gap = i % 7 === 6; // 隔一段留个口子，过街用
         const [dx, dz] = side(at, s * (lane - 1.9)); if (ditch && !gap && clear(dx, dz, 1.6)) { for (const e of [-.7, .7]) chunk.weld('stone', boxOf(9, .2, .28, 4), place(...lift(side(at, s * (lane - 1.9 + e))), turn)); chunk.weld('water', boxOf(9, .05, 1.15), place(dx, 0, dz, turn)); }
-        const [tx, tz] = side(at, s * (lane - 4.2)); if (trees && !gap && clear(tx, tz, 1.8)) { tree(chunk, shapes.tree, random, tx, tz, .95 + random() * .25); blocks.add(tx, tz, .5, .5, 4.6); }
+        const [tx, tz] = side(at, s * (lane - 4.2)); if (trees && !gap && clear(tx, tz, 1.8)) { tree(chunk, shapes.tree, random, tx, tz, .95 + random() * .25); blocks.add(tx, tz, .5, .5, 4.6); crowns.push([tx, tz]); }
       }
       if (i % 9 === 8) { finish(chunk); chunk = fresh(); }
     }
@@ -751,6 +751,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   /** 人在桥底下：脚比桥面低一截，下面又是水。 */
   const beneath = (x: number, z: number, feet: number) => Boolean(onBridge(x, z)) && feet < height(x, z) - STEP && water(x, z);
   return {
+    crowns,
     group, blocks, signs: [...signs.list, ...stood], runs, bridges, rooms, towers, fronts, lamps, flames, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
     stalls, left: leftOf(city, step), area: remember((x, z) => zoned(x, z) ?? (other ? null : !floors.some((ring) => inRing(ring, x, z)) ? 'country' : rivers.some(({ line, half, box }) => half > 2 && inBox(box, x, z, 12) && lineGap(line, x, z) < half + 10) ? 'dock' : null)), streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
     wet: (x, z) => !onBridge(x, z) && water(x, z), water, height, climb,

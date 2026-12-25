@@ -3,11 +3,13 @@ import type { Point } from './city-model';
 import { inRing } from './walk-space';
 import type { WalkWorld } from './walk-world';
 
-type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet'>;
+type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet' | 'crowns'>;
 const EYE = 1.6;
 /** 从一处看另一处的某个高度，中间有没有东西挡着；离目标 skip 米以内算到了。 */
 const sees = (world: Look, [x0, z0]: Point, [x1, z1]: Point, top: number, skip: number) => {
-  const far = Math.hypot(x1 - x0, z1 - z0); const y0 = world.height(x0, z0) + EYE; const end = far - skip;
+  const far = Math.hypot(x1 - x0, z1 - z0); const y0 = world.height(x0, z0) + EYE; const end = far - skip; if (end <= 0) return false; // 贴得太近，抬头也看不全
+  // 行道树的树冠也挡眼。
+  if (world.crowns?.some(([x, z]) => { const t = ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / (far * far); if (t <= 0 || t * far > end) return false; const y = y0 + (top - y0) * t - world.height(x, z); return y > 2.4 && y < 8.5 && Math.hypot(x0 + (x1 - x0) * t - x, z0 + (z1 - z0) * t - z) < 2.8; })) return false;
   for (let d = 1.5; d < end; d += d < 12 ? 1 : 1.8) { const t = d / far; if (world.blocks.hits(x0 + (x1 - x0) * t, y0 + (top - y0) * t, z0 + (z1 - z0) * t)) return false; } return true;
 };
 const RISE = [.2, .4, .6, .8, .97];
