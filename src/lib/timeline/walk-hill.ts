@@ -1,8 +1,8 @@
 /** 能登的山：按城市数据 walk.climbs 修出登山路、山顶的平地、山前的门和墙，再写明站在山顶四面看得见什么。
  *  坐标是城市地图的米，高度是街景里的米。人走在山坡上只看坡面高低，所以路要先在坡面里挖平，再铺一级一级的石阶。 */
-import { isLive, type City, type Climb } from './city-model';
+import { isLive, zoneRing, type City, type Climb } from './city-model';
 import { boxOf, place, type Chunk, type Paint } from './walk-parts';
-import { SHRINK } from './walk-space';
+import { inRing, SHRINK } from './walk-space';
 
 type Ground = { x0: number; z0: number; cell: number; nx: number; nz: number; high: Float32Array };
 type Spot = readonly [x: number, z: number, high: number];
@@ -45,13 +45,16 @@ export function steps(climb: Climb, slope: (x: number, z: number) => number, chu
 }
 
 /** 这棵树会不会挡住山顶往外看：树梢要低过眼睛往下看的那条线。 */
-export const blocksView = (climbs: Climb[], x: number, z: number, crown: number) => climbs.some(({ top }) => { const far = Math.hypot(top.at[0] / SHRINK - x, top.at[1] / SHRINK - z); if (z > top.at[1] / SHRINK - 2 && Math.abs(x - top.at[0] / SHRINK) < 5 + (z - top.at[1] / SHRINK) * 1.1) return crown > top.high - 2 - far * .5; /* 正南一片只留矮的 */ return crown > top.high + 1.1 - far * .16; });
+export const blocksView = (climbs: Climb[], x: number, z: number, crown: number) => climbs.some(({ top }) => { const far = Math.hypot(top.at[0] / SHRINK - x, top.at[1] / SHRINK - z); if (z > top.at[1] / SHRINK - 2 && Math.abs(x - top.at[0] / SHRINK) < 5 + (z - top.at[1] / SHRINK) * 1.1) return crown > top.high - 2 - far * .5; /* 正南一片只留矮的 */ if (z < top.at[1] / SHRINK - 14 && Math.abs(x - top.at[0] / SHRINK) < 5 + (top.at[1] / SHRINK - z) * .42) return crown > top.high - 2 - far * .5; /* 正北也留开，看得见山后的殿 */ return crown > top.high + 1.1 - far * .16; });
 /** 山上多栽些树：松柏为主，避开路、亭子和山顶的视线。回来的是栽在哪、多大。 */
 export function hillTrees(climb: Climb, climbs: Climb[], box: readonly number[], slope: (x: number, z: number) => number, open: (x: number, z: number) => boolean, chance: () => number) { const out: Array<[x: number, z: number, size: number]> = []; for (let i = 0; i < 900 && out.length < 190; i += 1) { const [x, z, size] = [box[0] + chance() * (box[2] - box[0]), box[1] + chance() * (box[3] - box[1]), .5 + chance() * .6]; const y = slope(x, z); if (y < .8 || !open(x, z) || trailGap([climb], x, z) < 2.4 || out.some(([a, b]) => Math.hypot(a - x, b - z) < 2.1) || blocksView(climbs, x, z, y + size * 10)) continue; out.push([x, z, size]); } return out; }
 /** 从天上往下量，这一处屋顶有多高：名字挂在它上头。 */
 export function roofTop(hits: (x: number, y: number, z: number) => boolean, x: number, z: number) { let best = 0; for (let a = -3; a <= 3; a += 1.5) for (let b = -3; b <= 3; b += 1.5) for (let y = 60; y > best; y -= .5) if (hits(x + a, y, z + b)) { best = y; break; } return best; }
 /** 站在山顶了没有：回来的是写在左下角的话。 */
 export function onTop(city: City, step: number, x: number, z: number, y: number) { const top = climbsOf(city, step).map((climb) => climb.top).find((one) => y > one.high - 1.2 && Math.hypot(one.at[0] / SHRINK - x, one.at[1] / SHRINK - z) < one.reach); return top ? { name: top.name, kind: top.kind, text: top.text } : null; }
+
+/** 正走在登山路上、山坡上：左下角写这座山，不写山脚附近的门。 */
+export function onSlope(city: City, step: number, x: number, z: number, y: number) { if (y < 1.2) return null; const [rx, ry] = [x * SHRINK, z * SHRINK]; const zone = climbsOf(city, step).map((climb) => city.zones.find((item) => item.name === climb.zone && isLive(item, step))).find((item) => item && inRing(zoneRing(item), rx, ry)); return zone ? { name: zone.name, kind: '登山路', text: zone.text } : null; }
 
 /** 站得越高看得越远：地面上是 near，离地 17 米以上看得见整座城（wide）。城楼、高塔、台基都照这个算。 */
 export const sightAt = (y: number, near: number, wide: number) => near + Math.max(0, wide - near) * ease((y - 2.5) / 14.5);

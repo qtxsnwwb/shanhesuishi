@@ -27,3 +27,22 @@ export function farLights(lamps: ReadonlyArray<readonly number[]>, fronts: Reado
   const dots = new THREE.Points(shape, paint); dots.frustumCulled = false; dots.visible = false;
   return { dots, /** shops：店铺还开着门就全亮；夜禁时门面只留三成。 */ show: (on: boolean, shops: boolean) => { dots.visible = on; const all = spots.length / 3; shape.setDrawRange(0, shops ? all : Math.round(busy / 3 + (all - busy / 3) * .3)); }, dispose: () => { dots.removeFromParent(); shape.dispose(); paint.dispose(); } };
 }
+
+/** 早晚登高的光：天边添一道亮边，背光处透一点冷色，雾也再薄些。lift 从 0（地面）到 1（山顶），只管登高这一档，全站的天色在 walk-sky.ts。 */
+export function highAir() {
+  const [n, r] = [72, 2380]; const position: number[] = []; const color: number[] = []; const index: number[] = []; const rows = [[-.03, 0], [.004, .9], [.022, 1], [.06, .42], [.15, 0]];
+  rows.forEach(([up], k) => { for (let i = 0; i <= n; i += 1) { const a = (i / n) * Math.PI * 2; position.push(Math.sin(a) * r, up * r, Math.cos(a) * r); color.push(0, 0, 0); if (k && i) index.push((k - 1) * (n + 1) + i - 1, (k - 1) * (n + 1) + i, k * (n + 1) + i, (k - 1) * (n + 1) + i - 1, k * (n + 1) + i, k * (n + 1) + i - 1); } });
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); shape.setIndex(index);
+  const paint = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }); const band = new THREE.Mesh(shape, paint); band.renderOrder = -8.5; band.frustumCulled = false; band.visible = false;
+  const cool = new THREE.HemisphereLight(0x7f9fe6, 0x3b3a4a, 0); let told = '';
+  return {
+    band, cool,
+    /** 回来的是雾、日光、天光各乘几倍。 */
+    set: (hour: string, lift: number, sun: THREE.Vector3) => {
+      const low = hour === 'dusk' || hour === 'dawn'; band.visible = low && lift > .02; paint.opacity = lift; cool.intensity = low ? lift * .5 : 0;
+      if (band.visible && told !== hour) { told = hour; const { color: at } = shape.attributes; const long = Math.hypot(sun.x, sun.z) || 1; const warm = hour === 'dusk' ? [.62, .33, .10] : [.46, .30, .14]; for (let i = 0; i < at.count; i += 1) { const a = ((i % (n + 1)) / n) * Math.PI * 2; const near = Math.max(0, (Math.sin(a) * sun.x + Math.cos(a) * sun.z) / long); const k = rows[Math.floor(i / (n + 1))][1] * (.5 + .5 * near * near); at.setXYZ(i, warm[0] * k, warm[1] * k, warm[2] * k); } at.needsUpdate = true; }
+      return { fog: 1 - lift * (low ? .68 : .5), sun: low ? 1 + lift * .6 : 1, sky: low ? 1 - lift * .34 : 1 };
+    },
+    dispose: () => { band.removeFromParent(); cool.removeFromParent(); shape.dispose(); paint.dispose(); },
+  };
+}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
-import { along, cityReach, climbsOf, onTop, sightAt } from '../../src/lib/timeline/walk-hill';
+import { along, cityReach, climbsOf, onSlope, onTop, sightAt } from '../../src/lib/timeline/walk-hill';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
@@ -26,7 +26,8 @@ describe('登景山', () => {
     for (const trail of climb.trails) { const line = [[3463, 2872, 0], [3463, 2844, 0], ...along(trail).map(([x, z, h]) => [x * SHRINK, z * SHRINK, h])]; const up = walk(line); expect(up.done, `上山停在 ${Math.round(up.x * 7)},${Math.round(up.z * 7)}，高 ${up.feet.toFixed(1)}`).toBe(true); expect(up.feet).toBeGreaterThan(top.high - .5); expect(up.steep, '台阶太陡').toBeLessThan(.95);
       const down = walk([...line].reverse()); expect(down.done, `下山停在 ${Math.round(down.x * 7)},${Math.round(down.z * 7)}`).toBe(true); expect(down.feet).toBeLessThan(.6); }
     // 名胜里点「景山」，直接站到山顶，正对南面。
-    const [tx, tz] = [top.at[0] / SHRINK, top.at[1] / SHRINK]; expect(blocks.free(tx, tz, .9)).toBe(true); expect(onTop(city, step, tx, tz, world.height(tx, tz))?.text).toMatch(/往南.*往西.*往北.*往东/);
+    const [tx, tz] = [top.at[0] / SHRINK, top.at[1] / SHRINK]; expect(blocks.free(tx, tz, .9)).toBe(true); const said = onTop(city, step, tx, tz, world.height(tx, tz))!.text.split('\n'); expect(said.map((line) => line.slice(0, 2)).join('')).toBe('南：西：北：东：'); expect(Math.max(...said.map((line) => line.length))).toBeLessThan(20);
+    { const [mx, mz] = along(climb.trails[0])[Math.floor(along(climb.trails[0]).length / 2)]; expect(onSlope(city, step, mx, mz, world.height(mx, mz))?.name).toBe('景山'); expect(onSlope(city, step, tx, 417, 0)).toBeNull(); }
     const list = sightsOf(city, step, world); for (const name of top.sights) { const sight = list.find((item) => item.name === name)!; expect(sight.stand).toEqual([tx, tz]); expect(sight.exact).toBe(true); expect(sight.face[1]).toBeGreaterThan(tz); }
     // 带路：从山门外走到山顶，走的是登山路，不直着爬坡。
     const seek = findWay(world, [3463 / SHRINK, 2872 / SHRINK], list.find((item) => item.name === '景山')!); let way = seek.work(1e6); while (!way) way = seek.work(1e6); expect(way.length).toBeGreaterThan(12); expect(Math.max(...way.map(([x]) => Math.abs(x - tx)))).toBeGreaterThan(12);

@@ -15,6 +15,8 @@ import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
 import { waterPaint } from './walk-water';
 import { markAt, marksOf, seatMarks, setMark } from './walk-marks';
 import { herdMarks } from './walk-far';
+import { type Fade, makeLean, showFade } from './walk-lean';
+import { slopePaint } from './walk-slope';
 import { blocksView, carve, climbsOf, hillTrees, steps, trailGap } from './walk-hill';
 import { rowShops } from './walk-qianmen';
 import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
@@ -81,11 +83,11 @@ const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * 
 export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest): WalkWorld {
   const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null); useBuild(rich?.build ?? null); const built = hasBuild(); const fresh = () => new Chunk(era); const open = openStreets(city, step);
   const group = new THREE.Group(); const blocks = new Blocks(); const runs = wallRuns(city, step); const random = seeded(977);
-  const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number; fades: Array<{ mesh: THREE.InstancedMesh; until: number }> }> = [];
+  const worn: THREE.Material[] = []; const lofty = climbsOf(city, step).length > 0; const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number; fades: Fade[] }> = [];
   /** 成批的小件，远到在画面上只剩三四个点那么大就不画：一座城远处的垛口、窗格、斗拱有几十万面。 */
-  const tiny = (built: THREE.Group) => built.children.flatMap((mesh) => { if (!(mesh instanceof THREE.InstancedMesh)) return []; const { geometry } = mesh; if (!geometry.boundingSphere) geometry.computeBoundingSphere(); const at = new THREE.Matrix4(); let most = 0; for (let i = 0; i < mesh.count; i += 1) { mesh.getMatrixAt(i, at); most = Math.max(most, at.getMaxScaleOnAxis()); } const until = (geometry.boundingSphere!.radius * 2 * most) / .006; return until < 460 ? [{ mesh, until }] : []; }); const own: THREE.BufferGeometry[] = [];
+  const tiny = (built: THREE.Group) => built.children.flatMap((mesh) => { if (!(mesh instanceof THREE.InstancedMesh)) return []; const { geometry } = mesh; if (!geometry.boundingSphere) geometry.computeBoundingSphere(); const at = new THREE.Matrix4(); let most = 0; for (let i = 0; i < mesh.count; i += 1) { mesh.getMatrixAt(i, at); most = Math.max(most, at.getMaxScaleOnAxis()); } const until = (geometry.boundingSphere!.radius * 2 * most) / .006; return until < (lofty ? 1300 : 460) ? [{ mesh, until } as Fade] : []; }); const own: THREE.BufferGeometry[] = []; const lean = rich && lofty ? makeLean(own) : null;
   /** reach：小物件离多远就不画了。 */
-  const settle = (chunk: Chunk, reach = 1e9) => { const built = chunk.build(paints); if (!built.group.children.length) return; group.add(built.group); /* 搭好就不动了：位置只算这一次，省得每帧把几千件重算一遍 */ built.group.updateMatrixWorld(true); built.group.updateMatrixWorld = () => {}; parts.push({ ...built, reach, fades: tiny(built.group) }); };
+  const settle = (chunk: Chunk, reach = 1e9) => { const built = chunk.build(paints); if (!built.group.children.length) return; group.add(built.group); /* 搭好就不动了：位置只算这一次，省得每帧把几千件重算一遍 */ built.group.updateMatrixWorld(true); const fades = tiny(built.group); lean?.(built.group, fades); built.group.updateMatrixWorld = () => {}; parts.push({ ...built, reach, fades }); };
   /** 挨着的小块先攒着，搭完城再按格子并成一块画；大块照旧单独画，看不见时好整块跳过。 */
   const near = new Map<string, Chunk>(); const GRID = 64;
   const finish = (chunk: Chunk) => { const box = rich ? chunk.span() : null; if (!box || box[2] - box[0] > GRID || box[3] - box[1] > GRID) { if (box) chunk.scatter((x, z) => { const key = `${Math.floor(x / GRID)},${Math.floor(z / GRID)}`; if (!near.has(key)) near.set(key, fresh()); return near.get(key)!; }); settle(chunk); return; } const key = `${Math.floor((box[0] + box[2]) / 2 / GRID)},${Math.floor((box[1] + box[3]) / 2 / GRID)}`; const mine = near.get(key); if (mine) mine.absorb(chunk); else near.set(key, chunk); };
@@ -631,7 +633,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const foot = (id: number) => { const [x, z] = [x0 + (id % nx) * cell, z0 + Math.floor(id / nx) * cell]; return edge[id] > 0 ? -.03 - Math.max(0, cell * 2 - off[id]) * .01 : -.04 - Math.min(1.2, lineGap(ring, x, z, true) * .09); };
     const position: number[] = []; const uv: number[] = []; const index: number[] = [];
     for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const id = k * nx + i; const h = high[id]; position.push(x0 + i * cell, h > .02 ? h : foot(id), z0 + k * cell); uv.push((x0 + i * cell + (ways.length ? h * .6 : 0)) / 18, (z0 + k * cell + (ways.length ? h * .9 : 0)) / 18); if (i && k) index.push(id - nx - 1, id - 1, id - nx, id - nx, id - 1, id); }
-    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(index); geometry.computeVertexNormals(); lay(geometry, 0, 'hill');
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(index); geometry.computeVertexNormals(); lay(geometry, 0, 'hill'); if (ways.length && rich) { const mesh = group.children[group.children.length - 1] as THREE.Mesh; mesh.material = slopePaint(rich.skins); worn.push(mesh.material as THREE.Material); }
     return { x0, z0, cell, nx, nz, high };
   });
   const slope = (x: number, z: number) => hills.reduce((best, { x0, z0, cell, nx, nz, high }) => { const [u, v] = [(x - x0) / cell, (z - z0) / cell]; const [i, k] = [Math.floor(u), Math.floor(v)]; if (i < 0 || k < 0 || i >= nx - 1 || k >= nz - 1) return best; const [s, t] = [u - i, v - k]; const at = (a: number, b: number) => high[(k + b) * nx + i + a]; return Math.max(best, (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t); }, 0);
@@ -653,7 +655,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   fields.forEach((chunk) => finish(chunk));
 
   // 街边、空地上的树：清代的内城从高处看是一片树海。
-  if (leafy) { const rings = city.walls.filter((wall) => isLive(wall, step) && wall.closed && !wall.old).map((wall) => wall.points.map(toWalk)); const beds = new Map<string, Chunk>(); for (let i = 0; i < 2600; i += 1) { const [x, z] = [bx + chance() * bw, by + chance() * bh]; if (!rings.some((ring) => inRing(ring, x, z)) || isClean(x, z) || (axis && lineGap(axis, x, z) < 15) || !blocks.free(x, z, 1.7) || nearRiver(x, z, 2) || inWater(x, z) || onBridge(x, z) || slope(x, z) > .1 || zones.some(({ zone, ring, box }) => zone.kind === 'market' && inBox(box, x, z, 2) && inRing(ring, x, z)) || heavyDoors.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 20) || marks.some((mark) => mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 16)) continue; const key = `${Math.floor(x / 120)},${Math.floor(z / 120)}`; if (!beds.has(key)) beds.set(key, fresh()); tree(beds.get(key)!, shapes.tree, chance, x, z, .8 + chance() * .45); blocks.add(x, z, .5, .5, 4); } beds.forEach((bed) => finish(bed)); }
+  if (leafy) { const rings = city.walls.filter((wall) => isLive(wall, step) && wall.closed && !wall.old).map((wall) => wall.points.map(toWalk)); const beds = new Map<string, Chunk>(); for (let i = 0; i < 2600; i += 1) { const [x, z] = [bx + chance() * bw, by + chance() * bh]; if (!rings.some((ring) => inRing(ring, x, z)) || isClean(x, z) || (axis && lineGap(axis, x, z) < 15) || !blocks.free(x, z, 1.7) || nearRiver(x, z, 2) || inWater(x, z) || onBridge(x, z) || slope(x, z) > .1 || zones.some(({ zone, ring, box }) => zone.kind === 'market' && inBox(box, x, z, 2) && inRing(ring, x, z)) || heavyDoors.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 20) || marks.some((mark) => mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 16)) continue; const bed = lofty ? 256 : 120; const key = `${Math.floor(x / bed)},${Math.floor(z / bed)}`; if (!beds.has(key)) beds.set(key, fresh()); tree(beds.get(key)!, shapes.tree, chance, x, z, .8 + chance() * .45); blocks.add(x, z, .5, .5, 4); } beds.forEach((bed) => finish(bed)); }
 
   // ---- 车辙、草、井和车 ---- 都在最后摆，只挑空地，不挡路。
   const paved = Boolean(walk.avenue?.paved);
@@ -764,8 +766,8 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     },
     /** 走近的换成细的；飞在天上不换。返回有没有换。 */
     refine: (x, z, flying) => { const [a, b] = [fine?.update(x, z, flying) ?? false, details?.update(x, z, flying) ?? false]; return a || b; },
-    cull: (x, z, far) => { herd?.(x, z, far); parts.forEach((part) => { const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => { one.mesh.visible = gap < one.until; }); }); },
-    dispose: () => { signs.dispose(); land?.dispose(); rooms.dispose(); fine?.dispose(); details?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
+    cull: (x, z, far) => { herd?.(x, z, far); parts.forEach((part) => { const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => showFade(one, gap, far > 470)); }); },
+    dispose: () => { worn.forEach((item) => item.dispose()); signs.dispose(); land?.dispose(); rooms.dispose(); fine?.dispose(); details?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
   };
 }
 export const disposeStock = () => { if (!kept) return; Object.values(kept.paints).forEach((paint) => { (paint as THREE.MeshStandardMaterial).map?.dispose(); paint.dispose(); }); kept = null; };

@@ -7,6 +7,7 @@
 .cw-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .cw-tags span { position: absolute; top: 0; left: 0; padding: .1rem .6rem; border-radius: 2px; background: rgba(24, 17, 10, .55); color: #fdf6e4; font-size: 1rem; line-height: 1.5; white-space: nowrap; }
 .cw-tags [hidden] { display: none; }
+/* 登高时名字挪开了，用一根细线连回屋顶 */ .cw-tags .is-led::after { content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; width: var(--lead); height: 1px; background: rgba(253, 246, 228, .75); transform: rotate(var(--way)); transform-origin: 0 50%; }
 .cw button { font-family: var(--font-kai); font-size: 1.05rem; cursor: pointer; }
 .cw button:focus-visible { outline: 2px solid #f3d492; outline-offset: 2px; }
 /* 字直接写在画面上：顶上压一层由深到浅的暗影，左边离开和城名，中间年代排成一条线，右边视角、天色、声音。 */
@@ -60,7 +61,7 @@
 .cw-card h2 { margin: 0 0 .3rem; font-size: 1.7rem; font-weight: 400; letter-spacing: .08em; }
 .cw-card h2 strong { font-weight: 400; }
 .cw-card small { margin-left: .8rem; color: #f1cf8c; font-size: .98rem; letter-spacing: 0; }
-.cw-card p { margin: 0; font-size: 1.05rem; line-height: 1.7; }
+.cw-card p { margin: 0; white-space: pre-line; font-size: 1.05rem; line-height: 1.7; }
 .cw-card .cw-night { margin-top: .4rem; padding-top: .4rem; border-top: 1px solid rgba(251, 243, 223, .3); }
 .cw-card i { display: block; margin-top: .4rem; color: rgba(251, 243, 223, .78); font-size: .88rem; font-style: normal; }
 .cw-map { position: absolute; border: 1px solid rgba(251, 243, 223, .7); background: rgba(247, 238, 216, .92); box-shadow: 0 3px 14px rgba(20, 12, 4, .28); display: grid; gap: .25rem; width: 13rem; padding: .5rem .5rem .35rem; }

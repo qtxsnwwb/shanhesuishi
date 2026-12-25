@@ -382,7 +382,7 @@ export class Chunk {
       const mesh = new THREE.InstancedMesh(geometry, massed(geometry.attributes.color ? hue(paints[name]) : paints[name], items.some(([, tint]) => tint !== undefined)), items.length);
       items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
-      mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
+      mesh.name = key; mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
     });
     this.solid.forEach((list, name) => { const whole = mergeGeometries(level(list))!; const mesh = new THREE.Mesh(whole, whole.attributes.color ? hue(paints[name]) : paints[name]); mesh.userData.own = true; group.add(mesh); });
     group.children.forEach((mesh) => { mesh.castShadow = !mesh.userData.flat; mesh.receiveShadow = true; });
