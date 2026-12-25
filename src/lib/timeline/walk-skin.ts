@@ -14,6 +14,7 @@ export const AIR = {
   /** 整座城从上往下看的一张图：红是墙根屋角（挡住天光），绿是踩秃的地，蓝是离水多近。 */ uLand: { value: null as THREE.Texture | null }, uLandBox: { value: new THREE.Vector4(0, 0, 1, 1) }, /** 屋檐多高、往里多深（walk-eaves.ts）。 */ uEaves: { value: null as THREE.Texture | null },
   /** 天光：朝上、朝旁边、朝下的面各照到什么颜色，朝着太阳那边再添一点；最后一个数是多亮。比逐点查环境图省一半多的工夫。 */
   uAbove: { value: new THREE.Color() }, uBeside: { value: new THREE.Color() }, uBelow: { value: new THREE.Color() }, uToward: { value: new THREE.Color() }, uAmple: { value: 1 },
+  /** 黄土和草地另收一收颜色：晒到的、影子里的各乘一份。只有黄昏用，不然黄土染成红土。 */ uSoilLit: { value: new THREE.Color(1, 1, 1) }, uSoilDim: { value: new THREE.Color(1, 1, 1) },
   /** 天空的六面图，水面映的就是它。 */ uSky: { value: null as THREE.CubeTexture | null },
 };
 /** 色调：AgX 上加一点反差和饱和，不然发灰。只改「自定义」这一格，不影响页面上别的三维画面。 */
@@ -197,9 +198,11 @@ const grainy = (material: THREE.MeshStandardMaterial, name: string, skins: Skins
   ],
 });
 
+/** 晒到的、影子里的各乘一份颜色（AIR.uSoilLit、uSoilDim），车辙也跟着，不然灰地上留着橙印。 */
+const SOIL_TINT: Swap = ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uSoilLit; reflectedLight.indirectDiffuse *= uSoilDim;'];
 /** 土和草：哪里秃、哪里长草、哪里湿，看那张从上往下的图。base 是图外面算什么。 */
 const soil = (material: THREE.MeshStandardMaterial, name: string, skins: Skins, bare: string) => coat(material, `soil-${name}`, {
-  pixel: 'uniform sampler2D uEarthD, uEarthN, uGrassD, uGrassN;\nvec3 twice(sampler2D t, vec2 p, float k) { return mix(texture2D(t, p).rgb, texture2D(t, p.yx * .37 + .31).rgb, k); }',
+  pixel: 'uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uEarthD, uEarthN, uGrassD, uGrassN;\nvec3 twice(sampler2D t, vec2 p, float k) { return mix(texture2D(t, p).rgb, texture2D(t, p.yx * .37 + .31).rgb, k); }',
   uniforms: { uEarthD: { value: skins.earth.d }, uEarthN: { value: skins.earth.n }, uGrassD: { value: skins.grass.d }, uGrassN: { value: skins.grass.n } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
@@ -208,6 +211,7 @@ const soil = (material: THREE.MeshStandardMaterial, name: string, skins: Skins, 
       vec3 e = twice(uEarthD, gp / 3.0, .4), gr = twice(uGrassD, gp / 2.5, .35) * vec3(.88, 1.10, .74); float wet = smoothstep(.12, .5, land.b + (tuft - .5) * .16);
       vec3 c = mix(e * 1.16, gr, g) * (.42 + .72 * big); c = mix(c, c * vec3(.55, .52, .48), wet * .75); c *= 1.0 - .46 * land.r; diffuseColor.rgb *= mix(vec3(dot(c, vec3(.33))), c, .9);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(1.0, .62, wet);'],
+    SOIL_TINT,
     ['#include <normal_fragment_maps>', `{ vec2 k = mix(texture2D(uEarthN, gp / 3.0).xy, texture2D(uGrassN, gp / 2.5).xy, g) * 2.0 - 1.0; normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, -k.y, 0.0)).xyz * .75); }`],
   ],
 });
@@ -261,8 +265,8 @@ export function richPaints(era: Era, skins: Skins, small: boolean, foliage: Pick
     red: wall(true), shop: wall(false), tint: coat(mat(two), 'tint', { paint: [['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .8 + .2 * landAt(vWp.xz).g;']] }), pot: coat(mat({ roughness: .5 }), 'pot', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float ring = sin(vWp.y * 95.0) * .05; float drip = fract(sin(floor(atan(vWn.x, vWn.z) * 5.0) * 17.3) * 91.7); diffuseColor.rgb *= .7 + ring + .35 * smoothstep(-.4, .9, normalize(vWn).y) + drip * .08; }']] }),
     cloth: cloth(mat(two), 'still', ''), flag: cloth(mat(two), 'flag', 'float loose = clamp((.5 - position.y), 0.0, 1.0); vec3 pin = instanceMatrix[3].xyz; transformed.z += (sin(uTime * 2.1 + position.y * 5.0 + position.x * 3.0 + pin.x) * .13 + sin(uTime * 3.4 + position.x * 5.0 + pin.z) * .06) * loose; transformed.x += sin(uTime * 1.6 + position.y * 3.0 + pin.z) * .05 * loose;'),
     hill: soil(mat(), 'hill', skins, '(1.0 - smoothstep(.62, .86, up.y)) * .9'), ground: soil(mat(), 'ground', skins, 'max(land.g, step(land.r + land.g + land.b, .002) * .85)'), grass: soil(mat(), 'grass', skins, 'land.g'),
-    track: coat(mat({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, color: 0x4b3a26 }), 'track', { pixel: 'varying vec2 vRut;', head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], paint: [['#include <color_fragment>', `#include <color_fragment>
-      { float y = vRut.y * 6.2832; float bendA = sin(y) * .028 + sin(y * 3.0) * .008, bendB = sin(y + 2.0) * .028 + sin(y * 3.0 + 1.0) * .01; float a = 0.0; for (int i = 0; i < 4; i++) { float at = i == 0 ? .27 + bendA : i == 1 ? .73 + bendA : i == 2 ? .35 + bendB : .80 + bendB; float d = abs(vRut.x - at); a = max(a, smoothstep(.05, .012, d) * (i < 2 ? .62 : .32)); } float rough = fract(sin(dot(floor(vWp.xz * 9.0), vec2(12.9, 78.2))) * 43758.5); diffuseColor.a = a * (.72 + .28 * rough) * smoothstep(0.0, .1, vRut.x) * smoothstep(1.0, .9, vRut.x); }`]] }),
+    track: coat(mat({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, color: 0x4b3a26 }), 'track', { pixel: 'uniform vec3 uSoilLit, uSoilDim; varying vec2 vRut;', head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], paint: [['#include <color_fragment>', `#include <color_fragment>
+      { float y = vRut.y * 6.2832; float bendA = sin(y) * .028 + sin(y * 3.0) * .008, bendB = sin(y + 2.0) * .028 + sin(y * 3.0 + 1.0) * .01; float a = 0.0; for (int i = 0; i < 4; i++) { float at = i == 0 ? .27 + bendA : i == 1 ? .73 + bendA : i == 2 ? .35 + bendB : .80 + bendB; float d = abs(vRut.x - at); a = max(a, smoothstep(.05, .012, d) * (i < 2 ? .62 : .32)); } float rough = fract(sin(dot(floor(vWp.xz * 9.0), vec2(12.9, 78.2))) * 43758.5); diffuseColor.a = a * (.72 + .28 * rough) * smoothstep(0.0, .1, vRut.x) * smoothstep(1.0, .9, vRut.x); }`], SOIL_TINT] }),
     mat: lay(mat(two), 'mat', skins.mat, { unit: 1, bump: 1, dirt: .2, tint: 0xfff4e4 }), lamp: coat(mat({ ...two, emissive: 0xff8a2c, emissiveIntensity: 0 }), 'lamp'),
     hide: coat(mat(), 'hide', { head: 'varying vec2 vFur;', pixel: 'varying vec2 vFur; uniform sampler2D uFur;', uniforms: { uFur: { value: skins.hide } }, vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvFur = uv * 2.0;']], paint: [['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= texture2D(uFur, vFur).rgb * 1.15;']] }),
     water, lake, ...foliage,
