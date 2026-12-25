@@ -612,7 +612,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   }
 
   // ---- 河和桥 ----
-  const bridges: Bridge[] = [...(dug?.bridges ?? [])];
+  const bridges: Bridge[] = [...(dug?.bridges ?? [])]; bridges.forEach((bridge) => { const mark = marks.find((one) => bridge.name && one.bridge === bridge.name); if (mark?.rise) { bridge.rise = mark.rise; bridge.wide = 8; } }); // 城外的浮桥也照地标模型的高矮宽窄
   const onBridge = (x: number, z: number) => bridges.find((bridge) => { const [dx, dz] = [x - bridge.x, z - bridge.z]; const [c, s] = [Math.cos(bridge.turn), Math.sin(bridge.turn)]; return Math.abs(dx * c - dz * s) < bridge.length / 2 && Math.abs(dx * s + dz * c) < bridge.wide / 2 - .3; });
   rivers.forEach(({ line, half }) => {
     const along = [0]; for (let i = 1; i < line.length; i += 1) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
