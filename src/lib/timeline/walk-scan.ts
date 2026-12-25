@@ -44,7 +44,7 @@ const loading = new Map<Tier, Promise<Scan | null>>(); const files = new Map<str
 /** 一档只下载一次；大图选了高画质才下。有一张没下载成就整套不用。 */
 export function loadScan(tier: Tier, small: boolean): Promise<Scan | null> {
   const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/scan/`; const loader = new THREE.TextureLoader();
-  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
+  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
   if (!loading.has(tier)) loading.set(tier, Promise.all(NAMES.map(async (name) => {
     const from = tier === 'fine' && FINE.includes(name) ? `fine/${name}` : name; const deep = tier === 'fine' && DEEP.includes(name);
     const [d, n, h] = await Promise.all([one(`${from}_d.webp`, true), one(`${from}_n.jpg`, false), deep ? one(`fine/${name}_h.webp`, false) : undefined]); return [name, { d, n, h }] as const;
@@ -57,15 +57,23 @@ export const restScan = (scan: Scan) => { scan.noise.dispose(); Object.values(sc
 // ---------- 着色用的几段 ----------
 /** 照俯视图猜的墙根暗影用几成。算好的真光影上来以后，改成那边的 fake 就不会暗两遍。 */
 const SHADE = '1.0';
-const BASE = `uniform sampler2D uNoise; float gloss = .95;
+/** 水面在多高。有码头、桥台的地方搭好以后填上，收场时改回去；没水的地方不用管。 */
+export const DRY = -999; export const TIDELINE = { value: DRY };
+const BASE = `uniform sampler2D uNoise; uniform float uTide; float gloss = .95; /* 远得看不清凹凸的地方，凹凸就不取了 */ bool lite = false;
   vec4 nz(vec2 p) { return texture2D(uNoise, p); }
   float lum(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
   vec2 hop(float i) { return fract(sin(vec2(i * 127.1 + 3.1, i * 311.7 + 1.7)) * 43758.5453); }
   /** 同一张贴图换两个位置取，按大块的深浅拼起来。at 是贴图坐标。 */
   void twin(sampler2D d, sampler2D n, vec2 at, vec2 dx, vec2 dy, out vec3 c, out vec3 tn) {
     float k = texture2D(uNoise, at * .19).r * 7.0; float i = floor(k), f = k - i; vec2 a = at + hop(i), b = at + hop(i + 1.0);
-    vec3 c1 = textureGrad(d, a, dx, dy).rgb, c2 = textureGrad(d, b, dx, dy).rgb; f = smoothstep(.25, .75, f - .35 * (lum(c1) - lum(c2)));
-    c = mix(c1, c2, f); tn = mix(textureGrad(n, a, dx, dy).rgb, textureGrad(n, b, dx, dy).rgb, f);
+    tn = vec3(.502, .502, .92);
+    if (f < .17) { c = textureGrad(d, a, dx, dy).rgb; if (!lite) tn = textureGrad(n, a, dx, dy).rgb; } else if (f > .83) { c = textureGrad(d, b, dx, dy).rgb; if (!lite) tn = textureGrad(n, b, dx, dy).rgb; }
+    else { vec3 c1 = textureGrad(d, a, dx, dy).rgb, c2 = textureGrad(d, b, dx, dy).rgb; f = smoothstep(.25, .75, f - .35 * (lum(c1) - lum(c2))); c = mix(c1, c2, f); if (!lite) tn = mix(textureGrad(n, a, dx, dy).rgb, textureGrad(n, b, dx, dy).rgb, f); }
+  }
+  /** 水线：泡在水里的发黑，水面上一掌宽长青苔，再往上返一道白碱。up 是离水面多高，white 是返碱几成。 */
+  void tideOn(inout vec3 c, float ragged, float speck, float white) {
+    float up = vWp.y - uTide; if (up > 2.2 || uTide < -50.0) return; up -= (ragged - .5) * .5; float low = smoothstep(.55, .12, up); float moss = smoothstep(.95, .25, up) * smoothstep(.35, .75, ragged * .5 + speck * .5); float salt = smoothstep(.35, .8, up) * smoothstep(1.9, 1.0, up) * smoothstep(.55, .85, speck * .55 + ragged * .45);
+    c = mix(c, vec3(.36, .35, .32), salt * white); c = mix(c, vec3(.052, .068, .026) * (.5 + speck), moss * .8); c *= 1.0 - .55 * low; gloss = mix(gloss, .42, low * .85);
   }
   /** 顺着眼睛的方向往坑里走，走到碰着面为止：砖缝石缝近看有深浅。deep 是坑多深（按贴图坐标算）。 */
   vec2 sink(sampler2D h, vec2 at, vec2 dx, vec2 dy, vec3 eye, float deep) {
@@ -82,8 +90,11 @@ const LAY = `${BASE} uniform sampler2D uSkinD, uSkinN; uniform vec4 uSkin; unifo
   vec3 eyeAt() { vec3 v = normalize(cameraPosition - vWp); return vec3(dot(v, layT), dot(v, layB), max(dot(v, layN), 0.0)); }
 `;
 /** 磨过的棱：每块方料离边多远，在 edged() 里先算好。棱上发白、发滑，光也跟着圆过去。 */
-const EDGE_HEAD = 'attribute vec4 edge; varying vec4 vEdge;'; const EDGE_VERTEX: [string, string] = ['#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge;'];
-const EDGE = 'varying vec4 vEdge; float rimAt(float ragged, float wide) { if (vEdge.z <= 0.0) return 0.0; vec2 gap = vEdge.zw - abs(vEdge.xy); return smoothstep(wide * (.35 + 1.3 * ragged), 0.0, min(gap.x, gap.y)); }';
+const EDGE_HEAD = 'attribute vec4 edge; attribute float lot; varying vec4 vEdge; varying float vLot;'; const EDGE_VERTEX: [string, string] = ['#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; vLot = lot;'];
+const EDGE = `varying vec4 vEdge; varying float vLot; float rimAt(float ragged, float wide) { if (vEdge.z <= 0.0) return 0.0; vec2 gap = vEdge.zw - abs(vEdge.xy); return smoothstep(wide * (.35 + 1.3 * ragged), 0.0, min(gap.x, gap.y)); }
+  /** 棱磨圆：靠边一截的面朝外倒一点，光就跟着转过去。 */
+  vec3 rounded(vec3 n, float wide) { if (vEdge.z <= wide * 1.2 || vEdge.w <= wide * 1.2) return n; vec2 lean = smoothstep(vec2(wide), vec2(0.0), vEdge.zw - abs(vEdge.xy)) * sign(vEdge.xy); if (abs(lean.x) + abs(lean.y) < .01) return n;
+    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec3 r1 = cross(py, n), r2 = cross(n, px); vec3 T = r1 * dFdx(vEdge.x) + r2 * dFdy(vEdge.x), B = r1 * dFdx(vEdge.y) + r2 * dFdy(vEdge.y); float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); return normalize(n + (T * lean.x + B * lean.y) * k * .75); }`;
 const ROUGH: [string, string] = ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gloss, .05, 1.0);'];
 /** 墙根：溅的泥、返的潮。mud 是溅上来的土色，over 是墙根的高度。 */
 const FOOT = `{ vec3 side = landAt(vWp.xz + layN.xz * 1.1); float shade = side.r * exp(-max(vWp.y, 0.0) * .42); c *= 1.0 - .36 * shade * ${SHADE}; }
@@ -94,21 +105,22 @@ type Swap = [from: string, to: string];
 const lay = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, skin: Pair, { unit, bump = 1, dirt = .8, tint = 0xffffff, even = .5, extra = '', twice = false, curved = '', deep = 0, shine = 0, worn = 0, more = {}, pixel = '', head = '', vertex = [] }: { head?: string; vertex?: Swap[];  unit: number; bump?: number; dirt?: number; tint?: number; /** 大块深浅有多明显。 */ even?: number; extra?: string; twice?: boolean; curved?: string; deep?: number; /** 比贴图里的再光滑多少。 */ shine?: number; /** 棱上磨掉多宽，米。 */ worn?: number; more?: Record<string, THREE.IUniform>; pixel?: string }) => coat(material, `scan-${name}-${scan.tier}`, {
   head: `${worn ? EDGE_HEAD : ''} ${head}`, vertex: worn ? [EDGE_VERTEX, ...vertex] : vertex,
   pixel: `${LAY} ${worn ? EDGE : ''} ${skin.h && deep ? 'uniform sampler2D uSkinH;' : ''} ${pixel}`,
-  uniforms: { uNoise: { value: scan.noise }, uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, ...(skin.h && deep ? { uSkinH: { value: skin.h } } : {}), uSkin: { value: new THREE.Vector4(1 / unit, bump * 2, dirt, even) }, uTint: { value: new THREE.Color(tint) }, ...more },
+  uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, ...(skin.h && deep ? { uSkinH: { value: skin.h } } : {}), uSkin: { value: new THREE.Vector4(1 / unit, bump * 2, dirt, even) }, uTint: { value: new THREE.Color(tint) }, ...more },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
-      layOut(); ${curved} vec2 at = layAt * uSkin.x; vec2 dx = dFdx(at), dy = dFdy(at); float away = distance(vWp, cameraPosition); vec4 m1 = nz(layAt * .021 + vWp.xz * .003), m2 = nz(layAt * .13 + .37); vec3 c, tn; float rim = 0.0;
-      ${skin.h && deep ? `if (away < 16.0) at = sink(uSkinH, at, dx, dy, eyeAt(), ${(deep / unit).toFixed(4)} * smoothstep(16.0, 9.0, away));` : ''}
+      layOut(); ${curved} vec2 at = layAt * uSkin.x; vec2 dx = dFdx(at), dy = dFdy(at); float away = distance(vWp, cameraPosition); vec4 m1 = nz(layAt * .021 + vWp.xz * .003), m2 = nz(layAt * .13 + .37); vec3 c, tn; float rim = 0.0; lite = away > 60.0;
+      ${worn ? `/* 单块的石料：贴图里挑一块石头的中间来铺，不把别的石缝带进来 */ if (vEdge.z > 0.0) { float which = floor(vLot * 5.99); vec2 mid = which < 1.0 ? vec2(.29, .875) : which < 2.0 ? vec2(.625, .875) : which < 3.0 ? vec2(.45, .62) : which < 4.0 ? vec2(.27, .37) : which < 5.0 ? vec2(.605, .37) : vec2(.215, .12); vec2 half2 = vec2(.128, .085); at = mid + half2 * (abs(fract((at + vLot * 7.0) / half2 * .25) * 2.0 - 1.0) * 2.0 - 1.0); }` : ''}
+      ${skin.h && deep ? `if (away < 16.0${worn ? ' && vEdge.z <= 0.0' : ''}) at = sink(uSkinH, at, dx, dy, eyeAt(), ${(deep / unit).toFixed(4)} * smoothstep(16.0, 9.0, away));` : ''}
       ${twice ? 'twin(uSkinD, uSkinN, at, dx, dy, c, tn);' : 'c = textureGrad(uSkinD, at, dx, dy).rgb; tn = textureGrad(uSkinN, at, dx, dy).rgb;'}
       gloss = tn.b - ${shine.toFixed(2)}; c *= mix(1.0, .62 + m1.r * .46 + m2.g * .30, uSkin.w); c *= uTint; ${extra} ${FOOT}
-      ${worn ? `rim = rimAt(m2.a, ${worn.toFixed(3)}); c = mix(c, c * 1.28 + .02, rim * .6); gloss -= rim * .16;` : ''} diffuseColor.rgb *= c;`],
-    ROUGH, ['#include <normal_fragment_maps>', 'normal = bend((tn.xy - .502) * uSkin.y);'],
+      ${worn ? `c *= .80 + .40 * vLot; vec4 m4 = nz(layAt * .9 + vLot * 3.0); rim = rimAt(m2.a, ${worn.toFixed(3)}); /* 常踩的面和朝上的棱磨得发亮，缺角露出里面的新茬 */ float tread = layFlat && layN.y > 0.0 ? smoothstep(.35, .75, m4.b) : 0.0; c = mix(c, c * 1.22 + .015, rim * (layFlat ? .75 : .4) + tread * .25); gloss -= rim * .14 + tread * .10; float nick = rimAt(m4.r, ${(worn * 1.5).toFixed(3)}) * smoothstep(.72, .80, m4.g); c = mix(c, c * .62, nick * smoothstep(.2, .6, nick)); c = mix(c, vec3(.075, .085, .038) * (.5 + m2.a), smoothstep(.74, .95, m4.r * .5 + m2.g * .5) * (layFlat ? .35 : .6));` : ''} tideOn(c, m2.g, m2.a, .55); diffuseColor.rgb *= c;`],
+    ROUGH, ['#include <normal_fragment_maps>', `normal = bend((tn.xy - .502) * uSkin.y);${worn ? ' if (away < 22.0) normal = rounded(normal, .035);' : ''}`],
   ] as Swap[],
 });
 
 /** 墙皮：白灰抹面，剥落的地方露出底下的黄泥，越靠墙根掉得越多；成批盖的民房里，有几家干脆就是黄泥墙。 */
 const PLASTER = `
-  { float low = smoothstep(1.9, .1, vWp.y); float chip = m2.r * .52 + nz(layAt * .41 + .2).g * .30 + nz(layAt * 1.7).b * .18; float bare = max(smoothstep(.0, .012, chip - .80 + low * .17), vHome); 
+  { float low = smoothstep(1.9, .1, vWp.y); float chip = m2.r * .52 + nz(layAt * .41 + .2).g * .30 + nz(layAt * 1.7).b * .18; float bare = max(smoothstep(.0, .035, chip - .86 + low * .17), vHome); 
     if (bare > .001) { vec3 c2, n2; vec2 spot = layAt / 2.1; twin(uClayD, uClayN, spot, dFdx(layAt) / 2.1, dFdy(layAt) / 2.1, c2, n2); c2 *= .74 + m1.r * .34 + m2.b * .16; float lip = bare * (1.0 - bare) * 4.0; c = mix(c, c2, bare); c *= 1.0 - .30 * lip * (1.0 - vHome); tn = mix(tn, n2, bare); gloss = mix(gloss, n2.b, bare); }
     float run = nz(vec2(layAt.x * .55, layAt.y * .045)).g; c *= 1.0 - .26 * smoothstep(.70, .96, run) * smoothstep(.35, .8, nz(layAt * .05 + .6).b); }`;
 const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
@@ -120,7 +132,7 @@ const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
 /** 夯土墙：夯层对齐着横向错开取两遍；纴木洞、雨水冲痕、一版一版的深浅按位置算；顶面是踩实的泥。 */
 const rammed = (material: THREE.MeshStandardMaterial, scan: Scan) => { const { rammed: skin, earth } = scan.all; return coat(material, `scan-rammed-${scan.tier}`, {
   pixel: `${LAY} uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
-  uniforms: { uNoise: { value: scan.noise }, uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, uMudD: { value: earth.d }, uMudN: { value: earth.n }, uSkin: { value: new THREE.Vector4(1 / 1.7, 1.9, .8, .5) }, uTint: { value: new THREE.Color(1, 1, 1) } },
+  uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, uMudD: { value: earth.d }, uMudN: { value: earth.n }, uSkin: { value: new THREE.Vector4(1 / 1.7, 1.9, .8, .5) }, uTint: { value: new THREE.Color(1, 1, 1) } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
       layOut(); vec2 at = layAt * uSkin.x; vec2 dx = dFdx(at), dy = dFdy(at); float away = distance(vWp, cameraPosition); vec4 m1 = nz(layAt * vec2(.019, .031) + vWp.xz * .003), m2 = nz(layAt * vec2(.09, .16) + .37); vec3 c, tn;
@@ -139,44 +151,64 @@ const rammed = (material: THREE.MeshStandardMaterial, scan: Scan) => { const { r
 
 /** 木纹顺着长：焊在一起的零件，贴图坐标就是米；成批摆的按各自放大了多少来算。 */
 const GRAIN_VERTEX: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
-  vEdge = edge; vGrain = uv;
+  vEdge = edge; vLot = lot; vGrain = uv;
   #ifdef USE_INSTANCING
     { vec3 k = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vec3 q = position * k; float most = max(k.x, max(k.y, k.z)); if (most > min(k.x, min(k.y, k.z)) * 1.04) { vec3 an = abs(normal); float seed = fract(dot(instanceMatrix[3].xyz, vec3(.37, .61, .23)));
       if (k.y >= most) vGrain = vec2(an.x > .5 ? q.z : q.x, q.y); else if (k.x >= most) vGrain = vec2(an.y > .5 ? q.z : q.y, q.x); else vGrain = vec2(an.y > .5 ? q.x : q.y, q.z); vGrain += seed * 7.0; } }
   #endif`];
 /** 露天的木头：朝天的一面晒得发灰，手摸脚踩的地方发亮，靠近地面的吸潮发黑，裂口顺着木纹。 */
-const grainy = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, color: number, { bump = 1, aged = .5, shine = 0 } = {}) => { const { wood } = scan.all; return coat(material, `scan-grain-${name}-${scan.tier}`, {
-  head: `${EDGE_HEAD} varying vec2 vGrain;`, vertex: [GRAIN_VERTEX], uniforms: { uNoise: { value: scan.noise }, uSkinD: { value: wood.d }, uSkinN: { value: wood.n }, uTint: { value: new THREE.Color(color) } },
-  pixel: `${BASE} ${EDGE} varying vec2 vGrain; uniform sampler2D uSkinD, uSkinN; uniform vec3 uTint;`,
+const grainy = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, color: number, { bump = 1, aged = .5, shine = 0, extra = '', more = {}, pixel = '' }: { bump?: number; aged?: number; shine?: number; /** 另加的几笔。 */ extra?: string; more?: Record<string, THREE.IUniform>; pixel?: string } = {}) => { const { wood } = scan.all; return coat(material, `scan-grain-${name}-${scan.tier}`, {
+  head: `${EDGE_HEAD} varying vec2 vGrain;`, vertex: [GRAIN_VERTEX], uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: wood.d }, uSkinN: { value: wood.n }, uTint: { value: new THREE.Color(color) }, ...more },
+  pixel: `${BASE} ${pixel} ${EDGE} varying vec2 vGrain; uniform sampler2D uSkinD, uSkinN; uniform vec3 uTint;`,
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
       vec2 at = vGrain * .72; vec3 tn = texture2D(uSkinN, at).rgb; vec3 raw = texture2D(uSkinD, at).rgb; vec4 m1 = nz(vGrain.yx * vec2(.05, .21) + vWp.y * .01), m2 = nz(vGrain * vec2(1.1, .10)); vec3 wn = normalize(vWn);
       float l = lum(raw); vec3 c = uTint * mix(vec3(l), raw, .6) * (.55 + l * 2.0) * (.84 + m1.r * .52); float sunned = clamp(.25 + wn.y * .75, 0.0, 1.0) * ${aged.toFixed(2)} * (.4 + m1.g * .9); c = mix(c, vec3(lum(c)) * vec3(1.10, 1.04, .96) * 1.12, sunned * .62);
       float split = smoothstep(.93, .985, m2.a) * smoothstep(.35, .7, m1.b); c *= 1.0 - .55 * split; gloss = tn.b - ${shine.toFixed(2)} * smoothstep(.2, .8, m1.g); float low = smoothstep(.75, 0.0, vWp.y - m1.b * .4) * step(-.3, vWp.y); c *= mix(vec3(1.0), vec3(.58, .53, .47), low * .7);
-      float rim = rimAt(m2.a, .022); c = mix(c, c * 1.3 + .015, rim * .55); gloss -= rim * .14; { vec3 side = landAt(vWp.xz); c *= 1.0 - .35 * ${SHADE} * side.r * exp(-max(vWp.y, 0.0) * .5); } diffuseColor.rgb *= c;`],
-    ROUGH, ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 du = dFdx(vGrain), dv = dFdy(vGrain); vec3 r1 = cross(py, normal), r2 = cross(normal, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); normal = normalize(normal + (T * (tn.x - .502) + B * (tn.y - .502)) * k * ${(bump * 1.9).toFixed(2)}); }`],
+      float rim = rimAt(m2.a, .022); c = mix(c, c * 1.3 + .015, rim * .55); gloss -= rim * .14; c *= .84 + .32 * vLot; vec3 side = landAt(vWp.xz); c *= 1.0 - .35 * ${SHADE} * side.r * exp(-max(vWp.y, 0.0) * .5); ${extra} tideOn(c, m1.g, m2.a, .12); diffuseColor.rgb *= c;`],
+    ROUGH, ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 du = dFdx(vGrain), dv = dFdy(vGrain); vec3 r1 = cross(py, normal), r2 = cross(normal, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); normal = normalize(normal + (T * (tn.x - .502) + B * (tn.y - .502)) * k * ${(bump * 1.9).toFixed(2)}); if (vViewPosition.z < 14.0) normal = rounded(normal, .016); }`],
   ],
 }); };
+
+/** 水上的船：桐油刷过的旧木头，不发橙；一块板一个颜色，有后补的新板，有油亮的、磨白的。岸上的木头不受影响。 */
+const BOAT = `{ float afloat = smoothstep(.44, .50, side.b) * step(vWp.y, 4.0); if (afloat > 0.0) { vec3 own = diffuseColor.rgb; own = mix(vec3(lum(own)) * vec3(1.22, 1.0, .78), own, .22) * 1.55; diffuseColor.rgb = mix(diffuseColor.rgb, own, afloat);
+      float strip = floor(vGrain.x / .23); float lift = fract(sin(strip * 12.99) * 437.58); float piece = fract(sin(dot(vec2(strip, floor(vGrain.y / 2.1 + lift)), vec2(127.1, 311.7))) * 43758.5); c *= mix(1.0, .62 + .72 * piece, afloat); c = mix(c, vec3(lum(c)) * vec3(1.9, 1.65, 1.3), afloat * step(.93, piece) * .7); /* 补板 */
+      float oil = smoothstep(.55, .85, m1.b * .6 + piece * .4) * afloat; gloss = mix(gloss, .40, oil); c *= 1.0 - .22 * oil; float rubbed = smoothstep(.70, .92, m1.r * .5 + m2.b * .5) * smoothstep(.2, .9, wn.y + .3) * afloat; c = mix(c, vec3(lum(c)) * vec3(2.3, 2.1, 1.8), rubbed * .55); } }`;
+/** 大木桥：风吹日晒的灰褐旧木。桥面当中人踩车压，磨得发亮；两边积灰发暗；桥底、木梁交接的地方潮得发黑。half 是半长，wide 是半宽，level 给出某处桥面多高。 */
+export const bridgeWood = (scan: Scan, { wide, half }: { half: number; wide: number }) => grainy(new THREE.MeshStandardMaterial({ roughness: .95 }), 'bridge', scan, 0xa08d79, { bump: 1.35, aged: .55, shine: .05, pixel: 'uniform vec2 uDeck;', more: { uDeck: { value: new THREE.Vector2(half, wide) } }, extra: `
+      { vec3 own = diffuseColor.rgb; diffuseColor.rgb = mix(vec3(.46, .415, .365), mix(vec3(lum(own)), own, .6), .42); c *= .82 + .30 * vLot; float across = abs(vWp.z) / uDeck.y, along = abs(vWp.x) / uDeck.x; float top = smoothstep(.55, .9, wn.y);
+      float path = top * smoothstep(.62, .18, across + (m1.r - .5) * .35); c = mix(c, vec3(lum(c)) * vec3(1.18, 1.06, .90) * 1.18, path * .7); gloss = mix(gloss, .50, path * (.45 + .55 * m1.g)); float dust = top * smoothstep(.45, .85, across + (m1.g - .5) * .3); c *= 1.0 - .42 * dust; c = mix(c, vec3(.13, .10, .066), dust * .25);
+      float under = smoothstep(.15, -.5, wn.y); c *= 1.0 - .38 * under; float joint = smoothstep(.55, .9, m2.r * .5 + m1.b * .5) * (1.0 - top); c *= 1.0 - .45 * joint; float butt = smoothstep(.74, .92, along) * (1.0 - top); c = mix(c, c * vec3(.44, .43, .38), butt * .8); c = mix(c, vec3(.055, .066, .030), butt * smoothstep(.6, .9, m2.b) * .5); }` });
+
+/** 陶器：粗陶，挂着酱褐釉、青灰釉，釉流到半腰，底下露胎。原来涂白的那些也照这样上色。 */
+const ware = (material: THREE.MeshStandardMaterial, scan: Scan) => coat(material, `scan-ware-${scan.tier}`, {
+  pixel: BASE, uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE }, paint: [
+    ['#include <color_fragment>', `#include <color_fragment>
+      { vec3 own = diffuseColor.rgb, wn = normalize(vWn); float turn = atan(wn.x, wn.z); vec4 a = nz(vWp.xz * .17 + .3), b = nz(vec2(turn * .35, vWp.y * .5) + vWp.xz * .11), s = nz(vec2(turn * .9, vWp.y * 2.6)); float l = lum(own); float pale = smoothstep(.30, .52, l) * smoothstep(.28, .12, max(own.r, max(own.g, own.b)) - min(own.r, min(own.g, own.b))); vec3 glaze = a.b > .5 ? vec3(.105, .052, .026) : vec3(.150, .165, .140);
+      own = mix(own, glaze * (.75 + l * .5), pale); own = mix(vec3(lum(own)), own, .85); float ring = sin(vWp.y * 95.0 + b.g * 4.0) * .05; float bald = smoothstep(.62, .82, s.b * .5 + b.r * .5); own *= .68 + ring + .22 * smoothstep(-.4, .9, wn.y) + b.g * .34; own = mix(own, vec3(.17, .125, .085) * (.7 + s.a * .5), bald * .35); gloss = mix(.44, .82, max(bald, smoothstep(.55, .95, s.a) * .6)); diffuseColor.rgb = own; }`], ROUGH,
+  ],
+});
 
 /** 地面。看俯视图：绿是踩秃的地，红是墙根屋角，蓝是离水多近。由踩得多到踩得少依次是：踩实的土、带土块的松土、枯草落叶、青草；墙根积落叶；水边是晒裂的泥，再往下是湿泥。 */
 const soil = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, bare: string) => { const { earth, loose, grass, litter, silt } = scan.all; const fine = scan.tier === 'fine'; return coat(material, `scan-soil-${name}-${scan.tier}`, {
   pixel: `${BASE} uniform sampler2D uEarthD, uEarthN, uLooseD, uLooseN, uGrassD, uGrassN, uLitterD, uSiltD, uSiltN; ${fine ? 'uniform sampler2D uEarthH;' : ''}`,
-  uniforms: { uNoise: { value: scan.noise }, uEarthD: { value: earth.d }, uEarthN: { value: earth.n }, uLooseD: { value: loose.d }, uLooseN: { value: loose.n }, uGrassD: { value: grass.d }, uGrassN: { value: grass.n }, uLitterD: { value: litter.d }, uSiltD: { value: silt.d }, uSiltN: { value: silt.n }, ...(fine ? { uEarthH: { value: earth.h } } : {}) },
+  uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uEarthD: { value: earth.d }, uEarthN: { value: earth.n }, uLooseD: { value: loose.d }, uLooseN: { value: loose.n }, uGrassD: { value: grass.d }, uGrassN: { value: grass.n }, uLitterD: { value: litter.d }, uSiltD: { value: silt.d }, uSiltN: { value: silt.n }, ...(fine ? { uEarthH: { value: earth.h } } : {}) },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
-      vec2 gp = vec2(vWp.x, -vWp.z); vec2 gx = dFdx(gp), gy = dFdy(gp); float away = distance(vWp, cameraPosition); vec4 m1 = nz(gp * .0083), m2 = nz(gp.yx * .047 + .31), m3 = nz(gp * .29 + .7); vec3 up = normalize(vWn);
+      vec2 gp = vec2(vWp.x, -vWp.z); vec2 gx = dFdx(gp), gy = dFdy(gp); float away = distance(vWp, cameraPosition); vec4 m1 = nz(gp * .0083), m2 = nz(gp.yx * .047 + .31), m3 = nz(gp * .29 + .7); vec3 up = normalize(vWn); lite = away > 45.0;
       vec3 land = landAt(vWp.xz); land.g = landAt(vWp.xz + (m2.rg - .5) * 2.6 + (m3.rg - .5) * .9).g; float bare = ${bare};
       /* 踩得多不多：大块的随机再压上去，边上参差不齐 */ float trod = bare + (m2.b - .5) * .42 + (m3.r - .5) * .34 - land.r * .34;
       float green = smoothstep(.46, .26, trod) , rubble = smoothstep(.82, .58, trod + (m1.g - .5) * .3) , fall = smoothstep(.60, .92, m2.g * .55 + m3.b * .30 + land.r * .50) * smoothstep(1.15, .7, bare + (m1.r - .5) * .4 - land.r * .5);
       vec2 at = gp / 2.2; ${fine ? 'if (away < 12.0) { vec3 v = normalize(cameraPosition - vWp); at = sink(uEarthH, at, gx / 2.2, gy / 2.2, vec3(v.x, -v.z, max(v.y, 0.0)), .009 * smoothstep(12.0, 6.0, away)); }' : ''}
       vec3 c, tn; twin(uEarthD, uEarthN, at, gx / 2.2, gy / 2.2, c, tn); vec2 k = (tn.xy - .502) * 1.5; gloss = tn.b;
-      if (rubble > .01) { vec2 q = gp / 1.9; vec3 c2 = textureGrad(uLooseD, q, gx / 1.9, gy / 1.9).rgb, n2 = textureGrad(uLooseN, q, gx / 1.9, gy / 1.9).rgb; float w = smoothstep(.15, .85, rubble + (lum(c2) - .19) * 2.2); c = mix(c, c2, w); k = mix(k, (n2.xy - .502) * 2.2, w); gloss = mix(gloss, n2.b, w); }
+      if (rubble > .01) { vec2 q = gp / 1.9; vec3 c2 = textureGrad(uLooseD, q, gx / 1.9, gy / 1.9).rgb, n2 = lite ? vec3(.502, .502, .92) : textureGrad(uLooseN, q, gx / 1.9, gy / 1.9).rgb; float w = smoothstep(.15, .85, rubble + (lum(c2) - .19) * 2.2); c = mix(c, c2, w); k = mix(k, (n2.xy - .502) * 2.2, w); gloss = mix(gloss, n2.b, w); }
       if (green > .01) { vec3 c2, n2; twin(uGrassD, uGrassN, gp / 1.9, gx / 1.9, gy / 1.9, c2, n2); c2 = mix(c2, vec3(lum(c2)) * vec3(1.34, 1.02, .60), smoothstep(.45, .95, m1.b * .6 + m2.r * .4) * .75); float w = smoothstep(.2, .8, green + (lum(c2) - .115) * 2.6); c = mix(c, c2, w); k = mix(k, (n2.xy - .502) * 2.0, w); gloss = mix(gloss, .97, w); }
       if (fall > .01) { vec2 q = gp / 1.7; vec3 c2 = textureGrad(uLitterD, q, gx / 1.7, gy / 1.7).rgb; float w = smoothstep(.35, .75, fall * .9 + (lum(c2) - .15) * 1.8); c = mix(c, c2, w); }
       float shore = smoothstep(.20, .34, land.b + (m2.b - .5) * .10 + (m3.r - .5) * .05), wet = smoothstep(.36, .47, land.b + (m3.g - .5) * .06);
-      if (shore > .01) { vec2 q = gp / 2.4; vec3 c2 = textureGrad(uSiltD, q, gx / 2.4, gy / 2.4).rgb, n2 = textureGrad(uSiltN, q, gx / 2.4, gy / 2.4).rgb; float w = shore * (1.0 - .55 * green * (1.0 - wet)); c = mix(c, c2, w); k = mix(k, (n2.xy - .502) * 2.4 * (1.0 - wet * .5), w); }
-      c *= .66 + m1.r * .30 + m2.g * .22 + m3.b * .10; c = mix(c, c * vec3(1.05, 1.0, .92), m1.b);
-      /* 坑洼积的水：踩秃的地上低的几处，边上一圈湿泥 */ float dip = (m2.r * .62 + m3.g * .24 + m1.b * .14) + (bare - 1.0) * .4 - land.r * .3 - (1.0 - up.y) * 6.0; float moist = max(smoothstep(.83, .885, dip), wet), pool = smoothstep(.905, .918, dip);
+      if (shore > .01) { vec2 q = gp / 2.4; vec3 c2 = textureGrad(uSiltD, q, gx / 2.4, gy / 2.4).rgb, n2 = lite ? vec3(.502, .502, .85) : textureGrad(uSiltN, q, gx / 2.4, gy / 2.4).rgb; float w = shore * (1.0 - .55 * green * (1.0 - wet)); c = mix(c, c2, w); k = mix(k, (n2.xy - .502) * 2.4 * (1.0 - wet * .5), w); }
+      vec4 m0 = nz(gp * .0023 + .11); c *= .50 + m0.r * .34 + m1.r * .30 + m2.g * .26 + m3.b * .10; c = mix(c, c * vec3(1.10, 1.0, .86), m1.b); c = mix(c, vec3(lum(c)) * vec3(1.06, 1.0, .90), smoothstep(.55, .9, m0.g) * .45);
+      /* 牲口和人踩出来的浅坑：蹄印两瓣，边上挤起一圈 */ if (away < 13.0 && bare > .5) { float seen = smoothstep(13.0, 8.0, away) * smoothstep(.45, .7, m2.b * .6 + m1.g * .4) * smoothstep(.5, .8, bare); if (seen > .01) { vec2 cell = gp / .34; vec2 id = floor(cell); vec2 h = hop(id.x * 7.0 + id.y * 57.0); vec2 p = (cell - id - .3 - h * .4) * .34; float ca = cos(h.x * 6.28), sa = sin(h.x * 6.28); vec2 w = vec2(ca * p.x - sa * p.y, sa * p.x + ca * p.y); float r = length(vec2(abs(w.x) - .022, w.y * .62)) ; float on = seen * step(.35, h.y); float pit = smoothstep(.040, .026, r) * on, lip = smoothstep(.020, .0, abs(r - .046)) * on; c *= 1.0 - .34 * pit + .12 * lip; k += normalize(p + 1e-4) * (smoothstep(.014, .0, abs(r - .036)) * -.55 + smoothstep(.014, .0, abs(r - .056)) * .35) * on; } }
+      /* 坑洼积的水：踩秃的地上低的几处，边上一圈湿泥 */ float dip = (m2.r * .62 + m3.g * .24 + m1.b * .14) + (bare - 1.0) * .4 - land.r * .3 - (1.0 - up.y) * 6.0; float moist = max(smoothstep(.77, .875, dip), wet), pool = smoothstep(.905, .918, dip);
       c *= mix(vec3(1.0), vec3(.50, .465, .42), moist * .85); gloss = mix(gloss, .52, moist); c = mix(c, vec3(.060, .052, .038), pool * .8); gloss = mix(gloss, .07, pool); k *= 1.0 - .96 * pool;
       c *= 1.0 - .42 * ${SHADE} * land.r; diffuseColor.rgb *= c;`],
     ROUGH, ['#include <normal_fragment_maps>', 'normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool) + (viewMatrix * vec4(k.x, 0.0, -k.y, 0.0)).xyz);'],
@@ -185,11 +217,11 @@ const soil = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, ba
 
 /** 屋面：贴图坐标 1 是 2.4 米。瓦上长的苔、积的土、落的叶子，按大块的深浅来。gold 是黄琉璃。 */
 const tiled = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, gold: boolean) => coat(material, `scan-tile-${name}-${scan.tier}`, {
-  head: 'varying vec2 vTile;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvTile = uv * 2.0;']], pixel: `${BASE} varying vec2 vTile; uniform sampler2D uSkinD, uSkinN;`, uniforms: { uNoise: { value: scan.noise }, uSkinD: { value: scan.all.tile.d }, uSkinN: { value: scan.all.tile.n } },
+  head: 'varying vec2 vTile;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvTile = uv * 2.0;']], pixel: `${BASE} varying vec2 vTile; uniform sampler2D uSkinD, uSkinN;`, uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: scan.all.tile.d }, uSkinN: { value: scan.all.tile.n } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
-      vec3 tn = texture2D(uSkinN, vTile).rgb; vec3 c = texture2D(uSkinD, vTile).rgb; vec4 m1 = nz(vTile * .027 + vWp.xz * .009), m2 = nz(vTile * vec2(.19, .11) + vWp.xz * .013), m3 = nz(vTile * .83); gloss = tn.b; float l = lum(c);
-      ${gold ? 'c = mix(vec3(.16, .055, .008), vec3(.86, .46, .07), smoothstep(.02, .24, l)); gloss = .38; c = mix(c, vec3(.30, .26, .20), smoothstep(.6, .95, m2.r) * .28);' : `c *= .74 + m1.r * .34 + m2.b * .26; c = mix(c, vec3(.120, .122, .066) * (.5 + l * 5.0), smoothstep(.62, .92, m2.g * .7 + m3.g * .3) * .55);
+      vec3 tn = texture2D(uSkinN, vTile).rgb; vec3 c = texture2D(uSkinD, vTile).rgb; vec4 m1 = nz(vTile * .027 + vWp.xz * .009), m2 = nz(vTile * vec2(.19, .11) + vWp.xz * .013), m3 = nz(vTile * .83); gloss = mix(.80, 1.0, tn.b); float l = lum(c);
+      ${gold ? 'c = mix(vec3(.16, .055, .008), vec3(.86, .46, .07), smoothstep(.02, .24, l)); gloss = .38; c = mix(c, vec3(.30, .26, .20), smoothstep(.6, .95, m2.r) * .28);' : `c *= .56 + m1.r * .34 + m2.b * .26; c = mix(c, vec3(.120, .122, .066) * (.5 + l * 5.0), smoothstep(.62, .92, m2.g * .7 + m3.g * .3) * .55);
       c = mix(c, vec3(.205, .165, .110) * (.6 + m3.a * .8), smoothstep(.72, .90, m2.r * .5 + m3.r * .3 + m3.a * .2) * .75);`} { float edge = smoothstep(.45, .15, abs(normalize(vWn).y)); c = mix(c, ${gold ? 'vec3(.36, .19, .04)' : 'vec3(.175, .172, .160)'} * (.62 + l * 2.0 + m3.a * .2), edge * .6); } diffuseColor.rgb *= c;`],
     ROUGH, ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 du = dFdx(vTile), dv = dFdy(vTile); vec3 r1 = cross(py, normal), r2 = cross(normal, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); float calm = 1.0 / (1.0 + length(vViewPosition) * .012); normal = normalize(normal + (T * (tn.x - .502) + B * (tn.y - .502)) * k * 2.1 * calm); }`],
   ],
@@ -198,7 +230,7 @@ const tiled = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, g
 type Face = { map: THREE.Texture; relief: THREE.Texture; glow: THREE.Texture };
 /** 房屋立面：窗、门照旧现画，墙面、木头的皮换成真的。 */
 const facade = (material: THREE.MeshStandardMaterial, scan: Scan, relief: THREE.Texture) => { const { lime, clay, wood } = scan.all; return coat(material, `scan-facade-${scan.tier}`, {
-  pixel: `${LAY} uniform sampler2D uRelief, uClayD, uWoodD, uWoodN;`, uniforms: { uNoise: { value: scan.noise }, uRelief: { value: relief }, uSkinD: { value: lime.d }, uSkinN: { value: lime.n }, uClayD: { value: clay.d }, uWoodD: { value: wood.d }, uWoodN: { value: wood.n }, uSkin: { value: new THREE.Vector4(1 / 3, 2, .8, .5) }, uTint: { value: new THREE.Color(1, 1, 1) } },
+  pixel: `${LAY} uniform sampler2D uRelief, uClayD, uWoodD, uWoodN;`, uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uRelief: { value: relief }, uSkinD: { value: lime.d }, uSkinN: { value: lime.n }, uClayD: { value: clay.d }, uWoodD: { value: wood.d }, uWoodN: { value: wood.n }, uSkin: { value: new THREE.Vector4(1 / 3, 2, .8, .5) }, uTint: { value: new THREE.Color(1, 1, 1) } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
       layOut(); vec4 tr = texture2D(uRelief, vMapUv); vec4 m1 = nz(layAt * .021 + vWp.xz * .003), m2 = nz(layAt * .13 + .37); vec2 wa = (tr.b > .75 ? layAt.yx : layAt) * .72; vec3 wd = texture2D(uWoodD, wa).rgb, wn = texture2D(uWoodN, wa).rgb, pl = texture2D(uSkinD, layAt / 3.0).rgb, tn = texture2D(uSkinN, layAt / 3.0).rgb; float timber = smoothstep(.2, .45, tr.b);
@@ -207,14 +239,15 @@ const facade = (material: THREE.MeshStandardMaterial, scan: Scan, relief: THREE.
   ],
 }); };
 
-/** 车辙：两道压实的浅沟，边上挤起一点土；沟底有时存着潮气。 */
+/** 车辙、檐下滴水沟：形状在 walk-ruts.ts 里真起伏地做出来，这里只管颜色。贴图坐标：横的是离沟心多远（米），竖的整数部分是哪一种，小数是几成。 */
 const track = (material: THREE.MeshStandardMaterial, scan: Scan) => coat(material, `scan-track-${scan.tier}`, {
-  pixel: `${BASE} varying vec2 vRut; uniform sampler2D uSkinD;`, head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], uniforms: { uNoise: { value: scan.noise }, uSkinD: { value: scan.all.earth.d } },
+  pixel: `${BASE} varying vec2 vRut; uniform sampler2D uSkinD, uSkinN, uLooseD;`, head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: scan.all.earth.d }, uSkinN: { value: scan.all.earth.n }, uLooseD: { value: scan.all.loose.d } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
-      vec2 gp = vec2(vWp.x, -vWp.z); vec4 m1 = nz(gp * .06 + .2), m2 = nz(gp * .45); float y = vRut.y * 6.2832; float lean = 0.0, a = 0.0; for (int i = 0; i < 4; i++) { float swing = sin(y * (i < 2 ? 1.0 : .7) + float(i / 2) * 2.0) * .03 + (m1.r - .5) * .07; float d = (vRut.x - ((i == 0 ? .25 : i == 1 ? .75 : i == 2 ? .34 : .84) + swing)) * 2.5; float w = .055 + m2.g * .03; float on = smoothstep(w * 1.7, w * .7, abs(d)) * (i < 2 ? .9 : .5); if (on > a) { a = on; } lean += clamp(d / w, -1.0, 1.0) * smoothstep(w * 2.2, w, abs(d)) * smoothstep(0.0, w * .5, abs(d)) * (i < 2 ? .8 : .4); }
-      a *= smoothstep(.12, .55, m1.g * .7 + m2.r * .3) * smoothstep(0.0, .08, vRut.x) * smoothstep(1.0, .92, vRut.x); float damp = smoothstep(.62, .85, m1.b); vec3 c = texture2D(uSkinD, gp / 1.3).rgb * mix(vec3(.72, .68, .62), vec3(.40, .36, .32), damp); gloss = mix(.86, .42, damp); diffuseColor.rgb *= c; diffuseColor.a = a * .85;`],
-    ROUGH, ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(vWp), py = dFdy(vWp); vec2 du = dFdx(vRut), dv = dFdy(vRut); vec3 across = (px * dv.y - py * du.y) * sign(du.x * dv.y - dv.x * du.y); normal = normalize(normal + (viewMatrix * vec4(across / max(length(across), 1e-6) * lean * .55, 0.0)).xyz); }`],
+      vec2 gp = vec2(vWp.x, -vWp.z); vec4 m1 = nz(gp * .06 + .2), m2 = nz(gp * .45); float off = abs(vRut.x), kind = floor(vRut.y), on = fract(vRut.y); vec3 floorC = texture2D(uSkinD, gp / 1.1).rgb, lipC = texture2D(uLooseD, gp / 1.4).rgb, tn = texture2D(uSkinN, gp / 1.1).rgb; float seat = smoothstep(.105, .055, off + (m2.a - .5) * .03), lip = smoothstep(.26, .13, off + (m2.g - .5) * .10) * (1.0 - seat); float damp = smoothstep(.45, .80, m1.b);
+      vec3 c; float a; if (kind < .5) { c = mix(lipC * 1.02, floorC * mix(vec3(.62, .58, .52), vec3(.34, .31, .27), damp), seat); a = max(seat, lip * .85) * on; gloss = mix(.95, mix(.80, .36, damp), seat); } else { float drop1 = nz(gp * 1.9).a; c = lipC * mix(vec3(.62, .60, .56), vec3(.36, .34, .31), seat * drop1); a = max(seat * .9, lip * .4) * on * smoothstep(.1, .5, m2.r + .2); gloss = mix(.9, .5, seat); }
+      diffuseColor.rgb *= c; diffuseColor.a = clamp(a, 0.0, 1.0);`],
+    ROUGH, ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4((tn.x - .502) * 1.2, 0.0, (.502 - tn.y) * 1.2, 0.0)).xyz);'],
   ],
 });
 
@@ -231,7 +264,7 @@ export function scanPaints(era: Era, scan: Scan, faces: Record<'red' | 'shop', F
     stone: lay(mat(), 'stone', scan, all.stone, { unit: 2.6, bump: 1.25, tint: era === 'ming' ? 0xfaf6ee : 0xf4ecdc, even: .5, dirt: .55, deep: .022, shine: .06, worn: .05 }), thatch: lay(mat(two), 'thatch', scan, all.thatch, { unit: 1.8, bump: 1.4, dirt: .25, even: .7, twice: true }),
     tile: tiled(mat(two), 'grey', scan, false), gold: tiled(mat(two), 'gold', scan, true),
     /* 屋脊：一层层叠起来的薄瓦，皮上有土和苔 */ ridge: lay(mat(), 'ridge', scan, all.clay, { unit: 1.1, bump: 1.3, dirt: 0, even: .6, twice: true, extra: `{ float r = fract(vWp.y / .075); float id = fract(sin(floor(vWp.y / .075) * 37.7 + floor((vWp.x + vWp.z) / .24) * 11.3) * 4375.5); c = vec3(.108, .114, .113) * (.35 + lum(c) * 2.7) * (.62 + .46 * smoothstep(0.0, .4, r)) * (.78 + .40 * id); c = mix(c, vec3(.115, .112, .062), smoothstep(.70, .95, m2.g * .7 + m2.a * .3) * .5); }` }),
-    wood: grainy(mat(), 'wood', scan, wood, { aged: .3, shine: .22 }), dark: grainy(mat(), 'dark', scan, 0x7a5f4a, { bump: 1.2, aged: .7 }), dou: grainy(mat(), 'dou', scan, era === 'ming' ? 0x3f7480 : wood, { bump: .7, aged: .2 }), timber: grainy(mat(), 'timber', scan, 0xd8cdbf, { bump: 1.15, aged: .75, shine: .14 }),
+    wood: grainy(mat(), 'wood', scan, wood, { aged: .3, shine: .22 }), dark: grainy(mat(), 'dark', scan, 0x7a5f4a, { bump: 1.2, aged: .7 }), dou: grainy(mat(), 'dou', scan, era === 'ming' ? 0x3f7480 : wood, { bump: .7, aged: .2 }), timber: grainy(mat(), 'timber', scan, 0xd8cdbf, { bump: 1.15, aged: .75, shine: .14, extra: BOAT }), pot: ware(mat(), scan),
     red: wall(faces.red), shop: wall(faces.shop),
     track: track(mat({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), scan),
     hill: soil(mat(), 'hill', scan, '(1.0 - smoothstep(.62, .86, up.y)) * .9'), ground: soil(mat(), 'ground', scan, 'max(land.g, step(land.r + land.g + land.b, .002) * .85)'), grass: soil(mat(), 'grass', scan, 'land.g'),
@@ -250,5 +283,10 @@ export function edged(shape: THREE.BufferGeometry): THREE.BufferGeometry {
     if (all.some((k) => Math.abs(normal.getX(k) - normal.getX(far)) + Math.abs(normal.getY(k) - normal.getY(far)) + Math.abs(normal.getZ(k) - normal.getZ(far)) > .05)) continue;
     for (const [k, u, v] of [[far, -1, -1], [p, 1, -1], [q, -1, 1], [lone, 1, 1]]) { edge.set([(u * la) / 2, (v * lb) / 2, la / 2, lb / 2], k * 4); taken[k] = 1; } i += 3;
   }
-  const made = new THREE.BufferGeometry(); Object.entries(shape.attributes).forEach(([key, value]) => made.setAttribute(key, value)); made.setIndex(index); made.setAttribute('edge', new THREE.BufferAttribute(edge, 4)); return made;
+  // 连在一起的是一块料，一块一个随机数，颜色深浅就按块来。
+  const root = Int32Array.from({ length: position.count }, (_, i) => i); const find = (i: number) => { while (root[i] !== i) { root[i] = root[root[i]]; i = root[i]; } return i; }; const spots = new Map<string, number>();
+  for (let i = 0; i < position.count; i += 1) { const key = `${Math.round(position.getX(i) * 500)},${Math.round(position.getY(i) * 500)},${Math.round(position.getZ(i) * 500)}`; const old = spots.get(key); if (old === undefined) spots.set(key, i); else root[find(i)] = find(old); }
+  for (let i = 0; i < index.count; i += 3) { const p = find(index.getX(i)); root[find(index.getX(i + 1))] = p; root[find(index.getX(i + 2))] = find(p); }
+  const lot = Float32Array.from({ length: position.count }, (_, i) => { const n = Math.sin(find(i) * 12.9898) * 43758.5453; return n - Math.floor(n); });
+  const made = new THREE.BufferGeometry(); Object.entries(shape.attributes).forEach(([key, value]) => made.setAttribute(key, value)); made.setIndex(index); made.setAttribute('edge', new THREE.BufferAttribute(edge, 4)); made.setAttribute('lot', new THREE.BufferAttribute(lot, 1)); return made;
 }

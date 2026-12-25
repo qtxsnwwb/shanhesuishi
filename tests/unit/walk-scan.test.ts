@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { edged, guessTier, scanned } from '../../src/lib/timeline/walk-scan';
 import { stockClutter, strew } from '../../src/lib/timeline/walk-clutter';
+import { makeLitter } from '../../src/lib/timeline/walk-litter';
+import { rutShape } from '../../src/lib/timeline/walk-ruts';
 import type { Props } from '../../src/lib/timeline/walk-props';
 
 describe('扫描材质', () => {
@@ -31,5 +33,17 @@ describe('过日子的零碎', () => {
   it('挡人的大件不摆在不许摆的地方', () => {
     const solids: number[][] = []; const blocks = { free: () => true, add: (x: number, z: number) => { solids.push([x, z]); } } as never; strew([{ x: 0, z: 10, turn: Math.PI, w: 10, d: 6 }], { chunk: () => ({}) as never, blocks, height: () => 0, keep: (_x, z) => z < 4 });
     expect(solids.length).toBeGreaterThan(0); solids.forEach(([, z]) => expect(z).toBeGreaterThanOrEqual(4));
+  });
+});
+
+describe('车辙和脚边的碎屑', () => {
+  it('沟边鼓起来，两头收平，朝上', () => {
+    const shape = rutShape([{ line: [[0, 0], [10, 0], [20, 1]], kind: 0, deep: .05, strong: 1 }], () => 0); const { position, normal, uv } = shape.attributes; let high = 0;
+    for (let i = 0; i < position.count; i += 1) { expect(Number.isFinite(position.getY(i))).toBe(true); high = Math.max(high, position.getY(i)); expect(normal.getY(i)).toBeGreaterThan(0); expect(uv.getY(i)).toBeLessThan(1); } expect(high).toBeGreaterThan(.02); expect(high).toBeLessThan(.12); expect(position.getY(0)).toBeCloseTo(.008);
+  });
+  it('只摆在许摆的地方，走开再回来还是原样', () => {
+    const paint = new THREE.MeshBasicMaterial(); const litter = makeLitter({ stone: paint, dry: paint }, { height: () => 0, much: (x) => (x > 0 ? .5 : 0) }); const rows = () => (litter.group.children as THREE.InstancedMesh[]).map((mesh) => [mesh.count, ...Array.from(mesh.instanceMatrix.array.slice(0, 32))]);
+    litter.follow(0, 0, false); const first = rows(); expect(first.some(([count]) => count > 5)).toBe(true); (litter.group.children as THREE.InstancedMesh[]).forEach((mesh) => { for (let i = 0; i < mesh.count; i += 1) expect(mesh.instanceMatrix.array[i * 16 + 12]).toBeGreaterThan(0); });
+    litter.follow(60, 0, false); litter.follow(0, 0, false); expect(rows()).toEqual(first);
   });
 });
