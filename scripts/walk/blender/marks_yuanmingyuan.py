@@ -439,21 +439,21 @@ def shrine(S):
         S.put('lime', P, color=PALE)
         S.put('lime', Part().face([(x, y, -1.0) for x, y in inn], [(0, 0)] * k), color=MARBLE2)
         rib = Part()  # 拱边一圈线脚
-        for r, h_, z in ((0, .30, .56), (.34, .16, .64)):
+        for r, h_, z in ((0, .30, .56), (.34, .16, .64))[:1 if S.far else 2]:
             pts = [(math.cos(a) * (w / 2 + .15 + r), 3.9 + math.sin(a) * (w / 2 + .15 + r)) for a in np.linspace(0, math.pi, n + 1)]
             pts = [(pts[0][0], 0)] + pts + [(pts[-1][0], 0)]
             for a, b in zip(pts, pts[1:]):
                 rib.beam((*a, z), (*b, z), .16, h_)
         S.put('lime', rib, color=MARBLE)
         carve(S, 'shell', 700, (0, 4.05, -.95), (3.0, 2.0, 2.0))
-        carve(S, 'lion', 2600, (0, 3.72, -.62), 1.15)
+        carve(S, 'lion', 2300, (0, 3.72, -.62), 1.15)
         # 七级落水的石坎，越往下越宽、越往前
         for i in range(7):
             y, z, ww = 2.75 - i * .42, -.72 + i * .20, 1.5 + i * .30
             pr = [(0, -.30), (.34, -.22), (.52, -.05), (.56, .02), (.50, .06), (.40, .02), (-.3, .0)]
             pr = pr[::3] if S.far else pr
             q = Part()
-            m = 4 if S.far else 12
+            m = 3 if S.far else 12
             f = lambda t, o: (math.sin(t) * (ww * .62 + o), math.cos(t) * (.30 + o * .9))
             for t0, t1 in zip(np.linspace(-1.5, 1.5, m + 1), np.linspace(-1.5, 1.5, m + 1)[1:]):
                 for (o0, y0), (o1, y1) in zip(pr, pr[1:]):
@@ -479,7 +479,7 @@ def shrine(S):
                 column(S, s * x, 0, 1.15, H, .235)
             S.box('lime', 1.75, .55, 1.2, (s * 2.8, H, .95), color=MARBLE)
             moulding_box(S, s * 2.8, H + .5, .95, 1.75, 1.2)
-            carve(S, 'scroll', 900, (s * 2.75, H + .82, 1.35), 1.7, flip=s > 0)
+            carve(S, 'scroll', 700, (s * 2.75, H + .82, 1.35), 1.7, flip=s > 0)
             urn(S, s * 3.35, H + .85, 1.1, .85)
             S.block(s * 2.8, 1.1, 1.5, .9, H)
             # 高方柱
@@ -521,9 +521,9 @@ def shrine(S):
         for a, b in zip(top, top[1:]):
             e.beam((*a, 0), (*b, 0), 1.45, .26)
         S.put('lime', e, (0, 7.1, -.35), color=MARBLE)
-        carve(S, 'shell', 1200, (0, 7.25, .2), (2.1, 1.7, 1.6))
+        carve(S, 'shell', 560, (0, 7.25, .2), (2.1, 1.7, 1.6))
         for s in (1, -1):
-            carve(S, 'scroll', 900, (s * 1.75, 7.0, .2), 1.55, flip=s > 0)
+            carve(S, 'scroll', 700, (s * 1.75, 7.0, .2), 1.55, flip=s > 0)
             urn(S, s * 2.9, 7.75, -.2, 1.0)
         carve(S, 'flower', 420, (0, 8.55, .22), 1.1)
         urn(S, 0, 8.8, -.35, 1.35, flower=None if S.far else MARBLE2)
