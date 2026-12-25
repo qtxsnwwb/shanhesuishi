@@ -93,7 +93,7 @@ export type City = {
     /** 宫禁里的地方：不走大车，不压车辙，门洞不踩成土路，门口不挑灯笼。rect 和地块一样写。 */
     clean?: Array<Span & { rect: [number, number, number, number] }>;
     /** 大街两边一间挨一间的铺面：竖街写街心 x，横街写街心 y，span 是从哪到哪一段（见 walk-qianmen.ts）。 */
-    rows?: Array<Span & { x?: number; y?: number; span: [number, number]; /** 只排一边：1 是西边、北边，-1 是东边、南边。 */ side?: 1 | -1; /** 铺面离街心几米（街景米）。 */ edge?: number; /** 门前支摊子的占几成。 */ stalls?: number }>;
+    rows?: Array<Span & { x?: number; y?: number; span: [number, number]; /** 只排一边：1 是西边、北边，-1 是东边、南边。 */ side?: 1 | -1; /** 铺面离街心几米（街景米）。 */ edge?: number; /** 门前支摊子的占几成。 */ stalls?: number; /** 不盖铺子，只沿墙根摆摊。 */ bare?: true }>;
     /** 从哪一步起院子里、街边的树多起来（清代内城）。 */
     leafy?: Span;
     /** 小人穿哪个时代的衣服。 */

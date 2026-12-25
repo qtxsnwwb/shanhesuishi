@@ -27,6 +27,10 @@ export function rowShops(city: City, step: number, { group, blocks, paints, plot
   const rows = rowsOf(city, step); const fronts: Front[] = []; const named: Front[] = []; if (!rows.length || !markPieces(SHOPS[0][0]).length) return { fronts, named };
   rows.forEach((row, r) => {
     const flat = row.y !== undefined; const [mid, from, to] = [(row.y ?? row.x)! / SHRINK, row.span[0] / SHRINK, row.span[1] / SHRINK]; const edge = row.edge ?? EDGE; const busy = row.stalls ?? .52;
+    if (row.bare) { // 山墙根底下一溜布棚摊子
+      const n = Math.max(1, Math.floor((to - from) / 3)); for (const side of row.side ? [row.side] : [1, -1]) for (let q = 0; q < n; q += 1) { const along = (from + to) / 2 + (q - (n - 1) / 2) * 3; const out = mid - side * (edge - .75); const [bx, bz] = flat ? [along, out] : [out, along]; const way = flat ? (side > 0 ? 0 : Math.PI) : side * (Math.PI / 2); const chunk = plot(bx, bz); setProp(chunk, 'booth', place(bx, 0, bz, way)); setProp(chunk, ['wares-food', 'wares-sundry', 'wares-pottery'][Math.floor(luckAt(bx, bz) * 3)], place(bx, .757, bz, way)); blocks.add(bx, bz, 2.8, 1.1, .9, way); fronts.push([bx + Math.sin(way) * .6, bz + Math.cos(way) * .6, way]); }
+      return;
+    }
     for (const side of row.side ? [row.side] : [1, -1]) {
       const [x, turn] = [mid - side * edge, flat ? (side > 0 ? 0 : Math.PI) : side * (Math.PI / 2)]; const picked: Array<(typeof SHOPS)[number]> = []; let long = 0; let last = Math.floor(luckAt(x, from, 2) * SHOPS.length);
       while (long < to - from - 3) { last = (last + 1 + Math.floor(luckAt(x, from + long, 3) * 3)) % SHOPS.length; const left = to - from - long; const one = SHOPS[last][1] <= left + 1.4 ? SHOPS[last] : SHOPS[3 + 4 * (last % 2)]; if (one[1] > left + 1.4) break; picked.push(one); long += one[1] + .06; }
