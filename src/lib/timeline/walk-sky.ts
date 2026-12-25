@@ -68,7 +68,7 @@ export function makeSky(city: City, small: boolean) {
 
   // ---- 星星 ----
   const random = seeded(71); const stars = new THREE.BufferGeometry(); stars.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 700 }, () => { const a = random() * Math.PI * 2; const y = .06 + random() * .94; const r = Math.sqrt(1 - y * y); return [Math.cos(a) * r * 2500, y * 2500, Math.sin(a) * r * 2500]; }).flat(), 3));
-  const starry = new THREE.Points(keep(stars), keep(new THREE.PointsMaterial({ color: 0xdfe6f5, size: small ? 1.6 : 1.9, sizeAttenuation: false, transparent: true, opacity: .75, fog: false, depthWrite: false, toneMapped: false }))); starry.renderOrder = -9; starry.frustumCulled = false; group.add(starry);
+  const starry = new THREE.Points(keep(stars), keep(new THREE.PointsMaterial({ color: 0xdfe6f5, size: small ? 1.6 : 1.9, sizeAttenuation: false, transparent: true, opacity: .75, fog: false, depthWrite: false, toneMapped: false }))); starry.name = 'stars'; starry.renderOrder = -9; starry.frustumCulled = false; group.add(starry);
 
   // ---- 云 ---- 噪声铺在头顶一个平面上，往天边自然变小变密。
   const [w, h] = small ? [512, 128] : [1024, 256]; const sheet = document.createElement('canvas'); sheet.width = w; sheet.height = h; const brush = sheet.getContext('2d')!; const image = brush.createImageData(w, h);

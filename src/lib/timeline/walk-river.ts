@@ -25,6 +25,7 @@ export const ripples = (): THREE.DataTexture => {
 export const FLOW = .55;
 
 const PIXEL = (lake: boolean) => `varying vec4 vMirror, vFlow; uniform sampler2D uWave, uMirror, uPano, uPanoDeep, uTrace, uBedD; uniform samplerCube uSky; uniform float uMirrorOn, uSilt; uniform mat4 uPanoAt[4], uPanoBack[4]; uniform vec3 uPanoEye; uniform vec4 uTraceBox;
+  vec3 skyAt(vec3 way) { return min(textureCube(uSky, way).rgb, vec3(mix(.07, 60.0, smoothstep(.7, 1.9, dot(uSunTint, vec3(.33)))))); } /* 夜里压住星星：一颗星会在水上拖出一长条白点 */
   float seenFar = 0.0; vec3 seenSky;
   vec4 seenHit(vec3 p) { /* 存下来的图里，朝 p 那个方向看见的东西在哪儿；w 是 0 就是天 */
     vec3 d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); vec2 at = q.xy / q.w; if (q.w <= 0.0 || at.y > .995) return vec4(0.0);
@@ -32,10 +33,10 @@ const PIXEL = (lake: boolean) => `varying vec4 vMirror, vFlow; uniform sampler2D
   vec3 seenAgain(vec3 from, vec3 way);
   /** 先当它就在跟前（桥墩、船帮），对不上再当它在远处。 */
   vec3 seenAt(vec3 from, vec3 way, float away) {
-    seenSky = textureCube(uSky, way).rgb; if (uMirrorOn < 1.5 || way.y > .92) return seenSky; seenFar = 400.0;
+    seenSky = skyAt(way); if (uMirrorOn < 1.5 || way.y > .92) return seenSky; seenFar = 400.0;
     if (away < 45.0) { vec4 h = seenHit(from + way * 1.5); float t = dot(h.xyz - from, way); if (h.w > .5 && t > .02 && t < 8.0 && distance(from + way * t, h.xyz) < .15 + .10 * t) seenFar = t; }
     if (seenFar > 399.0) { vec4 h = seenHit(from + way * 9.0); if (h.w > .5) seenFar = clamp(dot(h.xyz - from, way), .15, 400.0); } return seenAgain(from, way); }
-  vec3 seenAgain(vec3 from, vec3 way) { vec3 got = seenSky; if (uMirrorOn > 1.5 && seenFar > 0.0) { vec3 p = from + way * seenFar, d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); if (q.w > 0.0) { vec2 at = q.xy / q.w; float lo = float(f) * .25 + .001; got = mix(texture2D(uPano, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), vec2(lo, .003), vec2(lo + .248, .997))).rgb, seenSky, smoothstep(.80, .99, at.y)); } } else got = textureCube(uSky, way).rgb; return got; }
+  vec3 seenAgain(vec3 from, vec3 way) { vec3 got = seenSky; if (uMirrorOn > 1.5 && seenFar > 0.0) { vec3 p = from + way * seenFar, d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); if (q.w > 0.0) { vec2 at = q.xy / q.w; float lo = float(f) * .25 + .001; got = mix(texture2D(uPano, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), vec2(lo, .003), vec2(lo + .248, .997))).rgb, seenSky, smoothstep(.80, .99, at.y)); } } else got = skyAt(way); return got; }
   ${lake ? '#define LAKE' : ''}`;
 
 /** lake 是土岸的湖塘：没有流向，水清一些，岸边按浪头和土包弯弯曲曲地收进去。 */
@@ -67,7 +68,7 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
     ['#include <lights_fragment_maps>', '\n#if defined( RE_IndirectDiffuse )\niblIrradiance += PI * skyLight(vec3(0.0, 1.0, 0.0));\n#endif'],
     ['#include <opaque_fragment>', `{ outgoingLight -= reflectedLight.directSpecular * mix(.4, .92, moonlit); /* 闪光别太跳，月光底下更要柔 */ vec3 eye = normalize(vViewPosition); float graze = max(dot(normal, eye), 0.0); float fr = min(mix(.045, .030, silt) + .955 * pow(1.0 - graze, 4.0), .86) * (1.0 - froth * .8);
       vec3 out1 = normalize(cameraPosition - vWp); vec3 up = normalize(vec3(k.x * .22, 1.0, k.y * .22)); vec3 back = reflect(-out1, up); back.y = abs(back.y) + .012; back = normalize(back); vec3 seen;
-      if (uMirrorOn > .5 && uMirrorOn < 1.5) { vec2 at = vMirror.xy / vMirror.w + k * vec2(.045, .12) / (1.0 + away * .03); seen = texture2D(uMirror, clamp(at, .003, .997)).rgb; }
+      if (uMirrorOn > .5 && uMirrorOn < 1.5) { vec2 at = vMirror.xy / vMirror.w + k * vec2(.045, .12) / (1.0 + away * .03); seen = min(texture2D(uMirror, clamp(at, .003, .997)).rgb, vec3(mix(60.0, .35, moonlit))); }
       else { seen = seenAt(vWp, back, away); vec3 up2 = normalize(vec3(k.x * .10, 1.0, k.y * .10)); vec3 b2 = reflect(-out1, up2); b2.y = abs(b2.y) + .012; seen = mix(seen, seenAgain(vWp, normalize(b2)), .45); }
       seen = mix(seen, seen * vec3(.93, .84, .68), silt * .85) * (1.0 - .8 * clamp(mark.a, 0.0, 1.0)); outgoingLight = outgoingLight * (1.0 - fr) + seen * fr;
       vec3 tiny = normalize(vec3((k.x + fine.x * .5) * .30, 1.0, (k.y + fine.y * .5) * .30)); float hit = max(dot(reflect(-out1, tiny), uSun), 0.0); outgoingLight += uSunTint * mix(pow(hit, 900.0) * 3.6, pow(hit, 70.0) * .045, moonlit) * slick * smoothstep(90.0, 20.0, away) * smoothstep(.02, .10, dot(directLight.color, vec3(1.0)) ); }
@@ -82,7 +83,7 @@ export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, le
   const whole = new THREE.Matrix4(); let rest = -1; /* 哪一面还差右半边 */ const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; const taken = WAYS.map(() => ({ at: new THREE.Vector3(1e6, 0, 0), when: -1e9 })); let last = -1e9; let on = false; let spent = 4; /* 画半面，处理器大约花几毫秒 */ const light = new THREE.Color(); /* 存图那会儿的天光 */
   const off = () => { on = false; rest = -1; if (WATER.uMirrorOn.value === 2) WATER.uMirrorOn.value = 0; };
   /** 一面分左右两半，隔一帧画一半，免得卡那一下。half1：0 左半，1 右半。 */
-  const paint = (f: number, half1: number, hide: THREE.Object3D[]) => {
+  const paint = (f: number, half1: number, hidden: THREE.Object3D[]) => { const stars = scene.getObjectByName('stars'); const hide = stars ? [...hidden, stars] : hidden; /* 星星放大了会在水上拖出一长条白点 */
     const [dx, dz] = WAYS[f]; const n = .2; eye.position.copy(half1 ? taken[f].at : seat); eye.up.copy(UP); eye.lookAt(eye.position.x + dx, eye.position.y, eye.position.z + dz); eye.near = n; eye.far = 120; eye.updateMatrixWorld(); eye.projectionMatrix.makePerspective(-n, n, n * 1.5, -n * .1, n, eye.far, THREE.WebGLCoordinateSystem);
     // 水面和水面以下的不画（河面是双面的，从底下看会挡住岸上的东西）
     plane.set(UP, -level - .015).applyMatrix4(eye.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = eye.projectionMatrix.elements; corner.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(corner)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w; whole.copy(eye.projectionMatrix); eye.projectionMatrix.makePerspective(half1 ? 0 : -n, half1 ? n : 0, n * 1.5, -n * .1, n, eye.far, THREE.WebGLCoordinateSystem); [2, 6, 10, 14].forEach((i) => { e[i] = whole.elements[i]; }); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
