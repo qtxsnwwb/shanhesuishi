@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 /** 一条沟：沿着这些点走；kind 0 是车辙，1 是屋檐滴水沟；deep 是沟边鼓多高，米；strong 几成明显。 */
 export type Rut = { line: Array<[x: number, z: number]>; kind: 0 | 1; deep: number; strong: number };
-const OFF = [-.30, -.20, -.13, -.075, 0, .075, .13, .20, .30]; const LIFT = [0, .55, 1, .12, .04, .12, 1, .55, 0];
+const OFF = [-.24, -.15, -.095, -.05, 0, .05, .095, .15, .24]; const LIFT = [0, .55, 1, .12, .04, .12, 1, .55, 0];
 /** 深浅不匀：一段深一段浅，两头渐渐没了。 */
 const swell = (s: number, seed: number) => .5 + .25 * Math.sin(s * .37 + seed) + .15 * Math.sin(s * .93 + seed * 2.3) + .10 * Math.sin(s * 2.7 + seed * 4.1);
 
