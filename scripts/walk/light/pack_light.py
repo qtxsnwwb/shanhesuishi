@@ -46,6 +46,12 @@ SKY = np.concatenate([byte(sky4[..., :1] * .75), byte(sky4[..., 1:] * .5 + .5)],
 
 # ---- 走路那一层的细图 ----
 f, high = scene['floor'], scene['floor_y']; h, w = f.shape; fx0, fz0, step = scene['floor_box'] if 'floor_box' in scene else (-75., -58., .15); low, top = -2.6, 3.6
+def shut(v, r):  # 填掉两边都亮、自己又窄的黑条：探头被高出几厘米的踏板盖住了，不是真的暗
+    big = lambda q, n, f: f(np.stack([np.roll(np.roll(q, i, 0), j, 1) for i in range(-n, n + 1) for j in range(-n, n + 1)]), axis=0)
+    return big(big(v, r, np.max), r, np.min)
+tilt = np.maximum(np.abs(np.gradient(high, axis=0)), np.abs(np.gradient(high, axis=1))); tilt = (tilt > .02) & (tilt < .2); n = round(2.4 / float(step))
+for _ in range(n): tilt = tilt | np.roll(tilt, 1, 1) | np.roll(tilt, -1, 1)  # 桥顶是平的，左右连起来
+f = np.where(tilt, np.maximum(f, shut(f, max(2, round(.6 / float(step))))), f)  # 只管桥面、坡道，平地上摊子脚下的暗影留着
 fx, fz = np.meshgrid(fx0 + np.arange(w) * step, fz0 + np.arange(h) * step); e = np.clip(np.minimum(np.minimum(fx - fx[0, 0], fx[0, -1] - fx), np.minimum(fz - fz[0, 0], fz[-1, 0] - fz)) / 9, 0, 1); e = e * e * (3 - 2 * e)
 
 

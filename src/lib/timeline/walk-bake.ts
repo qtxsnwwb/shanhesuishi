@@ -18,22 +18,24 @@ export const BAKED = {
 };
 /** 像素里的几段。layer 是「这一点就在走路那一层上」。 */
 export const BAKE_PIXEL = `uniform sampler3D uBakeSky, uBakeWarm; uniform sampler2D uBakeFloor; uniform vec3 uBakeLow, uBakeStep, uBakePick, uBakeSun, uBakeLamp; uniform vec4 uBakeAt; uniform vec2 uBakeHigh; uniform float uBakeLeast; vec4 bakeA; vec3 bakeW, bakeF; float bakeLayer;
-  void bakeLook() { vec3 n = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 q = (vWp + n * .55 - uBakeLow) * uBakeStep; bakeA = texture(uBakeSky, q.xzy) * vec4(1.3333, 2.0, 2.0, 2.0) - vec4(0.0, 1.0, 1.0, 1.0);
-    vec4 w = texture(uBakeWarm, q.xzy); bakeF = texture2D(uBakeFloor, (vWp.xz - uBakeAt.xy) * uBakeAt.zw).rgb; bakeLayer = smoothstep(.55, .85, n.y) * smoothstep(.42, .16, abs(vWp.y - uBakeHigh.x - bakeF.g * uBakeHigh.y));
+  void bakeLook() { vec3 n = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 q = (vWp + n * .55 - uBakeLow) * uBakeStep; bakeA = textureLod(uBakeSky, q.xzy, 0.0) * vec4(1.3333, 2.0, 2.0, 2.0) - vec4(0.0, 1.0, 1.0, 1.0);
+    vec4 w = textureLod(uBakeWarm, q.xzy, 0.0); bakeF = textureLod(uBakeFloor, (vWp.xz - uBakeAt.xy) * uBakeAt.zw, 0.0).rgb; bakeLayer = smoothstep(.55, .85, n.y) * smoothstep(.42, .16, abs(vWp.y - uBakeHigh.x - bakeF.g * uBakeHigh.y));
     float lamp = mix(w.a * w.a, bakeF.b * bakeF.b, bakeLayer); lamp *= lamp / (lamp + .05); bakeW = uBakeSun * dot(w.rgb, uBakePick) + uBakeLamp * lamp; }
   float bakeOpen(vec3 n) { return clamp(mix(bakeA.x + dot(bakeA.yzw, n), bakeF.r * 1.3333, bakeLayer), uBakeLeast, 1.3); }
+  /* 靠近算过的范围边上、和外头，改查檐下那张图；里头不查，省一次读贴图。 */
+  float bakeFar(vec3 n) { vec2 q = (vWp.xz - uBakeAt.xy) * uBakeAt.zw; vec2 m = min(q, 1.0 - q) / uBakeAt.zw; float open = bakeOpen(n); if (min(m.x, m.y) < 9.0) open = min(open, eaveOpen(vWp, n)); return open; }
 `;
 /** 换掉 walk-skin.ts 里那段均匀的天光。零件自己的缝隙只压散光，不压太阳。 */
 export const BAKE_AMBIENT = `
-  bakeLook(); float bakeSelf = 1.0;
+  bakeLook(); float bakeSelf = 1.0; float bakeSeen = 1.0;
   #if defined( USE_COLOR_ALPHA )
     bakeSelf = .4 + .6 * vColor.a;
   #endif
   #if defined( RE_IndirectDiffuse )
-    { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); iblIrradiance += PI * bakeSelf * (skyLight(wn) * bakeOpen(wn) + bakeW); }
+    { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); bakeSeen = bakeFar(wn); iblIrradiance += PI * bakeSelf * (skyLight(wn) * bakeSeen + bakeW); }
   #endif
   #if defined( RE_IndirectSpecular )
-    { vec3 wr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); radiance += bakeSelf * (skyLight(wr) * bakeOpen(wr) + bakeW); }
+    { vec3 wr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); radiance += bakeSelf * (skyLight(wr) * bakeSeen + bakeW); }
   #endif`;
 
 type Head = { grid: [x: number, y: number, z: number]; low: [number, number, number]; step: [number, number, number]; floor: { w: number; h: number; x: number; z: number; step: number; low: number; high: number }; at: Record<'sky' | 'warm' | 'floor', number>; /** 零件库 → 零件 → 从哪开始、几个点。 */ parts?: Record<string, Record<string, [at: number, n: number]>> };

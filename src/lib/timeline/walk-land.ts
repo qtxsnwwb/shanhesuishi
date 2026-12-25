@@ -2,6 +2,7 @@
  *  地上哪里长草、哪里发湿、水边哪里浅，都照这张图。 */
 import * as THREE from 'three';
 import type { Point } from './city-model';
+import { eaveMap } from './walk-eaves';
 import { AIR } from './walk-skin';
 import type { Blocks } from './walk-space';
 
@@ -25,5 +26,6 @@ export function landMap({ box: [x0, z0, x1, z1], bare, green, hills, lakes, rive
   const solid = [...blocks.all()].filter((block) => block.low < 1 && block.top - block.low > 1.1 && !block.crowd && Math.max(block.hw, block.hd) > .7);
   for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { pen.fillStyle = tone(red, 0, 0); solid.forEach(({ x, z, cos, sin, hw, hd }) => { pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
   const texture = new THREE.CanvasTexture(canvas); texture.flipY = false; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
-  return { texture, use: () => { AIR.uLand.value = texture; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; texture.dispose(); } };
+  const eaves = eaveMap(blocks.all(), [x0, z0], k, canvas.width, canvas.height);
+  return { texture, use: () => { AIR.uLand.value = texture; AIR.uEaves.value = eaves; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; if (AIR.uEaves.value === eaves) AIR.uEaves.value = null; texture.dispose(); eaves.dispose(); } };
 }
