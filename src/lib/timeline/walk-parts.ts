@@ -249,7 +249,7 @@ export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Ma
 export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) return; slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 export const hideSlot = (slot: Slot, gone: boolean) => moveSlot(slot, gone ? GONE : slot.matrix);
-const flatQuad = (corners: number[][], uv: number[][]) => { const [a, b, c, d] = corners; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
+export const flatQuad = (corners: number[][], uv: number[][]) => { const [a, b, c, d] = corners; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
 const facadeUv = (kind: Bay | 'plain', lo = 0, hi = 1) => { const at = BAY_AT[kind] / 4; return [[at + .001, lo], [at + .249, lo], [at + .249, hi], [at + .001, hi]]; };
 
 /** 一间墙面里的一块，朝 +z；back 是从屋里看的那一面。u、v 是这块在一间里占的左右、上下。 */

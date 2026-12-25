@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isLive, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type Mark, type PalacePlan, type Point } from './city-model';
 import { makeRooms, type House, type Rooms, type Site } from './walk-rooms';
-import { hideSlot, hue, massed, bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, flight, plinth, roofBlock, tentBlock, trimHouse, wedge } from './walk-parts';
+import { hideSlot, hue, massed, bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, flight, plinth, roofBlock, tentBlock, trimHouse, wedge, flatQuad } from './walk-parts';
 import { detail, hasBuild, makeDetails, parts as bits, useBuild, type Build } from './walk-build';
 import { landMap } from './walk-land';
 import { richPaints, type Skins } from './walk-skin';
@@ -600,7 +600,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     if (built) for (const s of [1, -1]) { // 桥底下：木桥是一排排木桩加横木，石桥是桥墩，迎水背水两头做成尖的
       const l = s * Math.max(1.8, (bridge.length - 7) * .2); const top = deck(bridge, l) - (wood === 'dark' ? .42 : .38); if (top < .7) continue; const kit = (name: string, matrix: THREE.Matrix4) => bits(name).forEach(({ paint, shape }) => chunk.weld(paint, shape, new THREE.Matrix4().multiplyMatrices(at, matrix)));
       if (wood === 'dark') { kit('pile-cap', place(l, top, 0, 0, 1, 1, bridge.wide + .5)); const m = Math.max(3, Math.round(bridge.wide / 1.6)); for (let q = 0; q < m; q += 1) kit('pile', place(l, top - .1, (q / (m - 1) - .5) * (bridge.wide - .4), 0, 1, top + .5, 1)); }
-      else { chunk.weld('stone', boxOf(1.1, top + 2.1, bridge.wide, 4), new THREE.Matrix4().multiplyMatrices(at, place(l, -2, 0) /* 立到河底，不停在水面下一点点 */)); for (const f of [1, -1]) kit('cutwater', place(l, top, (f * bridge.wide) / 2 - f * .05, f > 0 ? 0 : Math.PI, 1, top + 2, .75)); }
+      else { chunk.weld('stone', boxOf(1.1, top + 2.1, bridge.wide, 4), new THREE.Matrix4().multiplyMatrices(at, place(l, -2, 0) /* 立到河底，不停在水面下一点点 */)); /* 分水尖：Blender 那块只留最上面的压顶石，下面照石墙一层层砌到河底 */ const nose: Point[] = [[-.55, 0], [-.55, .68], [0, 1.31], [.55, .68], [.55, 0]]; for (const f of [1, -1]) { const turn = f > 0 ? 0 : Math.PI; const z = (f * bridge.wide) / 2 - f * .05; kit('cutwater', place(l, top, z, turn, .98, .6, .735)); for (let q = 1; q < nose.length; q += 1) { const [[ax, az], [bx, bz]] = [nose[q - 1], nose[q]]; chunk.weld('stone', flatQuad([[ax, -2, az], [bx, -2, bz], [bx, top - .03, bz], [ax, top - .03, az]], [[0, 0], [1, 0], [1, 1], [0, 1]]), new THREE.Matrix4().multiplyMatrices(at, place(l, 0, z, turn))); } } }
     }
     if (built) detail(bridge.x, bridge.z, bridge.length / 2, (bake) => { // 桥面一段段错切着接，竖的还是竖的
       const m = n; const each = bridge.length / m; const kin = wood === 'dark' ? 'wood' : 'stone';
