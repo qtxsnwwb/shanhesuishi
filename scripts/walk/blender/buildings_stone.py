@@ -271,7 +271,7 @@ def stone():
     cloud.lathe([(.075, .98), (.088, 1.0), (.088, 1.03), (.072, 1.05), (.082, 1.09), (.088, 1.13), (.074, 1.165), (.084, 1.205), (.087, 1.245), (.070, 1.28), (.076, 1.31), (.070, 1.345), (.045, 1.37), (0, 1.38)], 12)
     box.put('baluster-cloud', {'note': '云纹望柱，高约 1.38，云纹是示意'}, angle=50, stone=cloud)
     from relief import mesh  # 御道当中的云龙石：平放，宽 1 长 1，龙头朝 -z
-    box.put('dragon-slab', {'stretch': 'xz', 'note': '御路石云龙浮雕，示意'}, stone=mesh('dragon-slab', 4.2, 7000))
+    box.put('dragon-slab', {'stretch': 'xz', 'note': '御路石云龙浮雕，示意'}, stone=mesh('dragon-slab', 4.2, 3600))
     pole = baluster('lion').object('pole')
     box.put('baluster-lion', {'note': '蹲狮望柱，高约 1.36，示意'}, stone=fuse('lion-post', [pole, lion()]))
     return box

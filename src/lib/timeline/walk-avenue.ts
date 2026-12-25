@@ -1,6 +1,6 @@
 /** 有坊墙的城，大街两边的土沟、树下的浅圈、坊门前过沟的土坡。
  *  隋唐长安的大街两侧有路沟，是考古挖出来的（《唐代长安城考古纪略》，《考古》1963 年第 11 期）：沟是土的，上宽下窄。
- *  地面不能真往下挖，所以沟沿堆高一点，里边陡、外边缓。沟里水多深、树下的浅圈、坊门前的土坡都是示意。
+ *  地面不能真往下挖，所以沟沿堆高一点，里边陡、外边缓。沟多深、树下的浅圈、坊门前的土坡都是示意。
  *  汴京的御沟《东京梦华录》卷二写明用砖石砌，照旧用石沿，不走这里。 */
 import * as THREE from 'three';
 import type { Point } from './city-model';
@@ -25,10 +25,9 @@ function bank({ a, ux, uz }: Way, from: number, to: number, mid: number, cross: 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (tinted) g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
 }
 const DITCH: Row[] = [[-2.05, -.02, 1], [-1.35, .15, 1.03], [-.92, .27, 1.08], [-.52, .13, .60], [-.24, .02, .40], [.24, .02, .40], [.52, .13, .60], [.92, .27, 1.08], [1.35, .15, 1.03], [2.05, -.02, 1]];
-/** 一段土沟：两边堆起的沟沿，里头是湿泥，当中一线浅水。shut：两头是不是到头了。 */
+/** 一段土沟：两边堆起的沟沿，里头是湿泥，平时没有水。shut：两头是不是到头了。 */
 export function earthDitch(chunk: Chunk, way: Way, from: number, to: number, mid: number, shut: [boolean, boolean]) {
   if (to - from < 1.5) return; chunk.weld('ground', bank(way, from, to, mid, DITCH, 1.1, shut));
-  const [p, q] = [from + (shut[0] ? 1.6 : 0), to - (shut[1] ? 1.6 : 0)]; if (q - p > 1) chunk.weld('water', bank(way, p, q, mid, [[-.27, .035, 1], [.27, .035, 1]], 2.2, [false, false], false));
 }
 /** 过沟的土坡：坊门前、街口都有一道，沟到这里断开。走的人多，面上踩得发白。 */
 export function overDitch(chunk: Chunk, way: Way, at: number, wide: number, mid: number) { chunk.weld('ground', bank(way, at - wide / 2, at + wide / 2, mid, [[-3.1, -.02, 1], [-1.9, .08, 1.04], [-.9, .15, 1.12], [.9, .15, 1.12], [1.9, .08, 1.04], [3.1, -.02, 1]], 1.2, [false, false])); }

@@ -450,7 +450,7 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., carved_=None, color=MARBLE,
 def yulu(L=3.5):
     """御路石上的浮雕：云里几条龙，下头海水江崖（relief.py）。平放，1 米见方、面朝上，要自己拉长。L 是拉长以后的长宽比。"""
     from relief import mesh
-    return part_of(mesh('yulu', L, 6500 if L > 2.6 else 3600))
+    return part_of(mesh('yulu', L, 3000 if L > 2.6 else 2400))
 
 
 def flags(S, w, d, y=.03, color=None, paint='q-pave', at=(0, 0)):
