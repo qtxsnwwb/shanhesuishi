@@ -56,8 +56,8 @@ export function loadScan(tier: Tier, small: boolean): Promise<Scan | null> {
 export const restScan = (scan: Scan) => { scan.noise.dispose(); Object.values(scan.all).forEach(({ d, n, h }) => { d.dispose(); n.dispose(); h?.dispose(); }); };
 
 // ---------- 着色用的几段 ----------
-/** 照俯视图猜的墙根暗影用几成。算好的真光影上来以后，改成那边的 fake 就不会暗两遍。 */
-const SHADE = '1.0';
+/** 照俯视图猜的墙根暗影用几成：算过光的地方是 0，别处是 1（walk-skin.ts 的 airPixel），不会暗两遍。 */
+const SHADE = 'fake';
 /** 水面在多高。有码头、桥台的地方搭好以后填上，收场时改回去；没水的地方不用管。 */
 export const DRY = -999; export const TIDELINE = { value: DRY };
 /** 在分支里取贴图得自己说明取哪一层。高画质按两个方向的斜率取，斜着看也清楚；普通档只按面积估一层，集显上快得多。 */

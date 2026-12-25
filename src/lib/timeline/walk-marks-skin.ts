@@ -26,7 +26,7 @@ const laid = (name: string, file: string, { unit, bump = 1, dirt = .5, even = .4
     ['#include <color_fragment>', `#include <color_fragment>
       qOut(); vec2 at = qp * qS.x; qk = texture2D(qN, at).rgb; vec3 c = texture2D(qD, at).rgb; float big = texture2D(qD, at * .113 + .31).g, wide = texture2D(qD, at.yx * .029 + .57).g, own = max(texture2D(qD, at, 7.0).g, .02);
       c *= mix(1.0, .55 + (big + wide) * .225 / own, qS.w); c *= qT; ${extra}
-      { vec3 side = landAt(vWp.xz + qn.xz * 1.1); c *= 1.0 - .42 * side.r * exp(-max(vWp.y, 0.0) * .42); }
+      { vec3 side = landAt(vWp.xz + qn.xz * 1.1); c *= 1.0 - .42 * fake * side.r * exp(-max(vWp.y, 0.0) * .42); }
       if (!qf) { float damp = smoothstep(1.3, 0.0, vWp.y - big * .8) * step(-.3, vWp.y); c = mix(c, c * vec3(.66, .60, .52), damp * qS.z); } diffuseColor.rgb *= c;`],
     ['#include <roughnessmap_fragment>', `float roughnessFactor = clamp(qk.b * ${rough}, .12, 1.0);`],
     ['#include <normal_fragment_maps>', '{ vec2 k = (qk.xy * 2.0 - 1.0) * qS.y; normal = normalize((viewMatrix * vec4(qn + qt * k.x + qb * k.y, 0.0)).xyz); }'],
