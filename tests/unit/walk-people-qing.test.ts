@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../../src/lib/timeline/walk-kit';
-import { BANNERS, hangBraid, isQing, lashOf, post, QING_NAMES, roleOf } from '../../src/lib/timeline/walk-people-qing';
+import { BANNERS, hangBraid, isQing, lashOf, post, QING_NAMES, roleOf, QING_FILES } from '../../src/lib/timeline/walk-people-qing';
 
 const folder = 'public/walk/qing'; const open = (path: string) => { const raw = gunzipSync(readFileSync(path)); return readKit(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer); };
 const share = (kind: Parameters<typeof roleOf>[0], n = 1000, as?: string) => { const tally: Record<string, number> = {}; for (let i = 0; i < n; i += 1) { const role = roleOf(kind, (i + .5) / n, as); tally[role] = (tally[role] ?? 0) + 1 / n; } return tally; };
@@ -14,6 +14,7 @@ describe('清朝的人', () => {
   it('八旗八种，哪儿的兵都落在八旗里', () => { expect(BANNERS).toHaveLength(8); expect(new Set(BANNERS.map(({ main, second }) => `${main}|${second}`)).size).toBe(8); for (let x = -900; x < 900; x += 77) for (let z = -900; z < 900; z += 91) expect(BANNERS[post.bannerAt(x, z) % 8]).toBeTruthy(); });
   it('每种人都有名字，各种身份都接得上', () => { for (const kind of ['man', 'woman', 'porter', 'guard', 'monk', 'elder', 'farmer', 'warden', 'official', 'eunuch', 'maid', 'consort', 'student'] as const) { expect(isQing(kind)).toBe(true); for (const role of Object.keys(share(kind))) expect(QING_NAMES[role as keyof typeof QING_NAMES]).toBeTruthy(); } });
   it.skipIf(!existsSync(`${folder}/gear.bin`))('文件齐全，整套不超过 6 MB', () => { const files = readdirSync(folder); for (const name of ['gua', 'ma', 'pao', 'duan', 'jia', 'lama', 'qi', 'ao']) for (const tail of ['.bin', '_c.webp', '_n.webp']) expect(files).toContain(name + tail); expect(files.reduce((sum, name) => sum + statSync(`${folder}/${name}`).size, 0)).toBeLessThan(6 * 1024 * 1024); });
+  it('用到的衣服和脸都有文件', () => { for (const name of QING_FILES) for (const tail of ['.bin', '_c.webp', '_n.webp']) expect(existsSync(`public/walk/${name}${tail}`), name + tail).toBe(true); });
   it.skipIf(!existsSync(`${folder}/gear.bin`))('辫子贴着背，不扎进头和衣服，也不翘在半空', () => {
     const gear = open(`${folder}/gear.bin`); const long = Number(gear.extra.long); const head = open('public/walk/heads/scholar.bin').parts['face~mid']; const at = new THREE.Vector3();
     for (const name of ['gua', 'ma', 'pao', 'duan'].filter((one) => existsSync(`${folder}/${one}.bin`))) {
