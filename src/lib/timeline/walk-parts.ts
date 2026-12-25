@@ -657,6 +657,8 @@ type Grown = { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry; paint: 
 export type TreeShapes = { trunk: THREE.BufferGeometry; leaf: THREE.BufferGeometry; bush: THREE.BufferGeometry; grown?: Record<'broad' | 'willow' | 'pine', Grown[]>; sort?: (x: number, z: number, y: number) => 'broad' | 'willow' | 'pine' };
 export const treeShapes = (): TreeShapes => ({ trunk: new THREE.CylinderGeometry(.16, .3, 4.8, 6).translate(0, 2.4, 0), leaf: leafBall(2), bush: leafBall(1) });
 const LEAF = [0x6d8a45, 0x5c7a3c, 0x7d9650, 0x52703a];
+/** 这一棵不栽，只把随机数照样取掉，后面的东西才一处不差。（不能栽到没用的块里：近处换精细样子的登记册会记上它。） */
+export const skipTree = (random: () => number, size = 1) => { for (let i = (size >= .9 ? 9 : 7) * 6 + 1; i; i -= 1) random(); };
 export function tree(chunk: Chunk, shapes: TreeShapes, random: () => number, x: number, z: number, size = 1, y = 0) {
   if (hasProps()) { // Blender 做的树；随机数照样取那么多个
     const turn = random() * 6; for (let i = (size >= .9 ? 9 : 7) * 6; i; i -= 1) random();

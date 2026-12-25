@@ -17,7 +17,7 @@ import { loadProps, type Props } from './walk-props';
 import { makePlaces } from './walk-places';
 import type { Sight } from './walk-sights';
 import { AIR, loadSkins, mist, restSkins, useTone, type Skins } from './walk-skin';
-import { AIRS, HOURS, LOOKS, makeSky, NIGHTS, type Hour } from './walk-sky';
+import { AIRS, HOURS, LOOKS, makeSky, NIGHTS, sunFrom, type Hour } from './walk-sky';
 import { makeSound } from './walk-sound';
 import { makeWake } from './walk-swim';
 import { looksAt, makeTalk, type Look } from './walk-talk';
@@ -417,7 +417,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     // 影子只罩住身边一圈，走远了再重画。
     const shadeReach = mode === 'fly' ? clamp(view.height * 2.6, 90, 420) : small ? 60 : 85 + Math.round(lift * 4) * 45; const [px, pz] = mode === 'fly' ? [me.x + sy * shadeReach * .7, me.z + cy * shadeReach * .7] : [me.x + sy * shadeReach * .45, me.z + cy * shadeReach * .45];
     if (Math.hypot(px - shadowAt.x, pz - shadowAt.z) > shadeReach * .2 || Math.abs(shadowAt.y - shadeReach) > 12) {
-      shadowAt.set(px, shadeReach, pz); sun.target.position.set(px, 0, pz); { const [sx, sh, sz] = LOOKS[hour].from; sun.position.set(px + sx, sh, pz + sz); } const box = sun.shadow.camera; Object.assign(box, { left: -shadeReach, right: shadeReach, top: shadeReach, bottom: -shadeReach, near: 1, far: 900 }); box.updateProjectionMatrix(); person.group.visible = false; renderer.shadowMap.needsUpdate = true;
+      shadowAt.set(px, shadeReach, pz); sun.target.position.set(px, 0, pz); { const [sx, sh, sz] = sunFrom(city, hour); sun.position.set(px + sx, sh, pz + sz); } const box = sun.shadow.camera; Object.assign(box, { left: -shadeReach, right: shadeReach, top: shadeReach, bottom: -shadeReach, near: 1, far: 900 }); box.updateProjectionMatrix(); person.group.visible = false; renderer.shadowMap.needsUpdate = true;
       const shown = mode === 'follow' && view.back2 > 1.2; if (!weak) renderer.render(scene, camera); person.group.visible = shown;
     }
     if (mirror) { // 倒影：只在水边、机器跑得动时画
@@ -441,5 +441,5 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   leave.addEventListener('click', () => { dialog.close(); close(); }); dialog.addEventListener('close', close);
   setMode('follow'); setStep(startStep); dialog.focus(); if (!weak && !savedHero()) chooser.show(true); raf = requestAnimationFrame(frame);
   // 检查用：读出和改动位置。
-  return { state: () => ({ x: me.x, z: me.z, mode, step, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), places, talk, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], guts: () => ({ renderer, scene, camera, sun, grass, mirror, /** 检查倒影用：不管显卡快慢都开。 */ reflect: (on: boolean) => { mirrored = on; dirty = true; } }), info: () => ({ ...renderer.info.render, ratio, far, rich: Boolean(skins), mirror: Boolean(mirror?.on()) }), close: () => dialog.close() };
+  return { state: () => ({ x: me.x, z: me.z, mode, step, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), places, talk, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], guts: () => ({ renderer, scene, camera, sun, grass, mirror, /** 检查倒影用：不管显卡快慢都开。 */ reflect: (on: boolean) => { mirrored = on; dirty = true; } }), /** 量速度用。 */ stageOf: () => ({ scene, camera }), info: () => ({ ...renderer.info.render, ratio, far, rich: Boolean(skins), mirror: Boolean(mirror?.on()) }), close: () => dialog.close() };
 }

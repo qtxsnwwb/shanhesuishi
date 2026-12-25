@@ -38,8 +38,8 @@ export function carve(climbs: Climb[], ground: Ground, flat: Array<readonly [x: 
 export function steps(climb: Climb, slope: (x: number, z: number) => number, chunk: Chunk) {
   const skin: Paint = climb.stone ? 'stone' : 'earth';
   climb.trails.forEach((trail) => { const path = along(trail); path.slice(0, -1).forEach(([x, z], i) => {
-    const [u, v] = path[i + 1]; const long = Math.hypot(u - x, v - z); if (long < .05) return; const [mx, mz, turn] = [(x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z)]; const y = slope(mx, mz) + .035;
-    chunk.weld(skin, boxOf(climb.wide, .42, long + .06, 2.2), place(mx, y - .42, mz, turn));
+    const [u, v] = path[i + 1]; const long = Math.hypot(u - x, v - z); if (long < .05) return; const [mx, mz, turn] = [(x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z)]; const [sx, sz] = [Math.cos(turn) * climb.wide * .42, -Math.sin(turn) * climb.wide * .42]; const mid = slope(mx, mz); /* 石板盖住底下的草坡：两边高出来的也压住，最多抬一拃 */ const y = Math.min(mid + .16, Math.max(mid, slope(mx + sx, mz + sz), slope(mx - sx, mz - sz), slope(x, z), slope(u, v))) + .04;
+    chunk.weld(skin, boxOf(climb.wide, .42, long + .06, 4.6), place(mx, y - .42, mz, turn));
     for (const s of [1, -1]) chunk.weld(skin, boxOf(.2, .5, long + .06, 2.2), place(mx + Math.cos(turn) * s * (climb.wide / 2 + .1), y - .4, mz - Math.sin(turn) * s * (climb.wide / 2 + .1), turn));
   }); });
 }
