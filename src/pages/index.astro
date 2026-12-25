@@ -9,7 +9,7 @@ import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { SECTIONS } from '../lib/timeline/sections';
 import { lineageIndex } from '../lib/timeline/lineages';
-import { CITIES, cityIndex, walkCover, walkPath } from '../lib/timeline/cities';
+import { CAPITALS, capitalCover, cityIndex, coverStep, walkPath } from '../lib/timeline/cities';
 import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, siteData } from '../lib/timeline/seo';
 import { systemIndex } from '../lib/timeline/systems';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
@@ -43,7 +43,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <img class="site-logo" src="/logo.svg" alt="" width="40" height="40" />
       <h1>山河岁时</h1>
       <div class="site-nav">
-        <button type="button" class="walk-open has-panel" aria-expanded="false" aria-controls="walk-panel" data-walk-toggle><img src={walkCover(CITIES.find((city) => city.name === '北京')!)} alt="" width="640" height="400" loading="lazy" /><span>走进都城<small>在长安、北京的街上自由走</small></span></button>
+        <button type="button" class="walk-open has-panel" aria-expanded="false" aria-controls="walk-panel" data-walk-toggle><img src={capitalCover(CAPITALS.find((city) => city.name === '北京')!)} alt="" width="640" height="400" loading="lazy" /><span>走进都城<small>在长安、北京的街上自由走</small></span></button>
         <button type="button" class="has-panel" aria-expanded="false" aria-controls="catalog-panel" data-catalog-toggle>目录</button>
         <button type="button" aria-label="搜索历史" data-search-toggle>搜索</button>
         <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随机</button>
@@ -57,7 +57,7 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
       <nav class="catalog-panel walk-panel" id="walk-panel" aria-label="走进都城" data-walk-panel hidden>
         <p>挑一座城，按方向键在街上走，也能飞起来看全城。</p>
         <ul>
-          {CITIES.filter((city) => city.walk).map((city) => <li><a href={walkPath(city)}><img src={walkCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.short}</strong><small>{city.walk!.steps[city.walk!.show]}</small></a></li>)}
+          {CAPITALS.map((city) => <li><a href={walkPath(city)}><img src={capitalCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.name}</strong><small>{coverStep(city)}</small></a></li>)}
         </ul>
         <a class="catalog-panel-all" href="/c/">看平面图和立体模型 →</a>
       </nav>
