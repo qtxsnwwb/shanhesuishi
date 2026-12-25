@@ -230,14 +230,14 @@ test.describe('都城布局', () => {
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page.getByRole('button', { name: '走进去看' })).toBeFocused();
   });
 
-  test('首页「走进都城」列出七座城，点一座直接站进去', async ({ page }) => {
+  test('首页「走进都城」列出七座城和圆明园，点一座直接站进去', async ({ page }) => {
     test.slow();
     await page.goto('/');
     const toggle = page.locator('[data-walk-toggle]');
     await expect(toggle).toBeVisible();
     await toggle.click();
     const panel = page.getByRole('navigation', { name: '走进都城' });
-    await expect(panel.locator('li a')).toHaveCount(7);
+    await expect(panel.locator('li a')).toHaveCount(8);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await toggle.click();

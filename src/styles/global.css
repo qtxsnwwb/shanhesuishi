@@ -152,11 +152,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .catalog-panel-all:hover { text-decoration: underline; text-underline-offset: .25em; }
 
 .site-header .walk-panel p { position: static; margin: 0; padding: .3rem .4rem .6rem; background: none; color: var(--ink-soft); font-size: .95rem; letter-spacing: .02em; white-space: normal; }
-/* 七座城排成 3＋4，手机上 2＋2＋3，不留空位 */
+/* 七座城加圆明园：排成 4＋4，手机上两个一排 */
 .walk-panel ul { grid-template-columns: repeat(12, 1fr); gap: .5rem; }
-.walk-panel li { grid-column: span 3; } .walk-panel li:nth-child(-n + 3) { grid-column: span 4; }
+.walk-panel li { grid-column: span 3; }
 .walk-panel li, .walk-panel li:nth-child(odd):not(:last-child) { border: 1px solid var(--line-soft); }
-.walk-panel li:last-child:nth-child(odd) { grid-column: span 3; }
 .walk-panel li a { gap: 0; padding: 0 0 .35rem; }
 .walk-panel li img { display: block; width: 100%; height: auto; margin-bottom: .3rem; }
 .walk-panel li strong, .walk-panel li small { padding: 0 .5rem; }
@@ -1198,7 +1197,7 @@ html.view-3d-pending .spacetime-app:not(.is-3d) :is(.column-scene, .explore-hint
   .walk-open span { display: grid; margin-right: auto; line-height: 1.3; text-align: left; }
   .walk-open small { display: block; font-size: .88rem; letter-spacing: .02em; opacity: .92; }
   .walk-panel { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); z-index: 1; }
-  .walk-panel ul { gap: .35rem; } .walk-panel li:nth-child(n) { grid-column: span 6; } .walk-panel li:nth-child(n + 5):nth-child(n) { grid-column: span 4; } .walk-panel li:nth-child(-n + 4) img { aspect-ratio: 2; object-fit: cover; }
+  .walk-panel ul { gap: .35rem; } .walk-panel li:nth-child(n) { grid-column: span 6; } .walk-panel li img { aspect-ratio: 2; object-fit: cover; }
   .walk-panel li a { padding: 0 0 .3rem; }
   .walk-panel li strong, .walk-panel li small { padding: 0 .35rem; }
   .explore-hint { top: 8.9rem; right: .75rem; gap: .1rem; max-width: 9.5rem; padding: .5rem .65rem .45rem .8rem; font-size: .66rem; }

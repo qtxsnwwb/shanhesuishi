@@ -79,19 +79,21 @@
 
 ## 🏯 走进都城的 3D 世界
 
-书上的长安、汴京，在这里能自己走进去。七座古都按考古和史书的尺寸搭成 3D 世界，打开网页就能进，不用下载游戏。长安、洛阳都搬过家，新旧两处城址各搭了一座，接在同一条时间轴上。
+书上的长安、汴京，在这里能自己走进去。七座古都按考古和史书的尺寸搭成 3D 世界，打开网页就能进，不用下载游戏。长安、洛阳都搬过家，新旧两处城址各搭了一座，接在同一条时间轴上。另有一座皇家园林：圆明园的西洋楼。
 
 <p align="center">
-  <a href="https://shanhesuishi.pages.dev/c/洛阳/#walk-9"><img src="./docs/images/walk-hero.jpg" alt="一位公子站在隋唐洛阳应天门的城楼上，望着清晨的明堂和天堂" width="92%"/></a>
+  <a href="https://shanhesuishi.pages.dev/c/汴京/#hongqiao-1"><img src="./docs/images/walk-hero.jpg" alt="一位公子站在汴河岸边，望着朱红的虹桥、脚店和漕船" width="92%"/></a>
 </p>
 <p align="center">
-  <em>武则天时的洛阳：清晨登上应天门，明堂和天堂就在眼前。点图就能走进去</em>
+  <em>北宋末年的汴京城外，照《清明上河图》搭出的虹桥。点图就能走进去</em>
 </p>
 
-**挑一座城进去**：长安（[汉城](https://shanhesuishi.pages.dev/c/长安/#walk-4)、[隋唐城](https://shanhesuishi.pages.dev/c/长安/#walk-9)） · 洛阳（[汉魏城](https://shanhesuishi.pages.dev/c/洛阳/#walk-5)、[隋唐城](https://shanhesuishi.pages.dev/c/洛阳/#walk-9)） · [邺城](https://shanhesuishi.pages.dev/c/邺城/#walk-1) · [建康](https://shanhesuishi.pages.dev/c/建康/#walk-4) · [汴京](https://shanhesuishi.pages.dev/c/汴京/#walk-3) · [临安](https://shanhesuishi.pages.dev/c/临安/#walk-3) · [北京](https://shanhesuishi.pages.dev/c/北京/#walk-4)
+**挑一座城进去**：长安（[汉城](https://shanhesuishi.pages.dev/c/长安/#walk-4)、[隋唐城](https://shanhesuishi.pages.dev/c/长安/#walk-9)） · 洛阳（[汉魏城](https://shanhesuishi.pages.dev/c/洛阳/#walk-5)、[隋唐城](https://shanhesuishi.pages.dev/c/洛阳/#walk-9)） · [邺城](https://shanhesuishi.pages.dev/c/邺城/#walk-1) · [建康](https://shanhesuishi.pages.dev/c/建康/#walk-4) · [汴京](https://shanhesuishi.pages.dev/c/汴京/#walk-3) · [临安](https://shanhesuishi.pages.dev/c/临安/#walk-3) · [北京](https://shanhesuishi.pages.dev/c/北京/#walk-4) · [圆明园](https://shanhesuishi.pages.dev/c/圆明园/#walk-3)
 
-- **看名楼**：未央宫、铜雀台、永宁寺塔、含元殿、明堂、白矾楼、午门、天坛……每座城的地标按史书和考古资料单独建模，出处写在说明里。
+- **看名楼**：未央宫、铜雀台、永宁寺塔、含元殿、明堂、白矾楼、午门、太和殿、天坛……每座城的地标按史书和考古资料单独建模，出处写在说明里。
 - **走进《清明上河图》**：汴京城外的虹桥和汴河两岸，照着画搭出来，漕船、脚店、柳岸都在。
+- **看圆明园**：大水法、海晏堂、远瀛观照铜版画和老照片搭出来，十二生肖轮流喷水。
+- **登高望远**：登上清代的景山，紫禁城和整个北京城都在脚下。
 - **选个人物**：三男三女，衣冠跟着朝代换。
 - **随便走**：能跑能跳，能翻墙、游泳，推门进屋，登城楼、爬高塔，还能飞起来看全城。
 - **跟人聊天**：卖酒的、说书的、僧人、挑夫，各说各的行当，多聊几句又有新的话；讲到的掌故都注明参考哪本史书。
@@ -105,11 +107,15 @@
     <td width="50%"><img src="./docs/images/walk-talk.jpg" alt="在汴京御街上和一位老人说话"/><br/><em>汴京御街，听老人讲从前</em></td>
   </tr>
   <tr>
-    <td width="50%"><img src="./docs/images/walk-night.jpg" alt="夜里的南宋临安中瓦，沿街铺子点着灯"/><br/><em>临安夜市，铺子还亮着灯</em></td>
+    <td width="50%"><img src="./docs/images/walk-night.jpg" alt="夜里的汴京州桥夜市，沿街摊子点着灯"/><br/><em>汴京州桥夜市，摊子还亮着灯</em></td>
     <td width="50%"><img src="./docs/images/walk-swim.jpg" alt="在汴河里游泳，前面是漕船和虹桥"/><br/><em>跳进汴河，游到虹桥底下</em></td>
   </tr>
   <tr>
-    <td width="50%"><img src="./docs/images/walk-fly.jpg" alt="从空中看明代北京外城"/><br/><em>飞起来看明代北京</em></td>
+    <td width="50%"><img src="./docs/images/walk-jingshan.jpg" alt="从清代景山山顶往南看紫禁城和北京城"/><br/><em>登上景山，俯瞰清代北京</em></td>
+    <td width="50%"><img src="./docs/images/walk-yuanmingyuan.jpg" alt="圆明园西洋楼的大水法"/><br/><em>圆明园的大水法，喷泉开着</em></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/walk-luoyang.jpg" alt="清晨的隋唐洛阳则天门和两边的阙楼"/><br/><em>武则天时的洛阳，清晨的则天门</em></td>
     <td width="50%"><img src="./docs/images/city-plan.jpg" alt="都城平面图"/><br/><em>每座城另有平面图和立体模型</em></td>
   </tr>
 </table>

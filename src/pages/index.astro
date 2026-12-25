@@ -9,7 +9,7 @@ import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
 import { SECTIONS } from '../lib/timeline/sections';
 import { lineageIndex } from '../lib/timeline/lineages';
-import { CAPITALS, capitalCover, cityIndex, coverStep, walkPath } from '../lib/timeline/cities';
+import { CAPITALS, SITES, capitalCover, cityIndex, coverStep, walkPath } from '../lib/timeline/cities';
 import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, siteData } from '../lib/timeline/seo';
 import { systemIndex } from '../lib/timeline/systems';
 import { ZOOM_LEVEL_LABELS, type ZoomLevel } from '../lib/timeline/zoom';
@@ -55,9 +55,9 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         <a class="catalog-panel-all" href="/catalog/">查看完整目录 →</a>
       </nav>
       <nav class="catalog-panel walk-panel" id="walk-panel" aria-label="走进都城" data-walk-panel hidden>
-        <p>挑一座城，按方向键在街上走，也能飞起来看全城。</p>
+        <p>挑一处进去，按方向键走，也能飞起来看全貌。</p>
         <ul>
-          {CAPITALS.map((city) => <li><a href={walkPath(city)}><img src={capitalCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.name}</strong><small>{coverStep(city)}</small></a></li>)}
+          {SITES.map((city) => <li><a href={walkPath(city)}><img src={capitalCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.name}</strong><small>{coverStep(city)}</small></a></li>)}
         </ul>
         <a class="catalog-panel-all" href="/c/">看平面图和立体模型 →</a>
       </nav>
