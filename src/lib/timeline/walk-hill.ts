@@ -37,10 +37,10 @@ export function carve(climbs: Climb[], ground: Ground, flat: Array<readonly [x: 
 /** 铺石阶：平缓处是一块接一块的石板，陡处一级一级往上，两边压一道牙子石。 */
 export function steps(climb: Climb, slope: (x: number, z: number) => number, chunk: Chunk) {
   const skin: Paint = climb.stone ? 'stone' : 'earth';
-  climb.trails.forEach((trail) => { const path = along(trail); path.slice(0, -1).forEach(([x, z], i) => {
-    const [u, v] = path[i + 1]; const long = Math.hypot(u - x, v - z); if (long < .05) return; const [mx, mz, turn] = [(x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z)]; const [sx, sz] = [Math.cos(turn) * climb.wide * .42, -Math.sin(turn) * climb.wide * .42]; const mid = slope(mx, mz); /* 石板盖住底下的草坡：两边高出来的也压住，最多抬一拃 */ const y = Math.min(mid + .16, Math.max(mid, slope(mx + sx, mz + sz), slope(mx - sx, mz - sz), slope(x, z), slope(u, v))) + .04;
-    chunk.weld(skin, boxOf(climb.wide, .42, long + .06, 4.6), place(mx, y - .42, mz, turn));
-    for (const s of [1, -1]) chunk.weld(skin, boxOf(.2, .5, long + .06, 2.2), place(mx + Math.cos(turn) * s * (climb.wide / 2 + .1), y - .4, mz - Math.sin(turn) * s * (climb.wide / 2 + .1), turn));
+  climb.trails.forEach((trail) => { /* 陡的地方一级拆成几级，每级约一拃高，不然一步高过膝盖 */ const path = along(trail).flatMap(([x, z], i, all): Array<[number, number]> => { const next = all[i + 1]; if (!next) return [[x, z]]; const n = Math.max(1, Math.min(4, Math.round(Math.abs(slope(next[0], next[1]) - slope(x, z)) / .16))); return Array.from({ length: n }, (_, k) => [x + ((next[0] - x) * k) / n, z + ((next[1] - z) * k) / n]); }); path.slice(0, -1).forEach(([x, z], i) => {
+    const [u, v] = path[i + 1]; const long = Math.hypot(u - x, v - z); if (long < .03) return; const [mx, mz, turn] = [(x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z)]; const [sx, sz] = [Math.cos(turn) * climb.wide * .42, -Math.sin(turn) * climb.wide * .42]; const mid = slope(mx, mz); /* 石板盖住底下的草坡：两边高出来的也压住，最多抬一拃 */ const y = Math.min(mid + .16, Math.max(mid, slope(mx + sx, mz + sz), slope(mx - sx, mz - sz), slope(x, z), slope(u, v))) + .04;
+    const tall = .5 + Math.abs(slope(u, v) - slope(x, z)) * 1.6; /* 陡处一级比一级高出不少，石头要够厚，不然两级之间露黑缝 */ chunk.weld(skin, boxOf(climb.wide, tall, long + .1, 4.6), place(mx, y - tall, mz, turn));
+    for (const s of [1, -1]) chunk.weld(skin, boxOf(.2, tall + .1, long + .1, 2.2), place(mx + Math.cos(turn) * s * (climb.wide / 2 + .1), y - tall, mz - Math.sin(turn) * s * (climb.wide / 2 + .1), turn));
   }); });
 }
 

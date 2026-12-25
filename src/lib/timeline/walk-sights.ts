@@ -5,7 +5,7 @@ import { gatePoint, inRing, lineGap, SHRINK, toWalk } from './walk-space';
 import { streetView, vantage } from './walk-view';
 import type { WalkWorld } from './walk-world';
 
-export type Sight = { name: string; kind: string; text: string; /** 记号立在哪、多高。 */ at: Point; high: number; /** 离它还有多远，到了是 0。 */ away: (x: number, z: number) => number; /** 直接过去站在哪、朝哪看。 */ stand: Point; face: Point; exact?: boolean };
+export type Sight = { name: string; kind: string; text: string; /** 记号立在哪、多高。 */ at: Point; high: number; /** 离它还有多远，到了是 0。 */ away: (x: number, z: number) => number; /** 直接过去站在哪、朝哪看。 */ stand: Point; face: Point; exact?: boolean; /** 进去时往上抬头几度。 */ tip?: number };
 
 export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   const list: Sight[] = []; const has = (name: string) => list.some((item) => item.name === name);
@@ -41,6 +41,8 @@ export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   const axis = city.axis; if (axis && isLive(axis, step) && city.walk?.notes[axis.name] && !has(axis.name)) { const line = axis.points.map(toWalk); const mid: Point = [(line[0][0] + line[line.length - 1][0]) / 2, (line[0][1] + line[line.length - 1][1]) / 2]; const away = (x: number, z: number) => Math.max(0, lineGap(line, x, z) - 8); list.push({ name: axis.name, kind: '大街', text: city.walk.notes[axis.name], at: mid, high: 6, away, stand: settle(mid, away), face: line[0] }); }
   // 能登顶的山：点名胜直接到山顶，带路也带到山顶。
   climbsOf(city, step).forEach(({ top }) => list.filter((item) => top.sights.includes(item.name)).forEach((item) => { const stand = toWalk(top.at); Object.assign(item, { kind: '能登顶', stand, face: toWalk(top.face), exact: true, away: from(stand, Math.min(4, top.reach)) }); }));
+  // 写死了落脚点的：那里站得住才用
+  (city.walk?.views ?? []).filter((view) => isLive(view, step)).forEach((view) => { const item = list.find(({ name }) => name === view.name); const stand = toWalk(view.at); if (!item || !world.blocks.free(...stand, .5) || world.wet(...stand)) return; Object.assign(item, { stand, face: toWalk(view.face), exact: true, tip: view.tip, away: orAt(item.away, stand) }); });
   const [first, ...rest] = list; return first ? [...(gate ? [first] : []), ...(gate ? rest : list).sort((p, q) => Math.hypot(p.at[0] - start[0], p.at[1] - start[1]) - Math.hypot(q.at[0] - start[0], q.at[1] - start[1]))] : [];
 }
 

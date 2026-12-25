@@ -128,7 +128,7 @@ const lay = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, ski
 
 /** 墙皮：白灰抹面，剥落的地方露出底下的黄泥，越靠墙根掉得越多；成批盖的民房里，有几家干脆就是黄泥墙。 */
 const PLASTER = `
-  { float low = smoothstep(1.9, .1, vWp.y); float chip = m2.r * .52 + nz(layAt * .41 + .2).g * .30 + nz(layAt * 1.7).b * .18; float bare = max(smoothstep(.0, .035, chip - .86 + low * .17), vHome); 
+  { float low = smoothstep(1.9, .1, vWp.y); float chip = m2.r * .52 + nz(layAt * .41 + .2).g * .30 + nz(layAt * 1.7).b * .18; float bare = max(smoothstep(.0, .035, chip - .86 + low * .17), vHome); float red = smoothstep(1.4, 1.9, diffuseColor.r / max(diffuseColor.g, .01)); bare *= 1.0 - red; /* 宫里的红墙年年补刷，不露黄泥，深浅也匀 */ c = mix(c, textureLod(uSkinD, layAt * uSkin.x, 9.0).rgb * uTint * (.90 + .14 * m1.r), red * .60); 
     if (bare > .001) { vec3 c2, n2; vec2 spot = layAt / 2.1; twin(uClayD, uClayN, spot, dFdx(layAt) / 2.1, dFdy(layAt) / 2.1, c2, n2); c2 *= .74 + m1.r * .34 + m2.b * .16; float lip = bare * (1.0 - bare) * 4.0; c = mix(c, c2, bare); c *= 1.0 - .30 * lip * (1.0 - vHome); tn = mix(tn, n2, bare); gloss = mix(gloss, n2.b, bare); }
     float run = nz(vec2(layAt.x * .55, layAt.y * .045)).g; c *= 1.0 - .26 * smoothstep(.70, .96, run) * smoothstep(.35, .8, nz(layAt * .05 + .6).b); }`;
 const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
@@ -248,7 +248,7 @@ const facade = (material: THREE.MeshStandardMaterial, scan: Scan, relief: THREE.
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
       layOut(); vec4 tr = texture2D(uRelief, vMapUv); vec4 m1 = nz(layAt * .021 + vWp.xz * .003), m2 = nz(layAt * .13 + .37); vec2 wa = (tr.b > .75 ? layAt.yx : layAt) * .72; vec3 wd = texture2D(uWoodD, wa).rgb, wn = texture2D(uWoodN, wa).rgb, pl = texture2D(uSkinD, layAt / 3.0).rgb, tn = texture2D(uSkinN, layAt / 3.0).rgb; float timber = smoothstep(.2, .45, tr.b);
-      float chip = m2.r * .6 + nz(layAt * .9).b * .4 + smoothstep(1.6, .1, vWp.y) * .16; pl = mix(pl * 1.15, texture2D(uClayD, layAt / 2.1).rgb * 1.1, smoothstep(.80, .815, chip)); float l = lum(wd); vec3 c = mix(pl * (.66 + .40 * m1.r), wd * (.55 + l * 1.9) * (.8 + m2.b * .4), timber) * tr.a; gloss = mix(tn.b, wn.b - .06, timber); vec2 lean = (tr.xy - .502) * 2.3 + mix(tn.xy, wn.xy, timber) * 1.4 - .703; ${FOOT} diffuseColor.rgb *= c;`],
+      float red = smoothstep(1.4, 1.9, diffuseColor.r / max(diffuseColor.g, .01)); /* 宫里的红墙不露黄泥 */ float chip = m2.r * .6 + nz(layAt * .9).b * .4 + smoothstep(1.6, .1, vWp.y) * .16; pl = mix(pl * 1.15, texture2D(uClayD, layAt / 2.1).rgb * 1.1, smoothstep(.80, .815, chip) * (1.0 - red)); pl = mix(pl, textureLod(uSkinD, layAt / 3.0, 9.0).rgb * 1.1, red * .5); float l = lum(wd); vec3 c = mix(pl * (.66 + .40 * m1.r), wd * (.55 + l * 1.9) * (.8 + m2.b * .4), timber) * tr.a; gloss = mix(tn.b, wn.b - .06, timber); vec2 lean = (tr.xy - .502) * 2.3 + mix(tn.xy, wn.xy, timber) * 1.4 - .703; ${FOOT} diffuseColor.rgb *= c;`],
     ROUGH, ['#include <normal_fragment_maps>', 'normal = bend(lean);'],
   ],
 }); };
@@ -275,7 +275,7 @@ export function scanPaints(era: Era, scan: Scan, faces: Record<'red' | 'shop', F
   return {
     earth: rammed(mat(), scan), white,
     brick: lay(mat(), 'brick', scan, all.brick, { unit: 1.6, bump: 1.2, even: .5, deep: .018 }), tawny: lay(mat(), 'brick', scan, all.brick, { unit: 1.6, bump: 1.2, tint: 0xf2d8b0, even: .5, deep: .018 }),
-    redwall: lay(mat(), 'redwall', scan, all.lime, { unit: 3, bump: 1.1, tint: 0xb8503f, even: .45, twice: true }), lime: lay(mat(), 'lime', scan, all.lime, { unit: 3, bump: .7, tint: 0xfaf5ea, even: .35, dirt: .4, twice: true, curved: 'if (!layFlat) layAt.x = abs(layN.x) > abs(layN.z) ? vWp.z : vWp.x;' }),
+    redwall: lay(mat(), 'redwall', scan, all.lime, { unit: 3, bump: 1.1, tint: 0xa84a3b, even: .22, twice: true, extra: 'c = mix(c, textureLod(uSkinD, at, 9.0).rgb * uTint, .45);' }), lime: lay(mat(), 'lime', scan, all.lime, { unit: 3, bump: .7, tint: 0xfaf5ea, even: .35, dirt: .4, twice: true, curved: 'if (!layFlat) layAt.x = abs(layN.x) > abs(layN.z) ? vWp.z : vWp.x;' }),
     stone: lay(mat(), 'stone', scan, all.stone, { unit: 2.6, bump: 1.25, tint: era === 'ming' ? 0xfaf6ee : 0xf4ecdc, even: .5, dirt: .55, deep: .022, shine: .06, worn: .05, more: { uSlabD: { value: slab.d }, uSlabN: { value: slab.n } } }), thatch: lay(mat(two), 'thatch', scan, all.thatch, { unit: 1.8, bump: 1.4, dirt: .25, even: .7, twice: true }),
     tile: tiled(mat(two), 'grey', scan, false), gold: tiled(mat(two), 'gold', scan, true),
     /* 屋脊：一层层叠起来的薄瓦，皮上有土和苔 */ ridge: lay(mat(), 'ridge', scan, all.clay, { unit: 1.1, bump: 1.3, dirt: 0, even: .6, twice: true, extra: `{ float r = fract(vWp.y / .075); float id = fract(sin(floor(vWp.y / .075) * 37.7 + floor((vWp.x + vWp.z) / .24) * 11.3) * 4375.5); c = vec3(.108, .114, .113) * (.35 + lum(c) * 2.7) * (.62 + .46 * smoothstep(0.0, .4, r)) * (.78 + .40 * id); c = mix(c, vec3(.115, .112, .062), smoothstep(.70, .95, m2.g * .7 + m2.a * .3) * .5); }` }),
