@@ -40,7 +40,7 @@ export type CityStep = { time: string; title: string; text: string; event?: stri
 export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [w: number, d: number]; high?: number; tiers?: number; base?: number; /** 能穿过去的门殿。 */ gate?: boolean; /** 长廊、库房：不做斗拱。 */ plain?: boolean; /** 外面再围一圈小院墙，南面开口。 */ yard?: [w: number, d: number]; /** 绕竖轴转多少个直角。 */ quarter?: number };
 export type PalacePlan = Span & { zone: string; halls: PlanHall[]; /** 石台：几块拼成，levels 层；stairs 是南北台阶的位置（米）和朝向。 */ terraces?: Array<{ parts: Array<{ at: Point; size: [w: number, d: number] }>; levels: number; stairs: Array<{ at: Point; side: 'n' | 's'; wide: number }> }>; walls?: Array<[Point, Point]>; trees?: Array<{ at: Point; size: [w: number, d: number]; count: number }> };
 export type WallLook = 'earth' | 'brick' | 'red';
-export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
+export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming' | 'qing';
 /** 街上有名字的店。at 是大概位置（米），挂在最近的一间铺子门口；exact 是就立在这里。faces 是店门朝哪（弧度，0 朝南）。 */
 export type Sign = Span & { name: string; /** 牌子上写的字，不写就用名字。 */ board?: string; kind?: string; at: Point; text: string; faces?: number; bower?: 'high' | 'low'; /** 灯箱上的字。 */ lamps?: string[]; /** 列进名胜。 */ sight?: true; exact?: true };
 /** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开（和 zone 一起写：那块地不盖通用的，地标挪到 at）；
@@ -92,8 +92,8 @@ export type City = {
     avenue?: { half?: number; trees?: boolean; ditch?: boolean; paved?: boolean };
     /** 宫禁里的地方：不走大车，不压车辙，门洞不踩成土路，门口不挑灯笼。rect 和地块一样写。 */
     clean?: Array<Span & { rect: [number, number, number, number] }>;
-    /** 大街两边一间挨一间的铺面：x 是街心，span 是从南到北哪一段（见 walk-qianmen.ts）。 */
-    rows?: Array<Span & { x: number; span: [number, number]; /** 只排一边：1 是西边，-1 是东边。 */ side?: 1 | -1 }>;
+    /** 大街两边一间挨一间的铺面：竖街写街心 x，横街写街心 y，span 是从哪到哪一段（见 walk-qianmen.ts）。 */
+    rows?: Array<Span & { x?: number; y?: number; span: [number, number]; /** 只排一边：1 是西边、北边，-1 是东边、南边。 */ side?: 1 | -1; /** 铺面离街心几米（街景米）。 */ edge?: number; /** 门前支摊子的占几成。 */ stalls?: number }>;
     /** 从哪一步起院子里、街边的树多起来（清代内城）。 */
     leafy?: Span;
     /** 小人穿哪个时代的衣服。 */

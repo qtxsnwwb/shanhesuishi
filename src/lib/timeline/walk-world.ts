@@ -19,7 +19,7 @@ import { herdMarks, mergeFlats } from './walk-far';
 import { type Fade, makeLean, showFade } from './walk-lean';
 import { slopePaint } from './walk-slope';
 import { blocksView, carve, climbsOf, hillTrees, scrub, steps, trailGap } from './walk-hill';
-import { rowShops } from './walk-qianmen';
+import { besideRow, rowShops } from './walk-qianmen';
 import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
 import { hangSigns, type Signed } from './walk-signs';
 import { nightMarket } from './walk-nightmarket';
@@ -337,7 +337,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   // 城门前后的：正面朝城外。
   marks.forEach((mark) => { const door = mark.gate && doors.find(({ opening }) => opening.name === mark.gate); if (!door) return; const { run, at } = door; const turn = -Math.atan2(run.b[1] - run.a[1], run.b[0] - run.a[0]); const deep = (s: number) => [...cityRings, ...innerRings].filter((ring) => inRing(ring, at[0] + Math.sin(turn) * s * 9, at[1] + Math.cos(turn) * s * 9)).length; stand(mark, at[0], at[1], deep(1) > deep(-1) ? turn + Math.PI : turn); });
 
-  const rowFronts = rowShops(city, step, { group, blocks, paints, plot, lamps, small: rich?.small ?? true });
+  const nearRow = besideRow(city, step); const { fronts: rowFronts, named: rowNamed } = rowShops(city, step, { group, blocks, paints, plot, lamps, small: rich?.small ?? true });
 
   // ---- 居民区 ----
   const lots = (chunk: Chunk, xs: number, xe: number, zs: number, ze: number, dir: 1 | -1, alley: number) => {
@@ -361,8 +361,8 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
       const share = open ? walk.shops ?? 0 : 0; const rows = Math.max(1, Math.round((d - 14) / 37)); const step1 = d / rows; const lanes = Array.from({ length: rows - 1 }, (_, i) => z0 + step1 * (i + 1));
       const fits = (turn: number) => (x: number, z: number, w1: number) => !busy(x, z, w1, 7, turn) && !taken(x, z, w1 - 1.4, 5.4, turn, .3);
       // 临着主街的一面一定是铺子。
-      const front = (x: number, z: number) => random() < share || (share > .5 && axis !== null && lineGap(axis, x, z) < lane + 16);
-      const [top, foot, left, right] = [front(x0 + w / 2, z0), front(x0 + w / 2, z0 + d), front(x0, z0 + d / 2), front(x0 + w, z0 + d / 2)].map((on) => on && w > 20 && d > 20);
+      const front = (x: number, z: number, along: 'x' | 'z') => random() < share || (share > .5 && axis !== null && lineGap(axis, x, z) < lane + 16) || nearRow(x, z, along, (along === 'x' ? w : d) / 2);
+      const [top, foot, left, right] = [front(x0 + w / 2, z0, 'x'), front(x0 + w / 2, z0 + d, 'x'), front(x0, z0 + d / 2, 'z'), front(x0 + w, z0 + d / 2, 'z')].map((on) => on && w > 20 && d > 20);
       if (top) shops(chunk, x0 + w / 2, z0, Math.PI, w, .55, fits(Math.PI)); if (foot) shops(chunk, x0 + w / 2, z0 + d, 0, w, .55, fits(0));
       const stops = [z0 + (top ? 7.5 : 0), ...lanes.flatMap((z) => [z - 2.7, z + 2.7]), z0 + d - (foot ? 7.5 : 0)];
       for (let i = 0; i < stops.length; i += 2) {
@@ -747,7 +747,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     if (dug) suburb({ city, step, era, small: rich?.small ?? true, blocks, runs, box: [bx, by, bw, bh], plan: dug, start, plot, wide: (x, z) => { const key = `${Math.floor(x / 420)},${Math.floor(z / 420)}`; if (!vast.has(key)) vast.set(key, fresh()); return vast.get(key)!; }, spare, rings: live, zones: zones.filter(({ zone }) => !zone.back && zone.kind !== 'bridge').map(({ ring }) => ring), waters, rivers, gates: heavyDoors.map(({ at }) => at), axis, lane, nearRiver, inWater, grow, cottage, bare: (ring) => trodden.push(ring), lay, signs: stood, fronts, box1: shapes.box });
   }
   const { stalls, drivers } = other ? { stalls: [], drivers: [] } : makeTraffic({ era, closed: (x, z) => isClosed(zoned(x, z)) || zoned(x, z) === 'temple', markets: zones.filter(({ zone }) => zone.kind === 'market').map(({ frame }) => frame), axis, lane, fronts, gates: heavyDoors.map(({ at }) => at), start, blocks, plot, level: (x, z, r) => !nearRiver(x, z, r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => slope(x + a, z + b) < .05 && !inWater(x + a, z + b) && !deckAt(x + a, z + b)) });
-  const signs = hangSigns((walk.signs ?? []).filter((item) => isLive(item, step)), fronts, blocks, plot); if (signs.mesh) group.add(signs.mesh); fronts.push(...rowFronts, ...stalls);
+  const signs = hangSigns((walk.signs ?? []).filter((item) => isLive(item, step)), rowNamed.length ? [...rowNamed, ...fronts] : fronts, blocks, plot); if (signs.mesh) group.add(signs.mesh); fronts.push(...rowFronts, ...stalls);
   if (hasProps() && !other && era === 'song') { const fair = nightMarket({ markets: zones.filter(({ zone }) => zone.kind === 'market').map(({ zone, frame }) => ({ name: zone.name, frame })), axis: axis as Point[] | null, lane, blocks, paints, plot, lamps, level: (x, z, r) => !nearRiver(x, z, r) && !inWater(x, z) && slope(x, z) < .05 && !deckAt(x, z) }); fronts.push(...fair.fronts); if (fair.mesh) group.add(fair.mesh); }
   // 灯白天也挂着；到夜里由 walk-life 点亮。
   if (hasProps() && lamps.length) { const chunk = fresh(); lamps.forEach((lamp) => { if (!torches.has(lamp)) setProp(chunk, flames ? 'lamp-hang' : 'lantern', place(lamp[0], lamp[1], lamp[2])); }); }

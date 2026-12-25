@@ -516,7 +516,7 @@ export const looksAt = (city: string, step: number, look: Look) => during(city, 
 export function makeTalk(city: string, step: number, random: () => number = Math.random) {
   const known = new WeakMap<object, Role>(); const decks: Partial<Record<Look, Role[]>> = {}; const heard = new Set<string>(); const shared = commonSays(city, step);
   /** 同一种样子的人轮着发身份，发完一轮再洗牌，跟前的几个人就不会全是一个身份。 */
-  const roleOf = (one: object, look: Look) => { let role = known.get(one); if (!role) { if (!decks[look]?.length) decks[look] = shuffled(rolesOf(city, step, look), random); role = decks[look]!.pop()!; known.set(one, role); } return role; };
+  const roleOf = (one: object, look: Look) => { let role = known.get(one); const called = (one as { called?: string }).called; if (!role && called) { /* 身份跟着衣服走（清代北京） */ role = rolesOf(city, step, look).find((item) => item.called === called) ?? (look === 'man' ? { look, called, says: [] } : undefined); if (role) known.set(one, role); } if (!role) { if (!decks[look]?.length) decks[look] = shuffled(rolesOf(city, step, look), random); role = decks[look]!.pop()!; known.set(one, role); } return role; };
   const told = new WeakMap<object, Set<string>>(); const any = (list: string[]) => list[Math.floor(random() * list.length)];
   const court = (look: Look) => COURT.includes(look as Court); const any0 = talksAt(city, step);
   /** 这种人会不会搭话：宫里人总会应一句；街上的人，没有史料的年代不开口。 */

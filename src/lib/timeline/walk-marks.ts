@@ -53,4 +53,7 @@ export function seatMarks(marks: Mark[], hill: { x0: number; z0: number; cell: n
     high[id] = Math.max(was, Math.min(Math.max(0, room(id)) * 1.5, Math.max(...near.map(({ pad, out }) => pad.up - out * .95))));
   });
 }
+/** 每座地标的外框（街景米，照自己的朝向量），看远山被不被它挡住用。 */
+export type MarkBox = { x: number; z: number; turn: number; min: [number, number, number]; max: [number, number, number] };
+export const markBoxes = (city: City, step: number): MarkBox[] => marksOf(city, step).flatMap((mark) => { const at = markAt(mark); if (!at) return []; const box = new THREE.Box3(); piecesOf(mark.part).forEach(({ shape }) => { if (!shape.boundingBox) shape.computeBoundingBox(); box.union(shape.boundingBox!); }); const up = mark.up ?? 0; return box.max.y < 3.5 || box.max.y - box.min.y < 2.5 ? [] : [{ x: at[0], z: at[1], turn: mark.turn ?? 0, min: [box.min.x, Math.min(0, box.min.y) + up, box.min.z], max: [box.max.x, box.max.y + up, box.max.z] }]; });
 export const markAt = (mark: Mark) => (mark.at ? ([mark.at[0] / SHRINK, mark.at[1] / SHRINK] as const) : null);

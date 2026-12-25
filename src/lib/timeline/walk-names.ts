@@ -26,3 +26,10 @@ export function layNames(names: Name[], top: number, wide: number): Array<Placed
   });
   return out;
 }
+
+/** 从 from 朝 dir 看出去，视线穿不穿过这个转了向的方框。 */
+export function throughBox({ x, z, turn, min, max }: { x: number; z: number; turn: number; min: number[]; max: number[] }, from: [number, number, number], dir: [number, number, number]) {
+  const [s, c] = [Math.sin(turn), Math.cos(turn)]; const own = (a: number, b: number) => [a * c - b * s, a * s + b * c]; const [px, pz] = own(from[0] - x, from[2] - z); const [dx, dz] = own(dir[0], dir[2]); const [p, d] = [[px, from[1], pz], [dx, dir[1], dz]]; let [near, far] = [0, Infinity];
+  for (let i = 0; i < 3; i += 1) { if (Math.abs(d[i]) < 1e-9) { if (p[i] < min[i] || p[i] > max[i]) return false; continue; } const [a, b] = [(min[i] - p[i]) / d[i], (max[i] - p[i]) / d[i]]; near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b)); }
+  return near <= far;
+}

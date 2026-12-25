@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { locate, stepsBefore, stepYear, type Capital } from './capital-model';
 import { isLive, ringCenter, zoneRing, gridCells, walkHash, walkLook, walkStart, type City, type Point, type WalkView } from './city-model';
 import { makeChooser, savedHero } from './walk-choose';
-import { loadMarks, useMarks } from './walk-marks';
+import { loadMarks, markBoxes, useMarks } from './walk-marks';
 import { buildHongqiao, isHongqiao, loadHongqiao, TIDE } from './walk-hongqiao';
 import { farLights, highAir } from './walk-far';
-import { layNames } from './walk-names';
+import { layNames, throughBox } from './walk-names';
+import { qingFolk } from './walk-qing-folk';
 import { cityReach, climbsOf, onSlope, onTop, roofTop, sightAt } from './walk-hill';
 import { makeGuide, manual, tipAt } from './walk-guide';
 import { makeLife, type Life } from './walk-life';
@@ -254,7 +255,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     // 先让「正在搭」显示出来，再动手。
     const turn = turnNo += 1; const begin = () => requestAnimationFrame(() => setTimeout(() => {
       if (closed || turn !== turnNo) return;
-      life?.dispose(); world?.dispose(); const rich = skins ? { skins, small, props, build } : undefined; world = sample ? buildHongqiao(sample, rich) : buildWorld(city, step, rich); scene.add(world.group); if (small || weak) world.rooms.limit(8, 5); life = makeLife(world, dressOf(step), weak ? 24 : small ? 44 : 120, still, looksHere(step), folks); glow?.dispose(); glow = climbsOf(city, step).length ? farLights(world.lamps, world.fronts) : null; if (glow) scene.add(glow.dots); chat = makeTalk(city.name, step); scene.add(life.group); if (folks || dressOf(step) !== dress) dressUp(); if (skins) { fade(life.group); if (!folks) fade(person.group); } if (mode !== 'fly') { land(me.x, me.z); faceOpen(); } hushTalk(); near = null; call.hidden = true;
+      life?.dispose(); world?.dispose(); const rich = skins ? { skins, small, props, build } : undefined; world = sample ? buildHongqiao(sample, rich) : buildWorld(city, step, rich); scene.add(world.group); if (small || weak) world.rooms.limit(8, 5); life = makeLife(world, dressOf(step), weak ? 24 : small ? 44 : 120, still, looksHere(step), folks, folks?.qing ? qingFolk(city, step) : null); glow?.dispose(); glow = climbsOf(city, step).length ? farLights(world.lamps, world.fronts) : null; if (glow) scene.add(glow.dots); chat = makeTalk(city.name, step); scene.add(life.group); if (folks || dressOf(step) !== dress) dressUp(); if (skins) { fade(life.group); if (!folks) fade(person.group); } if (mode !== 'fly') { land(me.x, me.z); faceOpen(); } hushTalk(); near = null; call.hidden = true;
       const map = drawMap(city, step); sheet.innerHTML = map.html; sheet.dataset.view = map.view.join(' '); makeTags(world.runs); places.reset(world, step); settleIn(); shadowAt.x = 1e9; setHour(hour); wait.hidden = true; if (!trip.hidden) { tripGo.disabled = false; tripGo.textContent = whole.parts[part].tag ? `走进${whole.parts[part].tag}` : '走进城里'; tripGo.focus(); } dirty = true; spotNow = ''; sinceSlow = 0; frames = -60; /* 刚进城那几十帧在装贴图，不算 */
     }, 30));
     const bridge = isHongqiao(city) && !sample ? loadHongqiao().then((kit) => { sample = kit; }) : null;
@@ -285,9 +286,10 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   };
   const ray = new THREE.Vector3();
   /** 从眼睛到地名之间有没有墙挡着：走到离它十来米就算看得见（牌子挂在自己的房顶上）。隔一会儿才重查。 */
+  let boxed: { of: unknown; step: number; list: ReturnType<typeof markBoxes> } = { of: null, step: -1, list: [] };
   const inSight = (sign: (typeof signs)[number], d: number, now: number) => {
     if (mode === 'fly') return true; if (now - sign.checked < 220) return sign.seen;
-    sign.checked = now; sign.seen = true; const hilly = climbsOf(city, step).length > 0; const { x, y, z } = camera.position; const reach = 1 - Math.min(.45, (sign.fame ? 6 : 15) / d);
+    sign.checked = now; sign.seen = true; /* 天边的山：眼前有牌楼、城楼挡着就不标，连门洞里也不标 */ if (sign.dir) { const { x, y, z } = camera.position; if (boxed.step !== step || boxed.of !== world) boxed = { of: world, step, list: markBoxes(city, step) }; if (boxed.list.some((box) => Math.hypot(box.x - x, box.z - z) < 160 && throughBox(box, [x, y, z], [sign.dir!.x, sign.dir!.y, sign.dir!.z]))) { sign.seen = false; return false; } } const hilly = climbsOf(city, step).length > 0; const { x, y, z } = camera.position; const reach = 1 - Math.min(.45, (sign.fame ? 6 : 15) / d);
     for (let s = 1.5; s < Math.min(sign.fame ? 1e3 : 170, d * reach); s += s < 30 ? 1 : 2.2) { const t = s / d; if (world!.blocks.hits(x + (sign.at.x - x) * t, y + (sign.at.y - y) * t, z + (sign.at.z - z) * t, .4) || (hilly && world!.height(x + (sign.at.x - x) * t, z + (sign.at.z - z) * t) > y + (sign.at.y - y) * t + .3)) { /* 隔着山也算挡住 */ sign.seen = false; break; } }
     return sign.seen;
   };

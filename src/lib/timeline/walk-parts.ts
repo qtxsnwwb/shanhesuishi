@@ -14,7 +14,7 @@ const rand = seeded(4242);
 type Pen = CanvasRenderingContext2D;
 export type Era = 'han' | 'jin' | 'tang' | 'song' | 'ming';
 /** 房子跟着小人的时代走；元代的木构接着宋金的做法。 */
-export const eraOf = (dress: Dress): Era => (dress === 'yuan' ? 'song' : dress);
+export const eraOf = (dress: Dress): Era => (dress === 'yuan' ? 'song' : dress === 'qing' ? 'ming' : dress);
 type EraLook = {
   /** 屋顶高占进深多少；檐角翘多少；屋面凹多少。佛光寺东大殿约 1/4.8，《营造法式》殿阁约 1/3。 */
   rise: number; lift: number; dip: number;
@@ -697,6 +697,7 @@ const DRESS: Record<Dress, { robe: number; trim: number; sash: number; sleeve: n
   song: { robe: 0x6d7a52, trim: 0xe8dcc2, sash: 0x3a2c22, sleeve: .13, hem: .32, hat: 'scarf' },
   yuan: { robe: 0x9a6a34, trim: 0x4a2f1c, sash: 0x4a2f1c, sleeve: .075, hem: .36, hat: 'brim' },
   ming: { robe: 0x44608a, trim: 0xece4d2, sash: 0x2b2a33, sleeve: .16, hem: .33, hat: 'square' },
+  qing: { robe: 0x3f5a72, trim: 0x2a3450, sash: 0x2a3450, sleeve: .085, hem: .31, hat: 'cap' },
 };
 export function makePerson(dress: Dress = 'tang', fine = 1) {
   const look = DRESS[dress];
