@@ -5,7 +5,7 @@
 import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
 import type { Era, Paint } from './walk-parts';
-import { coat, SOIL_TINT } from './walk-skin';
+import { coat, SOIL_TINT, WALL_TINT } from './walk-skin';
 
 // ---------- 用不用、用哪一档 ----------
 /** 换上扫描材质的地方。 */
@@ -139,7 +139,7 @@ const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
 
 /** 夯土墙：夯层对齐着横向错开取两遍；纴木洞、雨水冲痕、一版一版的深浅按位置算；顶面是踩实的泥。 */
 const rammed = (material: THREE.MeshStandardMaterial, scan: Scan) => { const { rammed: skin, earth } = scan.all; return coat(material, `scan-rammed-${scan.tier}`, {
-  pixel: `${tapOf(scan)}${LAY} uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
+  pixel: `${tapOf(scan)}${LAY} uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
   uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, uMudD: { value: earth.d }, uMudN: { value: earth.n }, uSkin: { value: new THREE.Vector4(1 / 1.7, 1.9, .8, .5) }, uTint: { value: new THREE.Color(1, 1, 1) } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
@@ -154,6 +154,7 @@ const rammed = (material: THREE.MeshStandardMaterial, scan: Scan) => { const { r
       }
       gloss = tn.b; c *= .70 + .28 * m1.r + .20 * m2.b; c *= uTint; ${FOOT} diffuseColor.rgb *= c;`],
     ROUGH, ['#include <normal_fragment_maps>', 'normal = bend((tn.xy - .502) * uSkin.y);'],
+    WALL_TINT,
   ],
 }); };
 

@@ -138,8 +138,10 @@ const lay = (material: THREE.MeshStandardMaterial, name: string, skin: { d: THRE
 });
 /** 夯土墙：贴图是平直的夯层。同一层高处换着横向位置取两遍、按随机的大块拼起来，夯层照样对得齐，又看不出重复；
  *  纴木洞、雨水冲痕、一段段版筑的深浅都按位置算。顶面踩成了泥地，用泥地的贴图。 */
+/** 夯土墙也是黄土：黄昏跟着地面收，比地面收得多些，不然墙面发橙。平时乘的是 1。 */
+export const WALL_TINT: Swap = ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix(uSoilLit, uSoilDim, .5); reflectedLight.indirectDiffuse *= uSoilDim;'];
 const rammed = (material: THREE.MeshStandardMaterial, skins: Skins) => coat(material, 'rammed', {
-  pixel: `${LAY} uniform sampler2D uMudD, uMudN;
+  pixel: `uniform vec3 uSoilLit, uSoilDim; ${LAY} uniform sampler2D uMudD, uMudN;
   float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + 1.0), f.x), f.y); }`,
   uniforms: { uSkinD: { value: skins.rammed.d }, uSkinN: { value: skins.rammed.n }, uMudD: { value: skins.earth.d }, uMudN: { value: skins.earth.n }, uSkin: { value: new THREE.Vector4(1 / 4.2, .9, .8, .5) }, uTint: { value: new THREE.Color(0xeeeae0) } },
@@ -159,6 +161,7 @@ const rammed = (material: THREE.MeshStandardMaterial, skins: Skins) => coat(mate
       }
       c *= .74 + .30 * big + .24 * wide; c *= uTint; c = mix(c, vec3(.385, .315, .225) * (.70 + big * .6), .38); ${FOOT} diffuseColor.rgb *= c;`],
     ['#include <normal_fragment_maps>', 'normal = bend((tn.xy - .5) * uSkin.y + .5);'],
+    WALL_TINT,
   ],
 });
 /** 琉璃砖：一块块模印花砖，褐色打底，深浅不匀，偶尔泛青绿（开封铁塔「远看像铁」）。单数块是六瓣团花，双数块是卷草；远了淡成一片。 */
