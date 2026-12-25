@@ -1,4 +1,4 @@
-/** 清代前门大街：两边铺面一间挨一间，把二十多米宽的空地挤成十二三米的街。
+/** 清代前门大街：两边铺面一间挨一间，把二十多米宽的空地挤成十来米的街，再被摊棚占掉一截。
  *  铺面、幌子、招牌的样子在 scripts/walk/blender/marks_beijing_qing3.py，只存几种，这里沿街排开、并成一段一段的，远了换粗的。
  *  铺子贴着两边的市场地块盖，胡同口留空（栅栏立在那里）。街边的布棚摊子用现成的小件。 */
 import * as THREE from 'three';
@@ -15,7 +15,7 @@ type Tools = { group: THREE.Group; blocks: Blocks; paints: Record<Paint, THREE.M
 /** 一家铺子：铺面样子、门脸多宽、做什么买卖（决定幌子和招牌）。 */
 const SHOPS = [['铺冲天甲', 7.6, '布'], ['铺平顶甲', 6.4, '靴'], ['铺两层甲', 8.4, '茶'], ['铺小铺甲', 4.6, '酒'], ['铺冲天乙', 7.6, '药'], ['铺平顶乙', 6.4, '钱'], ['铺两层乙', 8.4, '饭'], ['铺小铺乙', 4.6, '帽']] as const;
 /** 街面离中轴多远。 */
-const EDGE = 6.3;
+const EDGE = 5.1;
 
 /** 沿着写在 walk.rows 里的几段排铺子，回来的是每家门口的位置，人和伙计认它。 */
 export function rowShops(city: City, step: number, { group, blocks, paints, plot, lamps, small }: Tools): Front[] {
@@ -34,8 +34,8 @@ export function rowShops(city: City, step: number, { group, blocks, paints, plot
         const spot = (lx: number, lz: number) => [x + side * lz, z - side * lx] as const;
         markSolids(part).forEach((item) => { if (!item.box) return; const [lx, lz, bw, bd] = item.box; blocks.add(...spot(lx * stretch, lz), bw * stretch, bd, item.top, turn, item.low ?? 0, false); });
         fronts.push([...spot(0, .7), turn]); if (luckAt(z, x, 6) < .7) lamps.push([...lampAt(spot(w * .22, .8)), 1]);
-        // 三家里有一家门前支摊子；摊子靠铺子，街心留给车马。
-        if (luckAt(x, z, 7) < .42) { const n = w > 6 ? 2 : 1; for (let q = 0; q < n; q += 1) { const [bx, bz] = spot((q - (n - 1) / 2) * 3 + (n > 1 ? 0 : -w * .18), 1.75); const chunk = plot(bx, bz); setProp(chunk, 'booth', place(bx, 0, bz, turn)); setProp(chunk, ['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(bx, bz) * 3)], place(bx, .757, bz, turn)); blocks.add(bx, bz, 2.8, 1.1, .9, turn); } }
+        // 三家里有两家门前支摊子；摊子靠铺子，街心留给车马。
+        if (luckAt(x, z, 7) < .64) { const n = w > 6 ? 2 : 1; for (let q = 0; q < n; q += 1) { const [bx, bz] = spot((q - (n - 1) / 2) * 3 + (n > 1 ? 0 : -w * .18), 1.75); const chunk = plot(bx, bz); setProp(chunk, 'booth', place(bx, 0, bz, turn)); setProp(chunk, ['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(bx, bz) * 3)], place(bx, .757, bz, turn)); blocks.add(bx, bz, 2.8, 1.1, .9, turn); fronts.push([...spot((q - (n - 1) / 2) * 3 + (n > 1 ? 0 : -w * .18), 2.35), turn]); /* 摊子前也围人 */ } }
         else for (let q = 0; q < 3; q += 1) { const lx = (luckAt(z, q, 8) - .5) * w * .8; const [gx, gz] = spot(lx, .45 + luckAt(z, q, 9) * .3); setProp(plot(gx, gz), ['jar', 'vat', 'sack-pile', 'sack-open', 'basket-fruit', 'basket-greens'][Math.floor(luckAt(gx, gz, 3) * 6)], place(gx, 0, gz, turn + q)); }
       });
       const level = (tail: string, far: number) => {
