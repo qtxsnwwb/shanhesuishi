@@ -177,7 +177,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
 
   /** 换画质：大图选了才下载，下好了把城重搭一遍，人还在原地。 */
   let stale: Skins | null = null; const setTier = async (next: Tier) => {
-    if (!tier || next === tier || !skins || !wait.hidden) return; wait.textContent = next === 'fine' ? '正在下载高画质的贴图…' : '正在换回普通画质…'; wait.hidden = false; const got = await loadSkins(small, next, 60_000); if (closed) return; wait.hidden = true; if (!got?.scan) { showTier(tier); return; }
+    if (!tier || next === tier || !skins || !wait.hidden) return; wait.textContent = next === 'fine' ? '正在下载高画质的贴图…' : '正在换回普通画质…'; wait.hidden = false; const got = await loadSkins(small, next, !isHongqiao(city), 60_000); if (closed) return; wait.hidden = true; if (!got?.scan) { showTier(tier); return; }
     stale = skins; skins = got; tier = next; wait.textContent = '正在把城搭起来…'; saveTier(next); showTier(next); sun.shadow.mapSize.setScalar(small ? 1536 : next === 'fine' ? 4096 : 3072); sun.shadow.map?.dispose(); sun.shadow.map = null;
     arrive = { view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
   };
@@ -299,7 +299,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     }, 30));
     const bridge = isHongqiao(city) && !sample ? loadHongqiao().then((kit) => { sample = kit; }) : null;
     if (weak) { if (bridge) void bridge.then(begin); else begin(); return; }
-    void Promise.all([skins === undefined ? loadSkins(small, tier) : skins, loadCast(dressOf(next), chooser.id, looksHere(next)), loadProps(eraOf(dressOf(next))), loadBuild(eraOf(dressOf(next))), loadMarks(city, next), bridge ?? (isYmy(city) ? loadYmy(small) : null), isHongqiao(city) && !weak ? loadLight('hongqiao') : null]).then(async ([got, crew, things, trims, own, , light]) => { await shadeParts(got ? light : null); if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; baked = got ? light : null; useLight(baked); if (got) enrich(); } folks = skins ? crew : null; props = things; build = trims; useMarks(skins ? own : null); begin(); });
+    void Promise.all([skins === undefined ? loadSkins(small, tier, !isHongqiao(city)) : skins, loadCast(dressOf(next), chooser.id, looksHere(next)), loadProps(eraOf(dressOf(next))), loadBuild(eraOf(dressOf(next))), loadMarks(city, next), bridge ?? (isYmy(city) ? loadYmy(small) : null), isHongqiao(city) && !weak ? loadLight('hongqiao') : null]).then(async ([got, crew, things, trims, own, , light]) => { await shadeParts(got ? light : null); if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; baked = got ? light : null; useLight(baked); if (got) enrich(); } folks = skins ? crew : null; props = things; build = trims; useMarks(skins ? own : null); begin(); });
   }
   /** 换早晚：天色、日头、雾、灯；夜里没有夜市的城，街上就没人。 */
   function setHour(next: Hour) {

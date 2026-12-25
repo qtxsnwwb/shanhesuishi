@@ -13,7 +13,7 @@ describe('扫描材质', () => {
     for (const card of ['ANGLE (Intel, Intel(R) UHD Graphics 730 Direct3D11)', 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)', 'ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)', 'Adreno (TM) 740', '']) expect(guessTier(card, false), card).toBe('plain');
     expect(guessTier('NVIDIA GeForce RTX 4060', true)).toBe('plain');
   });
-  it('眼下只有虹桥换了', () => { expect(scanned('虹桥')).toBe(true); expect(scanned('汴京')).toBe(false); });
+  it('虹桥和八座城都换了，长安、洛阳两处城址一起；圆明园不换', () => { ['虹桥', '汴京', '汉长安', '隋唐长安', '汉魏洛阳', '隋唐洛阳', '北京', '临安', '建康', '邺城'].forEach((name) => expect(scanned(name), name).toBe(true)); expect(scanned('圆明园')).toBe(false); });
   it('方料每个角记下离边多远，圆的留空', () => {
     const box = edged(new THREE.BoxGeometry(2, 1, 4)); const { edge, position } = box.attributes; expect(edge.count).toBe(position.count);
     for (let i = 0; i < edge.count; i += 1) { expect(Math.abs(edge.getX(i))).toBeCloseTo(edge.getZ(i)); expect(Math.abs(edge.getY(i))).toBeCloseTo(edge.getW(i)); expect([.5, 1, 2]).toContain(edge.getZ(i)); }
