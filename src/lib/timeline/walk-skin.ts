@@ -2,6 +2,7 @@
  *  墙、地、石头按世界坐标铺贴图，不管零件怎么拼、多大，一块砖永远是一块砖那么大。
  *  没有显卡加速的机器，或者贴图没下载成功，就不用这一套，仍用 walk-parts.ts 里现画的老料子。 */
 import * as THREE from 'three';
+import { EAVE_PIXEL } from './walk-eaves';
 import { facadeSkin } from './walk-facade';
 import { FOLK, withFolk } from './walk-shade';
 import type { Era, Paint } from './walk-parts';
@@ -10,7 +11,7 @@ import type { Era, Paint } from './walk-parts';
 export const AIR = {
   uTime: { value: 0 }, /** 太阳（夜里是月亮）在哪边。 */ uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunTint: { value: new THREE.Color() },
   /** 天边的颜色，和朝着太阳那一边的颜色。 */ uHaze: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, /** 雾：每米多浓、到哪里全看不见。 */ uFog: { value: new THREE.Vector2(.0024, 460) },
-  /** 整座城从上往下看的一张图：红是墙根屋角（挡住天光），绿是踩秃的地，蓝是离水多近。 */ uLand: { value: null as THREE.Texture | null }, uLandBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** 整座城从上往下看的一张图：红是墙根屋角（挡住天光），绿是踩秃的地，蓝是离水多近。 */ uLand: { value: null as THREE.Texture | null }, uLandBox: { value: new THREE.Vector4(0, 0, 1, 1) }, /** 屋檐多高、往里多深（walk-eaves.ts）。 */ uEaves: { value: null as THREE.Texture | null },
   /** 天光：朝上、朝旁边、朝下的面各照到什么颜色，朝着太阳那边再添一点；最后一个数是多亮。比逐点查环境图省一半多的工夫。 */
   uAbove: { value: new THREE.Color() }, uBeside: { value: new THREE.Color() }, uBelow: { value: new THREE.Color() }, uToward: { value: new THREE.Color() }, uAmple: { value: 1 },
   /** 天空的六面图，水面映的就是它。 */ uSky: { value: null as THREE.CubeTexture | null },
@@ -36,20 +37,21 @@ const AIR_PIXEL = `varying vec3 vWp; varying vec3 vWn; uniform float uTime; unif
   vec3 hazeAt(vec3 way) { return mix(uHaze, uGlow, pow(max(dot(way, uSun), 0.0), 5.0) * .8); }
   vec3 skyLight(vec3 n) { vec3 c = n.y > 0.0 ? mix(uBeside, uAbove, n.y) : mix(uBeside, uBelow, -n.y); float to = dot(n, uSun) * .5 + .5; return (c + uToward * to * to) * uAmple; }
   vec3 landAt(vec2 p) { vec2 q = (p - uLandBox.xy) * uLandBox.zw; vec3 v = texture2D(uLand, q).rgb; vec2 e = step(vec2(0.0), q) * step(q, vec2(1.0)); return v * e.x * e.y; }
-`;
+  ${EAVE_PIXEL}`;
 const MIST = `#include <opaque_fragment>
   { float far = distance(vWp, cameraPosition); vec3 way = (vWp - cameraPosition) / far; float mist = 1.0 - exp(-far * uFog.x); mist = max(mist * mix(1.0, .55, clamp(way.y * 5.0, 0.0, 1.0)), smoothstep(uFog.y * .62, uFog.y * .97, far)); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(way), mist); }`;
 const AMBIENT = `
   #if defined( RE_IndirectDiffuse )
-    iblIrradiance += PI * skyLight(inverseTransformDirection(geometryNormal, viewMatrix));
+    { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); iblIrradiance += PI * eaveOpen(vWp, wn) * skyLight(wn); }
   #endif
   #if defined( RE_IndirectSpecular )
-    radiance += skyLight(inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix));
+    radiance += eaveOpen(vWp, inverseTransformDirection(geometryNormal, viewMatrix)) * skyLight(inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix));
   #endif`;
 /** 影子边上的柔化：三乘三个点按落在哪一格加权，比自带的十六个点省将近一半。只换我们自己料子里的这一段。 */
 const softShade = () => {
   const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return withFolk(whole);
-  return withFolk(`${whole.slice(0, from)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  const head = whole.slice(0, from).replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = eaveSun(vWp, normalize(vWn).y);\n\t\tif ( frustumTest ) {');
+  return withFolk(`${head}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 cell = vec2(1.0) / shadowMapSize; vec2 at = shadowCoord.xy * shadowMapSize; vec2 f = fract(at); vec2 mid = (floor(at) + .5) * cell; vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y); shadow = 0.0;
       for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i] * wy[j] * texture2DCompare(shadowMap, mid + vec2(float(i) - 1.0, float(j) - 1.0) * cell, shadowCoord.z);
       shadow *= .25;
