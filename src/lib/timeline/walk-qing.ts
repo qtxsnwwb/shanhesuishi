@@ -7,7 +7,7 @@ import type { Talk } from './walk-talk';
 const STEP: [number, number] = [4, 4];
 /** 清朝这一步新添的地块归哪类人；null 按街上算。教堂不放和尚，按时宪书局的官员算。 */
 export const QING_AREAS: Record<string, Area | null | Array<Area | null>> = {
-  '北京/国子监': 'school', '北京/太庙': 'altar', '北京/社稷坛': 'altar', '北京/寿皇殿': 'sealed', '北京/景山': [null, null, 'garden', 'garden', 'sealed'], '北京/琼华岛': 'garden', '北京/天主堂': 'office', '北京/隆福寺': 'fair', '北京/护国寺': 'fair',
+  '北京/国子监': 'school', '北京/太庙': 'altar', '北京/社稷坛': 'altar', '北京/寿皇殿': 'sealed', '北京/景山': [null, null, 'garden', 'garden', 'sealed'], '北京/琼华岛': 'garden', '北京/北海东岸': 'garden', '北京/天主堂': 'office', '北京/隆福寺': 'fair', '北京/护国寺': 'fair',
 };
 
 export type QingRole = 'banner' | 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'maid' | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'player' | 'lama' | 'monk' | 'envoy';
