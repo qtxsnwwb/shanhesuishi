@@ -597,9 +597,12 @@ def firewood():
         t.rod(T, [(s * .53, .2, 0), (s * .53, .2, .62)], .022, 0x6b5138, 6)
     h = Thing('haystack', 51)  # 草垛，直径约 2.6 米
     a_ = lambda u: u * 6.2832
-    prof = lambda v: np.interp(v, [0, .12, .45, .75, .93, 1], [1.08, 1.22, 1.15, .75, .26, 0.])
-    h.sheet('thatch', lambda u, v: (np.cos(a_(u)) * prof(v) * (1 + .035 * np.sin(u * 18.85 + v * 5) + .02 * np.sin(u * 43.98 + v * 9)), np.sin(a_(u)) * prof(v) * (1 + .035 * np.sin(u * 18.85 + v * 5) + .02 * np.sin(u * 43.98 + v * 9)), v * 2.25 + .03 * np.sin(u * 31.4) * v * (1 - v)), 30, 9, lambda P, u, v: np.outer(.85 + .3 * v + .12 * noise(P, 3, 1), np.array([1., .95, .82])), (7, 2.6))
-    h.rod(T, [(0, 0, 2.1), (.02, 0, 2.65)], [.03, .022], 0x6b5138, 6)
+    # 一把把秸秆一圈圈码上去：下圆上尖，每圈外沿探出来一点、下面压着影；尖上再压一把草
+    def prof(v):
+        step = v * 6 % 1
+        return np.interp(v, [0, .10, .34, .62, .84, .96, 1], [1.06, 1.24, 1.20, .86, .42, .16, 0.]) * (1 + np.where(v < .97, .085 * (1 - step) ** 1.6 - .03, 0))
+    h.sheet('thatch', lambda u, v: (np.cos(a_(u)) * prof(v) * (1 + .035 * np.sin(u * 18.85 + v * 5) + .02 * np.sin(u * 43.98 + v * 9)), np.sin(a_(u)) * prof(v) * (1 + .035 * np.sin(u * 18.85 + v * 5) + .02 * np.sin(u * 43.98 + v * 9)), v * 2.75 + .07 * np.sin(u * 31.4 + np.floor(v * 6) * 2) * v * (1 - v)), 24, 18, lambda P, u, v: np.outer((.80 + .2 * v + .16 * noise(P, 3, 1)) * (.62 + .46 * np.clip((v * 6 % 1) * 3, 0, 1)), np.array([1., .95, .82])), (7, 2.6))
+    h.rod(T, [(0, 0, 2.5), (.02, 0, 3.05)], [.03, .022], 0x6b5138, 6)
     return [t, h]
 
 

@@ -860,7 +860,7 @@ class Green(Thing):
         for ids in ((0, 1, 2), (0, 2, 3)):
             self.bits.setdefault('strand', []).append((np.array([P[i] for i in ids], float), np.tile((0, -.35, .94), (3, 1)), np.array([uv[i] for i in ids], float), np.array([C[i] for i in ids], float)))
 
-    def hump(self, y, w, h, tone, bright, half=6., n=3, paint_='blade'):
+    def hump(self, y, w, h, tone, bright, half=6., n=3, paint_='blade', soil=(.80, .76, .72)):
         """一垄：矮矮的一条脊，天上看就是一道道的绿。"""
         for i in range(n):
             a, b = -half + half * 2 * i / n, -half + half * 2 * (i + 1) / n
@@ -869,7 +869,7 @@ class Green(Thing):
                 P = [(a, y - s * w / 2, 0), (b, y - s * w / 2, 0), (b, y, hb), (a, y, ha)]
                 if s < 0:
                     P = [P[1], P[0], P[3], P[2]]
-                col = [(bright * .5, 0, tone), (bright * .5, 0, tone), (bright, 0, tone), (bright, 0, tone)] if paint_ == 'blade' else [np.array((.80, .76, .72)) * k for k in (.70, .70, 1., 1.)]
+                col = [(bright * .5, 0, tone), (bright * .5, 0, tone), (bright, 0, tone), (bright, 0, tone)] if paint_ == 'blade' else [np.array(soil) * k for k in (.66, .66, 1., 1.)]
                 for ids in ((0, 1, 2), (0, 2, 3)):
                     self.bits.setdefault(paint_, []).append((np.array([P[i] for i in ids], float), np.tile(unit(np.array((0, -s * .6, 1.))), (3, 1)), np.zeros((3, 2)), np.array([col[i] for i in ids], float)))
 
@@ -882,7 +882,11 @@ def acre(name, seed, h, tone, bright, cards=True, w=1.36, side=0):
     """一亩庄稼的省面样子，12 米见方，八垄。"""
     t = Green(name, seed)
     for i, y in enumerate(rows()):
-        t.hump(y, w, .13 if cards else h * .62, tone, bright * (.66 if cards else .82) * (1 + .08 * (i % 3)), n=1 if cards else 2)
+        if cards:  # 垄是土的，苗长在垄上；垄沟露一条黑一些的湿土
+            k = 1 + .07 * math.sin(i * 2.7 + seed)
+            t.hump(y, w, .13, 0, 0, n=3, paint_='ground', soil=(.60 * k, .55 * k, .47 * k))
+        else:
+            t.hump(y, w, h * .62, tone, bright * .82 * (1 + .08 * (i % 3)), n=2)
         if cards:
             for k in (-.24, .20):
                 t.row(-6, 6, y + k, .02, h * (1.12 + k * .5), tone, bright * (1 + k * .4), .36)

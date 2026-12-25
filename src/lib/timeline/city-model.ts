@@ -69,7 +69,7 @@ export type City = {
     /** 从首页、目录直接走进去时，先看哪一步；封面图也是这一步（public/cities/城名.jpg）。 */
     show: number;
     /** 从哪进城；每一步不一样就写数组。 */
-    start: Point | Point[];
+    start: Point | Point[]; /** 起点朝哪看（度，0 南、90 东、180 北、270 西），不写就朝北；可以每步一个。 */ look?: number | number[];
     steps: string[];
     /** 城门几个门洞，不写按 door（再不写按三个）。 */
     passes?: Record<string, number>;
@@ -151,6 +151,8 @@ export const readHash = (hash: string): { step: number; walk: boolean; view: Wal
 export const walkCover = (city: City) => `/cities/${city.name}.jpg`;
 /** 走进城里时从哪开始。 */
 export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };
+/** 起点朝哪看，弧度。 */
+export const walkLook = (city: City, step: number) => { const look = city.walk!.look ?? 180; return ((Array.isArray(look) ? look[step] : look) * Math.PI) / 180; };
 /** 数据检查：返回问题清单，空的才算过。 */
 export function checkCity(city: City, titles: Set<string>, places: Set<string>): string[] {
   const bad: string[] = [];

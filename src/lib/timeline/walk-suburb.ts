@@ -4,6 +4,7 @@
  *  田和村舍都是示意；有出处的几样写在 special 里，说明文字末尾标着见哪本书。 */
 import * as THREE from 'three';
 import type { City } from './city-model';
+import { skyline } from './walk-horizon';
 import { place, seeded, type Chunk, type Paint } from './walk-parts';
 import { hasProps, luckAt, pieces, setProp } from './walk-props';
 import type { Signed } from './walk-signs';
@@ -244,6 +245,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
     const cut = pick([[3, 3], [2, 4], [4, 2]]); let left = -36; cut.forEach((nx) => { const rows = pick([[6], [3, 3], [2, 4], [4, 2]]); let top = -36; rows.forEach((nz) => { const p = at(x, z, tilt, left + nx * 6, top + nz * 6); field(...p, nx, nz, cropAt()); top += nz * 12; }); left += nx * 12; });
     if (random() < .5) for (let b = -30; b < 34; b += 13) { const p = at(x, z, tilt, 38.6, b); if (random() < .8 && open(...p)) wood(south ? 'mulberry1' : 'mulberry2', ...p, 1.1 + random() * .4); }
   }
+  if (drawn) skyline([bx, bz, bw, bd], [NEAR + 70, FAR + 46], wide, (x, z, r) => !look(x, z) && !nearRiver(x, z, r * .6) && !inWater(x, z) && !roads.some(({ road }) => lineGap(road.line, x, z) < r + 4), hash(city.name));
   sheets.forEach(({ position, uv, index }, name) => { const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shape.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); shape.setIndex(index); lay(shape, 0, name); });
 }
 

@@ -19,7 +19,8 @@ export function landMap({ box: [x0, z0, x1, z1], bare, green, hills, lakes, rive
   // 水：一圈一圈往里加深。每个颜色取大的，几条河连着也不会叠过头。
   pen.globalCompositeOperation = 'lighten';
   for (const [off, blue] of SHORE) { pen.strokeStyle = pen.fillStyle = tone(0, 0, blue); rivers.forEach(({ line, half }) => { if (half + off < .5) return; trace(line, false); pen.lineWidth = (half + off) * 2; pen.stroke(); }); if (off >= 0) lakes.forEach((ring) => { trace(ring); pen.lineWidth = off * 2 || .01; pen.stroke(); pen.fill(); }); }
-  lakes.forEach((ring) => { pen.save(); trace(ring); pen.clip(); pen.globalCompositeOperation = 'lighten'; pen.fillStyle = tone(0, 0, 1); pen.fill(); pen.globalCompositeOperation = 'source-over'; for (const [off, blue] of [...SHORE].reverse()) if (off < 0) { const next = SHORE[SHORE.findIndex(([d]) => d === off) - 1][1]; pen.strokeStyle = tone(0, 0, (blue + next) / 2 - .06); pen.lineWidth = -off * 2; trace(ring); pen.stroke(); } pen.restore(); });
+  lakes.forEach((ring) => { pen.save(); trace(ring); pen.clip(); pen.globalCompositeOperation = 'lighten'; pen.fillStyle = tone(0, 0, 1); pen.fill(); pen.globalCompositeOperation = 'source-over'; for (const [off, blue] of [...SHORE].reverse()) if (off < 0) { const next = SHORE[SHORE.findIndex(([d]) => d === off) - 1][1]; pen.strokeStyle = tone(0, 0, (blue + next) / 2 - .06); pen.lineWidth = -off * 2; trace(ring); pen.stroke(); } pen.restore();
+    /* 裁边的那一圈像素半深半浅，会在岸上漏出一串水洼：沿岸线再描一道浅的盖住 */ pen.globalCompositeOperation = 'source-over'; pen.strokeStyle = tone(0, 0, .5); pen.lineWidth = Math.max(.6, 2.6 / k); trace(ring); pen.stroke(); });
   // 房子和墙：本身满格，往外晕两圈。
   pen.globalCompositeOperation = 'lighter';
   const solid = [...blocks.all()].filter((block) => block.low < 1 && block.top - block.low > 1.1 && !block.crowd && Math.max(block.hw, block.hd) > .7);

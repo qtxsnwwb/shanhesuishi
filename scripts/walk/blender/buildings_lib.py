@@ -214,7 +214,7 @@ def plainly(ob):
     uv = np.empty(len(layer) * 2, 'f4')
     layer.foreach_get('uv', uv)
     uv = uv.reshape(-1, 2)
-    uv = np.stack([.0625 + .007 * np.sin(uv[:, 0] * 9), .062 + .035 * np.sin(uv[:, 1] * 9)], 1)
+    uv = np.stack([.0625 + .003 * np.sin(uv[:, 0] * 9), .062 + .006 * np.sin(uv[:, 1] * 9)], 1)
     layer.foreach_set('uv', uv.astype('f4').ravel())
 
 
