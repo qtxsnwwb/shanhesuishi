@@ -52,7 +52,7 @@ const from = ([x, z]: Point, turn: number) => (lx: number, y: number, lz: number
 const SOUTH = ['鼠', '虎', '龙', '马', '猴', '狗']; const NORTH = ['牛', '兔', '蛇', '羊', '鸡', '猪'];
 /** 按子鼠、丑牛……排的十二处名字。 */
 export const HEADS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'].map((name) => `生肖-${name}`);
-const poolEdge = (): Point[] => { const a = (47 * Math.PI) / 180; const arm = [0, 10.4].map((t): Point => [2.3 + Math.cos(a) * t, .4 + Math.sin(a) * t]); const right: Point[] = [[1.9, -.6], arm[0], arm[1], [10.7, 9.2], [10, 10.8], [8.2, 12], [7.4, 13.4], [7, 14.8], [5.6, 15.8], [4.2, 16.4], [3.2, 17.6], [1.8, 19]]; return [...right, [0, 19.8], ...right.map(([x, z]): Point => [-x, z]).reverse()]; };
+const poolEdge = (): Point[] => { const a = (47 * Math.PI) / 180; const arm = [0, 10.4].map((t): Point => [2.3 + Math.cos(a) * t, .4 + Math.sin(a) * t]); const right: Point[] = [[1.9, -.6], arm[0], arm[1], [10.7, 9.2], [10, 10.8], [8.2, 12], [7.4, 13.4], [7, 14.8], [5.6, 15.8], [4.2, 16.4], [3.2, 17.6], [1.8, 19], [0, 19.8]]; const lobe = right.splice(3); const mix = (p: Point, q: Point, t: number): Point => [p[0] * (1 - t) + q[0] * t, p[1] * (1 - t) + q[1] * t]; right.push(lobe[0], ...lobe.slice(1).flatMap((q, i) => [mix(lobe[i], q, .25), mix(lobe[i], q, .75)])); return [...right, [0, 19.8], ...right.map(([x, z]): Point => [-x, z]).reverse()]; };
 /** 各处水池和喷口。喷多高、多粗没有实测，照铜版画估，是示意。水面比池沿低二十厘米。 */
 export function fountains(step: number): Required<FountainPlan> {
   const plan: Required<FountainPlan> = { jets: [], curtains: [], pools: [] }; if (step < 1) return plan;
@@ -66,6 +66,11 @@ export function fountains(step: number): Required<FountainPlan> {
   for (const k of [1, -1]) { const [tx, , tz] = at(k * 13.6, 0, 10.6); const ring = (r: number, n: number): Point[] => Array.from({ length: n }, (_, i): Point => [tx + Math.sin((i / n) * Math.PI * 2) * r, tz + Math.cos((i / n) * Math.PI * 2) * r]); plan.pools.push({ name: '兽塔', ring: ring(1.86, 8), level: .3, depth: .6 }); plan.jets.push({ name: '兽塔', at: [tx, 4.62, tz], rise: 1.3, fall: 3.9, thick: .03 }); [[1.15, 2.45, 1.25], [.78, 3.30, 2.41], [.48, 3.95, 3.26]].forEach(([r, top], i, list) => plan.curtains.push({ name: '兽塔', line: ring(r + .02, 28), closed: true, level: top + .01, fall: i ? list[i - 1][1] : .3, flow: .55, push: .3 })); }
   // 海晏堂石阶栏杆上的小水口：往外一小股一小股地落。
   const hall = from([-155.5, 24.5], turn); for (let i = 0; i < 6; i += 1) plan.jets.push({ name: '栏杆', at: hall(-5.2 + (10.4 * (i + .5)) / 6, 5.86, 5.68), rise: .28, fall: 4.5, thick: .012 });
+  for (const k of [1, -1]) { // 左右两道石阶：贴墙一段，折下来三小节，数和位置同模型里的铜嘴
+    const row = (p: Point, q: Point, y0: number, y1: number, n: number) => { for (let i = 0; i < n; i += 1) { const t = (i + .5) / n; const y = y0 + (y1 - y0) * t; plan.jets.push({ name: '栏杆', at: hall(p[0] + (q[0] - p[0]) * t, y + 1.18, p[1] + (q[1] - p[1]) * t), rise: .28, fall: y, thick: .012 }); } };
+    row([k * 5.2, 5.7], [k * 10.2, 5.7], 4.6, 2.3, 5);
+    ([[11.896, 5.8, 0], [12.12, 7.7, .16 * k], [12.568, 9.5, .30 * k]] as const).forEach(([x, z, t], i) => { for (const e of [1, -1]) { const spot = (lx: number, lz: number): Point => [k * x + lx * Math.cos(t) + lz * Math.sin(t), z - lx * Math.sin(t) + lz * Math.cos(t)]; row(spot(e * 1.32, -.02), spot(e * 1.32, 1.97), 2.3 * (1 - i / 3), 2.3 * (1 - (i + 1) / 3), 2); } });
+  }
   // 大水法。
   const oval = Array.from({ length: 48 }, (_, i): Point => { const t = (i / 48) * Math.PI * 2; return [Math.cos(t) * 11.4 * (1 + .045 * Math.cos(6 * t)), 8 - Math.sin(t) * 4.65 * (1 + .06 * Math.cos(6 * t))]; }); plan.pools.push({ name: '大水法', ring: oval, level: .32, depth: .74 });
   plan.jets.push({ name: '狮子头', at: [0, 4.40, .02], rise: .05, reach: .55, fall: 3.68, thick: .07, foam: .5 }); for (let i = 0; i < 7; i += 1) { const y = 3.67 - i * .42; const [mid, wide] = [-.72 + i * .2, 1.5 + i * .3]; plan.curtains.push({ name: '七级水帘', line: Array.from({ length: 13 }, (_, k): Point => { const t = -1.5 + k * .25; return [Math.sin(t) * (wide * .62 + .57), mid + Math.cos(t) * (.3 + .57 * .9)]; }), turn: 0, level: y + .04, fall: i < 6 ? y - .40 : .32, flow: .85, push: .45 }); }
@@ -117,14 +122,17 @@ export function loadYmy(small = false) {
 /** 三面各铺一遍再按朝向混：雕花的面朝哪都有，不能只按墙和地分。 */
 const TRI = `uniform sampler2D uD, uN;
   vec3 mixN(vec3 n, vec3 p, float unit, out vec3 colour, out float high) { vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; vec2 a = p.zy / unit, b = p.xz / unit, c = p.xy / unit; vec3 na = texture2D(uN, a).rgb, nb = texture2D(uN, b).rgb, nc = texture2D(uN, c).rgb; colour = texture2D(uD, a).rgb * w.x + texture2D(uD, b).rgb * w.y + texture2D(uD, c).rgb * w.z; high = na.b * w.x + nb.b * w.y + nc.b * w.z; na = na * 2.0 - 1.0; nb = nb * 2.0 - 1.0; nc = nc * 2.0 - 1.0; return vec3(0.0, na.y, na.x) * w.x + vec3(nb.x, 0.0, -nb.y) * w.y + vec3(nc.x, nc.y, 0.0) * w.z; }`;
-const marble = ({ d, n }: Pair) => coat(new THREE.MeshStandardMaterial({ roughness: .62, vertexColors: true, side: THREE.DoubleSide }), 'ymy-marble', {
+/** plaster 是抹灰的墙：更黄更暗，不透亮，雨水道子和返潮更重，好和石柱分开。 */
+const marble = ({ d, n }: Pair, plaster = false) => coat(new THREE.MeshStandardMaterial({ roughness: .62, vertexColors: true, side: THREE.DoubleSide }), plaster ? 'ymy-plaster' : 'ymy-marble', {
   pixel: TRI, uniforms: { uD: { value: d }, uN: { value: n } },
   paint: [
     ['#include <color_fragment>', `vec3 wn = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 near, broad; float high, big; vec3 lean = mixN(wn, vWp, 1.35, near, high); mixN(wn, vWp + 3.7, 6.1, broad, big);
       vec3 stone = near * (.55 + .5 * broad); float deep = 1.0 - clamp(vColor.g * 1.18, 0.0, 1.0); /* 顶点颜色里已经有凹处的暗：越暗的地方积灰越多 */
       vec3 c = stone * vColor.rgb * 1.10; float dust = smoothstep(.25, .75, deep + (.5 - high) * .5); c = mix(c, c * vec3(.78, .70, .56), dust * .7); c *= 1.0 - .22 * (1.0 - high) * (.4 + dust);
-      float foot = smoothstep(.9, 0.0, vWp.y + (high - .5) * .5) * step(-.6, vWp.y); c = mix(c, c * vec3(.70, .67, .54), foot * .5); float top = smoothstep(.75, .98, wn.y) * smoothstep(.42, .7, big + .2 * high); c = mix(c, c * vec3(.80, .79, .70), top * .5); diffuseColor.rgb = c;`],
-    ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(.50 + .30 * dust + .22 * (1.0 - high), .3, 1.0);'],
+      float foot = smoothstep(.9, 0.0, vWp.y + (high - .5) * .5) * step(-.6, vWp.y); c = mix(c, c * vec3(.70, .67, .54), foot * .5); float top = smoothstep(.75, .98, wn.y) * smoothstep(.42, .7, big + .2 * high); c = mix(c, c * vec3(.80, .79, .70), top * .5); 
+      float wall = smoothstep(.45, .85, 1.0 - abs(wn.y)); float side = abs(wn.x) > abs(wn.z) ? vWp.z : vWp.x; float run = texture2D(uN, vec2(side * .37, vWp.y * .021 + .4)).b; run = smoothstep(.46, .78, run * .75 + high * .25) * wall; c = mix(c, c * vec3(.66, .63, .54), run * ${plaster ? '.62' : '.40'});
+      ${plaster ? 'c = mix(c, vec3(dot(c, vec3(.33))), .25) * vec3(.93, .86, .73); float damp = smoothstep(1.5, .1, vWp.y + (big - .5) * 1.6) * wall; c = mix(c, c * vec3(.62, .60, .50), damp * .6);' : ''} diffuseColor.rgb = c;`],
+    ['#include <roughnessmap_fragment>', `float roughnessFactor = clamp(${plaster ? '.74' : '.50'} + .30 * dust + .22 * (1.0 - high), .3, 1.0);`],
     ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(lean, 0.0)).xyz * .42);'],
   ],
 });
@@ -148,7 +156,7 @@ const hedge = ({ d, n }: Pair) => coat(new THREE.MeshStandardMaterial({ roughnes
 });
 type Coats = Partial<Record<Paint, THREE.Material>> & { flat: THREE.Material; slab: THREE.Material };
 let coats: Coats | null = null;
-const ownCoats = (): Coats | null => { if (!ready) return null; if (!coats) { const stone = marble(ready.marble); coats = { lime: stone, stone, needle: hedge(ready.hedge), flat: paved(ready.paving, false), slab: paved(ready.paving, true) }; } return coats; };
+const ownCoats = (): Coats | null => { if (!ready) return null; if (!coats) { const stone = marble(ready.marble); coats = { lime: stone, stone, white: marble(ready.marble, true), needle: hedge(ready.hedge), flat: paved(ready.paving, false), slab: paved(ready.paving, true) }; } return coats; };
 
 // ---------- 线法山 ---------- 山顶平台半径 5.4 米、高 8 米（示意），坡上一圈圈小路。
 const HILL = { x: 144, z: 14, r: 27, top: 5.4, high: 8 };
@@ -227,8 +235,8 @@ export function buildYmy(city: City, step: number, rich?: Rich): WalkWorld {
     const reach = RINGS.filter((item) => live(item, step)).flatMap(({ ring }) => ring); const [xs, zs] = [reach.map(([x]) => x), reach.map(([, z]) => z)];
     return { box: [Math.min(...xs) - 60, Math.min(...zs) - 60, Math.max(...xs) + 60, Math.max(...zs) + 60], bare: [...SQUARES, ...PATHS].filter((item) => live(item, step)).map(({ box }) => boxRing(box)), rivers: [], wild: [], cottages: [], fields: [], keep: (x, z, r) => inside.some((ring) => inRing(ring, x, z)) || Math.abs(x) + r < 460 };
   });
-  // 换上自己的料子：汉白玉、柏叶（柏树、柏篱、花坛边上的叶子都用 tint 记）。不动各城共用的那一份。
-  if (skin) { const swap = (mesh: THREE.Mesh) => { const at = mesh.material as THREE.Material; if (Array.isArray(at)) return; const paint = paintOf.get(mesh.geometry); const stone = at === hue(world.paints.lime) || paint === 'lime'; const leaf = paint === 'tint'; if (!stone && !leaf) return; const next = stone ? skin.lime! : skin.needle!; mesh.material = mesh instanceof THREE.InstancedMesh ? massed(next) : next; }; world.group.traverse((node) => { if (node instanceof THREE.Mesh) swap(node); }); }
+  // 换上自己的料子：汉白玉、抹灰墙、柏叶（柏树、柏篱、花坛边上的叶子都用 tint 记）。不动各城共用的那一份。
+  if (skin) { const swap = (mesh: THREE.Mesh) => { const at = mesh.material as THREE.Material; if (Array.isArray(at)) return; const paint = paintOf.get(mesh.geometry); const stone = at === hue(world.paints.lime) || at === hue(world.paints.stone) || paint === 'lime' || paint === 'stone'; const plaster = at === hue(world.paints.white) || paint === 'white'; const leaf = paint === 'tint'; if (!stone && !leaf && !plaster) return; const next = stone ? skin.lime! : plaster ? skin.white! : skin.needle!; mesh.material = mesh instanceof THREE.InstancedMesh ? massed(next) : next; }; world.group.traverse((node) => { if (node instanceof THREE.Mesh) swap(node); }); }
   if (step < 1) return { ...world, inside: (x, z) => RINGS.some((item) => live(item, step) && inRing(item.ring, x, z)), dispose: () => { own.forEach((item) => item.dispose()); world.dispose(); } };
   const lift = (x: number, z: number, y: number) => Math.max(y, mound(x, z));
   return {

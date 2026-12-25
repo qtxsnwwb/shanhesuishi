@@ -6,6 +6,7 @@ from marks_late_lib import *  # noqa: F401,F403
 from marks_late_lib import _plain  # noqa: F401
 import hashlib
 import inspect
+import pickle
 
 import kit
 import buildings_lib
@@ -149,8 +150,17 @@ class Marks(late.Marks):
     """同 marks_late_lib 的 Marks，多两样：颜色里带上凹处的暗和旧痕；试拍的图看得到这些颜色。"""
 
     def add(self, name, fn, view=None, far=None, **kw):
+        kept = KEEP.parent / 'pieces' / f'{name}.pkl'
+        if 'join' in args():  # join：不重做，把各件上回存下的拼成一个文件
+            got = pickle.loads(kept.read_bytes())
+            self.parts.update(got['parts'])
+            self.solid[name] = got['solid']
+            if got['lamps']:
+                self.lamps[name] = got['lamps']
+            return
         if self.only and name not in self.only.split(','):
             return
+        mine = {}
         views = view if isinstance(view, list) else [view]
         for rough in (False, True):
             S = Site(self.era, rough)
@@ -181,16 +191,21 @@ class Marks(late.Marks):
                 say(sorted(((len(v[1]) // 3, k.split('|')[1]) for k, v in parts.items()), reverse=True))
             weather(parts, rough)
             self.parts.update(parts)
+            mine.update(parts)
             if not rough:
+                solid, lamps = S.solid, S.lamps
                 self.solid[name] = S.solid
                 if S.lamps:
                     self.lamps[name] = S.lamps
             if 'shot' in args() and rough == (args()['shot'] == 'far'):
                 obs = _preview(parts)
                 for i, (eye, at, *lens) in enumerate(views):
-                    shoot(f'{name}{i or ""}' + ('-far' if rough else ''), eye, at, (1280, 800), lens[0] if lens else 38, 12, (54, 0, -28))
+                    shoot(f'{name}{i or ""}' + ('-far' if rough else ''), eye, at, (1040, 650), lens[0] if lens else 38, 6, (54, 0, -28))
                 for ob in obs:
                     bpy.data.objects.remove(ob)
+        if mine:
+            kept.parent.mkdir(exist_ok=True)
+            kept.write_bytes(pickle.dumps({'parts': mine, 'solid': solid, 'lamps': lamps}))
 
 
 # ---------- 雕花 ----------
@@ -307,6 +322,68 @@ def garland_clay():
     return carved(c, 'garland', 7000, 1, 1, 50)
 
 
+def _panel(half, high, step=.026):
+    """浮雕的底：一块薄石板，前面齐着墙面，花从里头长出来。"""
+    c = Clay((-half - .06, -.26, -.06), (half + .06, .10, high + .06), step)
+    c.join(c.box((0, .05, high / 2), (half, .05, high / 2), .004))
+    return c
+
+
+def relief_a_clay():
+    """栏板甲：当中一枚贝壳，两边对卷，底下一串果。宽 2、高 2.1。"""
+    c = _panel(1.0, 2.1)
+    for i in range(9):
+        a = math.radians(-72 + i * 18)
+        c.join(c.path([(0, -.03, 1.30), (math.sin(a) * .20, -.09, 1.30 + math.cos(a) * .20), (math.sin(a) * .40, -.06, 1.30 + math.cos(a) * .40)], [.03, .055, .05], (1, .9, 1), fine=2), .03)
+    for k in (1, -1):
+        c.join(c.path([(k * .10, -.03, 1.18), (k * .42, -.06, .98), (k * .74, -.06, 1.12), (k * .84, -.04, 1.46)], [.06, .08, .075, .05], (1, .9, 1), fine=4), .05)
+        curl(c, (k * .66, 1.56), .19, 1.4, k, .055, -.03, 0 if k > 0 else math.pi, .05)
+        curl(c, (k * .44, .74), .17, 1.4, -k, .05, -.02, math.pi / 2, .05)
+        leafy(c, (k * .5, 1.0), (k * .88, .74), .24, .0, 3)
+        leafy(c, (k * .2, 1.1), (k * .30, .52), .20, .0, 3)
+    rng = np.random.default_rng(8)
+    for i in range(20):
+        t = i / 19
+        w = .13 * math.sin(math.pi * min(1, t + .12)) + .02
+        c.join(c.ball((rng.uniform(-w, w), -.05 - rng.random() * .05, 1.12 - t * .92), .05 + rng.random() * .03), .025)
+    return carved(c, 'relief-a', 12000, 1, 1, 50)
+
+
+def relief_b_clay():
+    """栏板乙：一枝卷草从左下绕到右上，一路分叉，开两朵花。宽 2、高 1.4。"""
+    c = _panel(1.0, 1.4)
+    stem = [(-.86, -.03, .16), (-.62, -.06, .52), (-.28, -.07, .62), (.02, -.06, .42), (.34, -.06, .44), (.60, -.07, .78), (.84, -.04, 1.20)]
+    c.join(c.path(stem, [.05, .07, .07, .06, .06, .055, .03], (1, .9, 1), fine=5), .05)
+    curl(c, (-.46, .96), .24, 1.6, 1, .055, -.03, -math.pi / 2, .05)
+    curl(c, (.14, .86), .21, 1.5, -1, .05, -.03, -math.pi / 2, .05)
+    curl(c, (.66, .32), .19, 1.5, 1, .05, -.03, math.pi / 2, .05)
+    for a, b, w in (((-.62, .5), (-.90, .92), .22), ((-.3, .6), (-.16, 1.16), .22), ((0, .42), (-.20, .10), .20), ((.36, .46), (.40, .10), .2), ((.56, .74), (.36, 1.22), .2), ((.70, .95), (.92, .74), .18)):
+        leafy(c, a, b, w, .0, 3)
+    for x, z in ((-.46, .96), (.14, .86)):
+        for i in range(6):
+            a = i * math.pi / 3
+            c.join(c.egg((x + math.cos(a) * .085, -.09, z + math.sin(a) * .085), (.055, .04, .055)), .02)
+        c.join(c.ball((x, -.12, z), .045), .015)
+    return carved(c, 'relief-b', 12000, 1, 1, 50)
+
+
+def relief_c_clay():
+    """栏板丙：瓶里插花，花叶往上散开。宽 1.5、高 2。"""
+    c = _panel(.75, 2.0)
+    c.join(c.rod((0, -.02, .16), (0, -.02, .28), .20, .10, (1, .5, 1)), .02)
+    c.join(c.egg((0, -.03, .52), (.23, .12, .26)), .03)
+    c.join(c.rod((0, -.03, .74), (0, -.03, .90), .09, .16, (1, .6, 1)), .02)
+    for k, tip, bow in ((1, (.50, 1.36), .30), (-1, (-.52, 1.24), -.32), (1, (.20, 1.82), .02), (-1, (-.24, 1.74), -.04)):
+        c.join(c.path([(0, -.03, .86), (bow, -.07, 1.10), (tip[0], -.05, tip[1])], [.035, .04, .03], fine=4), .02)
+        for i in range(6):
+            a = i * math.pi / 3 + bow
+            c.join(c.egg((tip[0] + math.cos(a) * .10, -.07, tip[1] + math.sin(a) * .10), (.065, .045, .065)), .02)
+        c.join(c.ball((*(tip[0], -.11), tip[1]), .05), .015)
+    for a, b, w in (((.1, .95), (.62, .92), .20), ((-.1, .95), (-.62, .86), .20), ((0, 1.0), (.04, 1.48), .22), ((.14, .3), (.58, .30), .2), ((-.14, .3), (-.58, .30), .2)):
+        leafy(c, a, b, w, .0, 3)
+    return carved(c, 'relief-c', 12000, 1, 1, 50)
+
+
 def vine_clay(r=.30, h=3.4):
     """缠着葡萄藤的石柱身：藤一圈圈往上绕，叶子、葡萄串垂着。"""
     c = Clay((-.52, -.52, -.02), (.52, .52, h + .02), .026)
@@ -345,23 +422,56 @@ def dolphin_clay():
     return carved(c, 'dolphin', 9000, 1, 1, 50)
 
 
-CARVE = {'scroll': scroll_clay, 'shell': shell_clay, 'lion': lion_clay, 'flower': flower_clay, 'garland': garland_clay, 'vine': vine_clay, 'dolphin': dolphin_clay}
+CARVE = {'relief-a': relief_a_clay, 'relief-b': relief_b_clay, 'relief-c': relief_c_clay, 'scroll': scroll_clay, 'shell': shell_clay, 'lion': lion_clay, 'flower': flower_clay, 'garland': garland_clay, 'vine': vine_clay, 'dolphin': dolphin_clay}
 
 
 def carve(S, name, faces, at, size=1., turn=0., paint='lime', color=MARBLE, flip=False, m=None):
-    if S.far and faces < 300:
+    if S.far and faces < 440:
         return
     if name == 'flower' and faces < 260:  # 小团花减面会烂，直接车一朵六瓣的
         p = once('rose', lambda: Part().lathe([(.50, 0), (.44, .13), (.24, .07), (.17, .17), (0, .21)], 12, wob=lambda a, i: 1 + (.20 * math.cos(6 * a) if i < 3 else 0)))
         k = size if np.isscalar(size) else size[0]
         S.put(paint, p, at, (Y(turn) if m is None else m) @ spin('x', math.pi / 2), (k,) * 3, color)
         return
-    p = clay_part(name, max(16, faces // 9) if S.far else faces, CARVE[name])
+    p = clay_part(name, max(16, faces // 14) if S.far else faces, CARVE[name])
     sx, sy, sz = (size,) * 3 if np.isscalar(size) else size
     S.put(paint, p, at, turn if m is None else m, (-sx if flip else sx, sy, sz), color)
 
 
 # ---------- 石作 ----------
+def niche(S, x, y, z, w, h, rise, top, deep=1.1, color=WALL):
+    """墙上真的凹进去的石龛：券口上面补墙，里面有侧壁、拱顶和后壁。top 是券上这片墙有多高（从 y 算）。"""
+    n = 3 if S.far else 10
+    inn = arch(w, h, n, rise)
+    p = Part()
+    k = len(inn)
+    for i in range(1, k):
+        a, b = inn[i], inn[(i + 1) % k]
+        p.quad((*b, 0), (*b, -deep), (*a, -deep), (*a, 0))
+    p.face([(*q, -deep) for q in inn], [(0, 0)] * k)
+    for a, b in zip(inn[2:], inn[3:]):
+        p.quad((*b, 0), (*a, 0), (a[0], top, 0), (b[0], top, 0))
+    S.put('lime', p, (x, y, z), color=color)
+
+
+def treads(p, wide, rise, run, n):
+    """踏步的面：边上磨圆，中间踩凹一点。从 (0, rise) 往 +z 下到 0。"""
+    m, r, t = 6, rise / n, run / n
+    dip = lambda i: .016 * math.exp(-((i / m - .5) / .24) ** 2)
+    X = [-wide / 2 + wide * i / m for i in range(m + 1)]
+    for k in range(n):
+        y, z = rise - r * k, t * k
+        for i in range(m):
+            a, b, da, db = X[i], X[i + 1], dip(i), dip(i + 1)
+            e = .035 + .012 * math.sin(k * 2.3 + i * 1.7)
+            back = [(a, y, z), (b, y, z)]
+            front = [(a, y - da, z + t - e), (b, y - db, z + t - e)]
+            nose = [(a, y - da - .03, z + t), (b, y - db - .03, z + t)]
+            foot = [(a, y - r, z + t), (b, y - r, z + t)]
+            for (l0, r0), (l1, r1) in ((back, front), (front, nose), (nose, foot)):
+                p.quad(l1, r1, r0, l0)
+    return p
+
 def baluster(kind=0):
     """石瓶。高 .62。"""
     prof = [(.085, .02), (.05, .08), (.108, .22), (.045, .44), (.085, .58)]
@@ -406,11 +516,11 @@ def vases(S, a, b, y0, y1=None, color=MARBLE, gap=.34, post=2.6, solid=True, tal
 
 def urn(S, x, y, z, k=1., color=MARBLE, paint='lime', flower=None):
     """石瓶、琉璃瓶：檐口女儿墙上一排。"""
-    prof = [(.20, 0), (.20, .10), (.09, .18), (.30, .46), (.33, .64), (.13, .88), (.19, .98), (.06, 1.14), (0, 1.34)]
-    S.put(paint, Part().lathe(prof[::3] + [prof[-1]] if S.far else prof, 4 if S.far else 8), (x, y, z), 0, (k,) * 3, color)
+    prof = [(.19, 0), (.18, .08), (.07, .17), (.15, .30), (.25, .50), (.27, .66), (.19, .80), (.09, .90), (.16, 1.0), (.08, 1.04), (.07, 1.14), (0, 1.26)]  # 细脚、圆肩、收颈、撇口，口上一个花苞
+    S.put(paint, Part().lathe([prof[i] for i in (0, 2, 5, 7, 11)] if S.far else prof, 4 if S.far else 8), (x, y, z), 0, (k,) * 3, color)
     if flower:
         for q in (0, math.pi / 2, math.pi, -math.pi / 2) if not S.far else ():
-            carve(S, 'flower', 44, A(x, y + .56 * k, z) + Y(q) @ A(0, 0, .30 * k), .34 * k, q, 'pot', flower)
+            carve(S, 'flower', 44, A(x, y + .56 * k, z) + Y(q) @ A(0, 0, .25 * k), .30 * k, q, 'pot', flower)
 
 
 def finial(S, y, k=1., colors=(G_YELLOW, G_GREEN), x=0., z=0.):
@@ -488,10 +598,12 @@ def pilaster(S, x, y, z, h, w=.52, d=.20, color=MARBLE, order='leaf', drop=True)
         p.box(w * 1.42, .12, d * 1.9, (0, h - .12, d * .28), skip='k', bottom=(.88, .86))
         return p
     S.put('lime', once(('pil', round(h, 2), w, d), one), (x, y, z + d / 2), color=color)
+    if order == 'plain':
+        return
     c = A(x, y + h - .50, z + d)
     for q in (1, -1):
-        carve(S, 'scroll', 44, c + A(q * w * .26, .02, .0), w * .62, 0, color=color, flip=q < 0)
-    carve(S, 'shell', 56, c + A(0, -.02, .02), w * .62, color=color)
+        carve(S, 'scroll', 32, c + A(q * w * .26, .02, .0), w * .62, 0, color=color, flip=q < 0)
+    carve(S, 'shell', 40, c + A(0, -.02, .02), w * .62, color=color)
     if drop:
         carve(S, 'garland', 90, (x, y + h - .62 - w * 2.4, z + d - .02), (w * .95, w * 1.45, w * .9), color=color)
 
@@ -553,7 +665,8 @@ def window(S, x, y, z, w=1.2, h=2.1, color=MARBLE, blind=False, crown=True, rise
             u = (h + rise * .6) * i / ny
             bars.box(w, .035, .045, (0, u, .035), skip='kblr')
         bars.box(w, .10, .07, (0, 0, .04), skip='kblr')
-        S.put('timber', bars, (x, y + sill, z), color=sash)
+        if sash is not None:
+            S.put('timber', bars, (x, y + sill, z), color=sash)
         if not door:
             S.box('lime', w + .62, .14, .30, (x, y - .14, z + .13), color=color, skip='k')
         S.box('lime', .26, rise + .34, .12, (x, y + h + rise - .20, z + d + .02), color=color, bottom=(.7, 1), skip='k')

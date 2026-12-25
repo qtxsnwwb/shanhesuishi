@@ -48,16 +48,16 @@ HY = dict(W=36., D=11., H1=4.6, H2=5.0, MW=10.4, MD=2.2)
 
 def flight_side(S, x0, x1, z0, z1, y0, y1, k):
     """顺着墙往下走的一段石阶：x0 高 y0，x1 低 y1。k 是哪边。"""
-    n = 3 if S.far else max(3, round((y0 - y1) / .17))
-    p = Part()
-    for i in range(n):
-        a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-        h = y0 + (y1 - y0) * (i + 1) / n
-        q = [(min(a, b), h, z1), (max(a, b), h, z1), (max(a, b), h, z0), (min(a, b), h, z0)]
-        p.quad(*q)
-        r = [(b, h - (y0 - y1) / n, z1), (b, h - (y0 - y1) / n, z0), (b, h, z0), (b, h, z1)]
-        p.quad(*(r if k > 0 else r[::-1]))
-    S.put('stone', p)
+    n = 3 if S.far else max(3, round((y0 - y1) / .165))  # 一级高 16 厘米上下、踏面 35 厘米上下（示意）
+    if S.far:
+        p = Part()
+        for i in range(n):
+            a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
+            h = y0 + (y1 - y0) * i / n
+            p.quad((min(a, b), h, z1), (max(a, b), h, z1), (max(a, b), h, z0), (min(a, b), h, z0))
+        S.put('stone', p)
+    else:
+        S.put('stone', treads(Part(), z1 - z0, y0 - y1, abs(x1 - x0), n), (x0, y1, (z0 + z1) / 2), math.pi / 2 * k)
     for z, s in ((z1, 1), (z0, -1)):
         tri = [(x0, 0, z), (x1, 0, z), (x1, y1, z), (x0, y0, z)]
         S.put('lime', Part().face(tri if (s > 0) == (k > 0) else tri[::-1], [(0, 0)] * 4), color=MARBLE2)
@@ -71,8 +71,9 @@ def flight_side(S, x0, x1, z0, z1, y0, y1, k):
                 P.beam((ax, ay, z1 + .03), (bx, by, z1 + .03), .15, .10, skip='b')
         S.put('lime', P, color=MARBLE)
         S.box('lime', w, .30, .12, (mid0 := (x0 + x1) / 2, 0, z1 + .05), color=MARBLE2, skip='bk')
-        for t, m in ((.26, 1.25), (.74, .85)):
-            carve(S, 'garland', 220, (x0 + (x1 - x0) * t, L(t) - m * .95, z1 + .02), (m * 1.1, m, m), color=MARBLE)
+        for t, t1, name, half, tall in ((.255, .46, 'relief-a' if k > 0 else 'relief-c', 1.0 if k > 0 else .75, 2.1 if k > 0 else 2.0), (.745, .95, 'relief-b', 1.0, 1.4)):
+            high = L(t1) - .60  # 框里能放多高
+            carve(S, name, 900 if t < .5 else 620, (x0 + (x1 - x0) * t, .50, z1 + .012), (min(w * .185 / half, 1.25 * high / tall), high / tall, 1), color=MARBLE2, flip=k < 0)
     mid, long = (x0 + x1) / 2, abs(x1 - x0)
     S.block(mid, (z0 + z1) / 2, z1 - z0, long, y0, y1, math.pi / 2 * (1 if k > 0 else -1), True)
 
@@ -86,6 +87,18 @@ def spouts(S, a, b, ya, yb, n, turn):
         x, z, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ya + (yb - ya) * t
         S.put('lime', Part().lathe([(.08, 0), (.17, .14), (.04, .12)], 6), (x, y, z), color=MARBLE)
         S.put('pot', Part().lathe([(.03, .10), (.022, .26)], 4), (x, y, z), color=COPPER)
+
+
+def arch_band(S, x, y, z, w, h, rise):
+    """龛口的石套和拱心石，中间空着。"""
+    n, d = 3 if S.far else 10, .22
+    out, inn = arch(w + .5, h + .04, n, rise + .24), arch(w, h, n, rise)
+    p, k = Part(), len(inn)
+    for i in range(1, k):
+        a, b, c, e = inn[i], inn[(i + 1) % k], out[(i + 1) % k], out[i]
+        p.quad((*e, d), (*c, d), (*b, d), (*a, d)).quad((*a, d), (*b, d), (*b, 0), (*a, 0)).quad((*c, d), (*e, d), (*e, 0), (*c, 0))
+    S.put('lime', p, (x, y, z), color=MARBLE)
+    S.box('lime', .34, .62, .16, (x, y + h + rise - .12, z + d), color=MARBLE, bottom=(.7, 1), skip='k')
 
 
 def haiyan(S):
@@ -107,6 +120,30 @@ def haiyan(S):
         for s in (1, -1):  # 两头和背面
             bays(S, D, 3, W / 2, .5, H1 - .82, (1.15, 1.75), s * math.pi / 2, drop=False, sill=.75, crown=False)
             bays(S, D, 3, W / 2, H1, H2 - .75, (1.2, 2.05), s * math.pi / 2, drop=False, sill=.95, crown=False)
+    # 中间三间
+    with S.at(0, 0, MD / 2):
+        body_wall(S, MW, MD, top + .5, 0)
+        S.block(0, 0, MW, MD, H1 - .02)
+        S.block(0, -.2, MW, MD - .4, top + 2.4, H1 + .2)
+        f = MD / 2
+        moulding(S, MW, H1 - .32, f, BAND, MD)
+        cornice(S, MW, top - .25, f, MD, 1.1)
+        window(S, 0, H1 + .02, f, 1.75, 2.85, door=True, rise=.6)
+        for s in (1, -1):
+            window(S, s * 3.55, H1 + .95, f, 1.15, 2.1)
+            tilework(S, s * 3.55, H1 + .16, f, 1.35, .55)
+            pilaster(S, s * (MW / 2 - .35), H1, f, H2 - .25, .5, .2)
+            for x in (1.62, 2.32):
+                column(S, s * x, H1, f + .42, H2 - .25, .215)
+        moulding(S, 5.6, top - .25, f + .55, [(.02, 0), (.05, .3), (.22, .45), (.30, .62)], .6)
+
+
+def haiyan_top(S):
+    """海晏堂的顶：女儿墙、琉璃瓶、三处琉璃瓦顶、中间的钟形山花。原点同海晏堂。"""
+    W, D, H1, H2, MW, MD = (HY[k] for k in ('W', 'D', 'H1', 'H2', 'MW', 'MD'))
+    top = H1 + H2
+    with S.at(0, 0, -D / 2):
+        f = D / 2
         # 女儿墙：石瓶栏杆、琉璃瓶
         y = top + .05
         for a, b, k in ((-W / 2 + 5.2, -MW / 2 - .3, 4), (MW / 2 + .3, W / 2 - 5.2, 4)):
@@ -124,22 +161,8 @@ def haiyan(S):
             S.box('white', W - 10.4, .5, D - 2.4, color=PALE, skip='b')
             with S.at(0, .5, 0):
                 glazed(S, W - 9.4, D - 1.0, 2.3, 'hip', G_CYAN, G_YELLOW, solid=False)
-    # 中间三间
     with S.at(0, 0, MD / 2):
-        body_wall(S, MW, MD, top + .5, 0)
-        S.block(0, 0, MW, MD, H1 - .02)
-        S.block(0, -.2, MW, MD - .4, top + 2.4, H1 + .2)
         f = MD / 2
-        moulding(S, MW, H1 - .32, f, BAND, MD)
-        cornice(S, MW, top - .25, f, MD, 1.1)
-        window(S, 0, H1 + .02, f, 1.75, 2.85, door=True, rise=.6)
-        for s in (1, -1):
-            window(S, s * 3.55, H1 + .95, f, 1.15, 2.1)
-            tilework(S, s * 3.55, H1 + .16, f, 1.35, .55)
-            pilaster(S, s * (MW / 2 - .35), H1, f, H2 - .25, .5, .2)
-            for x in (1.62, 2.32):
-                column(S, s * x, H1, f + .42, H2 - .25, .215)
-        moulding(S, 5.6, top - .25, f + .55, [(.02, 0), (.05, .3), (.22, .45), (.30, .62)], .6)
         pediment(S, 0, top + .55, f + .12, 7.6, 2.5)
         tilework(S, 0, top + .05 - .95, f + .02, 2.6, .5)
         for s in (1, -1):
@@ -147,21 +170,28 @@ def haiyan(S):
             urn(S, s * 2.6, top + 1.75, f + .05, .8, G_GREEN, 'pot')
         carve(S, 'flower', 260, (0, top + 3.15, f + .14), 1.0, paint='pot', color=G_YELLOW)
         finial(S, top + 2.95, .55, z=f + .1)
+
+
+def haiyan_front(S):
+    """海晏堂二层门前的平台和左右两道折下来的石阶。原点同海晏堂。"""
+    H1, MD = HY['H1'], HY['MD']
     # 二层门前的平台和两道石阶
     LZ, LW = 3.6, 5.2
     z0 = MD
-    S.box('lime', LW * 2, H1 - .12, LZ, (0, 0, z0 + LZ / 2), color=PALE, skip='bk')
+    for s in (1, -1):
+        S.box('lime', LW - 1.3, H1 - .12, LZ, (s * (LW + 1.3) / 2, 0, z0 + LZ / 2), color=PALE, skip='bk')
+    niche(S, 0, 0, z0 + LZ, 2.6, 2.0, 1.0, H1 - .12)
+    rocks(S, [(-.6, 0, z0 + LZ - .55, .5), (.15, 0, z0 + LZ - .7, .62), (.72, 0, z0 + LZ - .5, .42)], 7)
     S.box('stone', LW * 2 + .3, .16, LZ + .2, (0, H1 - .15, z0 + LZ / 2 + .02), skip='')
     S.block(0, z0 + LZ / 2, LW * 2, LZ, H1)
     # 平台下的石洞：一眼壁龛、乱石、垂花
     zf = z0 + LZ
-    window(S, 0, .3, zf, 2.6, 1.7, blind=True, rise=1.0, crown=False)
+    arch_band(S, 0, 0, zf, 2.6, 2.0, 1.0)
     carve(S, 'shell', 520, (0, 2.7, zf + .1), 1.7)
     for s in (1, -1):
         pilaster(S, s * 2.15, 0, zf, H1 - .3, .5, .2)
         pilaster(S, s * (LW - .35), 0, zf, H1 - .3, .5, .2)
-        carve(S, 'garland', 420, (s * 3.5, 1.7, zf), (1.7, 1.5, 1.3))
-        carve(S, 'scroll', 420, (s * 3.5, 3.2, zf), 1.05, flip=s < 0)
+        carve(S, 'relief-c' if s > 0 else 'relief-a', 1000, (s * 3.5, .75, zf + .012), (1.25, 1.55, 1.15) if s > 0 else (.94, 1.48, 1.15), color=MARBLE2)
     moulding(S, LW * 2, H1 - .45, zf, [(.02, 0), (.12, .1), (.14, .28)], 0)
     vases(S, (-LW, zf - .12), (LW, zf - .12), H1, post=1.75)
     spouts(S, (-LW, zf - .12), (LW, zf - .12), H1 + .95, H1 + .95, 6, 0)
@@ -186,7 +216,12 @@ def haiyan(S):
         steps_ = [(xM + pw * .53, zb + .1, 0.), (xM + pw * .60, zb + 2.0, .16 * k), (xM + pw * .74, zb + 3.8, .30 * k)]
         hs = [yM, yM * 2 / 3, yM / 3, 0]
         for (x, z, t), h0, h1 in zip(steps_, hs, hs[1:]):
-            stairs(S, sx(x), z, 2.5, h0 - h1, 1.95, h1, t, cheeks=False, paint='stone', n=4)
+            if S.far:
+                stairs(S, sx(x), z, 2.5, h0 - h1, 1.95, h1, t, cheeks=False, paint='stone')
+            else:
+                S.put('stone', treads(Part(), 2.5, h0 - h1, 1.95, 5), (sx(x), h1, z), t)
+                c = A(sx(x), 0, z) + Y(t) @ A(0, 0, .975)
+                S.block(c[0], c[2], 2.5, 1.95, h0, h1, t, True)
             if h1 > .05:
                 S.box('lime', 2.5, h1, 1.95, Y(t) @ A(0, 0, .97) + A(sx(x), 0, z), t, MARBLE2, skip='bt')
             for e in (1, -1):
@@ -210,6 +245,10 @@ def pool_edge():
     a = math.radians(47)
     arm = [(2.3 + math.cos(a) * t, .4 + math.sin(a) * t) for t in (0, 10.4)]
     right = [(1.9, -.6), arm[0], arm[1], (10.7, 9.2), (10.0, 10.8), (8.2, 12.0), (7.4, 13.4), (7.0, 14.8), (5.6, 15.8), (4.2, 16.4), (3.2, 17.6), (1.8, 19.0), (0, TIP)]
+    # 前面的花瓣边削一遍角，圆一些；同 walk-ymy.ts 的 poolEdge
+    lobe = right[3:]
+    soft = [lobe[0]] + [q for a_, b_ in zip(lobe, lobe[1:]) for q in ((a_[0] * .75 + b_[0] * .25, a_[1] * .75 + b_[1] * .25), (a_[0] * .25 + b_[0] * .75, a_[1] * .25 + b_[1] * .75))] + [lobe[-1]]
+    right = right[:3] + soft
     return right + [(-x, z) for x, z in right[:-1][::-1]]
 
 
@@ -427,12 +466,12 @@ def shrine(S):
             with S.at(s * 4.65, 0, -.1):
                 S.box('lime', 2.9, H - .4, 1.7, (0, 0, -.45), color=PALE, skip='b')
                 S.block(0, -.45, 2.9, 1.7, H)
-                window(S, 0, .25, .42, 1.35, 2.3, blind=True, rise=.68)
+                window(S, 0, .25, .42, 1.35, 2.3, blind=True, rise=.68, sash=None)
                 bowl(S, 0, .35, .75, .62, .95, n=16)
                 carve(S, 'lion', 700, (0, 2.15, .40), .62)
                 cornice(S, 2.9, H - .6, .4, 1.7, .72)
                 for q in (1, -1):
-                    carve(S, 'garland', 260, (q * 1.10, 1.4, .42), (.9, 1.2, .9))
+                    carve(S, 'garland', 420, (q * 1.10, 1.4, .42), (.9, 1.2, .9))
                 urn(S, 0, H + .02, 0, 1.0)
                 carve(S, 'scroll', 700, (-s * .55, H - .02, .1), 1.7, flip=s > 0)
             for x in (2.45, 3.15):  # 双柱夹着中龛
@@ -450,8 +489,9 @@ def shrine(S):
                 for q in range(4):
                     with S.at(0, 0, 0, q * math.pi / 2):
                         S.box('lime', .86, 4.4, .06, (0, .9, .675), color=MARBLE, skip='kb')
-                        carve(S, 'garland', 220, (0, 2.4, .72), (1.5, 1.75, 1.3))
-                        carve(S, 'flower', 100, (0, 1.6, .73), .62)
+                        if q != 2:  # 上下两块瓶花浮雕，跟石板连成一体；背面不雕
+                            carve(S, 'relief-c', 640 if q == 0 else 320, (0, 3.10, .742), (.54, 1.0, .85))
+                            carve(S, 'relief-c', 640 if q == 0 else 320, (0, .98, .742), (.54, 1.0, .85), flip=True)
                         carve(S, 'shell', 110, (0, 5.5, .69), .95)
                 cornice(S, 1.35, 6.4, .675, 1.35, .95, teeth=False)
                 cornice_back(S, 1.35, 6.4, .95)
@@ -582,6 +622,8 @@ def jet_tower(S):
 if __name__ == '__main__':
     M = Marks('yuanmingyuan', '圆明园西洋楼', 'ming')
     M.add('海晏堂', haiyan, ((15, 9, 34), (0, 4.5, 2)))
+    M.add('海晏堂顶', haiyan_top, ((9, 15, 26), (0, 10, 0)))
+    M.add('海晏堂前', haiyan_front, ((13, 7, 26), (0, 2.6, 5)))
     M.add('生肖池', zodiac_pool, ((9, 7.5, 30), (0, .8, 6)))
     M.add('生肖像', zodiac_row, [((3, 3.4, 18), (-5, 2.2, 6), 45), ((-1.2, 3.0, 9), (-5.4, 2.3, 4.6), 40)])
     M.add('大水法', shrine, ((7, 5.5, 22), (0, 4.6, 0)))

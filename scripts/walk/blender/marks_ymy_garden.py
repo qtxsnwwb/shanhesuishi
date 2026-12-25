@@ -12,7 +12,7 @@ def glazed(S, w, d, h, kind='hip', main=G_CYAN, trim=G_YELLOW, over=.9, **kw):
 
 def oval(S, x, y, z, r=.62, color=MARBLE, glass=GLASS):
     """椭圆小窗：石套一圈，四角卷草。"""
-    n = 8 if S.far else 18
+    n = 8 if S.far else 14
     P = Part()
     q = lambda k, a, o: (math.cos(a) * (r + o), math.sin(a) * (r * 1.28 + o), k)
     for i in range(n):
@@ -25,9 +25,9 @@ def oval(S, x, y, z, r=.62, color=MARBLE, glass=GLASS):
     if not S.far:
         S.box('timber', .05, r * 2.5, .05, (x, y - r * 1.25, z + .05), color=0x6d4a34)
         S.box('timber', r * 1.96, .05, .05, (x, y - .025, z + .05), color=0x6d4a34)
-        carve(S, 'shell', 110, (x, y + r * 1.28 + .10, z + .12), .62, color=color)
+        carve(S, 'shell', 60, (x, y + r * 1.28 + .10, z + .12), .62, color=color)
         for s in (1, -1):
-            carve(S, 'scroll', 90, (x + s * r * .55, y - r * 1.28 - .42, z + .12), .5, color=color, flip=s < 0)
+            carve(S, 'scroll', 44, (x + s * r * .55, y - r * 1.28 - .42, z + .12), .5, color=color, flip=s < 0)
 
 
 # ---------- 蓄水楼 ----------
@@ -44,7 +44,7 @@ def cistern(S):
             moulding(S, L, 0, z, FOOT, 0, MARBLE2, sides=False)
             cornice(S, L, H - .7, z, 0, .9)
             for i in range(n + 1):
-                pilaster(S, -L / 2 + L * i / n, .5, z, H - 1.2, .46, .18, drop=False)
+                pilaster(S, -L / 2 + L * i / n, .5, z, H - 1.2, .46, .18, order='plain', drop=False)
             for i in range(n):
                 x = -L / 2 + L * (i + .5) / n
                 if i in (1, 4, 7):
@@ -58,7 +58,7 @@ def cistern(S):
         curbing2(S, 27.36, 5.72, .62)
         S.put('tint', Part().box(27.36, .02, 5.72, skip='bfklr'), (0, .30, 0), color=0x6f8a8c)
     for s in (1, -1):
-        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5)
+        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5, gap=.46)
         if not S.far:
             for i in range(10):
                 urn(S, -L / 2 + L * i / 9, H + 1.0, s * (D / 2 - .2), .72, BLUES[i % 3], 'pot')
@@ -74,8 +74,8 @@ def cistern(S):
                     moulding(S, w, 4.7, z, BAND, 0)
                     cornice(S, w, EH - .75, z, 0)
                     for i in range(m + 1):
-                        pilaster(S, -w / 2 + .26 + (w - .52) * i / m, .5, z, 4.2, .5, .2, drop=False)
-                        pilaster(S, -w / 2 + .26 + (w - .52) * i / m, 5.02, z, EH - 5.75, .46, .18, drop=False)
+                        pilaster(S, -w / 2 + .26 + (w - .52) * i / m, .5, z, 4.2, .5, .2, order='plain', drop=False)
+                        pilaster(S, -w / 2 + .26 + (w - .52) * i / m, 5.02, z, EH - 5.75, .46, .18, order='plain', drop=False)
                     for i in range(m):
                         x = -w / 2 + w * (i + .5) / m
                         window(S, x, 1.2 if m == 3 or i else .1, z, 1.3, 2.1 if m == 3 or i else 3.0, blind=True, crown=False)
@@ -92,7 +92,7 @@ def cistern(S):
     window(S, x0 + 1.1, .1, 2.70, 1.1, 2.4, blind=True, door=True, crown=False)
     with S.at(x0 + 2.2, 0, 0, math.pi / 2):
         window(S, 0, .3, .0, 1.9, 2.2, blind=True, rise=.7)
-        vases(S, (-2.7, -.15), (2.7, -.15), 4.86, post=1.8)
+        vases(S, (-2.7, -.15), (2.7, -.15), 4.86, post=1.8, gap=.42)
     for s in (1, -1):
         with S.at(x0 + 1.1, 0, s * 2.7, 0 if s > 0 else math.pi):
             stairs(S, 0, 0, 1.9, 2.43, 3.6, 2.43, cheeks=False, n=14)
@@ -101,9 +101,9 @@ def cistern(S):
             S.block(0, 4.4, 2.2, 1.7, 2.43)
             stairs(S, 0, 5.2, 1.9, 2.43, 3.6, 0, cheeks=False, n=14)
             for e in (1, -1):
-                vases(S, (e * .98, 0), (e * .98, 3.6), 4.84, 2.4, post=1.8)
-                vases(S, (e * .98, 3.6), (e * .98, 5.2), 2.42, post=1.6)
-                vases(S, (e * .98, 5.2), (e * .98, 8.8), 2.4, 0, post=1.8)
+                vases(S, (e * .98, 0), (e * .98, 3.6), 4.84, 2.4, post=1.8, gap=.42)
+                vases(S, (e * .98, 3.6), (e * .98, 5.2), 2.42, post=1.6, gap=.42)
+                vases(S, (e * .98, 5.2), (e * .98, 8.8), 2.4, 0, post=1.8, gap=.42)
                 urn(S, e * .98, .95, 8.85, .8)
 
 
@@ -387,7 +387,7 @@ def westgate(S, w=3.6, h=5.0):
 # ---------- 远处收景的 ----------
 def simple_front(S, w, n, y, z, h, door=None, win=(1.2, 2.0), sill=.8, crown=False, drop=False):
     for i in range(n + 1):
-        pilaster(S, -w / 2 + .25 + (w - .5) * i / n, y, z, h, .42, .16, drop=drop)
+        pilaster(S, -w / 2 + .25 + (w - .5) * i / n, y, z, h, .42, .16, order='leaf' if drop or crown else 'plain', drop=drop)
     for i in range(n):
         x = -w / 2 + w * (i + .5) / n
         d = i == door
