@@ -151,14 +151,14 @@ const WALK_HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec4 gait
   vec3 tip(vec3 p, vec3 o, float a) { float c = cos(a), s = sin(a); vec3 q = p - o; return o + vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z); }
   vec3 bent(int i, vec3 p, float k) {
     float way = i == 5 || i == 6 || i == 9 || i == 10 ? 3.14159 : 0.0; float s = sin(gait.x + way), go = gait.y * (.86 + .28 * own(31.0));
-    if (i == 8 || i == 10) p = tip(p, uPivot[i] * k, max(0.0, cos(gait.x + way + .5)) * uShin * go); if (i >= 7) return tip(p, uPivot[i == 8 ? 7 : i == 10 ? 9 : i] * k, (s * .38 - .04) * go);
+    if (i == 8 || i == 10) p = tip(p, uPivot[i] * k, max(0.0, cos(gait.x + way + .5)) * uShin * go); if (i >= 7) p = tip(p, uPivot[i == 8 ? 7 : i == 10 ? 9 : i] * k, (s * .38 - .04) * go); else {
     bool left = i == 3 || i == 4; float talk = doing(2.0), buy = doing(1.0), hoe = doing(3.0), free = 1.0 - uHold; // 说话、指货的是哪只手，各人不同
     float lift = free * ((own(3.0) < .5) == left ? talk * (.55 + .45 * sin(gait.x * 1.7)) + buy * step(.55, own(17.0)) * .8 : 0.0); float join = free * step(own(1.0), uJoin) * (1.0 - step(.01, talk + buy) * step(.4, own(19.0)));
     if (i == 4 || i == 6) { float f = (i == 4 ? -1.0 : 1.0) * mix(uFold * uHold, .84, join), c = cos(f), n = sin(f); vec3 o = uPivot[i] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x);
       p = tip(p, o, (-.08 - .2 * go) * uLoose * (1.0 - join) + uDrop * free * (1.0 - join) * (.75 + .4 * own(7.0)) - lift * (uDrop > 0.0 ? .8 : 1.15) + join * (own(7.0) - .3) * .3); }
     if (i >= 3) p = tip(p, uPivot[left ? 3 : 5] * k, -s * .36 * go * uLoose * (1.0 - join * .8) + (own(13.0) - .5) * uVary - lift * .12 - hoe * (.45 + .4 * sin(gait.x * 1.6 + .5)));
     if (i == 2) { float a = ((own(5.0) - .5) * .5 + .2 * sin(gait.x * .3 + own(23.0) * 6.3)) * uGlance, c = cos(a), n = sin(a); vec3 o = uPivot[2] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x); p = tip(p, o, (own(11.0) - .4) * .16 * uGlance + buy * .24 + hoe * .2); }
-    float bow = buy * (.03 + .07 * own(29.0)) + hoe * (.26 + .2 * sin(gait.x * 1.6)); return bow > 0.0 && i > 0 ? tip(p, uPivot[0] * k, bow) : p; }
+    float bow = buy * (.03 + .07 * own(29.0)) + hoe * (.26 + .2 * sin(gait.x * 1.6)); if (bow > 0.0 && i > 0) p = tip(p, uPivot[0] * k, bow); } return p; }
   vec3 posed(vec3 p, float k) { return (bent(int(bone.x + .5), p, k) * load.x + bent(int(bone.y + .5), p, k) * load.y + bent(int(bone.z + .5), p, k) * load.z + bent(int(bone.w + .5), p, k) * load.w) / dot(load, vec4(1.0)); }`;
 const WALK: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
 export type Stroller = { kind: Folk; x: number; y: number; z: number; way: number; size: number; phase: number; /** 迈多大的步子：0 站着，1 走着。 */ go: number; /** 站着在做什么：0 没事，1 看货，2 说话，3 锄地。 */ doing: number; /** 衣服颜色。 */ robe: number; color: number; look: number; /** 画完以后填：影子进了影子图。 */ real?: boolean };
