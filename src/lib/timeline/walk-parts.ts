@@ -366,6 +366,8 @@ export class Chunk {
   scatter(home: (x: number, z: number) => Chunk) {
     this.many.forEach((from, full) => from.items.forEach((item) => { const chunk = home(item[0].matrix.elements[12], item[0].matrix.elements[14]); let mine = chunk.many.get(full); if (!mine) { mine = { ...from, items: [] }; chunk.many.set(full, mine); } item[0].index = mine.items.length; mine.items.push(item); })); this.many.clear();
   }
+  /** 焊成一体的大件按位置倒进别的大块里，批次才少。 */
+  pour(home: (x: number, z: number) => Chunk) { this.solid.forEach((list, name) => list.forEach((shape) => { const p = shape.attributes.position; const { solid } = home(p.getX(0), p.getZ(0)); const mine = solid.get(name); if (mine) mine.push(shape); else solid.set(name, [shape]); })); this.solid.clear(); }
   /** 把看得远的大件（焊成一体的，和 big 认的）搬到另一块去，自己只留小件。 */
   lift(to: Chunk, big: (shape: THREE.BufferGeometry, most: number) => boolean) {
     const up = new Chunk(this.era); this.many.forEach((item, full) => { let most = 0; item.items.forEach(([slot]) => { most = Math.max(most, slot.matrix.getMaxScaleOnAxis()); }); if (big(item.geometry, most)) { up.many.set(full, item); this.many.delete(full); } });

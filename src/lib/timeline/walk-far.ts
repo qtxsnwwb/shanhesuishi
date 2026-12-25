@@ -19,6 +19,13 @@ export function herdMarks(group: THREE.Group, own: THREE.BufferGeometry[]) {
   return (x: number, z: number, far: number) => made.forEach(({ list, whole, ball }) => { const gap = Math.hypot(ball.center.x - x, ball.center.z - z) - ball.radius; const away = list.every((one) => Math.hypot(one.x - x, one.z - z) > one.far * 1.06 + 1); whole.visible = away && gap < far; list.forEach(({ lod }) => { lod.visible = !away; }); });
 }
 
+/** 一块一块铺的地面，同一种料子的并成一张。own 里收着形状，离开时一起扔。 */
+export function mergeFlats(group: THREE.Group, kinds: THREE.Material[], own: THREE.BufferGeometry[]) {
+  kinds.forEach((kind) => { const list = group.children.filter((item): item is THREE.Mesh => item instanceof THREE.Mesh && !(item instanceof THREE.InstancedMesh) && item.material === kind && !item.userData.own && !item.children.length); if (list.length < 3) return;
+    const shapes = list.map((mesh) => { mesh.updateMatrix(); const shape = new THREE.BufferGeometry(); for (const name of ['position', 'normal', 'uv']) { const value = (mesh.geometry as THREE.BufferGeometry).attributes[name]; if (value) shape.setAttribute(name, value.clone()); } const { index } = mesh.geometry as THREE.BufferGeometry; shape.setIndex(index ? [...index.array] : [...Array(shape.attributes.position.count).keys()]); shape.applyMatrix4(mesh.matrix); return shape; });
+    if (shapes.some((shape) => Object.keys(shape.attributes).length !== 3)) return; const whole = mergeGeometries(shapes); if (!whole) return; own.push(whole); list.forEach((mesh) => mesh.removeFromParent()); const mesh = new THREE.Mesh(whole, kind); mesh.receiveShadow = true; group.add(mesh); });
+}
+
 /** 夜里从高处看远处的灯火：城门的灯都算，街上的门面每隔一些才亮一盏（夜禁时更稀）。画成一样大的小点，不随远近缩没了。 */
 export function farLights(lamps: ReadonlyArray<readonly number[]>, fronts: ReadonlyArray<readonly number[]>) {
   const spots: number[] = []; const make = (list: ReadonlyArray<readonly number[]>, every: number, high?: number) => list.forEach((item, i) => { if (i % every === 0) spots.push(item[0], high ?? item[1], high === undefined ? item[2] : item[1]); });
@@ -30,7 +37,7 @@ export function farLights(lamps: ReadonlyArray<readonly number[]>, fronts: Reado
 
 /** 早晚登高的光：天边添一道亮边，背光处透一点冷色，雾也再薄些。lift 从 0（地面）到 1（山顶），只管登高这一档，全站的天色在 walk-sky.ts。 */
 export function highAir() {
-  const [n, r] = [72, 2380]; const position: number[] = []; const color: number[] = []; const index: number[] = []; const rows = [[-.03, 0], [.004, .9], [.022, 1], [.06, .42], [.15, 0]];
+  const [n, r] = [72, 2380]; const position: number[] = []; const color: number[] = []; const index: number[] = []; const rows = [[-.05, 0], [-.012, .55], [.006, 1], [.03, .74], [.07, .4], [.13, .16], [.2, .05], [.3, 0]];
   rows.forEach(([up], k) => { for (let i = 0; i <= n; i += 1) { const a = (i / n) * Math.PI * 2; position.push(Math.sin(a) * r, up * r, Math.cos(a) * r); color.push(0, 0, 0); if (k && i) index.push((k - 1) * (n + 1) + i - 1, (k - 1) * (n + 1) + i, k * (n + 1) + i, (k - 1) * (n + 1) + i - 1, k * (n + 1) + i, k * (n + 1) + i - 1); } });
   const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); shape.setIndex(index);
   const paint = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }); const band = new THREE.Mesh(shape, paint); band.renderOrder = -8.5; band.frustumCulled = false; band.visible = false;
@@ -39,8 +46,8 @@ export function highAir() {
     band, cool,
     /** 回来的是雾、日光、天光各乘几倍。 */
     set: (hour: string, lift: number, sun: THREE.Vector3) => {
-      const low = hour === 'dusk' || hour === 'dawn'; band.visible = low && lift > .02; paint.opacity = lift; cool.intensity = low ? lift * .5 : 0;
-      if (band.visible && told !== hour) { told = hour; const { color: at } = shape.attributes; const long = Math.hypot(sun.x, sun.z) || 1; const warm = hour === 'dusk' ? [.62, .33, .10] : [.46, .30, .14]; for (let i = 0; i < at.count; i += 1) { const a = ((i % (n + 1)) / n) * Math.PI * 2; const near = Math.max(0, (Math.sin(a) * sun.x + Math.cos(a) * sun.z) / long); const k = rows[Math.floor(i / (n + 1))][1] * (.5 + .5 * near * near); at.setXYZ(i, warm[0] * k, warm[1] * k, warm[2] * k); } at.needsUpdate = true; }
+      const low = hour === 'dusk' || hour === 'dawn'; band.visible = low && lift > .02; paint.opacity = lift; cool.intensity = low ? lift * .85 : 0;
+      if (band.visible && told !== hour) { told = hour; const { color: at } = shape.attributes; const long = Math.hypot(sun.x, sun.z) || 1; const warm = hour === 'dusk' ? [.26, .125, .03] : [.2, .12, .05]; for (let i = 0; i < at.count; i += 1) { const a = ((i % (n + 1)) / n) * Math.PI * 2; const near = Math.max(0, (Math.sin(a) * sun.x + Math.cos(a) * sun.z) / long); const k = rows[Math.floor(i / (n + 1))][1] * (.5 + .5 * near * near); at.setXYZ(i, warm[0] * k, warm[1] * k, warm[2] * k); } at.needsUpdate = true; }
       return { fog: 1 - lift * (low ? .68 : .5), sun: low ? 1 + lift * .6 : 1, sky: low ? 1 - lift * .34 : 1 };
     },
     dispose: () => { band.removeFromParent(); cool.removeFromParent(); shape.dispose(); paint.dispose(); },
