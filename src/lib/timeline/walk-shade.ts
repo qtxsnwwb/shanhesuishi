@@ -11,7 +11,13 @@ export const FOLK = { uFolkMap: { value: BLANK as THREE.Texture }, uFolkAt: { va
 /** 接在各种料子算影子的那一步后面：离主角太远就不查，靠近边上慢慢淡掉。要用到料子里的世界位置 vWp。 */
 const FOLK_PIXEL = `uniform mediump sampler2DShadow uFolkMap; uniform mat4 uFolkAt; uniform vec4 uFolkOn;
   float folkShade() { if (uFolkOn.w <= 0.0) return 1.0; float off = distance(vWp.xz, uFolkOn.xy); if (off >= uFolkOn.z) return 1.0;
-    vec3 q = (uFolkAt * vec4(vWp, 1.0)).xyz; q.z -= .0004; if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0) return 1.0; vec2 e = vec2(1.1) / vec2(textureSize(uFolkMap, 0));
+    vec3 q = (uFolkAt * vec4(vWp, 1.0)).xyz;
+    #ifdef FOLK_SELF /* 人身上：贴身的自己不算，只接一拃开外的，不然胸口、袖子上会有一道道硬边 */
+      q.z -= .0018;
+    #else
+      q.z -= .0004;
+    #endif
+    if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0) return 1.0; vec2 e = vec2(1.1) / vec2(textureSize(uFolkMap, 0));
     float s = texture(uFolkMap, q) * .28 + (texture(uFolkMap, q + vec3(e.x, e.y * .4, 0.0)) + texture(uFolkMap, q + vec3(-e.x * .4, e.y, 0.0)) + texture(uFolkMap, q + vec3(-e.x, -e.y * .4, 0.0)) + texture(uFolkMap, q + vec3(e.x * .4, -e.y, 0.0))) * .18;
     return mix(1.0, s, uFolkOn.w * smoothstep(uFolkOn.z, uFolkOn.z - 2.0, off)); }`;
 const LAST = 'return mix( 1.0, shadow, shadowIntensity );';
@@ -57,13 +63,16 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
   const uniforms = { uSunMap: { value: null as THREE.Texture | null }, uSunAt: { value: sun.shadow.matrix }, uSunOn: { value: new THREE.Vector3() }, uFog: fog };
   const paint = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: PIXEL, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); const soft = new THREE.Mesh(shape, paint); soft.frustumCulled = false; soft.renderOrder = 1; scene.add(soft);
   // ---- 真影子 ----
-  const wide = small ? 768 : 1280; const reach = NEAR + 2; let map: THREE.WebGLRenderTarget | null = null; const stage = new THREE.Scene(); stage.matrixWorldAutoUpdate = true;
+  const wide = small ? 768 : 1024; const reach = NEAR + 2; let map: THREE.WebGLRenderTarget | null = null; const stage = new THREE.Scene(); stage.matrixWorldAutoUpdate = true;
   const eye = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 1, 90); const [axis, spot] = [new THREE.Vector3(), new THREE.Vector3()]; const half = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   const target = () => { if (map) return map; const depth = new THREE.DepthTexture(wide, wide, THREE.UnsignedIntType); depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter; map = new THREE.WebGLRenderTarget(wide, wide, { depthTexture: depth, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); FOLK.uFolkMap.value = depth; return map; };
-  let plain = false; const film = (now: ShadeNow) => {
-    const actors = [now.heroBody?.casters, small ? null : now.crowd].filter((one): one is THREE.Group => Boolean(one)); if (!real || plain || !actors.length || !now.hero) { FOLK.uFolkOn.value.w = 0; return false; }
-    if (actors.length !== stage.children.length || actors.some((one, i) => stage.children[i] !== one)) { stage.clear(); stage.add(...actors); }
-    axis.set(...now.from).normalize(); const { x, y, z } = now.hero; eye.position.set(x, y + .8, z).addScaledVector(axis, 45); eye.lookAt(spot.set(x, y + .8, z)); eye.updateMatrixWorld(true);
+  let plain = false; /** 上一帧画过了没有；上回画的时候主角在哪、光从哪来。 */ let fresh = false; const last = new THREE.Vector3(); const lit = new THREE.Vector3(); const film = (now: ShadeNow) => {
+    const actors = [now.heroBody?.casters, small ? null : now.crowd].filter((one): one is THREE.Group => Boolean(one)); if (!real || plain || !actors.length || !now.hero) { FOLK.uFolkOn.value.w = 0; fresh = false; return false; }
+    const same = actors.length === stage.children.length && actors.every((one, i) => stage.children[i] === one); axis.set(...now.from).normalize(); const { x, y, z } = now.hero;
+    // 隔一帧画一次，省一半工夫；走远了、换了时辰、换了人，当帧就画。
+    if (fresh && same && last.distanceToSquared(spot.set(x, y, z)) < .16 && lit.distanceToSquared(axis) < 1e-6) { fresh = false; return true; } fresh = true; last.set(x, y, z); lit.copy(axis);
+    if (!same) { stage.clear(); stage.add(...actors); }
+    eye.position.set(x, y + .8, z).addScaledVector(axis, 45); eye.lookAt(spot.set(x, y + .8, z)); eye.updateMatrixWorld(true);
     // 按图上的格子对齐，走动时影子边上不闪。
     const grain = (reach * 2) / wide; spot.set(0, 0, 0).applyMatrix4(eye.matrixWorldInverse); const [dx, dy] = [spot.x - Math.round(spot.x / grain) * grain, spot.y - Math.round(spot.y / grain) * grain]; eye.translateX(dx); eye.translateY(dy); eye.updateMatrixWorld(true);
     FOLK.uFolkAt.value.multiplyMatrices(half, eye.projectionMatrix).multiply(eye.matrixWorldInverse); FOLK.uFolkOn.value.set(now.me.x, now.me.z, NEAR, now.night ? .55 : 1);
