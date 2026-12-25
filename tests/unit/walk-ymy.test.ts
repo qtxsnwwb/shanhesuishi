@@ -27,6 +27,7 @@ describe('圆明园', () => {
   it('留给人物的地方都是空地，头一眼也没站在墙里', () => {
     for (let step = 0; step < 3; step += 1) { const world = buildYmy(city, step); const blocked = POSTS.filter((post) => post.from <= step).flatMap(({ who, at, walk = [] }) => [at, ...walk].filter(([x, z]) => !world.blocks.free(x, z, .3) || !world.inside(x, z)).map((spot) => `${who} ${spot.join()}`)); expect(blocked, `第 ${step + 1} 步`).toEqual([]); if (step) expect(world.blocks.free(YMY_FIRST.x, YMY_FIRST.z, .4)).toBe(true); world.dispose(); }
   }, 60_000);
+  it('养雀笼两头接着园墙，只有当中的门能走过去', () => { const world = buildYmy(city, 1); const open: number[] = []; for (let z = -8; z <= 57; z += .1) if (world.blocks.free(-262, z, .2)) open.push(z); expect(open.length).toBeGreaterThan(10); expect(Math.min(...open)).toBeGreaterThan(21); expect(Math.max(...open)).toBeLessThan(28); world.dispose(); });
   it('喷出去的水都落在池里', () => {
     const { jets, pools } = fountains(2); const names = jets.map(({ name }) => name); expect(HEADS.every((name) => names.includes(name))).toBe(true); const dry: string[] = [];
     jets.filter(({ name }) => name !== '栏杆').forEach(({ name, at, turn = 0, reach = 0, rise, fall }) => { expect(launch({ rise, reach, drop: at[1] - fall }).time, name).toBeGreaterThan(0); const [x, z] = [at[0] + Math.sin(turn) * reach, at[2] + Math.cos(turn) * reach]; if (!pools.some(({ ring }) => inRing(ring, x, z)) && name !== '狮子头') dry.push(`${name} ${x.toFixed(1)},${z.toFixed(1)}`); });

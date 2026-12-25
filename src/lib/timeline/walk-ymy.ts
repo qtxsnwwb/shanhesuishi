@@ -25,17 +25,17 @@ type Line = [x0: number, z0: number, x1: number, z1: number];
 const WALLS: Array<{ from: number; to?: number; lines: Line[] }> = [
   { from: 0, lines: [[-420, -160, -262, -160], [-420, -160, -420, 160], [-420, 160, -262, 160], [-262, -160, -262, -8], [-262, 57, -262, 160]] },
   { from: 0, to: 0, lines: [[-262, -8, -262, 57]] },
-  { from: 1, lines: [[-262, -8, -262, 13.6], [-262, 35.4, -262, 57], [-262, -8, -92, -8], [-92, -40, -92, -8], [-92, -40, 92, -40], [92, -40, 92, -21], [92, -21, 436, -21], [436, -21, 436, 49], [92, 49, 436, 49], [92, 49, 92, 64], [-92, 64, 92, 64], [-92, 57, -92, 64], [-262, 57, -92, 57], [96, -21, 96, 8.2], [96, 19.8, 96, 49], [192, -21, 192, 8.2], [192, 19.8, 192, 49]] },
+  { from: 1, lines: [[-262, -8, -262, 14.5], [-262, 34.5, -262, 57], [-262, -8, -92, -8], [-92, -40, -92, -8], [-92, -40, 92, -40], [92, -40, 92, -21], [92, -21, 436, -21], [436, -21, 436, 49], [92, 49, 436, 49], [92, 49, 92, 64], [-92, 64, 92, 64], [-92, 57, -92, 64], [-262, 57, -92, 57], [96, -21, 96, 8.2], [96, 19.8, 96, 49], [192, -21, 192, 8.2], [192, 19.8, 192, 49]] },
 ];
 const RINGS: Array<{ from: number; ring: Point[] }> = [{ from: 0, ring: [[-420, -160], [-262, -160], [-262, 160], [-420, 160]] }, { from: 1, ring: [[-262, -8], [-92, -8], [-92, -40], [92, -40], [92, -21], [436, -21], [436, 49], [92, 49], [92, 64], [-92, 64], [-92, 57], [-262, 57]] }];
 /** 斜铺方砖的地方；直铺石板的路。 */
 const SQUARES: Array<{ from: number; box: Line }> = [
   { from: 0, box: [-376, 40, -304, 118] }, { from: 0, box: [-352, -58, -328, 40] },
-  { from: 1, box: [-206, -3, -92, 52] }, { from: 1, box: [-92, -16, 92, 59] }, { from: 1, box: [-262, 14, -206, 36] }, { from: 1, box: [-236, 14, -204, 43] }, { from: 1, box: [92, 4, 114, 24] }, { from: 1, box: [174, 4, 226, 24] },
+  { from: 1, box: [-206, -3, -92, 52] }, { from: 1, box: [-92, -16, 92, 59] }, { from: 1, box: [-262, 14, -206, 36] }, { from: 1, box: [-236, 14, -204, 43] }, { from: 1, box: [92, 4, 114, 24] }, { from: 1, box: [174, 4, 226, 24] }, { from: 1, box: [368, -4, 432, 32] },
 ];
 const PATHS: Array<{ from: number; box: Line }> = [
   { from: 0, box: [-342.4, -61, -337.6, 48] }, { from: 0, box: [-342.4, 90, -337.6, 118] },
-  { from: 1, box: [-262, 22.1, -186, 26.9] }, { from: 1, box: [-94, 22.4, 96, 27.2] }, { from: 1, box: [-2.4, 14.6, 2.4, 50.2] }, { from: 1, box: [-206, 47.2, -92, 50.2] }, { from: 1, box: [-222.4, 13, -217.6, 43] }, { from: 1, box: [96, 11.6, 114, 16.4] }, { from: 1, box: [174, 11.6, 224, 16.4] },
+  { from: 1, box: [-262, 22.1, -186, 26.9] }, { from: 1, box: [-94, 22.4, 96, 27.2] }, { from: 1, box: [-2.4, 14.6, 2.4, 50.2] }, { from: 1, box: [-206, 47.2, -92, 50.2] }, { from: 1, box: [-222.4, 9, -217.6, 43] }, { from: 1, box: [96, 11.6, 114, 16.4] }, { from: 1, box: [174, 11.6, 224, 16.4] },
 ];
 /** 花坛：中心、宽、深。里面种牡丹、月季，边上一圈矮柏篱，四角立修剪的圆柏。 */
 const BEDS: Array<{ from: number; at: Point; size: [number, number]; rise?: number }> = [
@@ -189,7 +189,9 @@ function leafy(shape: THREE.BufferGeometry, thick = .07) {
 }
 type Coats = Partial<Record<Paint, THREE.Material>> & { flat: THREE.Material; slab: THREE.Material };
 let coats: Coats | null = null;
-const ownCoats = (): Coats | null => { if (!ready) return null; if (!coats) { const stone = marble(ready.marble); coats = { lime: stone, stone, white: marble(ready.marble, true), needle: hedge(ready.hedge), flat: paved(ready.paving, false), slab: paved(ready.paving, true) }; } return coats; };
+/** 琉璃瓦：全城的瓦料子平着看会把太阳整片映白，这里做糙些，只留一点釉光；颜色还跟顶点走。 */
+const enamel = () => coat(new THREE.MeshStandardMaterial({ roughness: .86, vertexColors: true, side: THREE.DoubleSide }), 'ymy-pot', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float drip = fract(sin(floor(dot(vWp, vec3(3.1, 0.0, 3.1))) * 17.3) * 91.7); diffuseColor.rgb *= .74 + .30 * smoothstep(-.4, .9, normalize(vWn).y) + drip * .06; }']] });
+const ownCoats = (): Coats | null => { if (!ready) return null; if (!coats) { const stone = marble(ready.marble); coats = { lime: stone, stone, white: marble(ready.marble, true), needle: hedge(ready.hedge), pot: enamel(), flat: paved(ready.paving, false), slab: paved(ready.paving, true) }; } return coats; };
 
 // ---------- 线法山 ---------- 山顶平台半径 5.4 米、高 8 米（示意），坡上一圈圈小路。
 const HILL = { x: 144, z: 14, r: 27, top: 5.4, high: 8 };
@@ -270,8 +272,8 @@ export function buildYmy(city: City, step: number, rich?: Rich): WalkWorld {
     const reach = RINGS.filter((item) => live(item, step)).flatMap(({ ring }) => ring); const [xs, zs] = [reach.map(([x]) => x), reach.map(([, z]) => z)];
     return { box: [Math.min(...xs) - 60, Math.min(...zs) - 60, Math.max(...xs) + 60, Math.max(...zs) + 60], bare: [...SQUARES, ...PATHS].filter((item) => live(item, step)).map(({ box }) => boxRing(box)), rivers: [], wild: [], cottages: [], fields: [], tidy: true, keep: (x, z, r) => inside.some((ring) => inRing(ring, x, z)) || Math.abs(x) + r < 460 };
   });
-  // 换上自己的料子：汉白玉、抹灰墙、柏叶（柏树、柏篱、花坛边上的叶子都用 tint 记）。不动各城共用的那一份。
-  if (skin) { const swap = (mesh: THREE.Mesh) => { const at = mesh.material as THREE.Material; if (Array.isArray(at)) return; const paint = paintOf.get(mesh.geometry); const stone = at === hue(world.paints.lime) || at === hue(world.paints.stone) || paint === 'lime' || paint === 'stone'; const plaster = paint ? paint === 'white' : at === hue(world.paints.white); const leaf = paint === 'tint'; if (!stone && !leaf && !plaster) return; const next = stone ? skin.lime! : plaster ? skin.white! : skin.needle!; mesh.material = mesh instanceof THREE.InstancedMesh ? massed(next) : next; }; world.group.traverse((node) => { if (node instanceof THREE.Mesh) swap(node); }); }
+  // 换上自己的料子：汉白玉、抹灰墙、琉璃瓦、柏叶（柏树、柏篱、花坛边上的叶子都用 tint 记）。不动各城共用的那一份。
+  if (skin) { const swap = (mesh: THREE.Mesh) => { const at = mesh.material as THREE.Material; if (Array.isArray(at)) return; const paint = paintOf.get(mesh.geometry); const stone = at === hue(world.paints.lime) || at === hue(world.paints.stone) || paint === 'lime' || paint === 'stone'; const plaster = paint ? paint === 'white' : at === hue(world.paints.white); const leaf = paint === 'tint'; const glaze = at === hue(world.paints.pot) || paint === 'pot'; if (!stone && !leaf && !plaster && !glaze) return; const next = glaze ? skin.pot! : stone ? skin.lime! : plaster ? skin.white! : skin.needle!; mesh.material = mesh instanceof THREE.InstancedMesh ? massed(next) : next; }; world.group.traverse((node) => { if (node instanceof THREE.Mesh) swap(node); }); }
   if (step < 1) return { ...world, inside: (x, z) => RINGS.some((item) => live(item, step) && inRing(item.ring, x, z)), dispose: () => { own.forEach((item) => item.dispose()); world.dispose(); } };
   const lift = (x: number, z: number, y: number) => Math.max(y, mound(x, z));
   return {
