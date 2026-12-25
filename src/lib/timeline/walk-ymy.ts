@@ -15,7 +15,7 @@ import { buildWorld, type Rich, type WalkWorld } from './walk-world';
 const NAME = '圆明园';
 export const isYmy = (city: Pick<City, 'name'>) => city.name === NAME;
 /** 街景里一格是七米，这座园子不缩小，所以数据先乘回去；园墙自己砌，不用带垛口的城墙。 */
-export const realSize = (city: City): City => (isReal(city) ? { ...enlarge(city, SHRINK), walls: [] } : city);
+export const realSize = (city: City): City => (isReal(city) ? enlarge(city, SHRINK) : city);
 /** 头一眼：站在生肖水池西边，望着海晏堂。 */
 export const YMY_FIRST = { x: -190.5, z: 27.6, y: 0, yaw: 97, pitch: 5, hour: 'day' } as const;
 
@@ -72,7 +72,7 @@ export function fountains(step: number): Required<FountainPlan> {
   for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) plan.jets.push({ name: '鹿角', at: [s * (.16 + i * .10), 2.72 - i * .10, 8.0 + (i % 2) * .2], turn: s * (.5 + i * .72), rise: .8, reach: 2.2 + i * .35, fall: .32, thick: .016 });
   for (const s of [1, -1]) for (let i = 0; i < 5; i += 1) { const [x, z] = [s * (3 + i * 1.62), 8 + [-.9, 1.6, -1.9, 1.2, -.5][i] * (1 - i * .06)]; const [dx, dz] = [-x, 8.4 - z]; const far = Math.hypot(dx, dz); const way = Math.atan2(dx, dz); plan.jets.push({ name: '猎狗', at: [x + Math.sin(way) * .85, 1.18, z + Math.cos(way) * .85], turn: way, rise: .5 + far * .10, reach: Math.max(1.2, far - 1.5), fall: .32, thick: .02 }); }
   // 两座喷水塔：塔尖一股，四周大管 8、小管 80。
-  for (const x of [-33, 33]) { const ring = Array.from({ length: 64 }, (_, i): Point => { const t = (i / 64) * Math.PI * 2; const r = 8.45 * (1 - .055 * Math.abs(Math.sin(4 * t)) ** .7); return [x + Math.cos(t) * r, 6 - Math.sin(t) * r]; }); plan.pools.push({ name: '喷水塔', ring, level: .3, depth: .7 }); plan.jets.push({ name: '喷水塔', at: [x, 8.05, 6], rise: 3, fall: 6.4, thick: .05 }); for (let i = 0; i < 8; i += 1) { const t = ((i + .5) / 8) * Math.PI * 2; plan.jets.push({ name: '大管', at: [x + Math.sin(t) * 4.4, 1.05, 6 + Math.cos(t) * 4.4], rise: 2.1, fall: .3, thick: .04 }); } for (let i = 0; i < 80; i += 1) { const t = (i / 80) * Math.PI * 2; plan.jets.push({ name: '小管', at: [x + Math.sin(t) * 6.4, .6, 6 + Math.cos(t) * 6.4], rise: 1.9, fall: .3, thick: .012 }); } }
+  for (const x of [-33, 33]) { const ring = Array.from({ length: 64 }, (_, i): Point => { const t = (i / 64) * Math.PI * 2; const r = 8.45 * (.895 + .105 * Math.abs(Math.sin(4 * t)) ** .62); return [x + Math.cos(t) * r, 6 - Math.sin(t) * r]; }); plan.pools.push({ name: '喷水塔', ring, level: .3, depth: .7 }); plan.jets.push({ name: '喷水塔', at: [x, 8.05, 6], rise: 3, fall: 6.4, thick: .05 }); for (let i = 0; i < 8; i += 1) { const t = ((i + .5) / 8) * Math.PI * 2; plan.jets.push({ name: '大管', at: [x + Math.sin(t) * 4.4, .65, 6 + Math.cos(t) * 4.4], rise: 2.1, fall: .3, thick: .04 }); } for (let i = 0; i < 80; i += 1) { const t = (i / 80) * Math.PI * 2; plan.jets.push({ name: '小管', at: [x + Math.sin(t) * 6.4, .48, 6 + Math.cos(t) * 6.4], rise: 1.9, fall: .3, thick: .012 }); } }
   return plan;
 }
 /** 把水放出来：海晏堂一处、大水法一处，远了不画也不算。生肖按加快的时辰轮流喷，走到正午一起喷。 */
@@ -171,14 +171,14 @@ const offPath = (x: number, z: number) => { const r = Math.hypot(x - HILL.x, z -
 export function buildYmy(city: City, step: number, rich?: Rich): WalkWorld {
   const own: Array<{ dispose: () => void }> = []; const paintOf = new Map<THREE.BufferGeometry, Paint>(); const skin = rich ? ownCoats() : null;
   // 地标、水面、山照数据搭；别的地块只在平面图上用。
-  const town: City = { ...city, zones: city.zones.filter(({ name }) => name === '方河') };
+  const town: City = { ...city, walls: [], zones: city.zones.filter(({ name }) => name === '方河') };
   const world = buildWorld(town, step, rich, ({ blocks, group, paints, plot, lamps }) => {
     const piece = (chunk: Chunk, part: string, at: THREE.Matrix4) => { const pieces = piecesOf(part); pieces.forEach(({ paint, shape }) => { paintOf.set(shape, paint); chunk.put(`ymy-${part}`, shape, paint, at); }); return pieces.length > 0; };
     const plate = (ring: Point[], y: number, material: THREE.Material) => { const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / 22, uv.getY(i) / 22); own.push(geometry); const mesh = new THREE.Mesh(geometry, material); mesh.position.y = y; mesh.receiveShadow = true; group.add(mesh); };
     const shape = (geometry: THREE.BufferGeometry, material: THREE.Material) => { own.push(geometry); const mesh = new THREE.Mesh(geometry, material); mesh.receiveShadow = mesh.castShadow = true; group.add(mesh); };
     if (step >= 1) { shape(moundShape(), paints.grass); shape(spiral(), paints.ground); }
     plate(boxRing([-1340, -1080, 1360, 1080]), -.05, paints.grass);
-    RINGS.filter((item) => live(item, step)).forEach(({ ring }) => plate(ring, -.012, paints.ground));
+    RINGS.filter((item) => live(item, step)).forEach(({ ring }) => plate(ring, -.012, paints.grass)); // 墙根、树底下是草地
     SQUARES.filter((item) => live(item, step)).forEach(({ box }, i) => plate(boxRing(box), .004 + i * .0012, skin?.flat ?? paints.stone));
     PATHS.filter((item) => live(item, step)).forEach(({ box }, i) => plate(boxRing(box), .018 + i * .0012, skin?.slab ?? paints.stone));
 

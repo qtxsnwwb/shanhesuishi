@@ -351,6 +351,11 @@ CARVE = {'scroll': scroll_clay, 'shell': shell_clay, 'lion': lion_clay, 'flower'
 def carve(S, name, faces, at, size=1., turn=0., paint='lime', color=MARBLE, flip=False, m=None):
     if S.far and faces < 300:
         return
+    if name == 'flower' and faces < 260:  # 小团花减面会烂，直接车一朵六瓣的
+        p = once('rose', lambda: Part().lathe([(.50, 0), (.44, .13), (.24, .07), (.17, .17), (0, .21)], 12, wob=lambda a, i: 1 + (.20 * math.cos(6 * a) if i < 3 else 0)))
+        k = size if np.isscalar(size) else size[0]
+        S.put(paint, p, at, (Y(turn) if m is None else m) @ spin('x', math.pi / 2), (k,) * 3, color)
+        return
     p = clay_part(name, max(16, faces // 9) if S.far else faces, CARVE[name])
     sx, sy, sz = (size,) * 3 if np.isscalar(size) else size
     S.put(paint, p, at, turn if m is None else m, (-sx if flip else sx, sy, sz), color)

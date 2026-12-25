@@ -301,7 +301,7 @@ def zodiac_row(S):
     for mid, turn, side, names in benches():
         with S.at(*mid, turn):
             for i, name in enumerate(names):
-                zodiac(S, name, side * (i - 2.5) * 1.7, BENCH, -.02, 0, (1200, 1300))
+                zodiac(S, name, side * (i - 2.5) * 1.7, BENCH, -.02, 0, (1500, 1300))
 
 
 def zodiac_pool(S):
@@ -537,7 +537,7 @@ def jet_tower(S):
     """方形喷水塔：十三层，越往上越收，每层四角一只小兽头；立在花瓣形圆池里，四周两圈铜喷管（大 8、小 80）。"""
     n = 24 if S.far else 64
     R = 8.75
-    ring = [(math.cos(t) * R * (1 - .055 * abs(math.sin(4 * t)) ** .7), -math.sin(t) * R * (1 - .055 * abs(math.sin(4 * t)) ** .7)) for t in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
+    ring = [(math.cos(t) * R * (.895 + .105 * abs(math.sin(4 * t)) ** .62), -math.sin(t) * R * (.895 + .105 * abs(math.sin(4 * t)) ** .62)) for t in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
     curbing(S, ring, .5, .56, block=False)
     for i in range(0, n, 4):
         p, q = np.array(ring[i]), np.array(ring[(i + 4) % n])
@@ -569,7 +569,7 @@ def jet_tower(S):
     S.put('lime', Part().lathe([(.36, 0), (.40, .14), (.20, .30), (.42, .62), (.46, .86), (.26, 1.12), (.10, 1.3), (0, 1.5)], 6 if S.far else 14), (0, y, 0), color=MARBLE)
     if not S.far:
         pipe = lambda r, h: Part().lathe([(r * 1.7, 0), (r, .06), (r, h), (r * 1.25, h + .02), (r * .7, h + .05)], 5)
-        big, small = pipe(.075, 1.35), pipe(.032, 0.9)
+        big, small = pipe(.075, .95), pipe(.032, .78)
         for i in range(8):
             a = 2 * math.pi * (i + .5) / 8
             S.put('pot', big, (math.sin(a) * 4.4, -.35, math.cos(a) * 4.4), color=COPPER)

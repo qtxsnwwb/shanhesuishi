@@ -434,6 +434,25 @@ def fangwai(S):
                 vases(S, (p[0], p[2]), (q[0], q[2]), h0 - .04, h1 - .04, post=2.0, caps=i in (0, 3))
 
 
+def pumphouse(S):
+    """谐奇趣西北的蓄水楼：两层，上层是水池间（里面长 16.3、宽 10.1 米），楼的样子照铜版画示意。门朝 +z。"""
+    W, D, H = 11.6, 17.8, 8.4
+    S.box('white', W, H, D, color=PALE, skip='bt')
+    S.block(0, 0, W, D, H)
+    for t, w, n in ((0, W, 3), (math.pi, W, 3), (math.pi / 2, D, 4), (-math.pi / 2, D, 4)):
+        with S.at(0, 0, 0, t):
+            z = (D if w == W else W) / 2
+            moulding(S, w, 0, z, FOOT, 0, MARBLE2)
+            moulding(S, w, 4.1, z, BAND, 0)
+            cornice(S, w, H - .75, z, 0)
+            simple_front(S, w, n, .5, z, 3.6, 1 if t == 0 else None)
+            for i in range(n):
+                oval(S, -w / 2 + w * (i + .5) / n, 6.0, z, .55)
+    with S.at(0, H, 0, math.pi / 2):
+        glazed(S, D + 1.8, W + 1.8, 3.2, 'hip', G_CYAN, G_YELLOW)
+        finial(S, 3.0, .66)
+
+
 def xieqiqu(S):
     """谐奇趣：主楼三层（顶层三间），面阔约 25.6 米；两边弧形廊子接八角亭。正面朝 +z，半圆形的门前台阶。"""
     W, D = 25.6, 11.0
@@ -716,6 +735,7 @@ def more(M):
     M.add('观水法', viewing, [((5, 4, 17), (0, 2.2, 0)), ((1.6, 2.4, 7.6), (0, 2.3, 0), 40)])
     M.add('方外观', fangwai, ((14, 7, 24), (0, 5.6, 0)))
     M.add('谐奇趣', xieqiqu, ((18, 9, 40), (0, 6, 0)))
+    M.add('蓄水小楼', pumphouse, ((13, 7, 24), (0, 5, 0)))
     M.add('线法山亭', hillpavilion, ((7, 13, 14), (0, 11.6, 0)))
     M.add('线法山门', hillgate, ((6, 4, 16), (0, 3, 0)))
     M.add('竹亭', bamboo, ((9, 5, 20), (0, 3, 0)))

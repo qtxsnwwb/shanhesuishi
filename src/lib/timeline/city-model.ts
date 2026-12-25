@@ -97,7 +97,7 @@ export type City = {
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
-    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming'>;
+    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming' | 'garden'>;
     /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */
     skyline?: Array<{ name: string; from: number; to: number; high: number }>;
     /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */
