@@ -1,10 +1,11 @@
 /** 名胜：一座城这个年代有哪些地方值得去、离多远、怎么走。去过的记在浏览器里。这里不碰界面，界面在 walk-places.ts。 */
 import { isLive, KIND_LABEL, ringCenter, zoneRing, type City, type Point } from './city-model';
+import { climbsOf } from './walk-hill';
 import { gatePoint, inRing, lineGap, SHRINK, toWalk } from './walk-space';
 import { streetView, vantage } from './walk-view';
 import type { WalkWorld } from './walk-world';
 
-export type Sight = { name: string; kind: string; text: string; /** 记号立在哪、多高。 */ at: Point; high: number; /** 离它还有多远，到了是 0。 */ away: (x: number, z: number) => number; /** 直接过去站在哪、朝哪看。 */ stand: Point; face: Point; exact?: boolean };
+export type Sight = { name: string; kind: string; text: string; /** 记号立在哪、多高。 */ at: Point; high: number; /** 离它还有多远，到了是 0。 */ away: (x: number, z: number) => number; /** 直接过去站在哪、朝哪看。 */ stand: Point; face: Point; exact?: boolean; /** 进去时往上抬头几度。 */ tip?: number };
 
 export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   const list: Sight[] = []; const has = (name: string) => list.some((item) => item.name === name);
@@ -38,6 +39,10 @@ export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   (city.walk?.bridges ?? []).filter((bridge) => isLive(bridge, step) && !has(bridge.name)).forEach((bridge) => { const at = toWalk(bridge.at); list.push({ name: bridge.name, kind: '桥', text: bridge.text, at, high: 7, away: from(at, 9), stand: at, face: at }); });
   (world.signs ?? []).filter((sign) => sign.sight && !has(sign.name)).forEach((sign) => list.push({ name: sign.name, kind: sign.kind, text: sign.text, ...facing(sign) }));
   const axis = city.axis; if (axis && isLive(axis, step) && city.walk?.notes[axis.name] && !has(axis.name)) { const line = axis.points.map(toWalk); const mid: Point = [(line[0][0] + line[line.length - 1][0]) / 2, (line[0][1] + line[line.length - 1][1]) / 2]; const away = (x: number, z: number) => Math.max(0, lineGap(line, x, z) - 8); list.push({ name: axis.name, kind: '大街', text: city.walk.notes[axis.name], at: mid, high: 6, away, stand: settle(mid, away), face: line[0] }); }
+  // 能登顶的山：点名胜直接到山顶，带路也带到山顶。
+  climbsOf(city, step).forEach(({ top }) => list.filter((item) => top.sights.includes(item.name)).forEach((item) => { const stand = toWalk(top.at); Object.assign(item, { kind: '能登顶', stand, face: toWalk(top.face), exact: true, away: from(stand, Math.min(4, top.reach)) }); }));
+  // 写死了落脚点的：那里站得住才用
+  (city.walk?.views ?? []).filter((view) => isLive(view, step)).forEach((view) => { const item = list.find(({ name }) => name === view.name); const stand = toWalk(view.at); if (!item || !world.blocks.free(...stand, .5) || world.wet(...stand)) return; Object.assign(item, { stand, face: toWalk(view.face), exact: true, tip: view.tip, away: orAt(item.away, stand) }); });
   const [first, ...rest] = list; return first ? [...(gate ? [first] : []), ...(gate ? rest : list).sort((p, q) => Math.hypot(p.at[0] - start[0], p.at[1] - start[1]) - Math.hypot(q.at[0] - start[0], q.at[1] - start[1]))] : [];
 }
 
@@ -51,7 +56,7 @@ export function visited(city: string) {
 
 /** 找一条走得通的路：格子上找，分很多小段算，不卡画面。work 返回 null 是还没算完，空数组是走不过去。 */
 export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number) {
-  let cell = size ?? 2.2;
+  let cell = size ?? 2.2; const hilly = to.kind === '能登顶';
   const key = (i: number, k: number) => (i + 4000) * 10000 + k + 4000; const cost = new Map<number, number>([[key(0, 0), 0]]); const back = new Map<number, number>(); const heap: Array<[number, number, number]> = []; const done = new Set<number>();
   const at = (i: number, k: number): Point => [from[0] + i * cell, from[1] + k * cell]; const guess = (i: number, k: number) => to.away(...at(i, k)) * 1.35;
   const push = (item: [number, number, number]) => { heap.push(item); let i = heap.length - 1; while (i > 0) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
@@ -80,7 +85,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
           if (to.away(...at(i, k)) <= 0) { const path: Point[] = []; for (let now: number | undefined = id; now !== undefined; now = back.get(now)) path.push(at(Math.floor(now / 10000) - 4000, (now % 10000) - 4000)); return path.reverse(); }
           for (let a = -1; a < 2; a += 1) for (let c = -1; c < 2; c += 1) {
             if (!a && !c) continue; const [u, v] = [i + a, k + c]; const next = key(u, v); if (Math.abs(u) > 3900 || Math.abs(v) > 3900 || done.has(next) || !open(u, v) || (a && c && (!open(i, v) || !open(u, k)))) continue; const [x0, z0] = at(i, k); const [x1, z1] = at(u, v); if (!world.climb(x0, z0, x1, z1)) continue;
-            const sum = cost.get(id)! + (a && c ? 1.414 : 1) * cell; if (sum >= (cost.get(next) ?? Infinity)) continue; cost.set(next, sum); back.set(next, id); push([sum + guess(u, v), u, v]);
+            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = cost.get(id)! + long * (1 + Math.max(0, rise - .75) * 9); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= (cost.get(next) ?? Infinity)) continue; cost.set(next, sum); back.set(next, id); push([sum + guess(u, v), u, v]);
           }
         }
         return [];

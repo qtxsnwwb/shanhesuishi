@@ -24,6 +24,7 @@ export const NIGHTS: Record<string, { market?: boolean; text: string }> = {
   linan: { market: true, text: '《梦粱录》说临安大街上买卖昼夜不停，到三四更游人才稀，五更又有人赶早市。' },
   yuan: { text: '元朝一更三点敲过钟就不许上街，五更三点再敲钟才放行，犯夜的要打二十七下。' },
   ming: { text: '明朝京城一更三点以后不许上街，犯夜的要挨打；急病、生孩子、办丧事和公差除外。' },
+  qing: { text: '清朝京城入夜关上街口的栅栏，步军看守。夜里要开城门，得宫里拿出合符，和门上存的那半对得上才行，见《皇朝文献通考》。' },
 };
 
 type Tint = [number, number, number];
@@ -35,7 +36,7 @@ export const smallLamps = (group: THREE.Object3D | undefined) => { for (const on
 export const AIRS: Record<Hour, Air> = {
   dawn: { high: [.20, .33, .56], mid: [.52, .60, .72], haze: [.66, .63, .62], glow: [1.30, .86, .48], sun: [1, .70, .42], power: 4.3, lit: [1.25, .92, .68], shade: [.50, .49, .56], cover: .5, env: .56, fog: .0028, bright: 1.55, hill: [.16, .19, .24] },
   day: { high: [.13, .33, .78], mid: [.40, .66, 1.02], haze: [.60, .70, .82], glow: [.92, .90, .82], sun: [1, .87, .70], power: 6.5, lit: [1.12, 1.04, .94], shade: [.56, .60, .67], cover: .5, env: .64, fog: .0012, bright: 1.6, hill: [.12, .17, .18] },
-  dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.9, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .66, fog: .0022, bright: 1.42, hill: [.10, .09, .14], soil: [[.90, 1.04, 1.16], [.76, 1.04, 1.70]] },
+  dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.9, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .66, fog: .0022, bright: 1.42, hill: [.10, .09, .14], soil: [[.88, 1.07, 1.02], [.76, 1.06, 1.48]] },
   night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.46, .64, 1], power: .8, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 1.7, fog: .0026, bright: 2.6, hill: [.004, .006, .011] },
 };
 const HEAVEN = `varying vec3 vWay; uniform vec3 uSun, uHaze, uGlow, uHigh, uMid, uDisc, uLit, uShade; uniform float uCover, uPlain;
@@ -45,13 +46,13 @@ const HEAVEN = `varying vec3 vWay; uniform vec3 uSun, uHaze, uGlow, uHigh, uMid,
     vec2 p = v.xz / (max(v.y, 0.0) + .16) * 1.15 + 7.3; float wisp = fbm(p * 1.7); float q = fbm(p + .5 * wisp); float m = smoothstep(uCover - .03, uCover + .28, q) * smoothstep(.015, .22, v.y); float lit = smoothstep(-.12, .22, q - fbm(p + uSun.xz * .16 + .5 * wisp)); c = mix(c, mix(uShade, uLit, .35 + .65 * lit), m * .82);
     c += uDisc * smoothstep(.9994, .9998, s) * 5.5 * (1.0 - uPlain) * (1.0 - m * .8); if (v.y < 0.0) c = mix(haze, uHaze * vec3(.30, .235, .165), smoothstep(0.0, -.12, v.y) * uPlain); c = mix(c, mix(vec3(dot(c, vec3(.3, .59, .11))), c, .5), uPlain); gl_FragColor = vec4(c, 1.0); }`;
 /** 算出来的天：一个时辰算一次，存成六面图，之后每帧不再花时间；再糊成一份当天光，照亮背着太阳的地方。 */
-function makeHeaven(renderer: THREE.WebGLRenderer, scene: THREE.Scene, small: boolean) {
+function makeHeaven(renderer: THREE.WebGLRenderer, scene: THREE.Scene, small: boolean, city: City) {
   const more = { uHigh: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uDisc: { value: new THREE.Color() }, uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uCover: { value: .5 }, uPlain: { value: 0 } };
   const paint = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, toneMapped: false, uniforms: { ...more, uSun: AIR.uSun, uHaze: AIR.uHaze, uGlow: AIR.uGlow }, vertexShader: 'varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: HEAVEN });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), paint); const room = new THREE.Scene(); room.add(ball); const cube = new THREE.WebGLCubeRenderTarget(small ? 512 : 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const eye = new THREE.CubeCamera(.1, 50, cube); const blur = new THREE.PMREMGenerator(renderer); let soft: THREE.WebGLRenderTarget | null = null; let now: Hour | null = null;
   return {
     set: (hour: Hour) => {
-      if (hour === now) return; now = hour; const air = AIRS[hour]; AIR.uSun.value.set(...LOOKS[hour].from).normalize(); AIR.uSunTint.value.setRGB(...air.sun).multiplyScalar(air.power); AIR.uHaze.value.setRGB(...air.haze); AIR.uGlow.value.setRGB(...air.glow); AIR.uFog.value.x = air.fog; const [soilLit, soilDim] = air.soil ?? [[1, 1, 1], [1, 1, 1]]; AIR.uSoilLit.value.setRGB(...soilLit); AIR.uSoilDim.value.setRGB(...soilDim);
+      if (hour === now) return; now = hour; const air = AIRS[hour]; AIR.uSun.value.set(...sunFrom(city, hour)).normalize(); AIR.uSunTint.value.setRGB(...air.sun).multiplyScalar(air.power); AIR.uHaze.value.setRGB(...air.haze); AIR.uGlow.value.setRGB(...air.glow); AIR.uFog.value.x = air.fog; const [soilLit, soilDim] = air.soil ?? [[1, 1, 1], [1, 1, 1]]; AIR.uSoilLit.value.setRGB(...soilLit); AIR.uSoilDim.value.setRGB(...soilDim);
       more.uHigh.value.setRGB(...air.high); more.uMid.value.setRGB(...air.mid); more.uDisc.value.setRGB(...air.sun).multiplyScalar(air.power); more.uLit.value.setRGB(...air.lit); more.uShade.value.setRGB(...air.shade); more.uCover.value = air.cover;
       more.uPlain.value = 0; eye.update(renderer, room); more.uPlain.value = 1; const old = soft; soft = blur.fromScene(room, .015); old?.dispose(); scene.background = cube.texture; scene.environment = soft.texture; scene.environmentIntensity = air.env;
       const [high, mid, haze, cloud] = [air.high, air.mid, air.haze, air.lit.map((v, i) => v * .55 + air.shade[i] * .45)]; const mix = (to: THREE.Color, parts: Array<[number[], number]>, grey: number) => { to.setRGB(0, 0, 0); parts.forEach(([c, k]) => { to.r += c[0] * k; to.g += c[1] * k; to.b += c[2] * k; }); const l = to.r * .3 + to.g * .59 + to.b * .11; to.r += (l - to.r) * grey; to.g += (l - to.g) * grey; to.b += (l - to.b) * grey; };
@@ -62,6 +63,8 @@ function makeHeaven(renderer: THREE.WebGLRenderer, scene: THREE.Scene, small: bo
 }
 
 const rgb = (hex: number) => new THREE.Color(hex);
+/** 能登高的城，早晚按夏天的日头：北京夏至前后日出东偏北、日落西偏北约三十度，从北山往南看，朝北的瓦面才照得到。 */
+export const sunFrom = (city: City, hour: Hour): [number, number, number] => (!city.walk?.climbs?.length ? LOOKS[hour].from : hour === 'dusk' ? [-160, 60, -78] : hour === 'dawn' ? [158, 76, -74] : LOOKS[hour].from);
 export function makeSky(city: City, small: boolean) {
   const group = new THREE.Group(); const own: Array<{ dispose: () => void }> = []; const keep = <T extends { dispose: () => void }>(item: T) => { own.push(item); return item; };
   const canvas = document.createElement('canvas'); canvas.width = 4; canvas.height = 512; const pen = canvas.getContext('2d')!; const map = keep(new THREE.CanvasTexture(canvas)); map.colorSpace = THREE.SRGBColorSpace;
@@ -70,7 +73,7 @@ export function makeSky(city: City, small: boolean) {
 
   // ---- 星星 ----
   const random = seeded(71); const stars = new THREE.BufferGeometry(); stars.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 700 }, () => { const a = random() * Math.PI * 2; const y = .06 + random() * .94; const r = Math.sqrt(1 - y * y); return [Math.cos(a) * r * 2500, y * 2500, Math.sin(a) * r * 2500]; }).flat(), 3));
-  const starry = new THREE.Points(keep(stars), keep(new THREE.PointsMaterial({ color: 0xdfe6f5, size: small ? 1.6 : 1.9, sizeAttenuation: false, transparent: true, opacity: .75, fog: false, depthWrite: false, toneMapped: false }))); starry.renderOrder = -9; starry.frustumCulled = false; group.add(starry);
+  const starry = new THREE.Points(keep(stars), keep(new THREE.PointsMaterial({ color: 0xdfe6f5, size: small ? 1.6 : 1.9, sizeAttenuation: false, transparent: true, opacity: .75, fog: false, depthWrite: false, toneMapped: false }))); starry.name = 'stars'; starry.renderOrder = -9; starry.frustumCulled = false; group.add(starry);
 
   // ---- 云 ---- 噪声铺在头顶一个平面上，往天边自然变小变密。
   const [w, h] = small ? [512, 128] : [1024, 256]; const sheet = document.createElement('canvas'); sheet.width = w; sheet.height = h; const brush = sheet.getContext('2d')!; const image = brush.createImageData(w, h);
@@ -90,22 +93,23 @@ export function makeSky(city: City, small: boolean) {
     const count = Math.max(8, Math.round((range.to - range.from) * 2.2)); const position: number[] = []; const index: number[] = []; const seed = n * 17 + deep * 5; const r = 2300 - deep * -40;
     for (let i = 0; i <= count; i += 1) {
       const t = i / count; const a = ((range.from + (range.to - range.from) * t) * Math.PI) / 180; const edge = Math.min(1, Math.min(t, 1 - t) * 4.5); const rise = (.35 + pile(t * count * .085 + seed, seed * 1.7) * 1.05 + (noise(t * count * .6, seed + 3) - .5) * .12) * (deep ? 1.12 : .72) * edge * (3 - 2 * edge) * edge;
-      const high = r * Math.tan((range.high * 2.7 * rise * Math.PI) / 180); position.push(Math.sin(a) * r, -30, -Math.cos(a) * r, Math.sin(a) * r, high, -Math.cos(a) * r); if (i) { const k = i * 2; index.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+      const high = r * Math.tan((range.high * 2.7 * rise * Math.PI) / 180); position.push(Math.sin(a) * r, -30, -Math.cos(a) * r, Math.sin(a) * r, Math.max(high - 30 * (1 - edge), -29.9), -Math.cos(a) * r); if (i) { const k = i * 2; index.push(k - 2, k, k - 1, k - 1, k, k + 1); }
     }
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(position.length), 3)); geometry.setIndex(index);
-    const { material } = layer(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false }), deep ? -7 : -6); return { geometry, deep, material: material as THREE.Material };
-  }));
+    // 站到高处时地平线往下沉，山脚底下再接一截和天边一个颜色的裙边，免得露出一道横线。
+    const skirt = geometry.clone(); { const p = skirt.attributes.position; for (let i = 0; i < p.count; i += 2) { p.setY(i + 1, p.getY(i)); p.setY(i, -260); } } const paint = () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false }); const { material } = layer(geometry, paint(), deep ? -7 : -6); const { material: under } = layer(skirt, paint(), deep ? -7 : -6); return [{ geometry, deep, skirt: false, material: material as THREE.Material }, { geometry: skirt, deep, skirt: true, material: under as THREE.Material }];
+  })).flat();
 
   const set = (hour: Hour) => {
     if (heaven) { // 山影融进天边：越远越像天
       heaven.set(hour); starry.visible = hour === 'night'; const [way, foot, peak, hill] = [new THREE.Vector3(), new THREE.Color(), new THREE.Color(), new THREE.Color(...AIRS[hour].hill)];
-      ridges.forEach(({ geometry, deep }) => { const { position, color } = geometry.attributes; for (let i = 0; i < color.count; i += 1) { way.fromBufferAttribute(position, i - (i % 2)).setY(0).normalize(); foot.copy(AIR.uHaze.value).lerp(AIR.uGlow.value, Math.max(0, way.dot(AIR.uSun.value)) ** 5 * .8); if (i % 2) peak.copy(hill).lerp(foot, deep ? .66 : .42); const c = i % 2 ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; }); return;
+      ridges.forEach(({ geometry, deep, skirt }) => { const { position, color } = geometry.attributes; for (let i = 0; i < color.count; i += 1) { way.fromBufferAttribute(position, i - (i % 2)).setY(0).normalize(); foot.copy(AIR.uHaze.value).lerp(AIR.uGlow.value, Math.max(0, way.dot(AIR.uSun.value)) ** 5 * .8); if (i % 2) { const fade = Math.min(1, Math.max(0, (position.getY(i) + 30) / 75)); peak.copy(hill).lerp(foot, 1 - (deep ? .34 : .58) * fade); /* 山影两端渐渐隐进天边 */ } const c = i % 2 && !skirt ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; }); return;
     }
     const look = LOOKS[hour]; const css = (hex: number) => `#${hex.toString(16).padStart(6, '0')}`; const shade = pen.createLinearGradient(0, 0, 0, 512); ([[0, look.top], [.4, look.mid], [.497, look.low], [1, look.low]] as const).forEach(([stop, hex]) => shade.addColorStop(stop, css(hex))); pen.fillStyle = shade; pen.fillRect(0, 0, 4, 512); map.needsUpdate = true;
     starry.visible = hour === 'night'; cloudy.color.setHex(look.cloud); cloudy.opacity = look.thick;
-    ridges.forEach(({ geometry, deep }) => { const color = geometry.attributes.color; const foot = rgb(look.low); const peak = rgb(look.hill).lerp(foot, deep ? .42 : .12); for (let i = 0; i < color.count; i += 1) { const c = i % 2 ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; });
+    ridges.forEach(({ geometry, deep, skirt }) => { const color = geometry.attributes.color; const foot = rgb(look.low); const peak = rgb(look.hill).lerp(foot, deep ? .42 : .12); for (let i = 0; i < color.count; i += 1) { const c = i % 2 && !skirt ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; });
   };
   /** 换成算出来的天（新质感）。只换一次。 */
-  const deepen = (renderer: THREE.WebGLRenderer, scene: THREE.Scene) => { if (heaven) return; heaven = makeHeaven(renderer, scene, small); dome.visible = clouds.visible = false; ridges.forEach(({ material }) => { material.toneMapped = true; material.needsUpdate = true; }); };
+  const deepen = (renderer: THREE.WebGLRenderer, scene: THREE.Scene) => { if (heaven) return; heaven = makeHeaven(renderer, scene, small, city); dome.visible = clouds.visible = false; ridges.forEach(({ material }) => { material.toneMapped = true; material.needsUpdate = true; }); };
   return { group, set, deepen, drift: (seconds: number) => { clouds.rotation.y = seconds * .0016; }, dispose: () => { heaven?.dispose(); own.forEach((item) => item.dispose()); group.removeFromParent(); } };
 }

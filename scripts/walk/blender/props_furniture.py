@@ -598,7 +598,7 @@ def firewood():
     h = Thing('haystack', 51)  # 草垛，直径约 2.6 米：下圆上尖，草一绺一绺往下披，尖上压一顶草帽、勒两道草绳，脚下撒着散草
     r_ = np.random.default_rng(77)
     N, M = 48, 36
-    streak, ridge = r_.uniform(.66, 1.2, N + 1), r_.uniform(-.05, .04, N + 1)  # 竖着深浅、高低不同
+    streak, ridge = r_.uniform(.86, 1.10, N + 1), r_.uniform(-.030, .026, N + 1)  # 竖着深浅、高低不同
     hem = r_.uniform(.55, .74, M + 1)  # 草帽下沿长短不齐
     for one in (streak, ridge, hem):
         one[-1] = one[0]
@@ -619,22 +619,22 @@ def firewood():
             h.raw('thatch', Q, [f for j in range(m) for f in ((j, m + 1 + j, m + 2 + j), (j, m + 2 + j, j + 1))], np.stack([u * wide + r_.uniform(0, .4), v * tall + up_], 1), col(Q, u, v), 50)
 
     strips(lambda u, v: (np.cos(turn(u)) * body(u, v), np.sin(turn(u)) * body(u, v), v * 2.6), N, 8,
-           lambda P, u, v: np.outer((.62 + .3 * np.clip(v * 2.2, 0, 1) + .2 * noise(P, 2.6, 1)) * lane(u, streak), gold), 9, 2.3)
+           lambda P, u, v: np.outer((.62 + .3 * np.clip(v * 2.2, 0, 1) + .2 * noise(P, 2.6, 1)) * lane(u, streak), gold), 21, 4.8)  # 扫描的茅草一根有三厘米粗，照原大铺在垛上像树皮，收细一半多
     up = lambda u, v: lane(u, hem) + (1.03 - lane(u, hem)) * v
     hat = lambda u, v: side(up(u, v)) * lump(u, up(u, v)) + .12 * (1 - v) ** 2 + .035
     strips(lambda u, v: (np.cos(turn(u)) * hat(u, v), np.sin(turn(u)) * hat(u, v), up(u, v) * 2.6 + .06), M, 4,
-           lambda P, u, v: np.outer((.86 + .2 * v + .15 * noise(P, 3, 2)) * (.78 + (lane(u, hem) - .55) * 1.9), gold * [1.05, 1.05, .95]), 7, 1.1)
+           lambda P, u, v: np.outer((.86 + .2 * v + .15 * noise(P, 3, 2)) * (.90 + (lane(u, hem) - .55) * .9), gold * [1.05, 1.05, .95]), 16, 2.4)
     if not Thing.plain:
         for f in (.77, .9):  # 勒顶的草绳
             q = [(math.cos(a) * (side(f) * lump(a / 6.2832, f) + .075), math.sin(a) * (side(f) * lump(a / 6.2832, f) + .075), f * 2.6 + .06 + .03 * math.sin(a * 3)) for a in np.linspace(0, 6.2832, 17)]
             h.rod('thatch', q, .026, 0x8a6f3e, 4, False)
     # 一绺绺支棱出来的草：根扎在垛上，梢往外往下翘；最后一批散在脚下
     P, F, C = [], [], []
-    for i in range(60 if Thing.plain else 190):
-        a, v, long, half = r_.uniform(0, 6.2832), r_.uniform(.12, .9), r_.uniform(.26, .55), r_.uniform(.018, .05)
+    for i in range(60 if Thing.plain else 520):
+        a, v, long, half = r_.uniform(0, 6.2832), r_.uniform(.08, .97), r_.uniform(.20, .52), r_.uniform(.018, .05) if Thing.plain else r_.uniform(.006, .017)
         c, s = math.cos(a), math.sin(a)
         if i % 5:
-            r0, z0, out, skew = float(side(v) * lump(a / 6.2832, v)) + .05, v * 2.6, r_.uniform(.07, .2), r_.uniform(-.14, .14)
+            r0, z0, out, skew = float(side(v) * lump(a / 6.2832, v)) + .05, v * 2.6, r_.uniform(.05, .17), r_.uniform(-.16, .16)
             p, q, w = (c * r0, s * r0, z0), (c * (r0 + out) - s * skew, s * (r0 + out) + c * skew, max(.03, z0 - long)), (-s * half, c * half, 0)
             if side(max(0, (z0 - long) / 2.6)) > r0 + out - .02:  # 垛肚子往外鼓的地方，梢也跟着出去
                 k = float(side(max(0, (z0 - long) / 2.6))) + .06

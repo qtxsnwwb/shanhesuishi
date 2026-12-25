@@ -265,7 +265,7 @@ export function wallRuns(city: City, step: number): Run[] {
     const own0 = frameOf(ring); // 不大的宫院、衙署用矮墙和小门，盖不下宫城那样的大门楼
     const kind: Run['kind'] = (zone.kind === 'palace' || zone.kind === 'court') && Math.min(own0.w, own0.d) > 42 ? 'palace' : zone.kind === 'market' ? 'market' : 'fence';
     const own = ringRuns(straighten(ring, true), kind);
-    const kept = own.filter((run) => !along(run, 7, 9));
+    const fence = zone.fence?.map(toWalk); const kept = own.filter((run) => !along(run, 7, 9) && (!fence || lineGap(fence, (run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2) < 5));
     runs.push(...kept);
     const around = [...own].map((run) => ({ run, mid: [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2] as Point }));
     const side = (score: (mid: Point) => number) => around.reduce((best, item) => (score(item.mid) > score(best.mid) ? item : best)).mid;

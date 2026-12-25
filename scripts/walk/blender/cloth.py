@@ -42,6 +42,55 @@ def lower(p, bones):
     return out
 
 
+def unridge(v, rest, bones, belt, seed):
+    """两条胳膊一齐放下，布往中间挤，胸口、后背正中会顶出一道笔直的棱，像拼接的缝。按整片的弧度抹平，另添几道不对称的浅褶。"""
+    v, torso = v.copy(), armness(rest, bones) < .3
+    top, dice = 1.40, np.random.default_rng(seed)
+    for side in (-1, 1):
+        ids = np.flatnonzero(torso & (v[:, 1] * side > .02) & (np.abs(v[:, 0]) < .125) & (v[:, 2] > belt - .02) & (v[:, 2] < top + .03))
+        if len(ids) < 200:
+            continue
+        x, y, z = v[ids].T
+        rows = np.arange(belt - .01, top + .03, .012)
+        fit = []
+        for q in rows:
+            m = np.abs(z - q) < .018
+            fit.append(np.polyfit(x[m], y[m], 4) if m.sum() > 24 else np.full(5, np.nan))
+        fit = np.array(fit)
+        good = np.isfinite(fit[:, 0])
+        fit = np.stack([np.interp(rows, rows[good], fit[good, i]) for i in range(5)], 1)
+        for _ in range(8):
+            fit[1:-1] = fit[1:-1] * .5 + (fit[:-2] + fit[2:]) * .25
+        c = np.stack([np.interp(z, rows, fit[:, i]) for i in range(5)], 1)
+        flat = (c * x[:, None] ** np.arange(4, -1, -1)).sum(1)
+        where = st(z, belt + .012, belt + .05) * (1 - st(z, top - .03, top + .02))
+        k = np.exp(-(x / .088) ** 4) * where
+        y = y + (flat - y) * k * .92
+        for at, lean, deep in ((.054, .16, .0019), (-.026, -.10, .0013), (-.078, .12, .0017)):
+            mid = at + dice.uniform(-.010, .010) + (z - 1.20) * lean
+            y = y + side * deep * where * np.exp(-((x - mid) / .021) ** 2) * (.55 + .45 * np.sin(z * 17 + seed + at * 60))
+        v[ids, 1] = y
+    return v
+
+
+def soften(p, n, far=.030):
+    """肩头抹圆：旧时衣服肩上没有接缝，胳膊放下来布在肩头顶出的那道棱要化开。只动肩头一小块，慢慢过渡到别处。"""
+    x, z = np.abs(p[:, 0]), p[:, 2]
+    w = st(x, .085, .125) * st(-x, -.245, -.205) * st(z, 1.24, 1.31)
+    out = p.copy()
+    for s in (1, -1):
+        on = np.where((w > .01) & (p[:, 0] * s > 0))[0]
+        near = np.where((x > .05) & (x < .29) & (z > 1.19) & (p[:, 0] * s > 0))[0]
+        near = near[::max(1, len(near) // 5000)]
+        for i in np.array_split(on, max(1, len(on) // 400)):
+            d = ((p[i][:, None] - p[near][None]) ** 2).sum(2)
+            k = np.exp(-d / (far * .55) ** 2) * (n[i] @ n[near].T > .2)
+            mean = k @ p[near] / k.sum(1)[:, None]
+            move = ((mean - p[i]) * n[i]).sum(1) + .0035  # 只沿着面往里外挪；磨平会缩进去一点，补回来
+            out[i] += n[i] * (move * w[i])[:, None]
+    return out
+
+
 def sew(look, female, table, profile, final):
     """算过一次就存下来，改脸改颜色不用重算布。"""
     import hashlib
@@ -56,6 +105,8 @@ def sew(look, female, table, profile, final):
     else:
         v, rest, faces, bones = simulate(look, female, table, profile, final)
         np.savez_compressed(kept, v=v, rest=rest, bones=bones, faces=np.array([list(f) + [-1] * (4 - len(f)) for f in faces]))
+    if not female and look['collar'] != 'open':
+        v = unridge(v, rest, bones, look.get('belt', 1.02), look.get('seed', 1))
     out = make('robe', v, faces)
     at = out.data.attributes.new('rest', 'FLOAT_VECTOR', 'POINT')
     at.data.foreach_set('vector', rest.astype('f4').ravel())

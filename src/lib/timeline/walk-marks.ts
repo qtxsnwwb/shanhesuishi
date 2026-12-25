@@ -6,30 +6,54 @@ import * as THREE from 'three';
 import { isLive, type City, type Mark } from './city-model';
 import { hue, type Paint } from './walk-parts';
 import { loadKit, type Kit } from './walk-kit';
+import { isOwn, nameSheet, ownPaint } from './walk-marks-skin';
+import { unfold } from './walk-marks-stamp';
 import { SHRINK, type Blocks } from './walk-space';
 import type { Signed } from './walk-signs';
 
 /** box：中心 x、z，宽、深；top 是顶面多高，low 是底面，turn 是自己再转多少，ramp 是坡（见 Blocks.add）。roof 是带坡的屋面（见 Blocks.roof）。 */
 export type Solid = { box?: [number, number, number, number]; roof?: [number, number, number, number]; top: number; low?: number; turn?: number; ramp?: boolean; eave?: number; half?: number; round?: boolean };
 const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing' };
+/** 有的年代另有一份，走到那一步才下载，免得别的年代白等。 */
+const MORE: Record<string, Array<{ from: number; file: string }>> = { 北京: [{ from: 4, file: 'beijing-qing' }, { from: 4, file: 'beijing-qing-b' }, { from: 4, file: 'beijing-qing-c' }] };
 const shelf: { now: Kit | null } = { now: null };
-/** 有地标数据的城才下载；还没登记的城没有文件。 */
-export const marksFile = (city: City) => (city.walk?.marks?.length && FILES[city.name] ? `marks/${FILES[city.name]}` : null);
-export const loadMarks = async (city: City) => { const file = marksFile(city); return file ? loadKit(file) : null; };
+/** 有地标数据的城才下载；还没登记的城没有文件。step 不写就是所有年代的。 */
+export const marksFiles = (city: City, step = 99) => (city.walk?.marks?.length && FILES[city.name] ? [FILES[city.name], ...(MORE[city.name] ?? []).filter(({ from }) => step >= from).map(({ file }) => file)].map((file) => `marks/${file}`) : []);
+/** 几份并成一份。 */
+export const joinKits = (kits: Kit[]): Kit | null => (kits.map(unfold).length < 2 ? kits[0] ?? null : { parts: Object.assign({}, ...kits.map(({ parts }) => parts)), extra: Object.fromEntries([...new Set(kits.flatMap(({ extra }) => Object.keys(extra)))].map((key) => { const all = kits.map(({ extra }) => extra[key]).filter((one) => one !== undefined); return [key, all.length > 1 && all.every((one) => typeof one === 'object' && !Array.isArray(one)) ? Object.assign({}, ...all) : all[0]]; })) });
+export const loadMarks = async (city: City, step?: number) => joinKits((await Promise.all(marksFiles(city, step).map(loadKit))).filter((kit): kit is Kit => Boolean(kit)));
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
 
 const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));
+/** 给沿街拼铺面用的：一件东西的零件、挡路的块、上什么料子。 */
+export const markPieces = piecesOf;
+export const markSolids = (part: string) => ((shelf.now?.extra.solid ?? {}) as Record<string, Solid[]>)[part] ?? [];
+export const markSkin = (name: Paint, paints: Record<Paint, THREE.Material>, coloured: boolean) => { const own = Boolean(paints.stone.userData.misty); const paint = (name as string) === 'q-name' ? nameSheet((shelf.now!.extra.names ?? []) as string[], own) : isOwn(name) ? ownPaint(name, own) : paints[name]; return coloured ? hue(paint) : paint; };
 /** 这一步有哪些地标，零件齐了的才算。 */
 export const marksOf = (city: City, step: number) => (city.walk?.marks ?? []).filter((mark) => isLive(mark, step) && piecesOf(mark.part).length > 0);
 
 /** 立一处地标。x、z、turn 是街景里的位置和朝向。 */
 export function setMark(mark: Mark, x: number, z: number, turn: number, tools: { group: THREE.Group; blocks: Blocks; paints: Record<Paint, THREE.Material>; lamps: Array<[number, number, number, number]>; signs: Signed[]; small: boolean }) {
-  const { group, blocks, paints, lamps, signs, small } = tools; const [s, c] = [Math.sin(turn), Math.cos(turn)]; const spot = (lx: number, lz: number) => [x + lx * c + lz * s, z - lx * s + lz * c] as const; const lod = new THREE.LOD(); lod.position.set(x, 0, z); lod.rotation.y = turn;
-  const level = (part: string, far: number) => { const one = new THREE.Group(); piecesOf(part).forEach(({ paint, shape }) => { const mesh = new THREE.Mesh(shape, shape.attributes.color ? hue(paints[paint]) : paints[paint]); mesh.castShadow = mesh.receiveShadow = true; one.add(mesh); }); if (one.children.length) lod.addLevel(one, far, .06); };
+  const { group, blocks, paints, lamps, signs, small } = tools; const [s, c] = [Math.sin(turn), Math.cos(turn)]; const spot = (lx: number, lz: number) => { const size = mark.scale ?? 1; return [x + (lx * c + lz * s) * size, z + (lz * c - lx * s) * size] as const; }; const up = mark.up ?? 0; const own = Boolean(paints.stone.userData.misty); const names = (shelf.now!.extra.names ?? []) as string[]; const skin = (name: Paint) => ((name as string) === 'q-name' ? nameSheet(names, own) : isOwn(name) ? ownPaint(name, own) : paints[name]); const lod = new THREE.LOD(); lod.position.set(x, up, z); lod.rotation.y = turn; const k = mark.scale ?? 1; lod.scale.setScalar(k);
+  const level = (part: string, far: number) => { const one = new THREE.Group(); piecesOf(part).forEach(({ paint, shape }) => { const mesh = new THREE.Mesh(shape, shape.attributes.color ? hue(skin(paint)) : skin(paint)); mesh.castShadow = mesh.receiveShadow = true; one.add(mesh); }); if (one.children.length) lod.addLevel(one, far, .06); };
   level(mark.part, 0); level(`${mark.part}~far`, mark.far ?? (small ? 45 : 80)); lod.updateMatrixWorld(true); group.add(lod);
   const extra = shelf.now!.extra as { solid?: Record<string, Solid[]>; lamps?: Record<string, Array<[number, number, number]>> };
-  (extra.solid?.[mark.part] ?? []).forEach((item) => { const [bx, bz] = spot(...((item.box ?? item.roof)!.slice(0, 2) as [number, number])); const [, , w, d] = (item.box ?? item.roof)!; const way = turn + (item.turn ?? 0); if (item.box) blocks.add(bx, bz, w, d, item.top, way, item.low ?? 0, item.ramp ?? false); else blocks.roof(bx, bz, w, d, way, item.low ?? 0, item.top, { eave: item.eave ?? item.low ?? 0, half: item.half ?? 0, ...(item.round ? { round: true } : {}) }); });
-  (extra.lamps?.[mark.part] ?? []).forEach(([lx, y, lz]) => { const [px, pz] = spot(lx, lz); lamps.push([px, y, pz, 0]); });
+  (extra.solid?.[mark.part] ?? []).forEach((item) => { const [bx, bz] = spot(...((item.box ?? item.roof)!.slice(0, 2) as [number, number])); const [, , w, d] = (item.box ?? item.roof)!; const way = turn + (item.turn ?? 0); if (item.box) blocks.add(bx, bz, w * k, d * k, item.top * k + up, way, (item.low ?? 0) * k + up, item.ramp ?? false); else blocks.roof(bx, bz, w * k, d * k, way, (item.low ?? 0) * k + up, item.top * k + up, { eave: (item.eave ?? item.low ?? 0) * k + up, half: (item.half ?? 0) * k, ...(item.round ? { round: true } : {}) }); });
+  (extra.lamps?.[mark.part] ?? []).forEach(([lx, y, lz]) => { const [px, pz] = spot(lx, lz); lamps.push([px, y * k + up, pz, 0]); });
   if (mark.name && mark.text) signs.push({ name: mark.name, kind: mark.kind ?? '名胜', text: mark.text, x, z, turn, sight: mark.sight !== false, reach: mark.reach ?? 14, high: mark.high ?? 9 });
 }
+/** 立在山上的（up）：山顶按它的底修平，四面顺坡接下去，免得亭子半边悬空。room 是每一点离山脚、离平地房子还有多远。 */
+export function seatMarks(marks: Mark[], hill: { x0: number; z0: number; cell: number; nx: number; nz: number; high: Float32Array }, room: (id: number) => number, inside: (x: number, z: number) => boolean) {
+  const solid = (shelf.now?.extra.solid ?? {}) as Record<string, Solid[]>;
+  const pads = marks.filter((mark) => mark.up && mark.at && inside(mark.at[0] / SHRINK, mark.at[1] / SHRINK)).map((mark) => { const low = (solid[mark.part] ?? []).filter((item) => item.box && !item.low); const reach = (k: 0 | 1) => Math.max(3, ...low.map((item) => { const [c, s] = [Math.abs(Math.cos(item.turn ?? 0)), Math.abs(Math.sin(item.turn ?? 0))]; const [, , w, d] = item.box!; return Math.abs(item.box![k]) + (k ? w * s + d * c : w * c + d * s) / 2; })); return { x: mark.at![0] / SHRINK, z: mark.at![1] / SHRINK, up: mark.up!, hx: reach(0) * (mark.scale ?? 1), hz: reach(1) * (mark.scale ?? 1) }; });
+  if (!pads.length) return; const { x0, z0, cell, nx, high } = hill;
+  high.forEach((was, id) => {
+    const [x, z] = [x0 + (id % nx) * cell, z0 + Math.floor(id / nx) * cell]; const near = pads.map((pad) => { const [a, b] = [Math.abs(x - pad.x), Math.abs(z - pad.z)]; return { pad, share: Math.max(a / pad.hx, b / pad.hz), out: Math.hypot(Math.max(0, a - pad.hx - cell), Math.max(0, b - pad.hz - cell)) }; });
+    const on = near.filter(({ out }) => out === 0).sort((p, q) => p.share - q.share)[0]; if (on) { high[id] = on.pad.up; return; }
+    high[id] = Math.max(was, Math.min(Math.max(0, room(id)) * 1.5, Math.max(...near.map(({ pad, out }) => pad.up - out * .95))));
+  });
+}
+/** 每座地标的外框（街景米，照自己的朝向量），看远山被不被它挡住用。 */
+export type MarkBox = { x: number; z: number; turn: number; min: [number, number, number]; max: [number, number, number] };
+export const markBoxes = (city: City, step: number): MarkBox[] => marksOf(city, step).flatMap((mark) => { const at = markAt(mark); if (!at) return []; const box = new THREE.Box3(); piecesOf(mark.part).forEach(({ shape }) => { if (!shape.boundingBox) shape.computeBoundingBox(); box.union(shape.boundingBox!); }); const up = mark.up ?? 0; return box.max.y < 3.5 || box.max.y - box.min.y < 2.5 ? [] : [{ x: at[0], z: at[1], turn: mark.turn ?? 0, min: [box.min.x, Math.min(0, box.min.y) + up, box.min.z], max: [box.max.x, box.max.y + up, box.max.z] }]; });
 export const markAt = (mark: Mark) => (mark.at ? ([mark.at[0] / SHRINK, mark.at[1] / SHRINK] as const) : null);
