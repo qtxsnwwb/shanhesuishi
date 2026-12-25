@@ -73,6 +73,24 @@ def unridge(v, rest, bones, belt, seed):
     return v
 
 
+def soften(p, n, far=.030):
+    """肩头抹圆：旧时衣服肩上没有接缝，胳膊放下来布在肩头顶出的那道棱要化开。只动肩头一小块，慢慢过渡到别处。"""
+    x, z = np.abs(p[:, 0]), p[:, 2]
+    w = st(x, .085, .125) * st(-x, -.245, -.205) * st(z, 1.24, 1.31)
+    out = p.copy()
+    for s in (1, -1):
+        on = np.where((w > .01) & (p[:, 0] * s > 0))[0]
+        near = np.where((x > .05) & (x < .29) & (z > 1.19) & (p[:, 0] * s > 0))[0]
+        near = near[::max(1, len(near) // 5000)]
+        for i in np.array_split(on, max(1, len(on) // 400)):
+            d = ((p[i][:, None] - p[near][None]) ** 2).sum(2)
+            k = np.exp(-d / (far * .55) ** 2) * (n[i] @ n[near].T > .2)
+            mean = k @ p[near] / k.sum(1)[:, None]
+            move = ((mean - p[i]) * n[i]).sum(1) + .0035  # 只沿着面往里外挪；磨平会缩进去一点，补回来
+            out[i] += n[i] * (move * w[i])[:, None]
+    return out
+
+
 def sew(look, female, table, profile, final):
     """算过一次就存下来，改脸改颜色不用重算布。"""
     import hashlib
