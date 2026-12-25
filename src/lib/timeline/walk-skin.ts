@@ -3,6 +3,7 @@
  *  没有显卡加速的机器，或者贴图没下载成功，就不用这一套，仍用 walk-parts.ts 里现画的老料子。 */
 import * as THREE from 'three';
 import { facadeSkin } from './walk-facade';
+import { FOLK, withFolk } from './walk-shade';
 import type { Era, Paint } from './walk-parts';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
@@ -47,17 +48,17 @@ const AMBIENT = `
   #endif`;
 /** 影子边上的柔化：三乘三个点按落在哪一格加权，比自带的十六个点省将近一半。只换我们自己料子里的这一段。 */
 const softShade = () => {
-  const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return whole;
-  return `${whole.slice(0, from)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return withFolk(whole);
+  return withFolk(`${whole.slice(0, from)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 cell = vec2(1.0) / shadowMapSize; vec2 at = shadowCoord.xy * shadowMapSize; vec2 f = fract(at); vec2 mid = (floor(at) + .5) * cell; vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y); shadow = 0.0;
       for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i] * wy[j] * texture2DCompare(shadowMap, mid + vec2(float(i) - 1.0, float(j) - 1.0) * cell, shadowCoord.z);
       shadow *= .25;
-    ${whole.slice(to)}`;
+    ${whole.slice(to)}`);
 };
 /** 给一种料子套上共用的雾和世界坐标，再加上它自己的画法。name 要各不相同，不然显卡程序会串。 */
 export function coat<T extends THREE.Material>(material: T, name: string, { head = '', vertex = [], pixel = '', paint = [], uniforms = {} }: Coat = {}): T {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, AIR, uniforms);
+    Object.assign(shader.uniforms, AIR, FOLK, uniforms);
     shader.vertexShader = `varying vec3 vWp; varying vec3 vWn; uniform float uTime;\n${head}\n${shader.vertexShader}`;
     for (const [from, to] of vertex) shader.vertexShader = shader.vertexShader.replace(from, to);
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
