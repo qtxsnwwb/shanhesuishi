@@ -232,7 +232,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
     }, 30));
     const bridge = isHongqiao(city) && !sample ? loadHongqiao().then((kit) => { sample = kit; }) : null;
     if (weak) { if (bridge) void bridge.then(begin); else begin(); return; }
-    void Promise.all([skins === undefined ? loadSkins(small) : skins, loadCast(dressOf(next), chooser.id, looksHere(next)), loadProps(eraOf(dressOf(next))), loadBuild(eraOf(dressOf(next))), loadMarks(city), bridge]).then(([got, crew, things, trims, own]) => { if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; if (got) enrich(); } folks = skins ? crew : null; props = things; build = trims; useMarks(skins ? own : null); begin(); });
+    void Promise.all([skins === undefined ? loadSkins(small) : skins, loadCast(dressOf(next), chooser.id, looksHere(next)), loadProps(eraOf(dressOf(next))), loadBuild(eraOf(dressOf(next))), loadMarks(city, next), bridge]).then(([got, crew, things, trims, own]) => { if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; if (got) enrich(); } folks = skins ? crew : null; props = things; build = trims; useMarks(skins ? own : null); begin(); });
   }
   /** 换早晚：天色、日头、雾、灯；夜里没有夜市的城，街上就没人。 */
   function setHour(next: Hour) {

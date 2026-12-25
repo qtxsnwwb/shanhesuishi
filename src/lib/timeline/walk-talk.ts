@@ -3,6 +3,7 @@
 
 /** 人的样子：守门的兵、铺子跟前的人、挑担的、男子、女子、僧人、老人；all 是人人都知道的事，谁都可能说。 */
 import { COURT, type Court } from './walk-precinct';
+import { QING_TALKS } from './walk-qing';
 /** pilgrim 香客，buyer 买东西的客人，farmer 农人；宫里、衙门里的人见 walk-precinct。 */
 export type Look = 'guard' | 'shop' | 'porter' | 'man' | 'woman' | 'monk' | 'elder' | 'farmer' | 'pilgrim' | 'buyer' | Court;
 /** 一种身份在某几个年代会说的话。steps 从第几步到第几步（从 0 数）。 */
@@ -15,6 +16,7 @@ const chat = (city: string, steps: [number, number], look: Look, called: string,
 const everyone = (city: string, steps: [number, number], ...says: Array<[string, string]>) => people(city, steps, 'all', '', ...says);
 
 export const TALKS: Talk[] = [
+  ...QING_TALKS,
   // ---- 汉长安 ----
   everyone('汉长安', [0, 1], ['太上皇住在宫里想老家，皇帝就照着家乡的样子造了新丰，把杀猪卖酒的老街坊都搬来陪他。', '《西京杂记》卷二']),
   people('汉长安', [0, 0], 'shop', '做买卖的', ['天下刚平定，高祖就定了规矩：做买卖的不许穿丝绸，不许坐车，还要多交税。', '《史记·平准书》']),

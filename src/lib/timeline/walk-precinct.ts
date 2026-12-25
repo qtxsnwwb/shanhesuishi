@@ -1,6 +1,7 @@
 /** 城里每一处该有什么人：宫里是侍卫、内侍、宫女、妃嫔，衙署是官员，寺庙是僧人和香客，集市是店家和买家，坊里是街坊，城外是农人。
  *  宫里一般前头办公、后头住人：官员只到前朝，妃嫔只在后宫。人数和比例是示意。 */
 import { isLive, type City, type CityZone, type Point } from './city-model';
+import { QING_AREAS } from './walk-qing';
 import { inRing, SHRINK, toWalk } from './walk-space';
 
 /** 宫里、衙门里的人：侍卫、内侍、宫女、妃嫔、官员、太学生。 */
@@ -23,6 +24,7 @@ export const MIX: Record<Area | 'street', Mix> = {
 type Rule = Area | 'palace' | null;
 /** 和一般情形不一样的地方；null 按街上算。写数组就是每一步一个。 */
 const SPECIAL: Record<string, Rule | Rule[]> = {
+  ...QING_AREAS,
   '汉长安/前殿': 'front', '汉长安/武库': 'store', '汉长安/明堂辟雍': 'altar', '汉长安/王莽九庙': 'altar',
   '汉魏洛阳/太仓': 'store', '汉魏洛阳/太学': 'school', '汉魏洛阳/华林园': 'garden', '汉魏洛阳/四夷馆': 'ward', '汉魏洛阳/金墉城': [null, null, 'fort', null, 'fort', null], '汉魏洛阳/灵台': ['altar', null, 'altar', null, null, null], '汉魏洛阳/明堂': 'altar', '汉魏洛阳/辟雍': 'altar', '汉魏洛阳/白马寺': 'temple', '汉魏洛阳/永宁寺塔': 'temple',
   '邺城/铜雀台': 'garden', '邺城/金虎台': 'garden', '邺城/冰井台': 'garden', '邺城/铜爵园': 'garden', '邺城/华林苑': 'garden', '邺城/戚里': 'ward',
@@ -32,7 +34,7 @@ const SPECIAL: Record<string, Rule | Rule[]> = {
   '隋唐洛阳/明堂': 'front', '隋唐洛阳/天堂': 'front',
   '汴京/延福宫': 'garden', '汴京/艮岳': 'garden', '汴京/琼林苑': 'park', '汴京/大相国寺': ['temple', 'temple', 'fair', 'fair', 'temple', 'temple'], // 琼林苑三月开放、相国寺每月开几次市，见《东京梦华录》卷七、卷三
   '临安/太学': 'school', '临安/西湖书院': 'school', '临安/太庙': 'altar', '临安/景灵宫': 'altar', '临安/朝天门': null,
-  '北京/皇城': 'yard', '北京/元皇城': ['yard', 'sealed', null, null], '北京/元大内': ['palace', 'sealed', null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明太祖实录》
+  '北京/皇城': ['yard', 'yard', 'yard', 'yard', null], '北京/元皇城': ['yard', 'sealed', null, null], '北京/元大内': ['palace', 'sealed', null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明太祖实录》
 };
 /** 打过仗、荒了的年代：街上剩几成人。fields 是城里也成了农田。 */
 const RUINS: Record<string, Record<number, { left: number; fields?: true }>> = { 汉长安: { 4: { left: .35 } }, 汉魏洛阳: { 1: { left: .2 }, 3: { left: .3 }, 5: { left: .4, fields: true } }, 邺城: { 4: { left: .4 } }, 建康: { 5: { left: .5, fields: true } }, 隋唐长安: { 3: { left: .5 } }, 隋唐洛阳: { 4: { left: .4 } } };

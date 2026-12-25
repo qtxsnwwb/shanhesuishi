@@ -42,7 +42,7 @@ export type Sign = Span & { name: string; /** 牌子上写的字，不写就用�
 /** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开（和 zone 一起写：那块地不盖通用的，地标挪到 at）；
  *  gate：立在这座城门（宫门）正中，正面朝城外，bare 是原来的城楼不盖了，由它来盖（城台顶高：城门 8.95、宫门 8.35）；bridge：整座桥换成它，零件的 x 顺着桥，rise 是桥面正中拱多高。
  *  name、text 有了就能走近看说明，也列进名胜（sight: false 不列）；和地块同名的不用写。reach 是离多近算到了（街景里的米），high 是名牌多高，far 是多远换成粗的。 */
-export type Mark = Span & { part: string; zone?: string; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 铺在地上的石板路多宽、多长（街景里的米）：上头不种树、不摆东西。 */ paved?: [number, number]; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
+export type Mark = Span & { part: string; zone?: string; /** 离地多高（街景里的米）：立在石台、山顶上的。 */ up?: number; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 铺在地上的石板路多宽、多长（街景里的米）：上头不种树、不摆东西。 */ paved?: [number, number]; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
 export type City = {
   name: string;
   order: number;
@@ -95,7 +95,7 @@ export type City = {
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
-    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming'>;
+    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming' | 'qing'>;
     /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */
     skyline?: Array<{ name: string; from: number; to: number; high: number }>;
     /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */
