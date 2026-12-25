@@ -640,7 +640,7 @@ def bamboo(S):
                     glazed(S, k - 1.4, k - 1.4, 1.9, 'tent', G_GREEN, G_YELLOW)
     for s in (1, -1):
         gallery(S, (s * 3.4, 0), (s * 7.0, 0), .5, 2.2, 2.6, tile='pot', color=G_GREEN, trim='pot', tcolor=G_YELLOW, bay=1.8)
-    for key in [k for k in S.bag if k[0] == 'red']:  # 游廊的柱子也是竹子的颜色，不刷红
+    for key in [k for k in S.bag if k[0] == 'wood']:  # 游廊的柱子也是竹子的颜色，不刷红
         S.put('timber', S.bag.pop(key), color=0x9a7a3c)
 
 
