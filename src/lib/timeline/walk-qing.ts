@@ -10,7 +10,7 @@ export const QING_AREAS: Record<string, Area | null | Array<Area | null>> = {
   '北京/国子监': 'school', '北京/太庙': 'altar', '北京/社稷坛': 'altar', '北京/寿皇殿': 'sealed', '北京/景山': [null, null, 'garden', 'garden', 'sealed'], '北京/琼华岛': 'garden', '北京/天主堂': 'office', '北京/隆福寺': 'fair', '北京/护国寺': 'fair',
 };
 
-export type QingRole = 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'maid' | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'player' | 'lama' | 'monk' | 'envoy';
+export type QingRole = 'banner' | 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'maid' | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'player' | 'lama' | 'monk' | 'envoy';
 /** at 是米（和城市数据一样），faces 是脸朝哪边（0 朝南，转一圈是 2π）；many 是这一处站几个。why 是凭什么放在这里。 */
 export type QingSpot = { role: QingRole; at: Point; faces: number; many: number; why: string };
 const spot = (role: QingRole, x: number, y: number, faces: number, many: number, why: string): QingSpot => ({ role, at: [x, y], faces, many, why });
@@ -18,6 +18,7 @@ const [S, E, N, W] = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 export const QING_SPOTS: QingSpot[] = [
   spot('guard', 3440, 3595, S, 4, '太和殿前的侍卫，《燕行纪》卷三'), spot('military', 3420, 3620, N, 6, '太和殿院里按品级山站班，《日下旧闻考》卷十一'), spot('civil', 3505, 3620, N, 6, '同上'),
   spot('bannerman', 5550, 2850, S, 2, '大市街的住户，内城住八旗，《日下旧闻考》卷三十七'), spot('bannerwoman', 5518, 2742, S, 2, '同上'),
+  spot('banner', 3435, 3975, S, 4, '布甲是大阅合操时穿的，午门前只摆这一小队，示意；甲的样子见《皇朝礼器图式》卷十三'), spot('banner', 3491, 3975, S, 4, '同上'),
   spot('eunuch', 3440, 3215, S, 2, '内廷当差，《国朝宫史》'), spot('maid', 3490, 3215, S, 2, '示意'), spot('envoy', 3420, 4180, N, 4, '使臣在午门外行礼，《燕行纪》卷三'), spot('civil', 3505, 4180, N, 4, '午门外等候上朝，《燕行纪》卷二'),
   spot('bannerman', 5535, 1535, E, 3, '内城住八旗，《日下旧闻考》卷三十七'), spot('bannerwoman', 5535, 1575, E, 2, '同上'), spot('bannerman', 1790, 2900, W, 3, '同上'),
   spot('lama', 5312, 460, S, 4, '雍和宫，《日下旧闻考》卷二十'), spot('monk', 5310, 2510, S, 3, '隆福寺，《日下旧闻考》卷四十五'), spot('scholar', 4968, 425, N, 4, '国子监，《日下旧闻考》卷六十六'), spot('missionary', 1540, 5245, S, 1, '宣武门内天主堂，《日下旧闻考》卷四十九'),

@@ -724,8 +724,6 @@ export function makePerson(dress: Dress = 'tang', fine = 1) {
   const limb = (x: number, y: number) => { const pivot = new THREE.Group(); pivot.position.set(x, y, 0); pivot.userData.swing = (y > 1 ? -1 : 1) * Math.sign(x); body.add(pivot); return pivot; };
   const arms = [1, -1].map((s) => { const pivot = limb(s * .245, 1.36); pivot.rotation.z = s * .1; add(pivot, new THREE.CylinderGeometry(.062, look.sleeve, .56, seg(10)).translate(0, -.27, 0), robe); add(pivot, new THREE.SphereGeometry(.048, seg(8), seg(8)), skin, 0, -.58, 0); return pivot; });
   const legs = [1, -1].map((s) => { const pivot = limb(s * .1, .66); add(pivot, new THREE.CylinderGeometry(.078, .066, .58, seg(9)).translate(0, -.29, 0), black); add(pivot, new THREE.BoxGeometry(.115, .09, .27), black, 0, -.61, .055); return pivot; });
-  const shade = add(group, new THREE.CircleGeometry(.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .34, depthWrite: false }), 0, .03);
-  shade.renderOrder = 1;
   const mix = (from: number, to: number, k: number) => from + (to - from) * k;
   /** 在水里的样子：不动时直着身子踩水，只露肩膀和头；往前游时放平身子，两臂往前伸、往两边划，像蛙泳。k 是下水的程度，beat 是划水的节拍，low 是钻桥洞时压低多少。 */
   const swim = (k: number, go: number, beat: number, low: number) => {
@@ -734,18 +732,18 @@ export function makePerson(dress: Dress = 'tang', fine = 1) {
     arms.forEach((arm, i) => { const s = i ? -1 : 1; arm.rotation.x = mix(arm.rotation.x, mix(-.55, 0, go), k); arm.rotation.z = mix(arm.rotation.z, s * mix(1.15 + Math.sin(beat) * .3, mix(2.85, 1.05, pull), go), k); });
     legs.forEach((leg, i) => { const s = i ? -1 : 1; leg.rotation.x = mix(leg.rotation.x, Math.sin(beat * 2 + i * Math.PI) * mix(.35, .12, go), k); leg.rotation.z = s * mix(.12, .5 * (1 - pull), go) * k; });
   };
-  /** air：离开地面时收腿张臂；影子留在地上，ground 是脚离地多高。wet 见 swim。 */
-  const step = (walked: number, pace: number, air = false, ground = 0, wet?: { k: number; go: number; beat: number; low: number }) => {
-    body.position.z = 0; head.rotation.x = 0; legs.forEach((leg) => { leg.rotation.z = 0; }); shade.visible = !wet || wet.k < .3;
-    stride(walked, pace, air, ground); if (wet) swim(wet.k, wet.go, wet.beat, wet.low);
+  /** air：离开地面时收腿张臂。wet 见 swim。影子归 walk-shade.ts 管。 */
+  const step = (walked: number, pace: number, air = false, wet?: { k: number; go: number; beat: number; low: number }) => {
+    body.position.z = 0; head.rotation.x = 0; legs.forEach((leg) => { leg.rotation.z = 0; });
+    stride(walked, pace, air); if (wet) swim(wet.k, wet.go, wet.beat, wet.low);
   };
-  const stride = (walked: number, pace: number, air: boolean, ground: number) => {
-    shade.position.y = .03 - ground; arms.forEach((arm, i) => { arm.rotation.z = (i ? -1 : 1) * (air ? .7 : .1); });
+  const stride = (walked: number, pace: number, air: boolean) => {
+    arms.forEach((arm, i) => { arm.rotation.z = (i ? -1 : 1) * (air ? .7 : .1); });
     if (air) { legs[0].rotation.x = -.75; legs[1].rotation.x = .45; arms[0].rotation.x = -.5; arms[1].rotation.x = -.3; body.position.y = 0; body.rotation.x = .06; return; }
     const swing = Math.sin(walked * 2.1) * Math.min(1, pace); const wide = .42 + .3 * Math.max(0, pace - 1);
     legs[0].rotation.x = swing * wide; legs[1].rotation.x = -swing * wide; arms[0].rotation.x = -swing * wide * .95; arms[1].rotation.x = swing * wide * .95;
     body.position.y = Math.abs(Math.cos(walked * 2.1)) * .035 * Math.min(1, pace); body.rotation.x = .05 * Math.max(0, pace - 1);
   };
   const dispose = () => { group.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); (part.material as THREE.Material).dispose(); } }); group.removeFromParent(); };
-  return { group, body, robe, step, dispose };
+  return { group, body, robe, casters: undefined as THREE.Group | undefined, step, dispose };
 }

@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadKit, type Kit } from './walk-kit';
 import { faceOf, figure, maneOf, pivots, type Figure, type Folk, type Stroller } from './walk-people';
+import { ghost } from './walk-shade';
 import { coat } from './walk-skin';
 
-export type QingRole = 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'yellow' | 'banner' | 'maid' | 'consort' | 'dame'
+export type QingRole = 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'yellow' | 'banner' | 'sentry' | 'maid' | 'consort' | 'dame'
   | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'farmer' | 'elder' | 'boy' | 'girl' | 'lama' | 'monk' | 'player' | 'playerlady';
 
 // ---------- 颜色 ----------
@@ -42,6 +43,8 @@ const LOOKS: Record<QingRole, Look> = {
   guard: { body: 'ma', heads: ['guard', 'ranger'], gear: ['nuan', 'ling', 'dao'], scalp: 'shave', main: [0x3a5478, 0x4a5a6a], second: [0x2a3450], swing: .3 },
   yellow: { body: 'ma', heads: ['ranger', 'guard'], gear: ['nuan', 'ling', 'dao'], scalp: 'shave', main: [0x33507e], second: [0xd9a628], swing: .3 },
   banner: { body: 'jia', heads: ['guard'], gear: ['kui', 'mao'], scalp: 'shave', main: BANNERS.map((one) => one.main), second: BANNERS.map((one) => one.second), swing: .12 },
+  // 守城门、宫门的旗兵：平日没查到明文，按石青马褂、暖帽、挂腰刀画，不戴花翎；布甲留给大阅的样子。示意
+  sentry: { body: 'ma', heads: ['guard', 'ranger'], gear: ['nuan', 'dao'], scalp: 'shave', main: [0x3f5674, 0x4a5a6a, 0x46586c], second: [0x2a3450], swing: .12 },
   maid: { body: 'qi', female: true, heads: ['girl', 'lady', 'swords'], gear: ['erba', 'hua', 'longhua'], scalp: 'comb', main: [0x5f8a78, 0x7a92a4, 0x5f8a78], second: [0x33475a], swing: .4 },
   consort: { body: 'qi', female: true, heads: ['lady'], gear: ['guan', 'chaonv', 'longhua'], scalp: 'comb', main: [0xc9922c, 0xb8862c], second: [0x26304e], deco: [4, 4], swing: .2 },
   dame: { body: 'qi', female: true, heads: ['lady', 'girl'], gear: ['erba', 'zhu', 'longhua'], scalp: 'comb', main: [0xa8485a, 0x4a6f94, 0x7f5f8f, 0x3f7a70], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
@@ -64,7 +67,7 @@ const LOOKS: Record<QingRole, Look> = {
 };
 /** 走来走去的每一种人，在清朝是哪几种，各占多少。 */
 const CROWD: Partial<Record<Folk, Array<[QingRole, number]>>> & { man: Array<[QingRole, number]> } = {
-  man: [['bannerman', 27], ['scholar', 26], ['worker', 26], ['vendor', 10], ['boy', 11]], woman: [['bannerwoman', 42], ['hanwoman', 46], ['girl', 12]], porter: [['porter', 1]], guard: [['banner', 1]], monk: [['monk', 7], ['lama', 3]], elder: [['elder', 1]], farmer: [['farmer', 1]],
+  man: [['bannerman', 27], ['scholar', 26], ['worker', 26], ['vendor', 10], ['boy', 11]], woman: [['bannerwoman', 42], ['hanwoman', 46], ['girl', 12]], porter: [['porter', 1]], guard: [['sentry', 1]], monk: [['monk', 7], ['lama', 3]], elder: [['elder', 1]], farmer: [['farmer', 1]],
   warden: [['guard', 92], ['yellow', 8]], official: [['civil', 56], ['military', 42], ['missionary', 2]], eunuch: [['eunuch', 1]], maid: [['maid', 1]], consort: [['consort', 45], ['dame', 55]], student: [['scholar', 1]],
 };
 const [FOLKS, SHOP] = [Object.keys(CROWD) as Folk[], { man: 'scholar', woman: 'hanwoman' } as Partial<Record<Folk, QingRole>>];
@@ -182,12 +185,13 @@ export function lashOf(mane: THREE.BufferGeometry | undefined): THREE.BufferGeom
 // ---------- 满街的人 ----------
 const HAT_UP = new THREE.Matrix4().makeTranslation(0, 1.585, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(new THREE.Matrix4().makeTranslation(0, -1.585, 0));
 const MALE_HATS = ['nuan', 'ling', 'guapi', 'zhan', 'kui', 'lamahat'];
-type Pool = { room: number; n: number; meshes: THREE.InstancedMesh[]; gait: THREE.InstancedBufferAttribute; ways: THREE.InstancedBufferAttribute; dyeA: THREE.InstancedBufferAttribute; dyeB: THREE.InstancedBufferAttribute; palm: THREE.InstancedBufferAttribute };
+type Pool = { /** 影子图里的替身。 */ dark: THREE.InstancedMesh[]; room: number; n: number; meshes: THREE.InstancedMesh[]; gait: THREE.InstancedBufferAttribute; ways: THREE.InstancedBufferAttribute; dyeA: THREE.InstancedBufferAttribute; dyeB: THREE.InstancedBufferAttribute; palm: THREE.InstancedBufferAttribute };
 type Walker = Stroller & { /** 指定是哪一种人；不写就按 kind 抽。 */ role?: QingRole; as?: string };
 /** 头一种随机数挑身份，后几种挑颜色、脸、帽子，互不相干。 */
 const luckOf = (one: Stroller, k: number) => { const v = Math.sin(one.color * 12.9898 + one.look * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
 
 export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
+  /** 近处的人在影子图里的替身：用省面的身子，位置和步子跟正身共用。 */ const casters = new THREE.Group();
   const group = new THREE.Group(); const own: Dispose[] = []; const pools = new Map<string, [near: Pool, far: Pool]>(); const parts = set.gear.parts; const long = Number(set.gear.extra.long ?? .78);
   const keep = <T extends Dispose>(one: T) => { own.push(one); return one; };
   const standing = (body: string) => { const { arm, slim } = (set.bodies[body]?.kit.extra ?? {}) as { arm?: string; slim?: number[] }; const wide = arm === 'wide'; return { uPivot: { value: pivots(wide, slim ?? [.91, .95]) }, uFold: { value: wide ? .5 : 0 } }; };
@@ -196,11 +200,13 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     const before = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, uniforms); before.call(material, shader, renderer); shader.fragmentShader = `${pixel}\n${shader.fragmentShader}`; for (const [from, to] of swaps) shader.fragmentShader = shader.fragmentShader.replace(from, to); };
     material.customProgramCacheKey = () => key; return keep(material);
   };
-  const pool = (key: string, make: () => Array<[near: THREE.BufferGeometry, far: THREE.BufferGeometry | null, THREE.Material]>) => {
+  const pool = (key: string, make: () => Array<[near: THREE.BufferGeometry, far: THREE.BufferGeometry | null, THREE.Material]>, bones: () => Record<string, THREE.IUniform>) => {
     let pair = pools.get(key); if (pair) return pair; const shapes = make();
     pair = [false, true].map((far) => {
-      const room = far ? most : Math.min(14, most); const four = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(room * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const row: Pool = { room, n: 0, meshes: [], gait: four(3), ways: four(4), dyeA: four(3), dyeB: four(4), palm: four(3) };
+      const room = far ? most : Math.min(14, most); const four = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(room * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const row: Pool = { dark: [], room, n: 0, meshes: [], gait: four(3), ways: four(4), dyeA: four(3), dyeB: four(4), palm: four(3) };
       for (const [close, away, material] of shapes) { const from = far ? away : close; if (!from) continue; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB', 'palm'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = keep(new THREE.InstancedMesh(shape, material, room)); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); row.meshes.push(mesh); }
+      if (!far) { const night = ghost(); night.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace(...VERTEX[1]); }; fit(night, bones(), 'qing-ghost');
+        shapes.forEach(([close, away]) => { const from = away ?? close; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB', 'palm'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = new THREE.InstancedMesh(shape, night, 1); mesh.instanceMatrix = row.meshes[0].instanceMatrix; mesh.count = 0; mesh.frustumCulled = false; casters.add(mesh); row.dark.push(mesh); }); }
       return row;
     }) as [Pool, Pool]; pools.set(key, pair); return pair;
   };
@@ -208,7 +214,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     const { kit, map, relief } = set.bodies[name]; const joined = (far: string) => { const both = [kit.parts[`body${far}`], kit.parts[`hat${far}`]].filter(Boolean); return both.length > 1 ? keep(mergeGeometries(both)!) : both[0]; };
     const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\nfloat main_; diffuseColor.rgb = wear(diffuseColor.rgb, diffuseColor.a, texture2D(normalMap, vNormalMapUv).b, main_); diffuseColor.rgb = embroider(diffuseColor.rgb, main_) * vTone; diffuseColor.a = 1.0;'], ['#include <normal_fragment_maps>', RELIEF]] });
     return [[joined(''), joined('~far'), fit(cloth, { ...standing(name), uOld: { value: name.includes('/') ? 1 : 0 } }, 'qing-cloth')]];
-  });
+  }, () => standing(name));
   /** 额头正中是什么颜色：头皮、手都照它来，换了新脸也跟着变。 */
   const fleshes = new Map<string, THREE.Color>(); const fleshOf = (name: string) => {
     if (!fleshes.has(name)) { const { kit, map } = set.heads[name]; const shape = kit.parts['face~mid']; const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')]; let [best, far] = [0, 9]; for (let i = 0; i < at.count; i += 1) { const d = Math.hypot(at.getX(i) - .018, at.getY(i) - 1.636, at.getZ(i) - .085); if (d < far) { far = d; best = i; } }
@@ -220,7 +226,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     const head = set.heads[name]; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
     const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: !ours ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: !ours ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
     return [[head.kit.parts['face~mid'], head.kit.parts['face~far'], skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
-  });
+  }, () => ({ ...standing(''), uThin: { value: !ours ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }));
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {
     const joined = (far: string) => {
       const list = names.filter((name) => name !== 'bare').map((name) => { const from = parts[`${name}${far}`]; if (!from || !MALE_HATS.includes(name)) return from; return keep(from.clone().applyMatrix4(HAT_UP)); }).filter(Boolean);
@@ -230,7 +236,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     const old = new THREE.Color(look.hair ?? 0xffffff).multiplyScalar(look.hair ? 14 : 1);
     const material = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'qing-gear', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${TINT} uniform vec3 uHair;`, uniforms: { uHair: { value: old } }, paint: [['#include <color_fragment>', 'float mark = vColor.a; float strand = 1.0 - smoothstep(.10, .16, abs(mark - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, mark) * mix(vec3(1.0), uHair, strand);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
     return [[joined(''), joined('~far'), fit(material, standing(look.body), 'qing-gear')]];
-  });
+  }, () => standing(look.body));
   // 用得着的先建好，免得走着走着卡一下
   type Ready = { look: Look; body: [Pool, Pool]; faces: Array<[Pool, Pool]>; gears: Array<[Pool, Pool]> }; const ready = new Map<QingRole, Ready | null>();
   const choices = (gear: Look['gear'] = []) => gear.reduce<string[][]>((lists, one) => lists.flatMap((list) => (Array.isArray(one) ? one : [one]).map((name) => [...list, name])), [[]]);
@@ -241,8 +247,8 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   (Object.keys(LOOKS) as QingRole[]).forEach(prepare);
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; const [a, b, hand] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const place = (pair: [Pool, Pool], near: boolean, one: Walker, look: Look, cell: number, tone: number) => {
-    const row = near && pair[0].n < pair[0].room ? pair[0] : pair[1]; if (row.n >= row.room) return; const i = row.n; row.n += 1; row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn));
-    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? .72 : .42) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b);
+    const row = near && pair[0].n < pair[0].room ? pair[0] : pair[1]; if (row.n >= row.room) return false; const i = row.n; row.n += 1; row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn));
+    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? .72 : .42) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b); return row.dark.length > 0;
   };
   /** 十三米以内用细的，远处用省面的。 */
   const draw = (folks: Walker[], me: { x: number; z: number }) => {
@@ -252,12 +258,12 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       const k = role === 'banner' ? post.bannerAt(one.x, one.z) % 8 : Math.floor(luckOf(one, 2) * look.main.length); const j = look.second.length === look.main.length ? k : Math.floor(luckOf(one, 3) * look.second.length); a.setHex(look.main[k]); b.setHex(look.second[j]);
       turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size * (look.size ?? 1))); const tone = .92 + one.look * .13; const cell = look.deco?.[k] ?? -1;
       const who = Math.floor(luckOf(one, 4) * faces.length); hand.copy(fleshOf(look.heads[who])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);
-      place(body, near, one, look, cell, tone); place(faces[who], near, one, look, -1, tone); if (gears.length) place(gears[Math.floor(luckOf(one, 5) * gears.length)], near, one, look, -1, tone);
+      one.real = place(body, near, one, look, cell, tone); place(faces[who], near, one, look, -1, tone); if (gears.length) place(gears[Math.floor(luckOf(one, 5) * gears.length)], near, one, look, -1, tone);
     }
-    pools.forEach((pair) => pair.forEach((row) => { [row.gait, row.ways, row.dyeA, row.dyeB, row.palm].forEach((one) => { one.needsUpdate = true; }); row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); }));
+    pools.forEach((pair) => pair.forEach((row) => { [row.gait, row.ways, row.dyeA, row.dyeB, row.palm].forEach((one) => { one.needsUpdate = true; }); row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); row.dark.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; }); }));
   };
-  return { group, draw, dispose: () => { own.forEach((one) => one.dispose()); group.removeFromParent(); } };
+  return { group, casters, draw, dispose: () => { own.forEach((one) => one.dispose()); group.removeFromParent(); casters.removeFromParent(); } };
 }
 /** 每一种人的名字，陈列和测试用。 */
-export const QING_NAMES: Record<QingRole, string> = { civil: '文官', military: '武官', missionary: '传教士', eunuch: '太监', guard: '侍卫', yellow: '穿黄马褂的侍卫', banner: '八旗兵', maid: '宫女', consort: '后妃（吉服）', dame: '后妃（便服）', bannerman: '旗人男子', bannerwoman: '旗人女子', scholar: '汉人男子（长衫）', worker: '汉人男子（短打）', hanwoman: '汉人女子', vendor: '小贩', porter: '脚夫', farmer: '农人', elder: '老人', boy: '男孩', girl: '女孩', lama: '喇嘛', monk: '和尚', player: '戏班（生）', playerlady: '戏班（旦）' };
+export const QING_NAMES: Record<QingRole, string> = { civil: '文官', military: '武官', missionary: '传教士', eunuch: '太监', guard: '侍卫', yellow: '穿黄马褂的侍卫', banner: '八旗兵（布甲）', sentry: '守门的旗兵', maid: '宫女', consort: '后妃（吉服）', dame: '后妃（便服）', bannerman: '旗人男子', bannerwoman: '旗人女子', scholar: '汉人男子（长衫）', worker: '汉人男子（短打）', hanwoman: '汉人女子', vendor: '小贩', porter: '脚夫', farmer: '农人', elder: '老人', boy: '男孩', girl: '女孩', lama: '喇嘛', monk: '和尚', player: '戏班（生）', playerlady: '戏班（旦）' };
 export const isQing = (kind: Folk) => FOLKS.includes(kind);

@@ -3,6 +3,7 @@
  *  没有显卡加速的机器，或者贴图没下载成功，就不用这一套，仍用 walk-parts.ts 里现画的老料子。 */
 import * as THREE from 'three';
 import { facadeSkin } from './walk-facade';
+import { FOLK, withFolk } from './walk-shade';
 import type { Era, Paint } from './walk-parts';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
@@ -23,7 +24,7 @@ export const useTone = (renderer: THREE.WebGLRenderer) => {
     const mat3 outset = mat3(vec3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
     color *= toneMappingExposure; color = LINEAR_SRGB_TO_LINEAR_REC2020 * color; color = inset * color; color = max(color, 1e-10); color = log2(color); color = (color + 12.47393) / (4.026069 + 12.47393); color = clamp(color, 0.0, 1.0);
     vec3 x2 = color * color; vec3 x4 = x2 * x2; color = 15.5 * x4 * x2 - 40.14 * x4 * color + 31.96 * x4 - 6.868 * x2 * color + 0.4298 * x2 + 0.1191 * color - 0.00232;
-    color = pow(max(color, 0.0), vec3(1.38)); float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); color = l + (color - l) * 1.24;
+    color = pow(max(color, 0.0), vec3(1.38)); float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); float dark = step(2.2, toneMappingExposure); float k = (color.r - color.b) / max(l, .02); float warm = smoothstep(.10, .22, k); float blue = smoothstep(.15, .4, -k); color = mix(vec3(1.0), mix(vec3(.965, 1.0, 1.05), vec3(1.0), max(warm, blue)), dark) * l + (color - l) * mix(1.24, mix(mix(.5, 1.1, blue), 1.2, warm), dark); /* 夜里（曝光开得大）人眼在暗处分不清颜色，只剩青灰；灯火照亮的地方照旧是暖的 */
     color = outset * color; color = pow(max(vec3(0.0), color), vec3(2.2)); color = LINEAR_REC2020_TO_LINEAR_SRGB * color; return clamp(color, 0.0, 1.0);
   }`);
   renderer.toneMapping = THREE.CustomToneMapping;
@@ -47,17 +48,17 @@ const AMBIENT = `
   #endif`;
 /** 影子边上的柔化：三乘三个点按落在哪一格加权，比自带的十六个点省将近一半。只换我们自己料子里的这一段。 */
 const softShade = () => {
-  const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return whole;
-  return `${whole.slice(0, from)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return withFolk(whole);
+  return withFolk(`${whole.slice(0, from)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 cell = vec2(1.0) / shadowMapSize; vec2 at = shadowCoord.xy * shadowMapSize; vec2 f = fract(at); vec2 mid = (floor(at) + .5) * cell; vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y); shadow = 0.0;
       for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i] * wy[j] * texture2DCompare(shadowMap, mid + vec2(float(i) - 1.0, float(j) - 1.0) * cell, shadowCoord.z);
       shadow *= .25;
-    ${whole.slice(to)}`;
+    ${whole.slice(to)}`);
 };
 /** 给一种料子套上共用的雾和世界坐标，再加上它自己的画法。name 要各不相同，不然显卡程序会串。 */
 export function coat<T extends THREE.Material>(material: T, name: string, { head = '', vertex = [], pixel = '', paint = [], uniforms = {} }: Coat = {}): T {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, AIR, uniforms);
+    Object.assign(shader.uniforms, AIR, FOLK, uniforms);
     shader.vertexShader = `varying vec3 vWp; varying vec3 vWn; uniform float uTime;\n${head}\n${shader.vertexShader}`;
     for (const [from, to] of vertex) shader.vertexShader = shader.vertexShader.replace(from, to);
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>

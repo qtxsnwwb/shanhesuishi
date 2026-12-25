@@ -25,6 +25,9 @@ export async function loadProps(era: Era): Promise<Props | null> {
   return props;
 }
 /** 搭一座城之前先说用哪一套；传 null 就全按老样子。 */
+/** 街上的牲口各站在哪、头朝哪：肚子底下要有一团暗影。long 是身子多长。 */
+const HERD: Record<string, number> = { ox: 1.7, horse: 1.6, camel: 1.9, donkey: 1.25 };
+export const herd = () => shelf.placed.filter(({ name }) => HERD[name]).map(({ name, x, z, matrix }) => ({ x, y: matrix.elements[13], z, long: HERD[name], way: Math.atan2(matrix.elements[8], matrix.elements[10]) }));
 export const useProps = (props: Props | null) => { shelf.now = props; shelf.placed = []; shelf.built = false; };
 export const hasProps = () => Boolean(shelf.now);
 export const pieces = (name: string, rough = false) => (shelf.now && ((rough && shelf.now.far.get(name)) || shelf.now.fine.get(name))) || [];

@@ -4,6 +4,7 @@ import { CITIES } from '../../src/lib/timeline/cities';
 import { QING_SPOTS, QING_TALKS } from '../../src/lib/timeline/walk-qing';
 import { makeLife } from '../../src/lib/timeline/walk-life';
 import { peopleOf } from '../../src/lib/timeline/walk-precinct';
+import { BANNERS, post, roleOf } from '../../src/lib/timeline/walk-people-qing';
 import { placesOf, qingFolk } from '../../src/lib/timeline/walk-qing-folk';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
@@ -24,6 +25,8 @@ describe('清代北京的人', () => {
   it('几个人站一处，隔开一米四以上；内城多旗人，外城多汉人，雍和宫是喇嘛', () => {
     QING_SPOTS.forEach((item) => { const list = placesOf(item); expect(list.length).toBe(item.many); list.forEach((a, i) => list.forEach((b, k) => { if (k > i) expect(Math.hypot(a.x - b.x, a.z - b.z), item.role).toBeGreaterThan(1.4); })); });
     const folk = qingFolk(city, 4)!; expect(qingFolk(city, 3)).toBeNull(); const part = (kind: string, x: number, y: number, role: string) => Array.from({ length: 100 }, (_, i) => folk.roleAt(kind, x / SHRINK, y / SHRINK, (i + .5) / 100)).filter((one) => one === role).length;
+    const flag = (x: number, y: number) => BANNERS[post.bannerAt(x / SHRINK, y / SHRINK)].name; expect([[4553, 60], [2099, 60], [6600, 943], [6600, 2810], [120, 727], [120, 2800], [5194, 5300], [1443, 5300]].map(([x, y]) => flag(x, y))).toEqual(['镶黄旗', '正黄旗', '正白旗', '镶白旗', '正红旗', '镶红旗', '正蓝旗', '镶蓝旗']); expect(['镶黄旗', '正黄旗', '正白旗']).toContain(flag(3440, 3975));
+    expect(roleOf('guard', .5)).toBe('sentry'); expect(QING_SPOTS.filter(({ role }) => role === 'banner').every(({ at }) => at[1] > 3881 && at[1] < 4180)).toBe(true);
     expect(part('man', 5535, 2795, 'bannerman')).toBeGreaterThan(60); expect(part('woman', 3463, 6000, 'hanwoman')).toBeGreaterThan(70); expect(part('monk', 5312, 300, 'lama')).toBe(100); expect(part('monk', 5310, 2450, 'monk')).toBe(100); expect([[5574, 2700], [3420, 6000], [2300, 5860]].map(([x, y]) => folk.shopCalled(x / SHRINK, y / SHRINK))).toEqual(['店家', '前门外的店家', '琉璃厂的书铺伙计']);
   });
   it('走得上三台、进得了太和殿，也爬得上万春亭；每处人物站得住', async () => {

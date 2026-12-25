@@ -7,11 +7,11 @@ import type { Commoner, Court } from './walk-precinct';
 import { QING_SPOTS, type QingRole, type QingSpot } from './walk-qing';
 import { SHRINK } from './walk-space';
 
-type Kind = Court | Commoner;
+type Kind = Court | Commoner | 'guard';
 /** 身份归哪类人（说话、能进哪儿照这个），穿哪套衣服。朝鲜使臣穿的是明朝样式的官服，借那一套。 */
-const WEARS: Record<QingRole, [Kind, Wear]> = { civil: ['official', 'civil'], military: ['official', 'military'], missionary: ['official', 'missionary'], eunuch: ['eunuch', 'eunuch'], guard: ['warden', 'guard'], maid: ['maid', 'maid'], bannerman: ['man', 'bannerman'], bannerwoman: ['woman', 'bannerwoman'], scholar: ['man', 'scholar'], worker: ['man', 'worker'], hanwoman: ['woman', 'hanwoman'], vendor: ['man', 'vendor'], porter: ['porter', 'porter'], player: ['man', 'player'], lama: ['monk', 'lama'], monk: ['monk', 'monk'], envoy: ['man', 'player'] };
+const WEARS: Record<QingRole, [Kind, Wear]> = { banner: ['guard', 'banner'], civil: ['official', 'civil'], military: ['official', 'military'], missionary: ['official', 'missionary'], eunuch: ['eunuch', 'eunuch'], guard: ['warden', 'guard'], maid: ['maid', 'maid'], bannerman: ['man', 'bannerman'], bannerwoman: ['woman', 'bannerwoman'], scholar: ['man', 'scholar'], worker: ['man', 'worker'], hanwoman: ['woman', 'hanwoman'], vendor: ['man', 'vendor'], porter: ['porter', 'porter'], player: ['man', 'player'], lama: ['monk', 'lama'], monk: ['monk', 'monk'], envoy: ['man', 'player'] };
 export type Stander = { kind: Kind; role: Wear; called?: string; x: number; z: number; way: number; as?: 'shop'; talk: boolean };
-const RANKS: QingRole[] = ['civil', 'military', 'envoy', 'scholar', 'lama']; const LINES: QingRole[] = ['guard', 'vendor'];
+const RANKS: QingRole[] = ['banner', 'civil', 'military', 'envoy', 'scholar', 'lama']; const LINES: QingRole[] = ['guard', 'vendor'];
 /** 搭话时报什么身份：和身上的衣服对得上。 */
 const CALLS: Partial<Record<Wear, string>> = { civil: '上朝的官员', military: '上朝的官员', missionary: '时宪书局的官员', bannerman: '住内城的旗人', scholar: '进京的读书人' };
 export const calledOf = (role: Wear | undefined, kind: string, luck: number) => (role ? CALLS[role] : undefined) ?? (kind === 'man' ? (role === 'worker' && luck < .12 ? '看象的人' : '街上的人') : undefined);
@@ -27,6 +27,8 @@ export function placesOf({ role, at, faces, many }: QingSpot): Array<{ x: number
 }
 export const standersOf = (spots: QingSpot[]): Stander[] => spots.flatMap((item) => { const [kind, role] = WEARS[item.role]; return placesOf(item).map((place) => ({ kind, role, called: item.role === 'envoy' ? '朝鲜使团的人' : calledOf(role, kind, 1), as: item.role === 'vendor' ? 'shop' as const : undefined, ...place })); });
 
+/** 八旗在内城各住一片，次序和 BANNERS 一样：镶黄、正黄、正白、镶白、正红、镶红、正蓝、镶蓝（《日下旧闻考》卷三十七）。范围按城门划，示意。 */
+const CAMPS = [[3500, 5200, 100, 1700], [1000, 3300, 0, 1700], [5300, 6600, 200, 2600], [4700, 6600, 2700, 3900], [100, 1400, 500, 2500], [100, 1700, 2700, 3900], [3700, 6600, 4000, 5300], [100, 3200, 4000, 5300]];
 const inside = (at: [number, number, number, number], x: number, y: number) => x > at[0] && x < at[0] + at[2] && y > at[1] && y < at[1] + at[3];
 const pickFrom = (list: Array<[Wear, number]>, luck: number) => { let left = luck * list.reduce((sum, [, n]) => sum + n, 0); for (const [role, n] of list) { left -= n; if (left < 0) return role; } return list[0][0]; };
 /** 内城归八旗住，汉人住外城（《日下旧闻考》卷三十七）；几成几是示意。 */
@@ -41,8 +43,8 @@ export function qingFolk(city: City, step: number): QingFolk | null {
   const dress = city.walk?.dress; if ((Array.isArray(dress) ? dress[step] : dress) !== 'qing') return null;
   const wall = 5341; const middle = 3463; const zone = (name: string) => city.zones.find((item) => item.name === name && isLive(item, step))?.rect as [number, number, number, number] | undefined; const [lamas, church] = [zone('雍和宫'), zone('天主堂')];
   const inner = (x: number, y: number) => y < wall && y > 0 && x > 0 && x < 6800;
-  /* 两黄旗在北，两白旗在东，两红旗在西，两蓝旗在南（《日下旧闻考》卷三十七）。 */
-  post.bannerAt = (x, z) => { const [east, y] = [x * SHRINK > middle, z * SHRINK]; return y < 1500 ? (east ? 0 : 1) : y < 2800 ? (east ? 2 : 4) : y < 4100 ? (east ? 3 : 5) : east ? 6 : 7; };
+  /* 离哪一旗的地段最近就是哪一旗的兵；宫里、宫门前归上三旗（镶黄、正黄、正白）。 */
+  post.bannerAt = (x, z) => { const [mx, my] = [x * SHRINK, z * SHRINK]; if (mx > 3080 && mx < 3848 && my > 2895 && my < 4100) return Math.abs(Math.floor((mx - 3080) / 128)) % 3; const off = ([x0, x1, y0, y1]: number[]) => Math.hypot(Math.max(x0 - mx, 0, mx - x1), Math.max(y0 - my, 0, my - y1)); return CAMPS.reduce((best, camp, i) => (off(camp) < off(CAMPS[best]) ? i : best), 0); };
   const rows = (city.walk?.rows ?? []).filter((row) => isLive(row, step));
   const books = city.zones.filter((item) => /^琉璃厂/.test(item.name) && item.kind === 'market' && isLive(item, step) && item.rect).map((item) => item.rect as [number, number, number, number]); const shopCalled = (x: number, z: number) => shopAt(books, inner(x * SHRINK, z * SHRINK), x * SHRINK, z * SHRINK);
   return {
