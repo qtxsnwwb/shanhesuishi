@@ -26,10 +26,15 @@ export const FLOW = .55;
 
 const PIXEL = (lake: boolean) => `varying vec4 vMirror, vFlow; uniform sampler2D uWave, uMirror, uPano, uPanoDeep, uTrace, uBedD; uniform samplerCube uSky; uniform float uMirrorOn, uSilt; uniform mat4 uPanoAt[4], uPanoBack[4]; uniform vec3 uPanoEye; uniform vec4 uTraceBox;
   float seenFar = 0.0; vec3 seenSky;
-  vec3 seenAt(vec3 from, vec3 way) { /* 存下来的倒影：先查这个方向上的东西有多远，再按真正的位置取颜色 */
-    vec3 sky = seenSky = textureCube(uSky, way).rgb; if (uMirrorOn < 1.5 || way.y > .92) return sky; vec3 p = from + way * 9.0; vec3 d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); vec2 at = q.xy / q.w; if (q.w <= 0.0 || at.y > .995) return sky;
-    vec2 lo = vec2(float(f) * .25 + .001, .003), hi = vec2(float(f) * .25 + .249, .997); float z = texture2D(uPanoDeep, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), lo, hi)).r; if (z < .99999) { vec4 b = uPanoBack[f] * vec4(clamp(at, -1.0, 1.0), z * 2.0 - 1.0, 1.0); seenFar = clamp(dot(b.xyz / b.w - from, way), .15, 400.0); } else seenFar = 400.0; p = from + way * seenFar;
-    d = p - uPanoEye; f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); q = uPanoAt[f] * vec4(p, 1.0); if (q.w <= 0.0) return sky; at = q.xy / q.w; lo.x = float(f) * .25 + .001; hi.x = lo.x + .248; vec3 c = texture2D(uPano, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), lo, hi)).rgb; return mix(c, sky, smoothstep(.80, .99, at.y)); }
+  vec4 seenHit(vec3 p) { /* 存下来的图里，朝 p 那个方向看见的东西在哪儿；w 是 0 就是天 */
+    vec3 d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); vec2 at = q.xy / q.w; if (q.w <= 0.0 || at.y > .995) return vec4(0.0);
+    float lo = float(f) * .25 + .001; float z = textureLod(uPanoDeep, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), vec2(lo, .003), vec2(lo + .248, .997)), 0.0).r; if (z >= .99999) return vec4(0.0); vec4 b = uPanoBack[f] * vec4(clamp(at, -1.0, 1.0), z * 2.0 - 1.0, 1.0); return vec4(b.xyz / b.w, 1.0); }
+  vec3 seenAgain(vec3 from, vec3 way);
+  /** 先当它就在跟前（桥墩、船帮），对不上再当它在远处。 */
+  vec3 seenAt(vec3 from, vec3 way, float away) {
+    seenSky = textureCube(uSky, way).rgb; if (uMirrorOn < 1.5 || way.y > .92) return seenSky; seenFar = 400.0;
+    if (away < 45.0) { vec4 h = seenHit(from + way * 1.5); float t = dot(h.xyz - from, way); if (h.w > .5 && t > .02 && t < 8.0 && distance(from + way * t, h.xyz) < .15 + .10 * t) seenFar = t; }
+    if (seenFar > 399.0) { vec4 h = seenHit(from + way * 9.0); if (h.w > .5) seenFar = clamp(dot(h.xyz - from, way), .15, 400.0); } return seenAgain(from, way); }
   vec3 seenAgain(vec3 from, vec3 way) { if (seenFar <= 0.0) return textureCube(uSky, way).rgb; vec3 p = from + way * seenFar, d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); if (q.w <= 0.0) return seenSky; vec2 at = q.xy / q.w; float lo = float(f) * .25 + .001; return mix(texture2D(uPano, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), vec2(lo, .003), vec2(lo + .248, .997))).rgb, seenSky, smoothstep(.80, .99, at.y)); }
   ${lake ? '#define LAKE' : ''}`;
 
@@ -40,9 +45,9 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
   uniforms: { ...WATER, uWave: { value: ripples() }, uBedD: { value: skins.earth.d } }, pixel: PIXEL(lake),
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
-      vec2 gp = vWp.xz; float away = length(vViewPosition); vec3 land = landAt(gp); float wind = uTime * .5;
+      float moonlit = 1.0 - smoothstep(.7, 1.9, dot(uSunTint, vec3(.33))); vec2 gp = vWp.xz; float away = length(vViewPosition); vec3 land = landAt(gp); float wind = uTime * .5;
       #ifdef LAKE
-        if (land.b > .01 && land.b < .55 + texture2D(uWave, gp / 23.0).x * .1 + texture2D(uWave, gp / 5.0).y * .03 + (texture2D(uWave, gp / 1.1).z - .5) * .05 + sin(uTime * .7 + gp.x * .4) * .003) discard; float silt = uSilt * .25;
+        if (land.b > .01 && land.b < .55 + texture2D(uWave, gp / 23.0).x * .1 + texture2D(uWave, gp / 5.0).y * .03 + (texture2D(uWave, gp / 1.1).z - .5) * .05 + sin(uTime * .7 + gp.x * .4) * .003) discard; float silt = uSilt * .25; /* 清 */
       #else
         float silt = uSilt;
       #endif
@@ -53,19 +58,19 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
       float slick = texture2D(uWave, (fp - vec2(go * .9, 0.0)) / vec2(61.0, 13.0) + big * .06).x; slick = smoothstep(.36, .66, slick + mid1.x * .25); /* 一片光滑一片起皱 */
       vec2 kf = big * .75 + mid1 * mix(.35, .95, slick); vec2 k = (runs > .5 ? T * kf.x + B * kf.y : kf) + fine * mix(.10, .52, slick) / (1.0 + away * .035);
       vec4 mark = texture2D(uTrace, (gp - uTraceBox.xy) / uTraceBox.zw); { vec2 e = abs((gp - uTraceBox.xy) / uTraceBox.zw - .5); mark *= step(max(e.x, e.y), .495); } k += mark.rg;
-      float deep = land.b > .01 ? smoothstep(.52, 1.0, land.b + (big.x + mid1.y) * .06) * 1.5 : 1.5; float clear1 = exp(-deep * mix(2.4, 7.5, silt)); /* 看得见多深 */
-      float murk = texture2D(uWave, (fp - vec2(go * .8, 0.0)) / vec2(47.0, 9.0) + kf * .02).y; vec3 c = mix(vec3(.040, .052, .034), vec3(.092, .070, .040), silt) * (.70 + .60 * murk);
+      float deep = land.b > .01 ? smoothstep(.52, 1.0, land.b + (big.x + mid1.y) * .06) * 1.5 : 1.5; float clear1 = exp(-deep * mix(2.4, 26.0, silt)); /* 看得见多深 */
+      float murk = texture2D(uWave, (fp - vec2(go * .8, 0.0)) / vec2(47.0, 9.0) + kf * .02).y; vec3 c = mix(vec3(.040, .052, .034), vec3(.205, .148, .076), silt) * (.70 + .60 * murk);
       vec3 bed = texture2D(uBedD, (gp + k * .12) / 2.6).rgb * mix(vec3(.50, .50, .42), vec3(.41, .37, .29), silt); c = mix(c, bed, clear1 * .85); float froth = clamp(mark.b * (.5 + fine.x + .5), 0.0, .8);
       { float lap = land.b > .01 ? smoothstep(.030, .0, abs(land.b - .545 - .010 * sin(uTime * .9 + gp.x * .7 + gp.y * .5) - fine.x * .02)) : 0.0; froth = max(froth, lap * .16 * smoothstep(-.1, .35, fine.y)); } c *= 1.0 - .55 * clamp(mark.a, 0.0, 1.0); diffuseColor.rgb = mix(c, vec3(.50, .49, .44), froth);`],
-    ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.17, .34, slick) + min(.25, away * .004);'],
+    ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.17, .34, slick) + .24 * moonlit + min(.25, away * .004);'],
     ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, k.y, 0.0)).xyz * (.42 / (1.0 + away * .012)));'],
     ['#include <lights_fragment_maps>', '\n#if defined( RE_IndirectDiffuse )\niblIrradiance += PI * skyLight(vec3(0.0, 1.0, 0.0));\n#endif'],
-    ['#include <opaque_fragment>', `{ vec3 eye = normalize(vViewPosition); float graze = max(dot(normal, eye), 0.0); float fr = min(.045 + .955 * pow(1.0 - graze, 4.0), .86) * (1.0 - froth * .8);
+    ['#include <opaque_fragment>', `{ outgoingLight -= reflectedLight.directSpecular * mix(.25, .7, moonlit); /* 闪光别太跳，月光底下更要柔 */ vec3 eye = normalize(vViewPosition); float graze = max(dot(normal, eye), 0.0); float fr = min(mix(.045, .030, silt) + .955 * pow(1.0 - graze, 4.0), .86) * (1.0 - froth * .8);
       vec3 out1 = normalize(cameraPosition - vWp); vec3 up = normalize(vec3(k.x * .22, 1.0, k.y * .22)); vec3 back = reflect(-out1, up); back.y = abs(back.y) + .012; back = normalize(back); vec3 seen;
       if (uMirrorOn > .5 && uMirrorOn < 1.5) { vec2 at = vMirror.xy / vMirror.w + k * vec2(.045, .12) / (1.0 + away * .03); seen = texture2D(uMirror, clamp(at, .003, .997)).rgb; }
-      else { seen = seenAt(vWp, back); vec3 up2 = normalize(vec3(k.x * .10, 1.0, k.y * .10)); vec3 b2 = reflect(-out1, up2); b2.y = abs(b2.y) + .012; seen = mix(seen, seenAgain(vWp, normalize(b2)), .45); }
-      seen = mix(seen, seen * vec3(.93, .85, .72), silt * .7) * (1.0 - .5 * clamp(mark.a, 0.0, 1.0)); outgoingLight = outgoingLight * (1.0 - fr) + seen * fr;
-      vec3 tiny = normalize(vec3((k.x + fine.x * .5) * .30, 1.0, (k.y + fine.y * .5) * .30)); float hit = max(dot(reflect(-out1, tiny), uSun), 0.0); outgoingLight += uSunTint * pow(hit, 900.0) * 5.0 * slick * smoothstep(90.0, 20.0, away) * smoothstep(.02, .10, dot(directLight.color, vec3(1.0)) ); }
+      else { seen = seenAt(vWp, back, away); vec3 up2 = normalize(vec3(k.x * .10, 1.0, k.y * .10)); vec3 b2 = reflect(-out1, up2); b2.y = abs(b2.y) + .012; seen = mix(seen, seenAgain(vWp, normalize(b2)), .45); }
+      seen = mix(seen, seen * vec3(.93, .84, .68), silt * .85) * (1.0 - .8 * clamp(mark.a, 0.0, 1.0)); outgoingLight = outgoingLight * (1.0 - fr) + seen * fr;
+      vec3 tiny = normalize(vec3((k.x + fine.x * .5) * .30, 1.0, (k.y + fine.y * .5) * .30)); float hit = max(dot(reflect(-out1, tiny), uSun), 0.0); outgoingLight += uSunTint * pow(hit, 900.0) * mix(3.6, .5, moonlit) * slick * smoothstep(90.0, 20.0, away) * smoothstep(.02, .10, dot(directLight.color, vec3(1.0)) ); }
       #include <opaque_fragment>`],
   ],
 });
@@ -91,7 +96,7 @@ export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, le
     look: (camera: THREE.PerspectiveCamera, now: number, hide: THREE.Object3D[], fresh = false): boolean => {
       camera.updateMatrixWorld(); const { x, y, z } = camera.position; seat.set(x, Math.min(level - .3, 2 * level - y), z); WATER.uPanoEye.value.copy(seat); if (rest >= 0) { paint(rest, 1, hide); rest = -1; return true; } camera.getWorldDirection(ahead); const yaw = Math.atan2(ahead.x, ahead.z); const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + .06;
       let [best, worst] = [-1, 0]; let missing = 0; WAYS.forEach(([dx, dz], f) => { const gap = Math.abs(Math.atan2(Math.sin(yaw - Math.atan2(dx, dz)), Math.cos(yaw - Math.atan2(dx, dz)))); if (gap > half + Math.PI / 4) return; const one = taken[f]; const age = now - one.when; const moved = one.at.distanceTo(seat); const never = moved > 12 || age > 6000; if (never) missing += 1; const want = (never ? 100 : 0) + moved * .2 + age / 1500; if (want > worst) { worst = want; best = f; } });
-      const due = fresh || missing > 0 ? 0 : 200 + spent * 30; if (best < 0 || worst < .5 || now - last < due) return false; do { const known = now - taken[best].when < 6000 && taken[best].at.distanceTo(seat) < 12; taken[best].at.copy(seat); paint(best, 0, hide); if (on && known && !fresh) rest = best; else paint(best, 1, hide); taken[best].when = now; last = now; missing -= 1; best = -1; if (missing > 0 && !on) WAYS.forEach(([dx, dz], f) => { const gap = Math.abs(Math.atan2(Math.sin(yaw - Math.atan2(dx, dz)), Math.cos(yaw - Math.atan2(dx, dz)))); if (gap <= half + Math.PI / 4 && now - taken[f].when > 6000) best = f; }); } while (best >= 0);
+      const due = fresh || missing > 0 ? 0 : 240 + spent * 40; if (best < 0 || worst < .5 || now - last < due) return false; do { const known = now - taken[best].when < 6000 && taken[best].at.distanceTo(seat) < 12; taken[best].at.copy(seat); paint(best, 0, hide); if (on && known && !fresh) rest = best; else paint(best, 1, hide); taken[best].when = now; last = now; missing -= 1; best = -1; if (missing > 0 && !on) WAYS.forEach(([dx, dz], f) => { const gap = Math.abs(Math.atan2(Math.sin(yaw - Math.atan2(dx, dz)), Math.cos(yaw - Math.atan2(dx, dz)))); if (gap <= half + Math.PI / 4 && now - taken[f].when > 6000) best = f; }); } while (best >= 0);
       if (!on) { on = true; WATER.uPano.value = target.texture; WATER.uPanoDeep.value = target.depthTexture!; WATER.uMirrorOn.value = 2; } return true;
     },
     dispose: () => { off(); target.depthTexture?.dispose(); target.dispose(); WATER.uPano.value = WATER.uPanoDeep.value = NOTHING; },
@@ -113,7 +118,7 @@ const TRACE_V = `attribute vec4 aBody; attribute vec4 aRush; uniform vec4 uTrace
 const TRACE_F = `uniform float uTime; uniform sampler2D uWave; varying vec2 vAt; varying vec4 vBody, vRush;
   float body(vec2 q) { float a = vRush.z; vec2 h = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); vec2 r = vBody.zw; if (vRush.w > .5) { vec2 e = abs(h) - r; return length(max(e, 0.0)) + min(max(e.x, e.y), 0.0); } h.y /= max(.2, 1.0 - .42 * pow(min(1.0, abs(h.x) / r.x), 3.0)); vec2 e = abs(h) - r; return length(max(e, 0.0)) + min(max(e.x, e.y), 0.0); }
   void main() { vec2 q = vAt; float d = body(q); float e = .06; vec2 g = vec2(body(q + vec2(e, 0.0)) - d, body(q + vec2(0.0, e)) - d) / e; float fast = vRush.y; float n = texture2D(uWave, (q - vec2(uTime * fast, 0.0)) / 1.7).x, n2 = texture2D(uWave, q / 3.1 + uTime * .03).y;
-    vec2 slope = vec2(0.0); float foam = 0.0, dark = 0.0; float near = exp(-max(d, 0.0) * 1.5); slope += g * sin((d - uTime * .55) * 8.5 + n2 * 3.0) * near * (.10 + .22 * fast); dark = smoothstep(.34, -.05, d) * .85; foam += smoothstep(.10, .0, abs(d - .05 - n * .07)) * smoothstep(.42, .72, n) * (.25 + .5 * min(1.0, fast));
+    vec2 slope = vec2(0.0); float foam = 0.0, dark = 0.0; float near = exp(-max(d, 0.0) * 1.5); slope += g * sin((d - uTime * .55) * 8.5 + n2 * 3.0) * near * (.10 + .22 * fast); dark = vRush.w > .5 ? smoothstep(1.0, -.05, d) * .9 : smoothstep(.34, -.05, d) * .85; /* 桥墩往水底下去的那一截，透过水看是暗的 */ foam += smoothstep(.10, .0, abs(d - .05 - n * .07)) * smoothstep(.42, .72, n) * (.25 + .5 * min(1.0, fast));
     float half1 = max(vBody.w, .2); vec2 r = vBody.zw; float a = vRush.z; float across = abs(sin(a)) * r.x + abs(cos(a)) * r.y, along = abs(cos(a)) * r.x + abs(sin(a)) * r.y; float l = q.x + along; /* 从最前头算起 */
     if (l > 0.0) { float arm = abs(q.y) - across * .55 - l * .30; float keep = fast * exp(-l / (3.0 + fast * 6.0)) * smoothstep(0.0, .6, l); float w = .16 + l * .035; float x = arm / w; slope += vec2(-.30, sign(q.y)) * sin(x * 2.2) * exp(-x * x * .45) * keep * .85; foam += exp(-x * x * 1.6) * keep * smoothstep(.45, .7, n) * .5; float wake = smoothstep(across, across * .3, abs(q.y)) * step(along, q.x) * exp(-(q.x - along) / (1.0 + fast * 3.5)) * fast; foam += wake * smoothstep(.40, .74, n) * .75; slope += (vec2(n, n2) - .5) * wake * 1.1; }
     float c = cos(vRush.x), s = sin(vRush.x); gl_FragColor = vec4(slope.x * c - slope.y * s, slope.x * s + slope.y * c, foam, dark); }`;
@@ -148,7 +153,7 @@ export function makeRiver(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ski
       if (world !== seenWorld) { seenWorld = world; still = standing(world, level); spots.clear(); } if (!near) { glance?.off(); return; } const { x, z } = camera.position;
       traces.update(now, x, z, [...still, ...boats], (cx, cz) => { const key = `${Math.round(cx / 3)},${Math.round(cz / 3)}`; let flow = spots.get(key); if (!flow) { flow = flowNear(world.streams, cx, cz); spots.set(key, flow); } return flow; });
       if (real || small) { glance?.off(); return; } if (level(x) !== high) { high = level(x); glance?.dispose(); glance = makeGlance(renderer, scene, high, 384, (start) => cullTo(start ? reach : Infinity)); }
-      cullTo = cull; reach = world.lakes.some((ring) => { const xs = ring.map(([a]) => a), zs = ring.map(([, b]) => b); const [w, e, n, s] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; return Math.min(e - w, s - n) > 40 && x > w - 40 && x < e + 40 && z > n - 40 && z < s + 40; }) ? 260 : 75; /* 大湖看得远 */ glance!.look(camera, now, hide);
+      cullTo = cull; reach = world.lakes.some((ring) => { const xs = ring.map(([a]) => a), zs = ring.map(([, b]) => b); const [w, e, n, s] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; return Math.min(e - w, s - n) > 40 && x > w - 40 && x < e + 40 && z > n - 40 && z < s + 40; }) ? 240 : 60; /* 大湖看得远 */ glance!.look(camera, now, hide);
     },
     dispose: () => { traces.dispose(); glance?.dispose(); },
   };
