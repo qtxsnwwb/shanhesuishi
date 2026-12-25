@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-const CHANGAN = `/c/${encodeURIComponent('隋唐长安')}/`;
+const CHANGAN = `/c/${encodeURIComponent('长安')}/`;
 // 立体模型要 WebGL，无头浏览器默认不开软件渲染。
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } });
 
@@ -13,26 +13,31 @@ const choose = async (walk: Locator, name: string, option: string | RegExp) => {
 test.describe('都城布局', () => {
   test('从目录进长安，逐步看，点地方出说明，叠今天的城墙', async ({ page }) => {
     await page.goto('/c/');
-    await page.getByRole('link', { name: /^隋唐长安城/ }).click();
-    await expect(page.getByRole('heading', { level: 1, name: '隋唐长安城' })).toBeVisible();
+    await page.getByRole('link', { name: /^长安城/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '长安城' })).toBeVisible();
     const map = page.getByRole('group', { name: '隋唐长安城平面图' });
     await expect(page.getByRole('button', { name: '上一步' })).toBeDisabled();
+    // 跨到新城：先看小地图，再看新城的平面图。
+    await page.locator('.cp-seg-name').filter({ hasText: '隋唐城' }).click();
+    await expect(page).toHaveURL(/#7$/);
+    await expect(page.getByText('城搬到了东南边，约 10 公里外')).toBeVisible();
+    await page.getByRole('button', { name: '看隋唐城平面图' }).click();
     await expect(map.getByRole('button', { name: /^大明宫/ })).toBeHidden();
     await page.getByRole('button', { name: '下一步' }).click();
-    await expect(page).toHaveURL(/#2$/);
+    await expect(page).toHaveURL(/#8$/);
     await map.getByRole('button', { name: /^大明宫/ }).click();
     await expect(page.locator('[data-spot-box]')).toContainText('龙首原');
     await page.getByLabel('叠上今天的西安城墙').check();
     await expect(map.getByText('今西安城墙')).toBeVisible();
     // 名单里点还没出现的地方，会先翻到它出现的那一步。
     await page.getByRole('button', { name: '兴庆宫', exact: true }).last().click();
-    await expect(page).toHaveURL(/#3$/);
+    await expect(page).toHaveURL(/#9$/);
     await expect(page.locator('[data-spot-box]')).toContainText('唐玄宗');
   });
 
   test('立体模型能打开、翻步、回到平面', async ({ page }) => {
     test.slow();
-    await page.goto(CHANGAN);
+    await page.goto(`${CHANGAN}#7`);
     await page.getByRole('button', { name: '立体模型' }).click();
     await expect(page.getByRole('img', { name: '隋唐长安城立体模型' })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.cp-tags').getByRole('button', { name: '太极宫' })).toBeVisible({ timeout: 20_000 });
@@ -45,7 +50,7 @@ test.describe('都城布局', () => {
 
   test('立体模型没下载成功要说明白，不能点了没反应', async ({ page }) => {
     await page.route(/city3d/, (route) => route.abort());
-    await page.goto(CHANGAN);
+    await page.goto(`${CHANGAN}#7`);
     await page.getByRole('button', { name: '立体模型' }).click();
     await expect(page.getByRole('button', { name: '没下载成功，刷新页面再试' })).toBeVisible();
     await expect(page.getByRole('group', { name: '隋唐长安城平面图' })).toBeVisible();
@@ -53,7 +58,7 @@ test.describe('都城布局', () => {
 
   test('走进城里：方向键能走，换视角、换年代，离开后回到页面', async ({ page }) => {
     test.slow();
-    await page.goto(`${CHANGAN}#2`);
+    await page.goto(`${CHANGAN}#8`);
     const enter = page.getByRole('button', { name: '走进城里' });
     await enter.click();
     const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
@@ -66,7 +71,7 @@ test.describe('都城布局', () => {
     await page.keyboard.up('ArrowUp');
     // 方向键在城里是走路，不能把外面的页面翻到下一步。
     await page.keyboard.press('ArrowRight');
-    await expect(page).toHaveURL(/#2$/);
+    await expect(page).toHaveURL(/#8$/);
     await choose(walk, '视角', '第一视角');
     await expect(walk.getByRole('button', { name: '视角：第一视角' })).toBeVisible();
     // 点开的菜单按 Esc 只收菜单，不离开街景。
@@ -77,13 +82,13 @@ test.describe('都城布局', () => {
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
     await expect(walk).toHaveCount(0);
-    await expect(page).toHaveURL(/#3$/);
+    await expect(page).toHaveURL(/#9$/);
     await expect(enter).toBeFocused();
   });
 
   test('走进城里：能换早晚，夜里说明当时的规矩；声音默认不响', async ({ page }) => {
     test.slow();
-    await page.goto(`${CHANGAN}#2`);
+    await page.goto(`${CHANGAN}#8`);
     await page.getByRole('button', { name: '走进城里' }).click();
     const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
@@ -105,7 +110,7 @@ test.describe('都城布局', () => {
 
   test('走进城里：能跳，朝门走能推开，民居进得去，大殿的台阶上得去，走进水里会游泳', async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto('/c/隋唐长安/#walk-3'); const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
+    await page.goto('/c/长安/#walk-9'); const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
     await expect(walk.locator('.cw-wait')).toBeHidden({ timeout: 40_000 });
     await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
     const state = () => page.evaluate(() => (window as any).cityWalk.state());
@@ -129,7 +134,7 @@ test.describe('都城布局', () => {
   test('走进城里：连按几下空格翻过城墙，沿着马道走上城头，城楼的门推得开', async ({ page }) => {
     // 云端没有显卡，一秒只画几帧，人走得慢：等的时间放宽些。
     test.setTimeout(240_000);
-    await page.goto('/c/隋唐长安/#walk-2'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
+    await page.goto('/c/长安/#walk-8'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
     const state = () => page.evaluate(() => (window as any).cityWalk.state());
     // 城里贴着外城墙站好，面朝城外。
     const start = () => page.evaluate(() => {
@@ -153,7 +158,7 @@ test.describe('都城布局', () => {
 
   test('走进城里：先教基本键，做过就消；走到城墙跟前才提示翻墙；「操作」里随时能查', async ({ page }) => {
     test.setTimeout(90_000); const phone = test.info().project.name === 'mobile';
-    const enter = async () => { await page.goto('/c/隋唐长安/#walk-2'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 }); };
+    const enter = async () => { await page.goto('/c/长安/#walk-8'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 }); };
     await enter(); const walk = page.getByRole('dialog', { name: '走进隋唐长安城' });
     const steps = phone ? ['拖这里走', '拖画面转头', '连按跳得更高'] : ['走', '拖动转头', '跳', '按住快跑']; const lesson = (text: string) => walk.locator('.cw-learn > div, .cw-learn-spot').filter({ hasText: new RegExp(`${text}$`) }); for (const text of steps) await expect(lesson(text)).toBeVisible();
     // 走几步、跳一下，这两样就消掉；转头还留着。
@@ -178,10 +183,10 @@ test.describe('都城布局', () => {
 
   test('走进城里：城名长、年代多的城，窗口窄一些右上角的按钮也不出屏', async ({ page }) => {
     test.skip(test.info().project.name === 'mobile', '手机另有排法');
-    await page.goto('/c/隋唐洛阳/#walk-3'); const more = page.getByRole('dialog', { name: /^走进.*隋唐洛阳/ }).getByRole('button', { name: '操作' }).first(); await expect(more).toBeVisible({ timeout: 40_000 });
+    await page.goto('/c/洛阳/#walk-9'); const more = page.getByRole('dialog', { name: /^走进.*洛阳/ }).getByRole('button', { name: '操作' }).first(); await expect(more).toBeVisible({ timeout: 40_000 });
     // 只量按钮，先把画面停下，免得电脑忙不过来；各家电脑的字宽窄不一，要留出余量。
     await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
-    for (const width of [1600, 1536, 1440, 1366, 1280, 1024, 900, 800, 390, 360]) { await page.setViewportSize({ width, height: 760 }); await expect.poll(() => more.evaluate((one) => innerWidth - one.getBoundingClientRect().right), { message: `${width} 宽，「操作」右边的余量`, timeout: 20_000 }).toBeGreaterThan(width > 760 ? 8 : 1); }
+    for (const width of [1600, 1536, 1440, 1366, 1280, 1024, 900, 800, 390, 360]) { await page.setViewportSize({ width, height: 760 }); await expect.poll(() => more.evaluate((one) => innerWidth - one.getBoundingClientRect().right), { message: `${width} 宽，「操作」右边的余量`, timeout: 20_000 }).toBeGreaterThan(width > 760 ? 8 : 1); const narrow = await more.evaluate(() => Math.min(...[...document.querySelectorAll('.cw-seg.is-here .cw-year, .cw-seg:not(.is-here) .cw-door')].map((one) => one.getBoundingClientRect().width))); expect(narrow, `${width} 宽，最窄的一格年代`).toBeGreaterThan(44); }
   });
 
   test('走进城里：名胜能带路、能直接到，到过的打勾；走到人跟前能说话，说的话带出处', async ({ page }) => {
@@ -211,28 +216,28 @@ test.describe('都城布局', () => {
 
   test('走进城里：拍照能存图、能复制链接，链接点开站在同一处；平面图上点一处能走进去看', async ({ page }) => {
     test.slow(); const ready = () => page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
-    await page.goto('/c/隋唐长安/#walk-2'); await ready(); await page.evaluate(() => { const city = (window as any).cityWalk; city.goTo(620, 700); city.look(1, .1); city.setHour('dusk'); });
+    await page.goto('/c/长安/#walk-8'); await ready(); await page.evaluate(() => { const city = (window as any).cityWalk; city.goTo(620, 700); city.look(1, .1); city.setHour('dusk'); });
     const walk = page.getByRole('dialog', { name: '走进隋唐长安城' }); await walk.getByRole('button', { name: '拍照' }).click(); const shot = walk.getByRole('region', { name: '拍好的照片' });
-    await expect(shot.getByRole('img', { name: /^隋唐长安/ })).toHaveAttribute('src', /^blob:/, { timeout: 15_000 }); await expect(shot.getByRole('link', { name: '存成图片' })).toHaveAttribute('download', /^山河岁时-隋唐长安-.+年\.jpg$/);
+    await expect(shot.getByRole('img', { name: /^长安/ })).toHaveAttribute('src', /^blob:/, { timeout: 15_000 }); await expect(shot.getByRole('link', { name: '存成图片' })).toHaveAttribute('download', /^山河岁时-长安-.+年\.jpg$/);
     // 剪贴板不让用的时候，把链接摆出来让人自己复制。
     await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('不让')) } }); });
-    await shot.getByRole('button', { name: '复制链接' }).click(); const link = await shot.getByRole('textbox', { name: '这个位置的链接' }).inputValue(); expect(link).toMatch(/#walk-2@.+,dusk$/);
+    await shot.getByRole('button', { name: '复制链接' }).click(); const link = await shot.getByRole('textbox', { name: '这个位置的链接' }).inputValue(); expect(link).toMatch(/#walk-8@.+,dusk$/);
     const was = await page.evaluate(() => (window as any).cityWalk.state()); await page.keyboard.press('Escape'); await expect(shot).toBeHidden(); await expect(walk).toBeVisible();
     await page.goto('about:blank'); await page.goto(link); await ready(); const now = await page.evaluate(() => (window as any).cityWalk.state()); expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(.3); expect(Math.cos(now.yaw - was.yaw)).toBeGreaterThan(.99); await expect(walk.getByRole('button', { name: '天色：黄昏' })).toBeVisible();
     // 平面图上看中一处，从那里进城。
-    await page.goto('about:blank'); await page.goto(`${CHANGAN}#2`); await page.locator('.cp-places').getByRole('button', { name: '大明宫' }).click(); await page.getByRole('button', { name: '走进去看' }).click(); await ready();
+    await page.goto('about:blank'); await page.goto(`${CHANGAN}#8`); await page.locator('.cp-places').getByRole('button', { name: '大明宫' }).click(); await page.getByRole('button', { name: '走进去看' }).click(); await ready();
     await expect(walk.getByRole('heading', { level: 2 })).not.toContainText('城外'); await expect(walk.locator('.cw-sights')).toContainText(/[1-9]\d* \//, { timeout: 15_000 });
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page.getByRole('button', { name: '走进去看' })).toBeFocused();
   });
 
-  test('首页「走进都城」列出九座城，点一座直接站进去', async ({ page }) => {
+  test('首页「走进都城」列出七座城，点一座直接站进去', async ({ page }) => {
     test.slow();
     await page.goto('/');
     const toggle = page.locator('[data-walk-toggle]');
     await expect(toggle).toBeVisible();
     await toggle.click();
     const panel = page.getByRole('navigation', { name: '走进都城' });
-    await expect(panel.locator('li a')).toHaveCount(9);
+    await expect(panel.locator('li a')).toHaveCount(7);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await toggle.click();
@@ -245,6 +250,29 @@ test.describe('都城布局', () => {
     await expect(page).toHaveURL(/#4$/);
   });
 
+  test('旧网址带着步数、位置跳到新页；汉长安、汉魏洛阳的步数不变', async ({ page }) => {
+    for (const [from, to] of [['隋唐长安/#2', '长安/#8'], ['隋唐洛阳/', '洛阳/#7'], ['汉长安/#6', '长安/#6'], ['汉魏洛阳/', '洛阳/#1']]) {
+      await page.goto(`/c/${from}`);
+      await expect.poll(() => decodeURIComponent(page.url())).toContain(`/c/${to}`);
+      await expect(page.locator('[data-step-now]')).toHaveText(to.split('#')[1]);
+    }
+  });
+
+  test('走进城里：旧的分享链接站到同一处；跨到另一处城址，说明搬去哪里，再站到新城起点', async ({ page }) => {
+    test.setTimeout(150_000);
+    const ready = () => page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 60_000 }); const state = () => page.evaluate(() => (window as any).cityWalk.state());
+    await page.goto('/c/隋唐洛阳/#walk-1@315.0,1036.0,0.0,180,9,dusk'); await expect.poll(() => decodeURIComponent(page.url())).toContain('/c/洛阳/#walk-7@315.0'); await ready();
+    expect(await state()).toMatchObject({ city: '隋唐洛阳', step: 0 }); const walk = page.getByRole('dialog', { name: /^走进.*洛阳/ }); const trip = walk.locator('.cw-trip');
+    // 往回：旧城在东边；名胜、标题都换成旧城的。
+    await walk.getByRole('button', { name: '汉魏城，东边的旧址' }).click(); await expect(trip).toContainText('回到东边的旧城'); await expect(trip).toContainText('两座城不相连'); await ready();
+    await trip.getByRole('button', { name: '走进汉魏城' }).click(); await expect(trip).toBeHidden(); expect((await state()).city).toBe('汉魏洛阳'); await expect(walk.getByRole('button', { name: '493 北魏盛时' })).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => (window as any).cityWalk.goTo(100, 100));
+    // 往后：不管刚才走到哪，都从新城起点开始。
+    await walk.getByRole('button', { name: '隋唐城，迁到西边的新址' }).click(); await expect(trip).toContainText('城搬到了西边，约 16 公里外'); await ready(); await trip.getByRole('button', { name: '走进隋唐城' }).click();
+    const now = await state(); expect(now).toMatchObject({ city: '隋唐洛阳', step: 0 }); expect(Math.hypot(now.x - 315, now.z - 1036)).toBeLessThan(6);
+    await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page).toHaveURL(/#7$/);
+  });
+
   test('街景没下载成功要说明白', async ({ page }) => {
     await page.route(/city-walk\.ts/, (route) => route.abort());
     await page.goto(CHANGAN);
@@ -253,14 +281,14 @@ test.describe('都城布局', () => {
   });
 
   test('窄屏不横向溢出，带步数的网址直接打开那一步', async ({ page }) => {
-    await page.goto(`${CHANGAN}#4`);
+    await page.goto(`${CHANGAN}#10`);
     await expect(page.getByRole('heading', { level: 2, name: /朱温拆城/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
   test('首页搜宫殿名能走到那座城的那一步', async ({ page }) => {
     await page.goto(`/?q=${encodeURIComponent('大明宫')}`);
-    await expect(page.locator('.search-pages').getByRole('link', { name: /隋唐长安城/ })).toHaveAttribute('href', /\/c\/.+#2$/);
+    await expect(page.locator('.search-pages').getByRole('link', { name: /长安 · 隋唐城/ })).toHaveAttribute('href', /\/c\/.+#8$/);
   });
 });
 

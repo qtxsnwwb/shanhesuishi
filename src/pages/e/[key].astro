@@ -13,7 +13,7 @@ import { siteEvents } from '../../lib/timeline/site-data';
 import { reignAt } from '../../lib/timeline/reign';
 import { battleForEvent, battlePagePath, warForEvent } from '../../lib/timeline/battles';
 import { riversForEvent, riverPagePath } from '../../lib/timeline/rivers';
-import { citiesForEvent, cityPath } from '../../lib/timeline/cities';
+import { citiesForEvent, homeOf, stepPath } from '../../lib/timeline/cities';
 import { systemPagePath, systemsForEvent } from '../../lib/timeline/systems';
 import { sourceUrl } from '../../lib/timeline/source-link';
 import { personPagePath } from '../../lib/timeline/person-page';
@@ -91,7 +91,7 @@ const related = [
   ...(battle ? [{ kind: '沙盘推演', name: battle.name, href: battlePagePath(battle.name) }] : []),
   ...(war ? [{ kind: '战争推演', name: war.name, href: battlePagePath(war.name) }] : []),
   ...systemsForEvent(event.title).map(({ topic, step }) => ({ kind: '制度图解', name: `${topic.name} · ${topic.stages[step - 1].title}`, href: `${systemPagePath(topic.name)}#${step}` })),
-  ...citiesForEvent(event.title).map(({ city, step }) => ({ kind: '都城布局', name: `${city.short} · 第 ${step} 步`, href: `${cityPath(city.name)}#${step}` })),
+  ...citiesForEvent(event.title).map(({ city, step }) => ({ kind: '都城布局', name: `${homeOf(city).called} · 第 ${homeOf(city).before + step + 1} 步`, href: stepPath(city, step) })),
   ...rivers.map((river) => ({ kind: TOPIC_KINDS[river.topic.kind], name: river.topic.name, href: `${riverPagePath(river.topic.name)}#${river.step}` })),
 ];
 const themes = themesByEvent(records).get(event.id) ?? [];
