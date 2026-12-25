@@ -119,27 +119,27 @@ const JETS = `uniform highp sampler2D uJets; uniform float uNow; const float G =
 const LIGHT = `#include <packing>
   uniform vec3 uSun, uSunTint, uAbove, uBeside, uBelow, uToward; uniform float uAmple, uShadeOn; uniform highp sampler2D uShadeMap; uniform mat4 uShadeAt;
   float sunlit(vec3 p) { if (uShadeOn < .5) return 1.0; vec4 q = uShadeAt * vec4(p, 1.0); vec3 c = q.xyz / q.w; if (min(c.x, c.y) < 0.0 || max(c.x, c.y) > 1.0 || c.z > 1.0) return 1.0; return step(c.z - .002, unpackRGBAToDepth(textureLod(uShadeMap, c.xy, 0.0))); }
-  vec3 spray(vec3 p, float lit) { float f = max(dot(normalize(p - cameraPosition), uSun), 0.0); float glow = .55 + .7 * f * f + 2.6 * pow(f, 14.0); return (mix(uBeside, uAbove, .6) + uToward * .3) * uAmple * .9 + uSunTint * lit * glow * .3183; }`;
+  vec3 spray(vec3 p, float lit) { float f = max(dot(normalize(p - cameraPosition), uSun), 0.0); float glow = .62 + .8 * f * f + 3.0 * pow(f, 14.0); return (mix(uBeside, uAbove, .6) + uToward * .3) * uAmple * .74 + uSunTint * lit * glow * .3183; }`;
 const HAZE = `uniform vec3 uHaze, uGlow, uSun; uniform vec2 uFog;
   vec3 misty(vec3 c, vec3 p) { float far = distance(p, cameraPosition); vec3 way = (p - cameraPosition) / far; float mist = 1.0 - exp(-far * uFog.x); mist = max(mist * mix(1.0, .55, clamp(way.y * 5.0, 0.0, 1.0)), smoothstep(uFog.y * .62, uFog.y * .97, far)); return mix(c, mix(uHaze, uGlow, pow(max(dot(way, uSun), 0.0), 5.0) * .8), mist); }`;
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 /** 一股水：一条总是正对着眼睛的带子，顺着抛物线弯。靠近喷口是清亮的圆柱，越往后越毛、越白，最后扯成碎块。 */
 const STREAM_V = `${JETS}\n${LIGHT}
-  attribute float aJet; uniform sampler2D uNoise; uniform float uPix; varying vec4 vRun; varying vec3 vWp, vSide, vLight; varying vec2 vKind; varying float vThin;
+  attribute float aJet; uniform sampler2D uNoise; uniform float uPix; varying vec4 vRun; varying vec3 vWp, vSide, vLight; varying vec2 vKind; varying float vThin, vTop;
   void main() { vec4 a = cell(aJet, 0), b = cell(aJet, 1), c = cell(aJet, 2), s = cell(aJet, 3), w = cell(aJet, 4); float seed = fract(aJet * .618), k = position.y; float end = mix(c.y, b.y / G * .97, c.z); float t = k * end, e = uNow - t; float r = flow(e, s);
     vec4 wob = textureLod(uNoise, vec2(seed, e * .33), 0.0) - .5; vec3 v = b.xyz * r * (1.0 + wob.x * .05); vec3 p = a.xyz + v * t; p.y -= .5 * G * t * t; float speed = length(b.xyz);
     p.xz += wob.yz * speed * t * (b.w * .9 + .012); p.y += wob.w * speed * t * .012 * (1.0 - c.z);
     vec3 go = c.z > .5 ? vec3(wob.y * .1, 1.0, wob.z * .1) : v - vec3(0.0, G * t, 0.0); vec3 eye = cameraPosition - p; float far = length(eye); vec3 side = cross(go, eye); side /= max(length(side), 1e-4);
-    vec4 lump = textureLod(uNoise, vec2(seed + .37, e * .9), 0.0); float wide = a.w * (.85 + .5 * lump.x * smoothstep(0.0, .3, k)) * (1.0 + k * (.7 + 1.4 * w.x) + c.z * 2.6 * k * k); wide *= 1.0 + .55 * smoothstep(.1, .6, k); float least = far * uPix * .8; vThin = min(1.0, wide / least); wide = max(wide, least);
-    p += side * position.x * wide; vWp = p; vSide = side; vRun = vec4(position.x, k, e, r / max(s.w, .01)); vKind = vec2(seed, w.x); vLight = spray(p, sunlit(p)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
-const STREAM_F = `${HAZE} uniform sampler2D uNoise; uniform samplerCube uSky; uniform vec3 uSunTint; uniform float uPlain; varying vec4 vRun; varying vec3 vWp, vSide, vLight; varying vec2 vKind; varying float vThin;
+    vec4 lump = textureLod(uNoise, vec2(seed + .37, e * .9), 0.0); float wide = a.w * (.85 + .5 * lump.x * smoothstep(0.0, .3, k)) * (1.0 + k * (.25 + .8 * w.x) + c.z * 2.6 * k * k); wide *= 1.0 + .45 * smoothstep(.1, .6, k); float least = far * uPix * .8; vThin = min(1.0, wide / least); wide = max(wide, least);
+    p += side * position.x * wide; vWp = p; vSide = side; vRun = vec4(position.x, k, e, r / max(s.w, .01)); vKind = vec2(seed, w.x); vTop = c.z; vLight = spray(p, sunlit(p)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
+const STREAM_F = `${HAZE} uniform sampler2D uNoise; uniform samplerCube uSky; uniform vec3 uSunTint; uniform float uPlain; varying vec4 vRun; varying vec3 vWp, vSide, vLight; varying vec2 vKind; varying float vThin, vTop;
   void main() { float x = vRun.x, k = vRun.y, e = vRun.z, on = smoothstep(.12, .42, vRun.w); if (on < .01) discard;
-    vec4 rope = texture2D(uNoise, vec2(x * .055 + vKind.x, e * .42)), bits = texture2D(uNoise, vec2(x * .15 + vKind.x * 3.1, e * 1.9)); float body = 1.0 - x * x; float white = clamp(vKind.y * (.35 + .9 * k) + smoothstep(.12, .75, k) * .55, 0.0, 1.0);
-    float tear = mix(-.12, .56, smoothstep(.1, 1.0, k) * (.55 + .45 * vKind.y)); float mass = (rope.r * .55 + bits.g * .45) * (.45 + .75 * body); float cover = smoothstep(tear - .06, tear + .2, mass) * smoothstep(1.0, .72, abs(x) + (bits.b - .5) * .7 * k);
+    vec4 rope = texture2D(uNoise, vec2(x * .09 + vKind.x, e * 1.1)), bits = texture2D(uNoise, vec2(x * .26 + vKind.x * 3.1, e * 4.3)); float body = 1.0 - x * x; float white = clamp(vKind.y * (.35 + .9 * k) + smoothstep(.12, .75, k) * .55, 0.0, 1.0);
+    float tear = mix(-.12, .60, smoothstep(.12, .95, k) * (.72 + .28 * vKind.y)); float mass = (rope.r * .55 + bits.g * .45) * (.45 + .75 * body); float cover = smoothstep(tear - .06, tear + .2, mass) * smoothstep(1.0, .72, abs(x) + (bits.b - .5) * .7 * k) * smoothstep(1.0, .86, k * vTop);
     vec3 eye = normalize(cameraPosition - vWp); vec3 n = normalize(vSide * (x + (rope.g - .5) * .9) + eye * sqrt(max(0.0, 1.0 - x * x) + .02) + vec3(0.0, (bits.r - .5) * .9, 0.0)); float fr = .03 + .97 * pow(1.0 - max(dot(n, eye), 0.0), 4.0); vec3 back = reflect(-eye, n);
-    vec3 sky = mix(textureCube(uSky, vec3(back.x, abs(back.y) + .02, back.z)).rgb, vLight * .8, uPlain); float spark = pow(max(dot(back, uSun), 0.0), 60.0) * 1.2 + pow(max(dot(-eye, uSun) * .5 + .5 * dot(n, uSun), 0.0), 24.0) * .5; vec3 glass = sky * (.35 + fr) + uSunTint * spark * .5;
-    vec3 c = mix(glass, vLight * (.62 + .55 * bits.r), white * (.55 + .45 * rope.b)); float a = mix(.30 + .55 * fr + min(.5, spark), .86, white) * cover * on * vThin;
+    vec3 sky = mix(textureCube(uSky, vec3(back.x, abs(back.y) + .02, back.z)).rgb, vLight * .8, uPlain); float core = smoothstep(.75, .1, abs(x + .28)) * (.4 + .6 * bits.a); float spark = core * .10 + pow(max(dot(back, uSun), 0.0), 60.0) * 1.2 + pow(max(dot(-eye, uSun) * .5 + .5 * dot(n, uSun), 0.0), 24.0) * .5; vec3 glass = sky * (.30 + fr) * mix(.55, 1.15, body) + vLight * core * .35 + uSunTint * spark * .5;
+    vec3 c = mix(glass, vLight * (.62 + .55 * bits.r), white * (.55 + .45 * rope.b)); float a = mix(.22 + .34 * (1.0 - body) + .4 * fr + min(.5, spark) + core * .22, .88, white) * cover * on * vThin * mix(.62, 1.0, smoothstep(1.2, 5.0, distance(vWp, cameraPosition)));
     gl_FragColor = vec4(misty(c, vWp), a); ${OUT} }`;
 
 /** 水珠：kind 0 是从水流里散出来的，1 是落到水面溅起来的，2 是落点的水雾。 */
@@ -161,13 +161,13 @@ const DROP_F = `${HAZE} uniform sampler2D uDrops; varying vec2 vUv; varying vec3
 
 /** 水帘：从边沿翻下来的一层薄水，越往下拉得越快、越薄，扯成一绺一绺。 */
 const SHEET_V = `${JETS}\n${LIGHT}
-  attribute vec2 aOut; attribute vec2 aAt; attribute vec4 aFall; attribute float aJet; uniform sampler2D uNoise; varying vec4 vRun; varying vec3 vWp, vOut, vLight; varying float vFlow;
+  attribute vec2 aOut; attribute vec2 aAt; attribute vec4 aFall; attribute float aJet; uniform sampler2D uNoise; varying vec4 vRun; varying vec3 vWp, vOut, vLight; varying float vFlow, vCling;
   void main() { float k = aAt.y, cling = aFall.w; float whole = sqrt(2.0 * aFall.x / G); float t = k * whole, e = uNow - t; vec4 s = cell(aJet, 3); float r = flow(e, s); float lip = textureLod(uNoise, vec2(aAt.x * .13, e * .21), 0.0).r; float out1 = mix(aFall.y * t * (.75 + .5 * lip) * r, .018 + .02 * lip * k, cling);
-    vec3 p = position; p.xz += aOut * out1; p.y -= aFall.x * k * k; vWp = p; vOut = vec3(aOut.x, 0.0, aOut.y); vRun = vec4(aAt.x, k, mix(e, uNow * .5 - k * k * aFall.x * .55, cling), r); vFlow = aFall.z; vLight = spray(p, sunlit(p)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
-const SHEET_F = `${HAZE} uniform sampler2D uNoise; uniform samplerCube uSky; uniform vec3 uSunTint; uniform float uPlain; varying vec4 vRun; varying vec3 vWp, vOut, vLight; varying float vFlow;
+    vec3 p = position; p.xz += aOut * out1; p.y -= aFall.x * k * k; vWp = p; vOut = vec3(aOut.x, 0.0, aOut.y); vRun = vec4(aAt.x, k, mix(e, uNow * .8 - k * aFall.x * .35, cling), r); vFlow = aFall.z; vCling = cling; vLight = spray(p, sunlit(p)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
+const SHEET_F = `${HAZE} uniform sampler2D uNoise; uniform samplerCube uSky; uniform vec3 uSunTint; uniform float uPlain; varying vec4 vRun; varying vec3 vWp, vOut, vLight; varying float vFlow, vCling;
   void main() { float u = vRun.x, k = vRun.y, e = vRun.z, on = smoothstep(.12, .45, vRun.w); if (on < .01) discard; vec4 wide = texture2D(uNoise, vec2(u * .52, e * .23)), fine = texture2D(uNoise, vec2(u * 1.9 + .3, e * .95));
-    float thread = wide.r * .55 + fine.g * .45; float tear = mix(.02, .60, pow(k, .7)) + (.5 - vFlow) * .5; float cover = smoothstep(tear - .05, tear + .22, thread); vec3 eye = normalize(cameraPosition - vWp); vec3 cross1 = vec3(vOut.z, 0.0, -vOut.x); vec3 n = normalize(vOut * (dot(vOut, eye) < 0.0 ? -1.0 : 1.0) + cross1 * (fine.b - .5) * 2.2 + vec3(0.0, .25 + (wide.g - .5) * 1.2, 0.0));
-    float fr = .03 + .97 * pow(1.0 - max(dot(n, eye), 0.0), 5.0); vec3 back = reflect(-eye, n); vec3 sky = mix(textureCube(uSky, vec3(back.x, abs(back.y) + .02, back.z)).rgb, vLight * .8, uPlain); float spark = pow(max(dot(back, uSun), 0.0), 50.0); float white = clamp(.12 + .75 * smoothstep(.1, .9, k) * fine.a * 1.4 + .3 * smoothstep(.55, .85, thread), 0.0, 1.0);
+    float thread = wide.r * .55 + fine.g * .45; float tear = mix(mix(.02, .60, pow(k, .7)) + (.5 - vFlow) * .5, .20 + .16 * k, vCling); float cover = smoothstep(tear - .05, tear + .22, thread); vec3 eye = normalize(cameraPosition - vWp); vec3 cross1 = vec3(vOut.z, 0.0, -vOut.x); vec3 n = normalize(vOut * (dot(vOut, eye) < 0.0 ? -1.0 : 1.0) + cross1 * (fine.b - .5) * 2.2 + vec3(0.0, .25 + (wide.g - .5) * 1.2, 0.0));
+    float fr = .03 + .97 * pow(1.0 - max(dot(n, eye), 0.0), 5.0); vec3 back = reflect(-eye, n); vec3 sky = mix(textureCube(uSky, vec3(back.x, abs(back.y) + .02, back.z)).rgb, vLight * .8, uPlain); float spark = pow(max(dot(back, uSun), 0.0), 50.0); float white = mix(1.0, .45, vCling) * clamp(.12 + .75 * smoothstep(.1, .9, k) * fine.a * 1.4 + .3 * smoothstep(.55, .85, thread), 0.0, 1.0);
     vec3 c = mix(sky * (.4 + fr) + uSunTint * spark * .5, vLight * (.66 + .5 * fine.r), white); float a = mix(.26 + .5 * fr + min(.4, spark), .78, white) * cover * on; gl_FragColor = vec4(misty(c, vWp), a); ${OUT} }`;
 
 /** 涟漪：先画到一张从上往下看的小图上（红绿是水面往哪边斜，蓝是白沫），池水再照着它起伏。 */
@@ -177,7 +177,7 @@ const RIPPLE_V = `${JETS}
     float r = flow(uNow - age - c.y, s); if (r < .08) return; float land = fallTime(a.xyz, b.y * r, c.x); float hard = clamp(w.y * r, .15, 1.6); float ring = h.x * 6.2832; vec2 at = a.xz + b.xz * r * land + vec2(cos(ring), sin(ring)) * c.w * sqrt(h.y) * (foam ? .8 : 1.0); float reach = foam ? (.10 + .16 * hard) * (1.0 + go.y) + c.w * .25 : .12 + go.y * (.75 + .5 * hard); vAt = position.xy; vRing = vec3(go.y, foam ? 1.0 : 0.0, hard * (foam ? 1.0 : .8)); vec2 q = (at + position.xy * reach * 1.15 - uBox.xy) / uBox.zw; gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0); }`;
 const RIPPLE_F = `uniform sampler2D uNoise; varying vec2 vAt; varying vec3 vRing;
   void main() { float d = length(vAt) * 1.15, k = vRing.x; if (vRing.y > .5) { float n = texture2D(uNoise, vAt * .21 + k * .1).r; gl_FragColor = vec4((n - .5) * vAt * .8 * (1.0 - k), smoothstep(1.0, .1, d + (n - .5) * .9) * (1.0 - k) * .55 * vRing.z, 1.0); return; }
-    float wave = mix(.34, .13, k); float x = (d - .84) / wave; float env = exp(-x * x * 1.6) * (1.0 - k) * (1.0 - k) * smoothstep(0.0, .12, k); gl_FragColor = vec4(vAt / max(d, .02) * sin(x * 4.2) * env * vRing.z * .9, max(0.0, cos(x * 4.2)) * env * .05, 1.0); }`;
+    float wave = mix(.34, .13, k); float x = (d - .84) / wave; float env = exp(-x * x * 1.6) * (1.0 - k) * (1.0 - k) * smoothstep(0.0, .12, k); gl_FragColor = vec4(vAt / max(d, .02) * sin(x * 4.2) * env * vRing.z * 1.5, max(0.0, cos(x * 4.2)) * env * .05, 1.0); }`;
 
 /** 石池里的水：清，看得见池底的石头，随水面晃；池底有太阳透下来的光网；落点发白。 */
 const basinPaint = (skins: Skins, uniforms: Record<string, THREE.IUniform>) => coat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .1 }), 'basin', {
@@ -185,9 +185,9 @@ const basinPaint = (skins: Skins, uniforms: Record<string, THREE.IUniform>) => c
   uniforms: { ...uniforms, uWave: { value: skins.wave }, uFloor: { value: skins.stone.d } }, pixel: 'varying float vDepth; uniform sampler2D uWave, uFloor, uNoise, uRipple; uniform samplerCube uSky; uniform vec4 uBox; uniform float uStir;',
   /* 贴着水面看过去，映的是四周的房子和树，不是天边 */ paint: [
     ['#include <color_fragment>', `#include <color_fragment>
-      vec2 gp = vWp.xz; float away = distance(vWp, cameraPosition); vec4 hit = texture2D(uRipple, (gp - uBox.xy) / uBox.zw); vec2 k = (texture2D(uWave, (gp + vec2(.13, .09) * uTime) / 2.3).xy + texture2D(uWave, (gp.yx * vec2(1.0, -1.0) + vec2(-.1, .15) * uTime) / 1.1).xy - 1.0) * (.10 + .34 * uStir) + hit.rg * .55; k = clamp(k, -.8, .8);
-      vec3 into = refract(normalize(vWp - cameraPosition), normalize(vec3(k.x * .5, 1.0, k.y * .5)), .75); float path = vDepth / max(.25, -into.y); vec2 bed = gp + into.xz * path; vec3 c = texture2D(uFloor, bed / 1.9).rgb; c = mix(vec3(dot(c, vec3(.33))), c, .6) * vec3(.80, .84, .76);
-      float net = 1.0 - abs(texture2D(uNoise, bed * .19 + k * .1 + uTime * .013).r - texture2D(uNoise, bed.yx * .17 - uTime * .011).g) * 2.0; c *= .72 + .85 * pow(max(net, 0.0), 7.0) * smoothstep(1.4, .2, vDepth); c *= exp(-path * vec3(.95, .52, .92)); c = mix(c, vec3(.040, .062, .036), 1.0 - exp(-path * .55));
+      vec2 gp = vWp.xz; float away = distance(vWp, cameraPosition); vec4 hit = texture2D(uRipple, (gp - uBox.xy) / uBox.zw); vec2 k = (texture2D(uWave, (gp + vec2(.13, .09) * uTime) / 2.3).xy + texture2D(uWave, (gp.yx * vec2(1.0, -1.0) + vec2(-.1, .15) * uTime) / 1.1).xy - 1.0) * (.08 + .22 * uStir) / (1.0 + away * .05) + hit.rg * .6; k = clamp(k, -.8, .8);
+      vec3 into = refract(normalize(vWp - cameraPosition), normalize(vec3(k.x * .5, 1.0, k.y * .5)), .75); float path = vDepth / max(.25, -into.y); vec2 bed = gp + into.xz * path; vec3 c = texture2D(uFloor, bed / 1.9).rgb; c = mix(vec3(dot(c, vec3(.33))), c, .6) * vec3(.90, .88, .80);
+      float net = 1.0 - abs(texture2D(uNoise, bed * .19 + k * .1 + uTime * .013).r - texture2D(uNoise, bed.yx * .17 - uTime * .011).g) * 2.0; c *= .72 + .85 * pow(max(net, 0.0), 7.0) * smoothstep(1.4, .2, vDepth); c *= exp(-path * vec3(.50, .36, .52)); c = mix(c, vec3(.050, .056, .040), 1.0 - exp(-path * .30));
       float froth = clamp(hit.b, 0.0, 1.0); froth *= .55 + .9 * texture2D(uNoise, gp * .9 + k * .2).g; froth = clamp(froth, 0.0, .85); diffuseColor.rgb = mix(c, vec3(.72, .76, .76), froth);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.1, .8, froth);'],
     ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, k.y, 0.0)).xyz * (.8 / (1.0 + away * .03)));'],
