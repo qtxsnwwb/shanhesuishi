@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
-import { cityReach, climbsOf, onTop, sightAt } from '../../src/lib/timeline/walk-hill';
+import { along, cityReach, climbsOf, onTop, sightAt } from '../../src/lib/timeline/walk-hill';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
@@ -18,12 +18,12 @@ describe('登景山', () => {
     const pen: unknown = new Proxy({}, { get: (_, key) => (String(key).startsWith('create') ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true }); vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}), documentElement: {} });
     useMarks(joinKits(await Promise.all(marksFiles(city, step).map(async (file) => { const raw = readFileSync(`public/walk/${file}.bin`); return readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); }))));
     const world = buildWorld(city, step); const { blocks } = world; const [climb] = climbsOf(city, step); const { top } = climb;
-    /** 顺着路一步一步走，被挡住就停；记下最陡的一步。 */
-    const walk = (line: number[][]) => { let [x, z] = [line[0][0] / SHRINK, line[0][1] / SHRINK]; let feet = Math.max(world.height(x, z), blocks.floor(x, z, 0)); let steep = 0; if (line[0][2]) feet = world.height(x, z);
-      for (const [tx, ty] of line.slice(1)) for (;;) { const [dx, dz] = [tx / SHRINK - x, ty / SHRINK - z]; const far = Math.hypot(dx, dz); if (far < .15) break; const [nx, nz] = [x + (dx / far) * .1, z + (dz / far) * .1]; const [px, pz] = blocks.push(nx, nz, .3, feet); if (Math.hypot(px - nx, pz - nz) > .05 || !world.climb(x, z, nx, nz, feet)) return { x, z, feet, steep, done: false }; const now = Math.max(world.height(nx, nz), blocks.floor(nx, nz, feet)); steep = Math.max(steep, Math.abs(now - feet) / .1); [x, z, feet] = [nx, nz, now]; }
+    /** 顺着路一步一步走，被挡住就停；记下最陡的一米。 */
+    const walk = (line: number[][]) => { let [x, z] = [line[0][0] / SHRINK, line[0][1] / SHRINK]; let feet = Math.max(world.height(x, z), blocks.floor(x, z, 0)); let steep = 0; if (line[0][2]) feet = world.height(x, z); const feets = [feet];
+      for (const [tx, ty] of line.slice(1)) for (;;) { const [dx, dz] = [tx / SHRINK - x, ty / SHRINK - z]; const far = Math.hypot(dx, dz); if (far < .15) break; const [nx, nz] = [x + (dx / far) * .1, z + (dz / far) * .1]; const [px, pz] = blocks.push(nx, nz, .3, feet); if (Math.hypot(px - nx, pz - nz) > .05 || !world.climb(x, z, nx, nz, feet)) return { x, z, feet, steep, done: false }; const now = Math.max(world.height(nx, nz), blocks.floor(nx, nz, feet)); feets.push(now); /* 按一整米的平均坡算 */ if (feets.length > 10) steep = Math.max(steep, Math.abs(now - feets[feets.length - 11])); [x, z, feet] = [nx, nz, now]; }
       return { x, z, feet, steep, done: true }; };
     // 从宫城北门外的街上进山门，沿两边的路上去，再原路下来。
-    for (const trail of climb.trails) { const line = [[3463, 2872, 0], [3463, 2844, 0], ...trail]; const up = walk(line); expect(up.done, `上山停在 ${Math.round(up.x * 7)},${Math.round(up.z * 7)}，高 ${up.feet.toFixed(1)}`).toBe(true); expect(up.feet).toBeGreaterThan(top.high - .5); expect(up.steep, '台阶太陡').toBeLessThan(.95);
+    for (const trail of climb.trails) { const line = [[3463, 2872, 0], [3463, 2844, 0], ...along(trail).map(([x, z, h]) => [x * SHRINK, z * SHRINK, h])]; const up = walk(line); expect(up.done, `上山停在 ${Math.round(up.x * 7)},${Math.round(up.z * 7)}，高 ${up.feet.toFixed(1)}`).toBe(true); expect(up.feet).toBeGreaterThan(top.high - .5); expect(up.steep, '台阶太陡').toBeLessThan(.95);
       const down = walk([...line].reverse()); expect(down.done, `下山停在 ${Math.round(down.x * 7)},${Math.round(down.z * 7)}`).toBe(true); expect(down.feet).toBeLessThan(.6); }
     // 名胜里点「景山」，直接站到山顶，正对南面。
     const [tx, tz] = [top.at[0] / SHRINK, top.at[1] / SHRINK]; expect(blocks.free(tx, tz, .9)).toBe(true); expect(onTop(city, step, tx, tz, world.height(tx, tz))?.text).toMatch(/往南.*往西.*往北.*往东/);

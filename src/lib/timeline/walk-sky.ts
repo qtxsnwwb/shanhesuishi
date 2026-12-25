@@ -92,17 +92,18 @@ export function makeSky(city: City, small: boolean) {
       const high = r * Math.tan((range.high * 2.7 * rise * Math.PI) / 180); position.push(Math.sin(a) * r, -30, -Math.cos(a) * r, Math.sin(a) * r, high, -Math.cos(a) * r); if (i) { const k = i * 2; index.push(k - 2, k, k - 1, k - 1, k, k + 1); }
     }
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(position.length), 3)); geometry.setIndex(index);
-    const { material } = layer(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false }), deep ? -7 : -6); return { geometry, deep, material: material as THREE.Material };
-  }));
+    // 站到高处时地平线往下沉，山脚底下再接一截和天边一个颜色的裙边，免得露出一道横线。
+    const skirt = geometry.clone(); { const p = skirt.attributes.position; for (let i = 0; i < p.count; i += 2) { p.setY(i + 1, p.getY(i)); p.setY(i, -260); } } const paint = () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false }); const { material } = layer(geometry, paint(), deep ? -7 : -6); const { material: under } = layer(skirt, paint(), deep ? -7 : -6); return [{ geometry, deep, skirt: false, material: material as THREE.Material }, { geometry: skirt, deep, skirt: true, material: under as THREE.Material }];
+  })).flat();
 
   const set = (hour: Hour) => {
     if (heaven) { // 山影融进天边：越远越像天
       heaven.set(hour); starry.visible = hour === 'night'; const [way, foot, peak, hill] = [new THREE.Vector3(), new THREE.Color(), new THREE.Color(), new THREE.Color(...AIRS[hour].hill)];
-      ridges.forEach(({ geometry, deep }) => { const { position, color } = geometry.attributes; for (let i = 0; i < color.count; i += 1) { way.fromBufferAttribute(position, i - (i % 2)).setY(0).normalize(); foot.copy(AIR.uHaze.value).lerp(AIR.uGlow.value, Math.max(0, way.dot(AIR.uSun.value)) ** 5 * .8); if (i % 2) peak.copy(hill).lerp(foot, deep ? .66 : .42); const c = i % 2 ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; }); return;
+      ridges.forEach(({ geometry, deep, skirt }) => { const { position, color } = geometry.attributes; for (let i = 0; i < color.count; i += 1) { way.fromBufferAttribute(position, i - (i % 2)).setY(0).normalize(); foot.copy(AIR.uHaze.value).lerp(AIR.uGlow.value, Math.max(0, way.dot(AIR.uSun.value)) ** 5 * .8); if (i % 2) peak.copy(hill).lerp(foot, deep ? .66 : .42); const c = i % 2 && !skirt ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; }); return;
     }
     const look = LOOKS[hour]; const css = (hex: number) => `#${hex.toString(16).padStart(6, '0')}`; const shade = pen.createLinearGradient(0, 0, 0, 512); ([[0, look.top], [.4, look.mid], [.497, look.low], [1, look.low]] as const).forEach(([stop, hex]) => shade.addColorStop(stop, css(hex))); pen.fillStyle = shade; pen.fillRect(0, 0, 4, 512); map.needsUpdate = true;
     starry.visible = hour === 'night'; cloudy.color.setHex(look.cloud); cloudy.opacity = look.thick;
-    ridges.forEach(({ geometry, deep }) => { const color = geometry.attributes.color; const foot = rgb(look.low); const peak = rgb(look.hill).lerp(foot, deep ? .42 : .12); for (let i = 0; i < color.count; i += 1) { const c = i % 2 ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; });
+    ridges.forEach(({ geometry, deep, skirt }) => { const color = geometry.attributes.color; const foot = rgb(look.low); const peak = rgb(look.hill).lerp(foot, deep ? .42 : .12); for (let i = 0; i < color.count; i += 1) { const c = i % 2 && !skirt ? peak : foot; color.setXYZ(i, c.r, c.g, c.b); } color.needsUpdate = true; });
   };
   /** 换成算出来的天（新质感）。只换一次。 */
   const deepen = (renderer: THREE.WebGLRenderer, scene: THREE.Scene) => { if (heaven) return; heaven = makeHeaven(renderer, scene, small); dome.visible = clouds.visible = false; ridges.forEach(({ material }) => { material.toneMapped = true; material.needsUpdate = true; }); };

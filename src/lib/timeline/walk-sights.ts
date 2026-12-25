@@ -34,7 +34,7 @@ export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   (world.signs ?? []).filter((sign) => sign.sight && !has(sign.name)).forEach((sign) => list.push({ name: sign.name, kind: sign.kind, text: sign.text, ...facing(sign) }));
   const axis = city.axis; if (axis && isLive(axis, step) && city.walk?.notes[axis.name] && !has(axis.name)) { const line = axis.points.map(toWalk); const mid: Point = [(line[0][0] + line[line.length - 1][0]) / 2, (line[0][1] + line[line.length - 1][1]) / 2]; const away = (x: number, z: number) => Math.max(0, lineGap(line, x, z) - 8); list.push({ name: axis.name, kind: '大街', text: city.walk.notes[axis.name], at: mid, high: 6, away, stand: settle(mid, away), face: line[0] }); }
   // 能登顶的山：点名胜直接到山顶，带路也带到山顶。
-  climbsOf(city, step).forEach(({ top }) => list.filter((item) => top.sights.includes(item.name)).forEach((item) => { const stand = toWalk(top.at); Object.assign(item, { kind: '能登顶', stand, face: toWalk(top.face), exact: true, away: from(stand, top.reach) }); }));
+  climbsOf(city, step).forEach(({ top }) => list.filter((item) => top.sights.includes(item.name)).forEach((item) => { const stand = toWalk(top.at); Object.assign(item, { kind: '能登顶', stand, face: toWalk(top.face), exact: true, away: from(stand, Math.min(4, top.reach)) }); }));
   const [first, ...rest] = list; return first ? [...(gate ? [first] : []), ...(gate ? rest : list).sort((p, q) => Math.hypot(p.at[0] - start[0], p.at[1] - start[1]) - Math.hypot(q.at[0] - start[0], q.at[1] - start[1]))] : [];
 }
 

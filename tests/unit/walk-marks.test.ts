@@ -48,8 +48,8 @@ describe.each(cities)('%s的地标', (_, city) => {
     expect(live.length).toBe(marks.filter((mark) => isLive(mark, step)).length);
     blocks.doors.forEach((door) => { door.block.off = true; });
     // 每一座都真的立上了：场景里找得到它挂着的零件。
-    const stood = new Map<string, Array<{ x: number; y: number; z: number; turn: number }>>(); const shapes = new Map(Object.entries(kit.parts).map(([full, shape]) => [shape, full.split('|')[0]]));
-    world.group.traverse((item) => { const lod = item as { isLOD?: boolean; levels?: Array<{ object: { children: Array<{ geometry?: unknown }> } }> }; if (!lod.isLOD) return; const part = lod.levels![0]?.object.children.map((mesh) => shapes.get(mesh.geometry as never)).find(Boolean); if (part) stood.set(part, [...(stood.get(part) ?? []), { x: item.position.x, y: item.position.y, z: item.position.z, turn: item.rotation.y }]); });
+    const stood = new Map<string, Array<{ x: number; y: number; z: number; turn: number; scale: number }>>(); const shapes = new Map(Object.entries(kit.parts).map(([full, shape]) => [shape, full.split('|')[0]]));
+    world.group.traverse((item) => { const lod = item as { isLOD?: boolean; levels?: Array<{ object: { children: Array<{ geometry?: unknown }> } }> }; if (!lod.isLOD) return; const part = lod.levels![0]?.object.children.map((mesh) => shapes.get(mesh.geometry as never)).find(Boolean); if (part) stood.set(part, [...(stood.get(part) ?? []), { x: item.position.x, y: item.position.y, z: item.position.z, turn: item.rotation.y, scale: item.scale.x }]); });
     for (const part of new Set(live.map((mark) => mark.part))) { const [want, got] = [live.filter((mark) => mark.part === part).length, stood.get(part)?.length ?? 0]; if (want !== got) wrong.push(`${part} 登记 ${want} 处，立上 ${got} 处`); }
     live.filter((mark) => mark.name && mark.text).forEach((mark) => { if (!(world.signs ?? []).some((sign) => sign.name === mark.name && sign.text === mark.text)) wrong.push(`${mark.name} 的说明没挂上`); });
 
@@ -66,8 +66,8 @@ describe.each(cities)('%s的地标', (_, city) => {
 
     // 架在台上、山上的（up）：脚下得有实地，高低和它的底差不到一步。
     const ground = (x: number, z: number, feet: number) => Math.max(world.height(x, z), blocks.floor(x, z, feet)); const footing = (x: number, z: number, y: number) => { const [a, b] = blocks.push(x, z, .42, y + .1); return Math.hypot(a - x, b - z) < .45 && Math.abs(ground(x, z, y + .3) - y) < .7; };
-    for (const [part, places] of stood) places.forEach(({ x, y, z, turn }) => {
-      const solids = solidOf(kit, part); const [s, c] = [Math.sin(turn), Math.cos(turn)]; const spot = (lx: number, lz: number) => [x + lx * c + lz * s, z - lx * s + lz * c] as const; const here = `${part}（${Math.round(x * SHRINK)}, ${Math.round(z * SHRINK)}）`;
+    for (const [part, places] of stood) places.forEach(({ x, y, z, turn, scale }) => {
+      const solids = solidOf(kit, part).map((item) => (scale === 1 ? item : { ...item, top: item.top * scale, low: item.low && item.low * scale, box: item.box?.map((value) => value * scale) as typeof item.box })); const [s, c] = [Math.sin(turn), Math.cos(turn)]; const spot = (lx: number, lz: number) => [x + lx * c + lz * s, z - lx * s + lz * c] as const; const here = `${part}（${Math.round(x * SHRINK)}, ${Math.round(z * SHRINK)}）`;
       const low = solids.filter((item) => item.box && !(item.low ?? 0)); if (!low.length) return; // 整个架在别的东西上头的（塔顶的凤）不查
       const [w, d] = [0, 1].map((k) => Math.max(...low.map((item) => Math.abs(item.box![k]) + (item.box![k + 2] * Math.abs(Math.cos(item.turn ?? 0)) + item.box![3 - k] * Math.abs(Math.sin(item.turn ?? 0))) / 2)));
       let beside = false; for (let a = -w - 3; a <= w + 3; a += 1) for (let b = -d - 3; b <= d + 3; b += 1) if (y ? footing(...spot(a, b), y) : near(...spot(a, b), 0)) beside = true;

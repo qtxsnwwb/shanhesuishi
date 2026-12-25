@@ -5,7 +5,7 @@ import { isLive, ringCenter, zoneRing, gridCells, walkHash, walkStart, type City
 import { makeChooser, savedHero } from './walk-choose';
 import { loadMarks, useMarks } from './walk-marks';
 import { buildHongqiao, isHongqiao, loadHongqiao, TIDE } from './walk-hongqiao';
-import { cityReach, onTop, sightAt } from './walk-hill';
+import { cityReach, climbsOf, onTop, roofTop, sightAt } from './walk-hill';
 import { makeGuide, manual, tipAt } from './walk-guide';
 import { makeLife, type Life } from './walk-life';
 import { eraOf, makePerson, WATER_TIME, type Era, type Room } from './walk-parts';
@@ -155,7 +155,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   const view = { yaw: Math.PI, pitch: .16, tilt: .16, back: 5.6, back2: 5.6, height: 70 };
   let world: WalkWorld | null = null; let life: Life | null = null; let sound: ReturnType<typeof makeSound> | null = null; let waterNear = 0; const keys = new Set<string>(); const lean = { x: 0, y: 0 }; let looked = -9999;
   let [far, farFly] = weak ? [150, 420] : [small ? 260 : 460, small ? 620 : 1000];
-  /** 站到高处最远看多远（走得慢会自动缩），和眼下看到多远（慢慢变，不突然冒出房子）。 */ let [farHigh, seeing] = [weak ? 420 : small ? 760 : 1250, far];
+  /** 站到高处最远看多远（走得慢会自动缩），和眼下看到多远（慢慢变，不突然冒出房子）。 */ let [farHigh, seeing] = [weak ? 420 : small ? 760 : 1400, far];
   let [shadowAt, dirty] = [ new THREE.Vector3(1e9, 0, 0), true];
   const wake = makeWake(scene, (x, z) => Boolean(world?.water(x, z))); if (isHongqiao(city)) wake.tide(TIDE);
   /** 落到最近的一块空地或水面上，不会卡在墙里。 */
@@ -253,22 +253,32 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   }
 
   // ---- 地名牌 ----
-  let signs: Array<{ el: HTMLElement; at: THREE.Vector3; reach: number; seen: boolean; checked: number; /** 天边的远山：只有方向。 */ dir?: THREE.Vector3 }> = [];
+  let signs: Array<{ el: HTMLElement; at: THREE.Vector3; reach: number; seen: boolean; checked: number; /** 天边的远山：只有方向。 */ dir?: THREE.Vector3; /** 只在山顶上标的名字，越有名越小。 */ fame?: number }> = [];
   const makeTags = (runs: Run[]) => {
     tags.replaceChildren();
     const put = (name: string, [x, z]: Point, y: number, reach: number) => { const el = node('span', '', name); el.hidden = true; tags.append(el); return { el, at: new THREE.Vector3(x, y, z), reach, seen: true, checked: -1e9, dir: undefined as THREE.Vector3 | undefined }; };
-    signs = [...runs.flatMap((run) => run.openings.filter((opening) => opening.name).map((opening) => put(opening.name!, gatePoint(run, opening), 21, 230))), ...city.zones.filter((zone) => isLive(zone, step) && !zone.back && zone.kind !== 'bridge').map((zone) => { const at = ringCenter(zoneRing(zone).map(toWalk)); const tower = Boolean(zone.tower) || zone.build === 'pagoda'; return put(zone.name, at, zone.kind === 'hill' ? world!.height(...at) + 9 : tower ? 52 : zone.kind === 'water' ? 6 : 22, tower || zone.kind === 'hill' ? 420 : 260); }), ...(walk.plans ?? []).filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step)).map((item) => put(item.name!, toWalk(item.at), world!.height(...toWalk(item.at)) + (item.high ?? 4) * (item.tiers === 2 ? 1.6 : 1) + 6, 90)), ...world!.bridges.filter((bridge) => bridge.name).map((bridge) => put(bridge.name!, [bridge.x, bridge.z], 7, 150)), ...(walk.skyline ?? []).map((range) => { const a = ((range.from + range.to) * Math.PI) / 360; return { ...put(range.name, [0, 0], 0, 1e9), dir: new THREE.Vector3(Math.sin(a) * 800, range.high * 42 + 14, -Math.cos(a) * 800) }; })];
+    signs = [...runs.flatMap((run) => run.openings.filter((opening) => opening.name).map((opening) => put(opening.name!, gatePoint(run, opening), 21, 230))), ...city.zones.filter((zone) => isLive(zone, step) && !zone.back && zone.kind !== 'bridge').map((zone) => { const at = ringCenter(zoneRing(zone).map(toWalk)); const tower = Boolean(zone.tower) || zone.build === 'pagoda'; return put(zone.name, at, zone.kind === 'hill' ? world!.height(...at) + 9 : tower ? 52 : zone.kind === 'water' ? 6 : 22, tower || zone.kind === 'hill' ? 420 : 260); }), ...(walk.plans ?? []).filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step)).map((item) => put(item.name!, toWalk(item.at), world!.height(...toWalk(item.at)) + (item.high ?? 4) * (item.tiers === 2 ? 1.6 : 1) + 6, 90)), ...world!.bridges.filter((bridge) => bridge.name).map((bridge) => put(bridge.name!, [bridge.x, bridge.z], 7, 150)), ...(walk.skyline ?? []).map((range) => { const a = ((range.from + range.to) * Math.PI) / 360; return { ...put(range.name, [0, 0], 0, 1e9), dir: new THREE.Vector3(Math.sin(a) * 800, range.high * 42 + 14, -Math.cos(a) * 800) }; }), ...climbsOf(city, step).flatMap(({ top }) => top.labels.map(([name, at], i) => { const [x, z] = toWalk(at); return { ...put(name, [x, z], Math.max(5, roofTop((a, b, c) => world!.blocks.hits(a, b, c), x, z)) + 3, 1e9), fame: i + 1 }; }))];
   };
   const ray = new THREE.Vector3();
   /** 从眼睛到地名之间有没有墙挡着：走到离它十来米就算看得见（牌子挂在自己的房顶上）。隔一会儿才重查。 */
   const inSight = (sign: (typeof signs)[number], d: number, now: number) => {
     if (mode === 'fly') return true; if (now - sign.checked < 220) return sign.seen;
-    sign.checked = now; sign.seen = true; const { x, y, z } = camera.position; const reach = 1 - Math.min(.45, 15 / d);
-    for (let s = 1.5; s < Math.min(170, d * reach); s += s < 30 ? 1 : 2.2) { const t = s / d; if (world!.blocks.hits(x + (sign.at.x - x) * t, y + (sign.at.y - y) * t, z + (sign.at.z - z) * t, .4)) { sign.seen = false; break; } }
+    sign.checked = now; sign.seen = true; const { x, y, z } = camera.position; const reach = 1 - Math.min(.45, (sign.fame ? 6 : 15) / d);
+    for (let s = 1.5; s < Math.min(sign.fame ? 1e3 : 170, d * reach); s += s < 30 ? 1 : 2.2) { const t = s / d; if (world!.blocks.hits(x + (sign.at.x - x) * t, y + (sign.at.y - y) * t, z + (sign.at.z - z) * t, .4)) { sign.seen = false; break; } }
     return sign.seen;
   };
+  /** 站在山顶：只标最有名的八九处，挂在各自屋顶上头，被挡住的不标，挤在一起的往旁边错开。 */
+  const placeFamous = (w: number, h: number) => {
+    const taken: Array<[number, number, number]> = []; const now = performance.now(); signs.forEach(({ el }) => { el.hidden = true; });
+    signs.filter((sign) => sign.fame || (sign.dir && hour !== 'night')).sort((p, q) => (p.fame ?? 8.5) - (q.fame ?? 8.5)).forEach((sign) => {
+      if (taken.length > 8) return; if (sign.dir) sign.at.copy(camera.position).add(sign.dir); const d = Math.hypot(sign.at.x - camera.position.x, sign.at.z - camera.position.z); ray.copy(sign.at).project(camera); if (ray.z >= 1 || d < 14) return; const [x, y] = [(ray.x * .5 + .5) * w, (-ray.y * .5 + .5) * h]; const half = 14 + (sign.el.textContent ?? '').length * 9;
+      if (x < 60 || x > w - 60 || y < barHigh + 14 || y > h - 60 || (!sign.dir && !inSight(sign, d, now))) return;
+      const spot = [[0, 0], [half + 34, 4], [-half - 34, 4], [half + 34, -26], [-half - 34, -26], [0, -34]].map(([a, b]) => [x + a, y + b]).find(([a, b]) => !taken.some(([tx, ty, th]) => Math.abs(tx - a) < th + half + 6 && Math.abs(ty - b) < 30)); if (!spot) return;
+      taken.push([spot[0], spot[1], half]); sign.el.hidden = false; sign.el.style.transform = `translate(${Math.round(spot[0])}px, ${Math.round(spot[1])}px) translate(-50%, -50%)`; });
+  };
   const placeTags = (w: number, h: number) => {
-    const seen = signs.map((sign) => { if (sign.dir) sign.at.copy(camera.position).add(sign.dir); const d = Math.hypot(sign.at.x - camera.position.x, sign.at.z - camera.position.z); ray.copy(sign.at).project(camera); return { sign, d, x: (ray.x * .5 + .5) * w, y: (-ray.y * .5 + .5) * h, ok: ray.z < 1 && (sign.dir ? hour !== 'night' : d < (mode === 'fly' ? 900 : sign.reach)) && d > 14 && (mode === 'fly' || sign.el.textContent !== spotNow) && sign.el.textContent !== places.goal()?.name }; }).sort((p, q) => p.d - q.d);
+    if (mode !== 'fly' && onTop(city, step, me.x, me.z, me.foot)) { placeFamous(w, h); return; }
+    const seen = signs.map((sign) => { if (sign.dir) sign.at.copy(camera.position).add(sign.dir); const d = Math.hypot(sign.at.x - camera.position.x, sign.at.z - camera.position.z); ray.copy(sign.at).project(camera); return { sign, d, x: (ray.x * .5 + .5) * w, y: (-ray.y * .5 + .5) * h, ok: ray.z < 1 && !sign.fame && (sign.dir ? hour !== 'night' : d < (mode === 'fly' ? 900 : sign.reach)) && d > 14 && (mode === 'fly' || sign.el.textContent !== spotNow) && sign.el.textContent !== places.goal()?.name }; }).sort((p, q) => p.d - q.d);
     const taken: Array<[number, number]> = []; const now = performance.now();
     seen.forEach(({ sign, d, x, y, ok }) => { const show = ok && x > 40 && x < w - 40 && y > barHigh && y < h - 60 && taken.length < 7 && !taken.some(([tx, ty]) => Math.abs(tx - x) < 92 && Math.abs(ty - y) < 34) && inSight(sign, d, now); sign.el.hidden = !show; if (show) { taken.push([x, y]); sign.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`; } });
   };
@@ -398,11 +408,12 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
       if (skins) { scene.environmentIntensity = AIR.uAmple.value = AIRS[hour].env * (1 + inside * .5); air.intensity = look.lamps ? inside * (hour === 'night' ? .35 : .8) : 0; }
     }
     camera.lookAt(target); sky.group.position.copy(camera.position);
-    const goal = mode === 'fly' ? Math.max(farFly, view.height * 9) : me.foot > 2.5 ? sightAt(me.foot, far, Math.min(farHigh, cityReach(city, step, me.x, me.z) + 90)) : far; if (mode === 'fly' || Math.abs(goal - seeing) < 1) seeing = goal; else { seeing += (goal - seeing) * Math.min(1, dt * 1.7); dirty = true; } const sight = seeing;
+    const goal = mode === 'fly' ? Math.max(farFly, view.height * 9) : me.foot > 2.5 ? sightAt(me.foot, far, Math.min(farHigh, cityReach(city, step, me.x, me.z) + 260)) : far; if (mode === 'fly' || Math.abs(goal - seeing) < 1) seeing = goal; else { seeing += (goal - seeing) * Math.min(1, dt * 1.7); dirty = true; } const sight = seeing;
     { const near = mode === 'fly' ? .9 : .22 + .5 * clamp((sight - 460) / 500, 0, 1); if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); } } // 看得远时近处的起点往前挪，远处叠着的地面才不闪
-    fog.near = sight * .28; fog.far = sight; AIR.uFog.value.set(AIRS[hour].fog * Math.min(1, 460 / sight), sight); grass?.follow(me.x, me.z, mode !== 'fly'); world.cull(camera.position.x, camera.position.z, sight);
+    fog.near = sight * .28; fog.far = sight; /* 站得越高空气越透，远处的城墙才认得出 */ const lift = mode === 'fly' ? 0 : clamp((sight - far) / 500, 0, 1); AIR.uFog.value.set(AIRS[hour].fog * Math.min(1, 460 / sight) * (1 - lift * .45), sight); if (skins && (hour === 'dusk' || hour === 'dawn')) { sun.intensity = AIRS[hour].power * (1 + lift * .7); scene.environmentIntensity *= 1 - lift * .22; } // 早晚登高：日头斜照，金顶一面亮一面暗
+     grass?.follow(me.x, me.z, mode !== 'fly'); world.cull(camera.position.x, camera.position.z, sight);
     // 影子只罩住身边一圈，走远了再重画。
-    const shadeReach = mode === 'fly' ? clamp(view.height * 2.6, 90, 420) : small ? 60 : 85; const [px, pz] = mode === 'fly' ? [me.x + sy * shadeReach * .7, me.z + cy * shadeReach * .7] : [me.x + sy * shadeReach * .45, me.z + cy * shadeReach * .45];
+    const shadeReach = mode === 'fly' ? clamp(view.height * 2.6, 90, 420) : small ? 60 : 85 + Math.round(lift * 4) * 45; const [px, pz] = mode === 'fly' ? [me.x + sy * shadeReach * .7, me.z + cy * shadeReach * .7] : [me.x + sy * shadeReach * .45, me.z + cy * shadeReach * .45];
     if (Math.hypot(px - shadowAt.x, pz - shadowAt.z) > shadeReach * .2 || Math.abs(shadowAt.y - shadeReach) > 12) {
       shadowAt.set(px, shadeReach, pz); sun.target.position.set(px, 0, pz); { const [sx, sh, sz] = LOOKS[hour].from; sun.position.set(px + sx, sh, pz + sz); } const box = sun.shadow.camera; Object.assign(box, { left: -shadeReach, right: shadeReach, top: shadeReach, bottom: -shadeReach, near: 1, far: 900 }); box.updateProjectionMatrix(); person.group.visible = false; renderer.shadowMap.needsUpdate = true;
       const shown = mode === 'follow' && view.back2 > 1.2; if (!weak) renderer.render(scene, camera); person.group.visible = shown;

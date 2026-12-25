@@ -194,10 +194,10 @@ def base3(S, rs, h, gaps):
     y = 0.
     for i, r in enumerate(rs):
         inn = rs[i + 1] - .3 if i + 1 < len(rs) else 11.
-        terrace(S, r, h, y, 60, tones=WHITES_, r_in=inn, rings=2)
-        ringfence(S, r - .2, y + h, [(0, gaps), (math.pi, gaps)], 24, 3.7)
+        terrace(S, r, h, y, 44, tones=WHITES_, r_in=inn, rings=2)
+        ringfence(S, r - .2, y + h, [(0, gaps), (math.pi, gaps)], 16, 4.6)
         for a in (0., math.pi):
-            steps(S, 0, math.cos(a) * (r - .1), gaps * 2 - .3, h, 3.1, low=y, turn=a, carved_=1.7)
+            steps(S, 0, math.cos(a) * (r - .1), gaps * 2 - .3, h, 3.1, low=y, turn=a, carved_=1.7 if a == 0 else None)  # 背面的御路石省掉雕花，面太多
         y += h
     return y
 
@@ -211,7 +211,7 @@ def qinian(S):
         ring_block(S, 12., t, 0, 8)
         for k, (r, inn, rise, wall) in enumerate(((14.8, 9.7, 2.9, 9.7), (12.5, 7.2, 2.9, 7.2), (10., .6, 6.6, 0))):
             with S.at(0, t, 0):
-                qround(S, r, inn, rise, BLUES_, 60, int(2 * math.pi * r / .7), 2.5, raft=1.1, bend=.3)
+                qround(S, r, inn, rise, BLUES_, 48, int(2 * math.pi * r / 1.1), 2.5, raft=1.4, bend=.3)
             t += rise - .12
             if wall:
                 S.put('q-lacquer', Part().lathe([(wall - .25, -.3), (wall - .25, 1.7)], 24), (0, t, 0))
@@ -332,18 +332,18 @@ def wanfu(S):
     seat(S, 22.4, 8.4, .8)
     steps(S, 0, 4.3, 3.2, .8, 1.6)
     with S.at(0, .8, 0):
-        qhall(S, 9.4, 6., 3.1, 5, 3, 'xie', 1, over=1.3, front='wd', rise=.95, dh=.42, step=.9, k=.72, pin=.19, skin=YL, lite=True, name='万福阁')
+        qhall(S, 9.4, 6., 3.1, 5, 3, 'xie', 1, over=1.3, front='wd', rise=.95, dh=.42, step=1.5, k=.72, pin=.19, skin=YL, lite=True, name='万福阁')
         for f, (w, d, y0, h) in enumerate(((8.4, 5.2, 4.3, 2.6), (7.4, 4.4, 8.1, 2.4))):
             with S.at(0, y0, 0):
                 S.box('q-lacquer', w - .3, .6, d - .3, (0, -.55, 0), skip='tb')
-                qhall(S, w, d, h, 5, 3, 'xie', 1, over=1.25, front='w', side='w', back='w', rise=.95 if f == 0 else 2.6, dh=.4, step=1.0, k=.68, pin=.16, skin=YL, lite=True)
+                qhall(S, w, d, h, 5, 2, 'xie', 1, over=1.25, front='w', side='w', back='r', rise=.95 if f == 0 else 2.6, dh=.4, step=1.7, k=.68, pin=.16, skin=YL, lite=True)
                 for s in (1, -1):
-                    fence(S, (-w / 2 - .25, s * (d / 2 + .3)), (w / 2 + .25, s * (d / 2 + .3)), .03, gap=1.6, solid=False, paint='q-lacquer', color=None)
+                    fence(S, (-w / 2 - .25, s * (d / 2 + .3)), (w / 2 + .25, s * (d / 2 + .3)), .03, gap=2.5, solid=False, paint='q-lacquer', color=None)
         for s in (1, -1):
             with S.at(s * 8.9, 0, 0):
-                qhall(S, 3.6, 4.2, 2.8, 3, 3, 'xie', 1, over=1., front='wd', rise=.8, dh=.38, step=.95, k=.66, pin=.15, skin=YL, lite=True)
+                qhall(S, 3.6, 4.2, 2.8, 3, 2, 'xie', 1, over=1., front='wd', rise=.8, dh=.38, step=1.5, k=.66, pin=.15, skin=YL, lite=True)
                 with S.at(0, 3.95, 0):
-                    qhall(S, 3.1, 3.6, 2.2, 3, 3, 'xie', 1, over=1., front='w', side='w', back='w', rise=1.6, dh=.36, step=.95, k=.62, pin=.14, skin=YL, lite=True)
+                    qhall(S, 3.1, 3.6, 2.2, 3, 2, 'xie', 1, over=1., front='w', side='r', back='r', rise=1.6, dh=.36, step=1.5, k=.62, pin=.14, skin=YL, lite=True)
             with S.at(s * 5.8, 4.3, 0):  # 飞廊
                 S.box('q-lacquer', 2.6, .25, 1.9, (0, 0, 0), skip='lr')
                 for f in (1, -1):

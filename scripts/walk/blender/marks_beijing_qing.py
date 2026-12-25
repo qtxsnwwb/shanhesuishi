@@ -117,7 +117,7 @@ def terraces(S, rects, levels, high, inset, gaps):
                     if not off and run is None:
                         run = (x, z)
                     if run is not None and (off or k == n):
-                        fence(S, run, (x, z), y + high, heads=1, gap=1.75)
+                        fence(S, run, (x, z), y + high, heads=1, gap=2.4)
                         run = None
 
 

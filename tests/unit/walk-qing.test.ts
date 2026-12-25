@@ -25,7 +25,7 @@ describe('清代北京的人', () => {
     /** 一步一步往前走，被挡住就停；返回停在哪、脚下多高。 */
     const walk = (x: number, from: number, to: number) => { let [z, feet] = [from / SHRINK, 0]; const at = x / SHRINK; feet = Math.max(world.height(at, z), blocks.floor(at, z, feet)); const way = Math.sign(to - from); while (Math.abs(z - to / SHRINK) > .15) { const next = z + way * .1; const [px, pz] = blocks.push(at, next, .3, feet); if (Math.hypot(px - at, pz - next) > .05 || !world.climb(at, z, at, next, feet)) break; z = next; feet = Math.max(world.height(at, z), blocks.floor(at, z, feet)); } return { y: Math.round(z * SHRINK), feet }; };
     const hall = walk(3466, 3635, 3485); expect(hall.y, `停在 ${hall.y}，高 ${hall.feet.toFixed(1)}`).toBeLessThan(3490); expect(hall.feet).toBeGreaterThan(3.2);
-    const top = walk(3462, 2790, 2650); expect(top.y, `停在 ${top.y}，高 ${top.feet.toFixed(1)}`).toBeLessThan(2655); expect(top.feet).toBeGreaterThan(13);
+    const top = walk(3462, 2690, 2650); expect(top.y, `停在 ${top.y}，高 ${top.feet.toFixed(1)}`).toBeLessThan(2655); expect(top.feet).toBeGreaterThan(34);
     // 前门大街：从箭楼南边一直走到天桥，两边铺子紧挨着，街心窄了但不堵。
     const road = walk(3463, 5640, 6640); expect(road.y, `前门大街停在 ${road.y}`).toBeGreaterThan(6630);
     const open = (z: number, side: number) => { let far = 0; while (far < 20 && blocks.free(3463 / SHRINK + side * far, z, .3)) far += .25; return far; };

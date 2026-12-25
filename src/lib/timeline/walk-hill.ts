@@ -11,7 +11,7 @@ const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * 
 export const climbsOf = (city: City, step: number) => (city.walk?.climbs ?? []).filter((climb) => isLive(climb, step));
 /** 一条路每隔半米一个点，拐弯处磨圆。 */
 const walked = new WeakMap<object, Spot[]>();
-const along = (points: Climb['trails'][number]): Spot[] => {
+export const along = (points: Climb['trails'][number]): Spot[] => {
   const old = walked.get(points); if (old) return old; let line: Spot[] = points.map(([x, y, h]) => [x / SHRINK, y / SHRINK, h]);
   for (let n = 0; n < 2; n += 1) line = [line[0], ...line.slice(0, -1).flatMap((a, i): Spot[] => { const b = line[i + 1]; const at = (t: number): Spot => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; return [at(.25), at(.75)]; }), line[line.length - 1]];
   const out: Spot[] = []; let left = 0; line.slice(0, -1).forEach((a, i) => { const b = line[i + 1]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = left; for (; s < long; s += .5) out.push([a[0] + ((b[0] - a[0]) * s) / long, a[1] + ((b[1] - a[1]) * s) / long, a[2] + ((b[2] - a[2]) * s) / long]); left = s - long; }); out.push(line[line.length - 1]);
@@ -27,7 +27,7 @@ export function carve(climbs: Climb[], ground: Ground, flat: Array<readonly [x: 
     const paths = climb.trails.map(along); const half = climb.wide / 2 + .45 + cell / 2;
     high.forEach((was, id) => {
       const [x, z] = [x0 + (id % nx) * cell, z0 + Math.floor(id / nx) * cell]; if (flat.some(([a, b, up]) => Math.abs(was - up) < 1e-3 && Math.hypot(a - x, b - z) < 13)) return; let now = was;
-      (climb.peaks ?? []).forEach(([px, py, up, r]) => { now = Math.max(now, Math.min(Math.max(0, room(id)) * 2.2, up - Math.max(0, Math.hypot(px / SHRINK - x, py / SHRINK - z) - r) * 1.2)); });
+      (climb.peaks ?? []).forEach(([px, py, up, r]) => { now = Math.max(now, Math.min(Math.max(0, room(id)) * 2.6, up - Math.max(0, Math.hypot(px / SHRINK - x, py / SHRINK - z) - r) * 1.7)); });
       let [gap, level] = [Infinity, 0]; paths.forEach((path) => path.forEach(([a, b, h]) => { const d = Math.hypot(a - x, b - z); if (d < gap) { gap = d; level = h; } }));
       const pull = ease(1 - (gap - half) / 3.4); high[id] = now + (level - now) * pull;
     });
@@ -45,7 +45,11 @@ export function steps(climb: Climb, slope: (x: number, z: number) => number, chu
 }
 
 /** 这棵树会不会挡住山顶往外看：树梢要低过眼睛往下看的那条线。 */
-export const blocksView = (climbs: Climb[], x: number, z: number, crown: number) => climbs.some(({ top }) => { const far = Math.hypot(top.at[0] / SHRINK - x, top.at[1] / SHRINK - z); return crown > top.high + 1.1 - far * .16; });
+export const blocksView = (climbs: Climb[], x: number, z: number, crown: number) => climbs.some(({ top }) => { const far = Math.hypot(top.at[0] / SHRINK - x, top.at[1] / SHRINK - z); if (z > top.at[1] / SHRINK - 2 && Math.abs(x - top.at[0] / SHRINK) < 5 + (z - top.at[1] / SHRINK) * 1.1) return crown > top.high - 2 - far * .5; /* 正南一片只留矮的 */ return crown > top.high + 1.1 - far * .16; });
+/** 山上多栽些树：松柏为主，避开路、亭子和山顶的视线。回来的是栽在哪、多大。 */
+export function hillTrees(climb: Climb, climbs: Climb[], box: readonly number[], slope: (x: number, z: number) => number, open: (x: number, z: number) => boolean, chance: () => number) { const out: Array<[x: number, z: number, size: number]> = []; for (let i = 0; i < 900 && out.length < 190; i += 1) { const [x, z, size] = [box[0] + chance() * (box[2] - box[0]), box[1] + chance() * (box[3] - box[1]), .5 + chance() * .6]; const y = slope(x, z); if (y < .8 || !open(x, z) || trailGap([climb], x, z) < 2.4 || out.some(([a, b]) => Math.hypot(a - x, b - z) < 2.1) || blocksView(climbs, x, z, y + size * 10)) continue; out.push([x, z, size]); } return out; }
+/** 从天上往下量，这一处屋顶有多高：名字挂在它上头。 */
+export function roofTop(hits: (x: number, y: number, z: number) => boolean, x: number, z: number) { let best = 0; for (let a = -3; a <= 3; a += 1.5) for (let b = -3; b <= 3; b += 1.5) for (let y = 60; y > best; y -= .5) if (hits(x + a, y, z + b)) { best = y; break; } return best; }
 /** 站在山顶了没有：回来的是写在左下角的话。 */
 export function onTop(city: City, step: number, x: number, z: number, y: number) { const top = climbsOf(city, step).map((climb) => climb.top).find((one) => y > one.high - 1.2 && Math.hypot(one.at[0] / SHRINK - x, one.at[1] / SHRINK - z) < one.reach); return top ? { name: top.name, kind: top.kind, text: top.text } : null; }
 

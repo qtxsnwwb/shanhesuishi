@@ -366,6 +366,11 @@ export class Chunk {
   scatter(home: (x: number, z: number) => Chunk) {
     this.many.forEach((from, full) => from.items.forEach((item) => { const chunk = home(item[0].matrix.elements[12], item[0].matrix.elements[14]); let mine = chunk.many.get(full); if (!mine) { mine = { ...from, items: [] }; chunk.many.set(full, mine); } item[0].index = mine.items.length; mine.items.push(item); })); this.many.clear();
   }
+  /** 把看得远的大件（焊成一体的，和 big 认的）搬到另一块去，自己只留小件。 */
+  lift(to: Chunk, big: (shape: THREE.BufferGeometry, most: number) => boolean) {
+    const up = new Chunk(this.era); this.many.forEach((item, full) => { let most = 0; item.items.forEach(([slot]) => { most = Math.max(most, slot.matrix.getMaxScaleOnAxis()); }); if (big(item.geometry, most)) { up.many.set(full, item); this.many.delete(full); } });
+    this.solid.forEach((list, name) => up.solid.set(name, list)); this.solid.clear(); to.absorb(up);
+  }
   /** 把另一块并进来，画的批次就少了。那一块的记号照样能用。 */
   absorb(other: Chunk) {
     other.many.forEach((from, full) => { const mine = this.many.get(full); if (!mine) { this.many.set(full, from); return; } from.items.forEach((item) => { item[0].index = mine.items.length; mine.items.push(item); }); });

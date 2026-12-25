@@ -14,7 +14,8 @@ import { hasProps, luckAt, makeFine, pieces, setProp, useProps, type Fine, type 
 import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
 import { waterPaint } from './walk-water';
 import { markAt, marksOf, seatMarks, setMark } from './walk-marks';
-import { blocksView, carve, climbsOf, steps, trailGap } from './walk-hill';
+import { herdMarks } from './walk-far';
+import { blocksView, carve, climbsOf, hillTrees, steps, trailGap } from './walk-hill';
 import { rowShops } from './walk-qianmen';
 import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
 import { hangSigns, type Signed } from './walk-signs';
@@ -628,14 +629,15 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     // 山脚往地下斜进去，露出来的边才是顺的，不带锯齿。
     const foot = (id: number) => { const [x, z] = [x0 + (id % nx) * cell, z0 + Math.floor(id / nx) * cell]; return edge[id] > 0 ? -.03 - Math.max(0, cell * 2 - off[id]) * .01 : -.04 - Math.min(1.2, lineGap(ring, x, z, true) * .09); };
     const position: number[] = []; const uv: number[] = []; const index: number[] = [];
-    for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const id = k * nx + i; const h = high[id]; position.push(x0 + i * cell, h > .02 ? h : foot(id), z0 + k * cell); uv.push((x0 + i * cell) / 18, (z0 + k * cell) / 18); if (i && k) index.push(id - nx - 1, id - 1, id - nx, id - nx, id - 1, id); }
+    for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const id = k * nx + i; const h = high[id]; position.push(x0 + i * cell, h > .02 ? h : foot(id), z0 + k * cell); uv.push((x0 + i * cell + (ways.length ? h * .6 : 0)) / 18, (z0 + k * cell + (ways.length ? h * .9 : 0)) / 18); if (i && k) index.push(id - nx - 1, id - 1, id - nx, id - nx, id - 1, id); }
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(index); geometry.computeVertexNormals(); lay(geometry, 0, 'hill');
     return { x0, z0, cell, nx, nz, high };
   });
   const slope = (x: number, z: number) => hills.reduce((best, { x0, z0, cell, nx, nz, high }) => { const [u, v] = [(x - x0) / cell, (z - z0) / cell]; const [i, k] = [Math.floor(u), Math.floor(v)]; if (i < 0 || k < 0 || i >= nx - 1 || k >= nz - 1) return best; const [s, t] = [u - i, v - k]; const at = (a: number, b: number) => high[(k + b) * nx + i + a]; return Math.max(best, (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t); }, 0);
-  zones.filter(({ zone }) => zone.kind === 'hill').forEach(({ ring, box }) => { const count = Math.min(320, Math.round(ringArea(ring) / 90)); let chunk = fresh(); for (let i = 0; i < count; i += 1) { const [x, z] = [box[0] + random() * (box[2] - box[0]), box[1] + random() * (box[3] - box[1])]; if (!inRing(ring, x, z) || slope(x, z) < .6 || !blocks.free(x, z, 3) || marks.some((mark) => mark.up && mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 11)) continue; const size = .7 + random() * .5; const y = slope(x, z); /* 压在登山路上、挡住山顶视线的不栽 */ const shy = peakWays.length > 0 && (trailGap(peakWays, x, z) < 2.6 || blocksView(peakWays, x, z, y + size * 7)); tree(shy ? fresh() : chunk, shapes.tree, random, x, z, size, y - .3); if (!shy) blocks.add(x, z, .5, .5, y + 4); if (i % 60 === 59) { finish(chunk); chunk = fresh(); } } finish(chunk); });
+  zones.filter(({ zone }) => zone.kind === 'hill').forEach(({ ring, box }) => { const count = Math.min(320, Math.round(ringArea(ring) / 90)); let chunk = fresh(); for (let i = 0; i < count; i += 1) { const [x, z] = [box[0] + random() * (box[2] - box[0]), box[1] + random() * (box[3] - box[1])]; if (!inRing(ring, x, z) || slope(x, z) < .6 || !blocks.free(x, z, 3) || marks.some((mark) => mark.up && mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 11)) continue; const size = .7 + random() * .5; const y = slope(x, z); /* 压在登山路上、挡住山顶视线的不栽 */ const shy = peakWays.length > 0 && (trailGap(peakWays, x, z) < 2.6 || blocksView(peakWays, x, z, y + size * 10)); tree(shy ? fresh() : chunk, shapes.tree, random, x, z, size, y - .3); if (!shy) blocks.add(x, z, .5, .5, y + 4); if (i % 60 === 59) { finish(chunk); chunk = fresh(); } } finish(chunk); });
 
-  peakWays.forEach((climb) => { const c = fresh(); steps(climb, slope, c); (climb.walls ?? []).forEach(([p, q]) => { const run: Run = { a: toWalk(p), b: toWalk(q), kind: 'fence', openings: [] }; wallPiece(c, run, 0, runLength(run), royal === 'gold' ? 'redwall' : 'earth'); }); if (climb.gate) gateHall(c, blocks, climb.gate.at[0] / SHRINK, climb.gate.at[1] / SHRINK, ...climb.gate.size, climb.gate.high, royal); if (climb.gate) stood.push({ name: climb.gate.name, kind: '山门', text: climb.gate.text, x: climb.gate.at[0] / SHRINK, z: climb.gate.at[1] / SHRINK, turn: 0, sight: false, reach: 7, high: 8 }); finish(c); });
+  peakWays.forEach((climb) => { const chance = seeded(4111); const hill = zones.find(({ zone, ring }) => zone.kind === 'hill' && inRing(ring, climb.top.at[0] / SHRINK, climb.top.at[1] / SHRINK)); if (hill) { const bed = fresh(); hillTrees(climb, peakWays, hill.box, slope, (x, z) => inRing(hill.ring, x, z) && blocks.free(x, z, 1.4) && !marks.some((mark) => mark.up && mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 8), chance).forEach(([x, z, size]) => { tree(bed, shapes.tree, chance, x, z, size, slope(x, z) - .3); blocks.add(x, z, .5, .5, slope(x, z) + 4); }); finish(bed); }
+    const c = fresh(); steps(climb, slope, c); (climb.walls ?? []).forEach(([p, q]) => { const run: Run = { a: toWalk(p), b: toWalk(q), kind: 'fence', openings: [] }; wallPiece(c, run, 0, runLength(run), royal === 'gold' ? 'redwall' : 'earth'); }); if (climb.gate) gateHall(c, blocks, climb.gate.at[0] / SHRINK, climb.gate.at[1] / SHRINK, ...climb.gate.size, climb.gate.high, royal); if (climb.gate) stood.push({ name: climb.gate.name, kind: '山门', text: climb.gate.text, x: climb.gate.at[0] / SHRINK, z: climb.gate.at[1] / SHRINK, turn: 0, sight: false, reach: 7, high: 8 }); finish(c); });
 
   // ---- 旧墙和野地 ----
   const start = toWalk(walkStart(city, step));
@@ -726,6 +728,8 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const signs = hangSigns((walk.signs ?? []).filter((item) => isLive(item, step)), fronts, blocks, plot); if (signs.mesh) group.add(signs.mesh); fronts.push(...rowFronts, ...stalls);
   // 灯笼白天也挂着；到夜里由 walk-life 点亮。
   if (hasProps() && lamps.length) { const chunk = fresh(); lamps.forEach(([x, y, z]) => setProp(chunk, 'lantern', place(x, y, z))); }
+  // 有山可登的城：从高处一眼看全城，远处的大件并成大块再画，批次才下得来；小件照旧按小格，远了不画。
+  if (peakWays.length && rich) { const wide = new Map<string, Chunk>(); near.forEach((chunk, key) => { const [i, k] = key.split(',').map(Number); const home = `${Math.floor(i / 3)},${Math.floor(k / 3)}`; if (!wide.has(home)) wide.set(home, fresh()); chunk.lift(wide.get(home)!, (shape, most) => { if (!shape.boundingSphere) shape.computeBoundingSphere(); return (shape.boundingSphere!.radius * 2 * most) / .006 >= 460; }); }); wide.forEach((chunk) => settle(chunk)); }
   near.forEach((chunk) => settle(chunk)); vast.forEach((chunk) => settle(chunk)); plots.forEach((chunk) => settle(chunk, 105));
   const fine: Fine | null = hasProps() ? makeFine((name, shape) => massed(shape.attributes.color ? hue(paints[name]) : paints[name]), hideSlot, rich!.small) : null; if (fine) group.add(fine.group);
   const details = built ? makeDetails(paints, hideSlot, rich!.small) : null; if (details) group.add(details.group);
@@ -742,6 +746,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const curb = (x: number, z: number) => (!onBridge(x, z) && !water(x, z) && nearRiver(x, z, .65) ? CURB : 0);
   /** 人在桥底下：脚比桥面低一截，下面又是水。 */
   const beneath = (x: number, z: number, feet: number) => Boolean(onBridge(x, z)) && feet < height(x, z) - STEP && water(x, z);
+  /** 远处的地标并成一片一片地画（只有能登高的城）。 */ const herd = peakWays.length && rich ? herdMarks(group, own) : null;
   return {
     group, blocks, signs: [...signs.list, ...stood], runs, bridges, rooms, towers, fronts, lamps, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
     stalls, left: leftOf(city, step), area: remember((x, z) => zoned(x, z) ?? (other ? null : !floors.some((ring) => inRing(ring, x, z)) ? 'country' : rivers.some(({ line, half, box }) => half > 2 && inBox(box, x, z, 12) && lineGap(line, x, z) < half + 10) ? 'dock' : null)), streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
@@ -758,7 +763,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     },
     /** 走近的换成细的；飞在天上不换。返回有没有换。 */
     refine: (x, z, flying) => { const [a, b] = [fine?.update(x, z, flying) ?? false, details?.update(x, z, flying) ?? false]; return a || b; },
-    cull: (x, z, far) => parts.forEach((part) => { const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => { one.mesh.visible = gap < one.until; }); }),
+    cull: (x, z, far) => { herd?.(x, z, far); parts.forEach((part) => { const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => { one.mesh.visible = gap < one.until; }); }); },
     dispose: () => { signs.dispose(); land?.dispose(); rooms.dispose(); fine?.dispose(); details?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
   };
 }
