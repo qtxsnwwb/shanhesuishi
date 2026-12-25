@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPITALS, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, cityIndex, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
+import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, cityIndex, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 
 describe('都城布局数据', () => {
@@ -31,7 +31,7 @@ describe('七座都城', () => {
   const find = (name: string) => CAPITALS.find((capital) => capital.name === name)!;
   it('九处城址接成七座，顺序和步数对得上', () => {
     expect(CAPITALS.map(({ name }) => name)).toEqual(['长安', '洛阳', '邺城', '建康', '汴京', '临安', '北京']);
-    expect(CAPITALS.flatMap(({ parts }) => parts.map(({ city }) => city.name)).sort()).toEqual(CITIES.map(({ name }) => name).sort());
+    expect(CAPITALS.flatMap(({ parts }) => parts.map(({ city }) => city.name)).sort()).toEqual(CAPITAL_CITIES.map(({ name }) => name).sort());
     expect([stepCount(find('长安')), stepCount(find('洛阳'))]).toEqual([10, 12]);
     CAPITALS.forEach((capital) => {
       const starts = Array.from({ length: stepCount(capital) }, (_, at) => { const { part, step } = locate(capital, at); return stepSpan(capital.parts[part].city.steps[step].time)[0]; });

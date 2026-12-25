@@ -10,5 +10,5 @@ export * from './city-model';
 export const cityIndex = (): SystemIndex => CITIES.map((city) => {
   const { capital, before, called } = homeOf(city); const words: Record<string, [number, string]> = { [city.name]: [before + 1, city.steps[0].title], [city.title]: [before + 1, city.steps[0].title] };
   [...city.zones, ...city.rivers, ...city.gates].forEach(({ name, from }) => { words[name] ??= [before + from + 1, city.steps[from].title]; });
-  return { name: capital.parts.length > 1 ? called : city.title, kind: '都城', href: capitalPath(capital.name), start: before + 1, words };
+  return { name: capital.parts.length > 1 ? called : city.title, kind: city.walk?.real ? '皇家园林' : '都城', href: capitalPath(capital.name), start: before + 1, words };
 });

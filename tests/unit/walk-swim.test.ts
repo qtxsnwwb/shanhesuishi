@@ -1,6 +1,6 @@
 // 河湖都能下去游：从水里哪儿都上得了岸，桥洞钻得过去，桥栏杆和水门的栅栏过不去。
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CITIES, type Point } from '../../src/lib/timeline/cities';
+import { CAPITAL_CITIES, type Point } from '../../src/lib/timeline/cities';
 import { inRing, STEP } from '../../src/lib/timeline/walk-space';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
 
@@ -21,7 +21,7 @@ const ashore = (world: WalkWorld, x0: number, z0: number) => {
 /** 沿着河一段段取点。 */
 const along = (line: Point[], gap: number) => line.slice(1).flatMap(([x, z], i): Point[] => { const [px, pz] = line[i]; const n = Math.max(1, Math.round(Math.hypot(x - px, z - pz) / gap)); return Array.from({ length: n }, (_, k) => [px + ((x - px) * (k + .5)) / n, pz + ((z - pz) * (k + .5)) / n]); });
 
-describe.each(CITIES.map((city) => [city.name, city] as const))('%s的河湖下得去、上得来', (_, city) => {
+describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的河湖下得去、上得来', (_, city) => {
   it.each([...new Set([1, Math.floor(city.steps.length / 2), city.steps.length - 1])].map((step) => [step + 1, step] as const))('第 %i 步', async (_n, step) => {
     await new Promise((done) => { setTimeout(done, 5); });
     const world = buildWorld(city, step); const [bx, by, bw, bh] = city.box.map((value) => value / 7);
@@ -35,7 +35,7 @@ describe.each(CITIES.map((city) => [city.name, city] as const))('%s的河湖下�
 
 describe('桥和水', () => {
   it('桥上有栏杆，跳起来才翻得过去；桥洞底下游得过去；从水里上不了桥面', () => {
-    const world = buildWorld(CITIES.find((city) => city.name === '汴京')!, 2);
+    const world = buildWorld(CAPITAL_CITIES.find((city) => city.name === '汴京')!, 2);
     const bridge = world.bridges.filter((item) => item.rise > 1.2 && world.water(item.x, item.z)).sort((p, q) => q.rise - p.rise)[0]; const across = (m: number, l = 0): [number, number] => [bridge.x + l * Math.cos(bridge.turn) + m * Math.sin(bridge.turn), bridge.z - l * Math.sin(bridge.turn) + m * Math.cos(bridge.turn)];
     const [on, off] = [across(bridge.wide / 2 - .4), across(bridge.wide / 2 + .1)]; const top = world.height(...on);
     expect(world.ground(...on, top)).toBeCloseTo(top); expect(world.afloat(...on, top)).toBe(false);

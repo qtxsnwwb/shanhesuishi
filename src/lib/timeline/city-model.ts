@@ -75,6 +75,8 @@ export type City = {
   steps: CityStep[];
   /** 能走进去的城才有：从哪进城、每一步的短名、城门和街道的说明。 */
   walk?: {
+    /** 按真实大小做，街景不缩小七倍（见 city-real.ts）。 */
+    real?: true;
     /** 从首页、目录直接走进去时，先看哪一步；封面图也是这一步（public/cities/城名.jpg）。 */
     show: number;
     /** 从哪进城；每一步不一样就写数组。 */
@@ -114,7 +116,7 @@ export type City = {
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
-    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming' | 'qing'>;
+    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming' | 'qing' | 'garden'>;
     /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */
     skyline?: Array<{ name: string; from: number; to: number; high: number }>;
     /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */

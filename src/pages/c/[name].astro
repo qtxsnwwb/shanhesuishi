@@ -6,10 +6,11 @@ import SiteBar from '../../components/SiteBar.astro';
 import CapitalLine from '../../components/CapitalLine.astro';
 import CityPlan from '../../components/CityPlan.astro';
 import CityCompare from '../../components/CityCompare.astro';
+import CityAfter from '../../components/CityAfter.astro';
 import '../../styles/event-page.css';
 import '../../styles/city.css';
 import '../../styles/city-walk.css';
-import { CAPITALS, capitalPath, KIND_LABEL, moveSvg, partSpan, stepCount, stepsBefore, type Capital, type City, type CityKind } from '../../lib/timeline/cities';
+import { SITES, capitalPath, KIND_LABEL, moveSvg, partSpan, stepCount, stepsBefore, type Capital, type City, type CityKind } from '../../lib/timeline/cities';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
 import { cityForPlace, riverPagePath } from '../../lib/timeline/rivers';
@@ -17,7 +18,7 @@ import { siteEvents } from '../../lib/timeline/site-data';
 import { themePagePath } from '../../lib/timeline/themes';
 
 export function getStaticPaths() {
-  return CAPITALS.map((capital) => ({ params: { name: capital.name }, props: { capital } }));
+  return SITES.map((capital) => ({ params: { name: capital.name }, props: { capital } }));
 }
 
 const { capital } = Astro.props as { capital: Capital };
@@ -41,6 +42,8 @@ const spotsOf = (city: City) => {
   return spots.filter((spot, i) => spots.findIndex((other) => other.name === spot.name && other.text === spot.text) === i);
 };
 const picture = moveSvg(capital);
+const real = Boolean(cities[0].walk?.real);
+const enterWord = real ? '走进园里' : '走进城里';
 ---
 
 <BaseLayout title={`${capital.title} · 都城布局 · 山河岁时`} description={`${capital.title}：${capital.lead}`}>
@@ -51,7 +54,7 @@ const picture = moveSvg(capital);
       <p class="ep-lead">{capital.lead}</p>
     </header>
     <nav class="cp-pick" aria-label="换一座城">
-      {CAPITALS.map((other) => <a href={capitalPath(other.name)} aria-current={other === capital ? 'page' : undefined}>{other.name}</a>)}
+      {SITES.map((other) => <a href={capitalPath(other.name)} aria-current={other === capital ? 'page' : undefined}>{other.name}</a>)}
     </nav>
 
     <CapitalLine capital={capital} />
@@ -64,7 +67,7 @@ const picture = moveSvg(capital);
             <button type="button" data-view="model" aria-pressed="false">立体模型</button>
           </div>
           {cities.map((city, part) => city.today && <label class="cp-check" data-part={part} hidden={part > 0}><input type="checkbox" data-today-toggle />{city.today.name}</label>)}
-          <button type="button" class="cp-enter" data-walk>走进城里</button>
+          <button type="button" class="cp-enter" data-walk>{enterWord}</button>
           <button type="button" class="cp-home" data-model-home hidden>回到全景</button>
         </div>
         <div class="cp-view">
@@ -79,7 +82,7 @@ const picture = moveSvg(capital);
           )}
         </div>
         <p class="cp-key">{kinds.map((kind) => <span class={`is-${kind}`}>{KIND_LABEL[kind]}</span>)}<span class="is-new">红边：这一步新建</span></p>
-        <p class="cp-hint" data-model-hint hidden>拖动转方向，滚轮或双指放大。城墙、房屋的高度放大了许多，房屋样子只表示那里是什么地方，不是逐座复原。</p>
+        <p class="cp-hint" data-model-hint hidden>拖动转方向，滚轮或双指放大。{real ? '楼和墙的高度放大了，样子只表示那里有什么；要看细处，点「走进园里」。' : ''}{!real && <>城墙、房屋的高度放大了许多，房屋样子只表示那里是什么地方，不是逐座复原。</>}</p>
       </div>
 
       <aside class="cp-side">
@@ -141,11 +144,12 @@ const picture = moveSvg(capital);
       ))}
     </section>
 
-    <section class="ep-section">
+    {real && <CityAfter />}
+
+    {!real && <section class="ep-section">
       <h2>同一把尺子比大小<span>各城最盛时的城墙，按同一比例画，每格两公里；红色是宫城。长安、洛阳各有两处城址，分开画</span></h2>
       <CityCompare current={capital.name} />
-    </section>
-
+    </section>}
     <section class="ep-section">
       <h2>尺寸和依据</h2>
       {parts.map(({ city, tag }) => (
@@ -162,6 +166,7 @@ const picture = moveSvg(capital);
   </article>
 
   <script>
+    import { forModel } from '../../lib/timeline/city-real';
     import { isDownloadFailure } from '../../lib/timeline/load-failure';
     import type { City3D } from '../../lib/timeline/city3d';
     import { locate, stepCount, stepsBefore, type Capital } from '../../lib/timeline/capital-model';
@@ -295,7 +300,7 @@ const picture = moveSvg(capital);
       try {
         const { createCity3D } = await import('../../lib/timeline/city3d');
         show('model');
-        view = createCity3D(model, city, { onPick: (id) => pick(id) });
+        view = createCity3D(model, forModel(city), { onPick: (id) => pick(id) });
         view.setStep(step);
         view.setToday(Boolean(todayOf(part)?.checked));
         if (spot) view.select(spot, false);
@@ -316,7 +321,7 @@ const picture = moveSvg(capital);
     $('[data-model-home]').addEventListener('click', () => view?.home());
 
     // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
-    let coming = false;
+    let coming = false; const said0 = enter?.textContent ?? '走进城里';
     const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter, bridge = false) => {
       if (coming) return;
       coming = true;
@@ -327,11 +332,13 @@ const picture = moveSvg(capital);
       try {
         const { openCityWalk } = await import('../../lib/timeline/city-walk');
         const other = bridge ? await import('../../lib/timeline/walk-hongqiao') : null;
-        const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : capital;
+        const yard = city.walk?.real ? await import('../../lib/timeline/walk-ymy') : null;
+        const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : yard ? { ...capital, parts: [{ city: yard.realSize(city), tag: '' }] } : capital;
         if (other) arrive.view ??= other.FIRST;
+        if (yard && step > 0) arrive.view ??= yard.YMY_FIRST;
         const walk = openCityWalk(site, bridge ? 0 : at, (left) => { if (!bridge) go(left); (from?.isConnected ? from : enter).focus(); }, arrive, moved?.querySelector('svg'));
         if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
-        enter.textContent = '走进城里';
+        enter.textContent = said0;
       } catch (error) {
         console.error(error);
         enter.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开街景';

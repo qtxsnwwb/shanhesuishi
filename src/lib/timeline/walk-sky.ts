@@ -25,6 +25,7 @@ export const NIGHTS: Record<string, { market?: boolean; text: string }> = {
   yuan: { text: '元朝一更三点敲过钟就不许上街，五更三点再敲钟才放行，犯夜的要打二十七下。' },
   ming: { text: '明朝京城一更三点以后不许上街，犯夜的要挨打；急病、生孩子、办丧事和公差除外。' },
   qing: { text: '清朝京城入夜关上街口的栅栏，步军看守。夜里要开城门，得宫里拿出合符，和门上存的那半对得上才行，见《皇朝文献通考》。' },
+  garden: { text: '圆明园夜里怎么守、点多少灯，没有查到。这里只在门口和路口立几盏宫灯，是示意。' },
 };
 
 type Tint = [number, number, number];

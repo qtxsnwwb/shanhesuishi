@@ -8,8 +8,9 @@ import type { Era, Paint } from './walk-parts';
 import { coat, SOIL_TINT, STREET, WALL_TINT } from './walk-skin';
 
 // ---------- 用不用、用哪一档 ----------
-/** 换上扫描材质的地方。 */
-export const scanned = (name: string) => name === '虹桥' || name === '汴京';
+/** 换上扫描材质的地方。圆明园有自己的石料，不在里头。长安、洛阳两处城址要一起开：画质按钮只在进城时定一次。 */
+const SCANNED = ['虹桥', '汴京', '汉长安', '隋唐长安', '汉魏洛阳', '隋唐洛阳', '北京', '临安', '建康', '邺城'];
+export const scanned = (name: string) => SCANNED.includes(name);
 export type Tier = 'fine' | 'plain';
 export const TIERS: Array<[Tier, string]> = [['plain', '普通画质'], ['fine', '高画质']];
 const KEY = 'shanhesuishi:walk-quality';
@@ -41,11 +42,13 @@ function makeNoise() {
   const texture = new THREE.DataTexture(data, N, N); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true; return texture;
 }
 
+/** 手机：图下好以后缩成一半再交给显卡，占的显存只有四分之一，比老贴图（768）还省。 */
+const shrink = (texture: THREE.Texture) => { const from = texture.image as HTMLImageElement; const canvas = document.createElement('canvas'); [canvas.width, canvas.height] = [from.width / 2, from.height / 2]; const pen = canvas.getContext('2d'); if (!pen) return; pen.imageSmoothingQuality = 'high'; pen.drawImage(from, 0, 0, canvas.width, canvas.height); texture.image = canvas; };
 const loading = new Map<Tier, Promise<Scan | null>>(); const files = new Map<string, Promise<THREE.Texture>>();
 /** 一档只下载一次；大图选了高画质才下。有一张没下载成就整套不用。 */
 export function loadScan(tier: Tier, small: boolean): Promise<Scan | null> {
   const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/scan/`; const loader = new THREE.TextureLoader();
-  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
+  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { if (small && tier === 'plain') shrink(texture); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
   if (!loading.has(tier)) loading.set(tier, Promise.all(NAMES.map(async (name) => {
     const from = tier === 'fine' && FINE.includes(name) ? `fine/${name}` : name; const deep = tier === 'fine' && DEEP.includes(name);
     const [d, n, h] = await Promise.all([one(`${from}_d.webp`, true), one(`${from}_n.jpg`, false), deep ? one(`fine/${name}_h.webp`, false) : undefined]); return [name, { d, n, h }] as const;
@@ -111,6 +114,8 @@ const FOOT = `{ vec3 side = landAt(vWp.xz + layN.xz * 1.1); float shade = side.r
   if (!layFlat && vWp.y > -.4) { float up = vWp.y; float rough1 = m1.g * .5 + m2.b * .3 + m2.a * .2; float splash = smoothstep(.62, 0.0, up - rough1 * .42) * uSkin.z; c = mix(c, vec3(.300, .225, .142) * (.55 + m2.a * .75), splash * .62); float damp = smoothstep(1.5, .25, up - rough1 * 1.1) * uSkin.z; c *= mix(vec3(1.0), vec3(.70, .66, .60), damp * .75); gloss -= damp * .10; }`;
 
 type Swap = [from: string, to: string];
+/** 城墙、宫墙的砖磨得平、灰缝细，不像洋房那样一道道白缝：缝的反差收下来，远了更淡。 */
+const JOINT = 'c = mix(c, textureLod(uSkinD, at, 6.0).rgb * uTint * (.62 + m1.r * .46 + m2.g * .30), .42 + .30 * smoothstep(8.0, 45.0, away));';
 /** 一种铺在墙上、台上的料子。unit 是一张贴图几米；deep 是缝有多深，米。twice 换着位置取两遍（没有成行成列的料子才行）。 */
 const lay = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, skin: Pair, { unit, bump = 1, dirt = .8, tint = 0xffffff, even = .5, extra = '', twice = false, curved = '', deep = 0, shine = 0, worn = 0, plain = false, more = {}, pixel = '', head = '', vertex = [] }: { head?: string; vertex?: Swap[];  unit: number; bump?: number; dirt?: number; tint?: number; /** 大块深浅有多明显。 */ even?: number; extra?: string; twice?: boolean; curved?: string; deep?: number; /** 比贴图里的再光滑多少。 */ shine?: number; /** 棱上磨掉多宽，米。 */ worn?: number; /** 零件没算过棱。 */ plain?: boolean; more?: Record<string, THREE.IUniform>; pixel?: string }) => coat(material, `scan-${name}${plain ? '-city' : ''}-${scan.tier}`, {
   head: `${worn ? `${plain ? '' : EDGE_HEAD} ${WHOLE_HEAD}` : ''} ${head}`, vertex: worn ? [...(plain ? [] : [EDGE_VERTEX]), WHOLE_VERTEX, ...vertex] : vertex,
@@ -141,6 +146,9 @@ const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
 
 /** 城墙几里长：冲痕八米一轮、宽窄不一，只从墙头往下淌一截，不然远看像格子布。 */
 const WASH = 'float wash = smoothstep(.60, .88, nz(vec2(layAt.x * .117, layAt.y * .006 + .1)).a * .45 + nz(vec2(layAt.x * .031 + .4, layAt.y * .013)).g * .55); c *= 1.0 - .26 * wash;';
+/** 夯层一段段打的，厚薄、高低、深浅都对不齐：两遍各错开一截，整道墙再慢慢起伏；中远看横纹淡下去，剩大块的深浅。 */
+const BANDS = 'at.y += (nz(vec2(layAt.x * .006, .7)).r - .5) * .10; vec2 a = at + hop(i), b = at + hop(i + 1.0);';
+const CALM = 'float calm = smoothstep(4.0, 30.0, away); { vec3 even = textureLod(uSkinD, a, 6.0).rgb; c = mix(c, even * (.80 + .22 * m1.b + .20 * nz(layAt * vec2(.043, .10) + .2).b), calm * .74); tn = mix(tn, vec3(.502, .502, tn.b), calm * .8); c *= 1.0 + (nz(layAt * vec2(.007, .19) + .5).a - .5) * .16 * calm; }';
 /** 夯土墙：夯层对齐着横向错开取两遍；纴木洞、雨水冲痕、一版一版的深浅按位置算；顶面是踩实的泥。 */
 const rammed = (material: THREE.MeshStandardMaterial, scan: Scan, city: boolean) => { const { rammed: skin, earth } = scan.all; return coat(material, `scan-rammed${city ? '-city' : ''}-${scan.tier}`, {
   pixel: `${tapOf(scan)}${LAY} uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
@@ -150,7 +158,7 @@ const rammed = (material: THREE.MeshStandardMaterial, scan: Scan, city: boolean)
       layOut(); vec2 at = layAt * uSkin.x; vec2 dx = dFdx(at), dy = dFdy(at); float away = distance(vWp, cameraPosition); vec4 m1 = nz(layAt * vec2(.019, .031) + vWp.xz * .003), m2 = nz(layAt * vec2(.09, .16) + .37); vec3 c, tn;
       if (layFlat) { twin(uMudD, uMudN, layAt / 2.2, dFdx(layAt) / 2.2, dFdy(layAt) / 2.2, c, tn); c *= .8 + m2.r * .3; }
       else {
-        float k = m2.r * 5.0; float i = floor(k), f = smoothstep(.3, .7, k - i); vec2 a = at + vec2(hop(i).x, 0.0), b = at + vec2(hop(i + 1.0).x, 0.0); c = mix(tap(uSkinD, a, dx, dy).rgb, tap(uSkinD, b, dx, dy).rgb, f); tn = mix(tap(uSkinN, a, dx, dy).rgb, tap(uSkinN, b, dx, dy).rgb, f);
+        float k = m2.r * 5.0; float i = floor(k), f = smoothstep(.3, .7, k - i); ${city ? BANDS : 'vec2 a = at + vec2(hop(i).x, 0.0), b = at + vec2(hop(i + 1.0).x, 0.0);'} c = mix(tap(uSkinD, a, dx, dy).rgb, tap(uSkinD, b, dx, dy).rgb, f); tn = mix(tap(uSkinN, a, dx, dy).rgb, tap(uSkinN, b, dx, dy).rgb, f); ${city ? CALM : ''}
         float lift = floor(layAt.y / .85); c *= .90 + .18 * hs(vec2(floor(layAt.x / 3.4 + hs(vec2(lift, 4.0))), lift)); // 一版一版夯起来的
         ${city ? WASH : `float wash = smoothstep(.66, .97, nz(vec2(layAt.x * .9, layAt.y * .05)).g * .7 + nz(vec2(layAt.x * .3 + .4, layAt.y * .03)).r * .3); c *= 1.0 - .36 * wash; tn.x += (nz(vec2(layAt.x * .9 + .01, layAt.y * .05)).g - nz(vec2(layAt.x * .9 - .01, layAt.y * .05)).g) * -.8;`} // 雨水冲痕
         vec2 cell = layAt / vec2(1.45, 1.26); vec2 id = floor(cell); vec2 gap = (cell - id - vec2(.3 + .4 * hs(id + 2.7), .44 + .12 * hs(id + 5.3))) * vec2(1.45, 1.26); float r = .042 + .018 * hs(id + 8.1); float soft = max(fwidth(layAt.y), .006); float on = step(.66, hs(id + .5)) * step(.5, layAt.y) * smoothstep(70.0, 30.0, away); c *= 1.0 - .82 * on * smoothstep(soft, -soft, length(gap) - r); // 纴木烂掉留下的洞
@@ -208,8 +216,10 @@ const ware = (material: THREE.MeshStandardMaterial, scan: Scan) => coat(material
 
 /** 城里的街：大街当中踩得又亮又平，顺着走向一缕深一缕浅，两边土松、发暗；墙根一溜风吹来的浮土；近处散着小石子。 */
 const AVENUE = `
-      float side = 0.0; vec3 mud = textureLod(uEarthD, at, 7.0).rgb * vec3(.93, .885, .80); if (uLane > 0.0 && bare > .3) { vec2 run = uStreet.zw - uStreet.xy; float reach = length(run); run /= reach; vec2 from = vWp.xz - uStreet.xy; float s = dot(from, run), off = (from.x * run.y - from.y * run.x) / uLane; if (s > -8.0 && s < reach + 8.0 && abs(off) < 1.4) { float streak = textureLod(uNoise, vec2(off * .62, s * .006), 1.0).b + textureLod(uNoise, vec2(off * 1.7 + .4, s * .015), 1.0).g - 1.0; float t = abs(off) + (m1.g - .5) * .34; float mid = smoothstep(.62, .18, t); side = smoothstep(.55, .95, t); c = mix(c, mud * 1.22, .30 * mid); c *= 1.0 + .15 * mid - .30 * side + clamp(streak * .22, -.12, .12) * (1.0 - .5 * side); c = mix(c, c * vec3(.94, .97, 1.0), side * .6); k *= 1.0 - .35 * mid; } }
-      float drift = smoothstep(.10, .42, land.r + (m3.b - .5) * .20 + (m2.r - .5) * .16) * bare; c = mix(c, mud * vec3(1.30, 1.22, 1.08), drift * .40);
+      float side = 0.0; vec3 mud = textureLod(uEarthD, at, 7.0).rgb * vec3(.92, .90, .88); if (uLane > 0.0 && bare > .3) { vec2 run = uStreet.zw - uStreet.xy; float reach = length(run); run /= reach; vec2 from = vWp.xz - uStreet.xy; float s = dot(from, run), off = (from.x * run.y - from.y * run.x) / uLane; if (s > -8.0 && s < reach + 8.0 && abs(off) < 1.4) { float streak = textureLod(uNoise, vec2(off * .62, s * .006), 1.0).b + textureLod(uNoise, vec2(off * 1.7 + .4, s * .015), 1.0).g - 1.0; float t = abs(off) + (m1.g - .5) * .34; float mid = smoothstep(.62, .18, t); side = smoothstep(.55, .95, t); c = mix(c, mud * 1.22, .30 * mid); c *= 1.0 + .15 * mid - .30 * side + clamp(streak * .22, -.12, .12) * (1.0 - .5 * side); c = mix(c, c * vec3(.94, .97, 1.0), side * .6); k *= 1.0 - .35 * mid;
+      /* 车轮碾的一道道、人踩松的一片片：顺着街拉长，时断时续 */ float across = off * uLane, soft = clamp(log2(away * .10), 0.0, 5.0); float wheel = smoothstep(.70, .93, textureLod(uNoise, vec2(across * .15, s * .0052), soft).a) * smoothstep(.30, .62, textureLod(uNoise, vec2(across * .06, s * .009 + .3), soft).b); float foot = smoothstep(.52, .82, textureLod(uNoise, vec2(across * .043 + .6, s * .017), soft).b * .7 + m3.b * .3); float busy = 1.0 - .6 * side;
+      c *= 1.0 - .20 * wheel * busy; c = mix(c, tap(uLooseD, gp / 1.9, gx / 1.9, gy / 1.9).rgb * vec3(.98, .94, .88), foot * .42 * busy); k *= 1.0 + .5 * foot; gloss -= .06 * wheel; } }
+      float drift = smoothstep(.10, .42, land.r + (m3.b - .5) * .20 + (m2.r - .5) * .16) * bare; c = mix(c, mud * vec3(1.26, 1.21, 1.12), drift * .40);
       if (away < 12.0) { vec2 cell = gp / .17; vec2 id = floor(cell); vec2 h = spill(id); vec2 p = (cell - id - .25 - h * .5) * .17; float r = (.006 + .022 * h.x * h.y) * (1.0 + .5 * side); float on = step(.62 - .30 * max(side, drift), fract(h.x * 7.3 + h.y * 3.1)) * smoothstep(12.0, 6.0, away) * (1.0 - green * .8); c *= 1.0 - .35 * on * smoothstep(r * 1.7, r, length(p - vec2(-.3, -.4) * r)); c = mix(c, vec3(.36, .33, .28) * (.6 + h.y * .7), on * smoothstep(r, r * .8, length(p * vec2(1.0, 1.25)))); }`;
 /** 地面。看俯视图：绿是踩秃的地，红是墙根屋角，蓝是离水多近。由踩得多到踩得少依次是：踩实的土、带土块的松土、枯草落叶、青草；墙根积落叶；水边是晒裂的泥，再往下是湿泥。 */
 const soil = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, bare: string, city: boolean) => { const { earth, loose, grass, litter, silt } = scan.all; const fine = scan.tier === 'fine'; return coat(material, `scan-soil-${name}${city ? '-city' : ''}-${scan.tier}`, {
@@ -228,7 +238,7 @@ const soil = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, ba
       if (fall > .01) { vec2 q = gp / 1.7; vec3 c2 = tap(uLitterD, q, gx / 1.7, gy / 1.7).rgb; float w = smoothstep(.35, .75, fall * .9 + (lum(c2) - .15) * 1.8); c = mix(c, c2, w); }
       float shore = smoothstep(.20, .34, land.b + (m2.b - .5) * .10 + (m3.r - .5) * .05), wet = smoothstep(.36, .47, land.b + (m3.g - .5) * .06);
       if (shore > .01) { vec2 q = gp / 2.4; vec3 c2 = tap(uSiltD, q, gx / 2.4, gy / 2.4).rgb${city ? ' * vec3(.90, 1.0, .94)' : ''}, n2 = lite ? vec3(.502, .502, .85) : tap(uSiltN, q, gx / 2.4, gy / 2.4).rgb; float w = shore * (1.0 - .55 * green * (1.0 - wet)); c = mix(c, c2, w); k = mix(k, (n2.xy - .502) * 2.4 * (1.0 - wet * .5), w); }
-      vec4 m0 = nz(gp * .0023 + .11); c *= .50 + m0.r * .34 + m1.r * .30 + m2.g * .26 + m3.b * .10; c = mix(c, c * vec3(1.10, 1.0, .86), m1.b); c = mix(c, vec3(lum(c)) * vec3(1.06, 1.0, .90), smoothstep(.55, .9, m0.g) * .45);${city ? ` c *= mix(vec3(.93, .885, .80), vec3(1.0), green);${AVENUE}` : ''}
+      vec4 m0 = nz(gp * .0023 + .11); c *= .50 + m0.r * .34 + m1.r * .30 + m2.g * .26 + m3.b * .10; c = mix(c, c * vec3(1.10, 1.0, .86), m1.b); c = mix(c, vec3(lum(c)) * vec3(1.06, 1.0, .90), smoothstep(.55, .9, m0.g) * .45);${city ? ` c *= mix(vec3(.92, .90, .88), vec3(1.0), green);${AVENUE}` : ''}
       /* 牲口和人踩出来的浅坑：蹄印两瓣，边上挤起一圈；城里人多，踩平了，不画 */ ${city ? '' : `if (away < 13.0 && bare > .5) { float seen = smoothstep(13.0, 8.0, away) * smoothstep(.45, .7, m2.b * .6 + m1.g * .4) * smoothstep(.5, .8, bare); if (seen > .01) { vec2 cell = gp / .34; vec2 id = floor(cell); vec2 h = hop(id.x * 7.0 + id.y * 57.0); vec2 p = (cell - id - .3 - h * .4) * .34; float ca = cos(h.x * 6.28), sa = sin(h.x * 6.28); vec2 w = vec2(ca * p.x - sa * p.y, sa * p.x + ca * p.y); float r = length(vec2(abs(w.x) - .022, w.y * .62)) ; float on = seen * step(.35, h.y); float pit = smoothstep(.040, .026, r) * on, lip = smoothstep(.020, .0, abs(r - .046)) * on; c *= 1.0 - .34 * pit + .12 * lip; k += normalize(p + 1e-4) * (smoothstep(.014, .0, abs(r - .036)) * -.55 + smoothstep(.014, .0, abs(r - .056)) * .35) * on; } }`}
       /* 坑洼积的水：踩秃的地上低的几处，边上一圈湿泥 */ float dip = (m2.r * .62 + m3.g * .24 + m1.b * .14) + (bare - 1.0) * .4 - land.r * .3 - (1.0 - up.y) * 6.0; float moist = max(smoothstep(.77, .875, dip)${city ? ' * (uLane > 0.0 ? .35 : .7)' : ''}, wet), pool = smoothstep(.905, .918, dip)${city ? ' * step(uLane, 0.0)' : ''};
       c *= mix(vec3(1.0), vec3(.50, .465, .42), moist * .85); gloss = mix(gloss, .52, moist); c = mix(c, vec3(.060, .052, .038), pool * .8); gloss = mix(gloss, .07, pool); k *= 1.0 - .96 * pool;
@@ -283,7 +293,7 @@ export function scanPaints(era: Era, scan: Scan, faces: Record<'red' | 'shop', F
   const plain = city; const white = lay(mat(), 'white', scan, all.lime, { unit: 3, bump: 1.1, even: .55, twice: true, tint: 0xf6efe0, head: 'varying float vHome;', vertex: [HOME], pixel: 'varying float vHome; uniform sampler2D uClayD, uClayN;', more: { uClayD: { value: all.clay.d }, uClayN: { value: all.clay.n } }, extra: `${PLASTER(city)} if (layFlat && layN.y < 0.0) { float plank = fract(vWp.x / .32); c = ${board} * (.8 + .5 * m1.r) * mix(.35, 1.0, smoothstep(0.0, .07, plank) * smoothstep(1.0, .93, plank)); }` });
   return {
     earth: rammed(mat(), scan, city), white,
-    brick: lay(mat(), 'brick', scan, all.brick, { unit: 1.6, bump: 1.2, even: .5, deep: .018 }), tawny: lay(mat(), 'brick', scan, all.brick, { unit: 1.6, bump: 1.2, tint: 0xf2d8b0, even: .5, deep: .018 }),
+    brick: lay(mat(), 'brick', scan, all.brick, { unit: 1.6, bump: city ? .9 : 1.2, even: .5, deep: .018, plain, tint: city ? 0xefe9dd : 0xffffff, extra: city ? JOINT : '' }), tawny: lay(mat(), 'brick', scan, all.brick, { unit: 1.6, bump: city ? .9 : 1.2, tint: 0xf2d8b0, even: .5, deep: .018, plain, extra: city ? JOINT : '' }),
     lime: lay(mat(), 'lime', scan, all.lime, { unit: 3, bump: .7, tint: 0xfaf5ea, even: .35, dirt: .4, twice: true, curved: 'if (!layFlat) layAt.x = abs(layN.x) > abs(layN.z) ? vWp.z : vWp.x;' }),
     stone: lay(mat(), 'stone', scan, all.stone, { unit: 2.6, bump: 1.25, tint: era === 'ming' ? 0xfaf6ee : 0xf4ecdc, even: .5, dirt: .55, deep: .022, shine: .06, worn: .05, plain, more: { uSlabD: { value: slab.d }, uSlabN: { value: slab.n } } }), thatch: lay(mat(two), 'thatch', scan, all.thatch, { unit: 1.8, bump: 1.4, dirt: .25, even: .7, twice: true }),
     tile: tiled(mat(two), 'grey', scan, false),

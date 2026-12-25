@@ -13,9 +13,9 @@ import type { Signed } from './walk-signs';
 
 /** box：中心 x、z，宽、深；top 是顶面多高，low 是底面，turn 是自己再转多少，ramp 是坡（见 Blocks.add）。roof 是带坡的屋面（见 Blocks.roof）。 */
 export type Solid = { box?: [number, number, number, number]; roof?: [number, number, number, number]; top: number; low?: number; turn?: number; ramp?: boolean; eave?: number; half?: number; round?: boolean };
-const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing' };
+const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing', 圆明园: 'yuanmingyuan' };
 /** 有的年代另有一份，走到那一步才下载，免得别的年代白等。 */
-const MORE: Record<string, Array<{ from: number; file: string }>> = { 北京: [{ from: 4, file: 'beijing-qing' }, { from: 4, file: 'beijing-qing-b' }, { from: 4, file: 'beijing-qing-c' }] };
+const MORE: Record<string, Array<{ from: number; file: string }>> = { 北京: [{ from: 4, file: 'beijing-qing' }, { from: 4, file: 'beijing-qing-b' }, { from: 4, file: 'beijing-qing-c' }], 圆明园: [{ from: 1, file: 'yuanmingyuan-b' }, { from: 2, file: 'yuanmingyuan-c' }] };
 const shelf: { now: Kit | null } = { now: null };
 /** 有地标数据的城才下载；还没登记的城没有文件。step 不写就是所有年代的。 */
 export const marksFiles = (city: City, step = 99) => (city.walk?.marks?.length && FILES[city.name] ? [FILES[city.name], ...(MORE[city.name] ?? []).filter(({ from }) => step >= from).map(({ file }) => file)].map((file) => `marks/${file}`) : []);
@@ -24,6 +24,7 @@ export const joinKits = (kits: Kit[]): Kit | null => (kits.map(unfold).length < 
 export const loadMarks = async (city: City, step?: number) => joinKits((await Promise.all(marksFiles(city, step).map(loadKit))).filter((kit): kit is Kit => Boolean(kit)));
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
 
+/** 一件零件的各种料子，没有这件就是空的。 */
 const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));
 /** 给沿街拼铺面用的：一件东西的零件、挡路的块、上什么料子。 */
 export const markPieces = piecesOf;

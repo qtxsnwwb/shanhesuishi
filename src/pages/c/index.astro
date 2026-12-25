@@ -5,20 +5,20 @@ import SiteBar from '../../components/SiteBar.astro';
 import CityCompare from '../../components/CityCompare.astro';
 import '../../styles/event-page.css';
 import '../../styles/city.css';
-import { CAPITALS, capitalCover, capitalPath, coverStep, walkPath } from '../../lib/timeline/cities';
+import { SITES, capitalCover, capitalPath, coverStep, walkPath } from '../../lib/timeline/cities';
 ---
 
-<BaseLayout title="都城布局 · 山河岁时" description={`山河岁时都城布局：${CAPITALS.map((city) => city.name).join('、')}，每座城都能走进去逛，另有平面图和立体模型，看城墙、宫殿、坊市怎样一步步建起来。`}>
+<BaseLayout title="都城布局 · 山河岁时" description={`山河岁时都城布局：${SITES.map((city) => city.name).join('、')}，每处都能走进去逛，另有平面图和立体模型，看城墙、宫殿、坊市怎样一步步建起来。`}>
   <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '都城布局' }]} />
   <article class="ep cp-index">
     <header class="ep-head">
       <h1>都城布局</h1>
-      <p class="ep-lead">皇宫放在哪，衙门放在哪，百姓住哪，买东西去哪。七座都城都能走进去，按方向键在街上逛；也可以看平面图和立体模型，按建城的先后一步步看。长安、洛阳各搬过一次家，两处城址接在同一条时间轴上。</p>
+      <p class="ep-lead">皇宫放在哪，衙门放在哪，百姓住哪，买东西去哪。七座都城，加上一座皇家园林圆明园，都能走进去，按方向键逛；也可以看平面图和立体模型，按建城的先后一步步看。长安、洛阳各搬过一次家，两处城址接在同一条时间轴上。</p>
     </header>
     <section class="ep-section">
       <h2>走进城里<span>选一座，直接站到街上</span></h2>
       <ul class="cp-shots">
-        {CAPITALS.map((city) => (
+        {SITES.map((city) => (
           <li><a href={walkPath(city)} aria-label={`走进${city.title}`}><img src={capitalCover(city)} alt="" width="640" height="400" loading="lazy" /><strong>{city.name}</strong><span>{coverStep(city)}</span></a></li>
         ))}
       </ul>
@@ -30,7 +30,7 @@ import { CAPITALS, capitalCover, capitalPath, coverStep, walkPath } from '../../
     <section class="ep-section">
       <h2>逐座看<span>平面图、立体模型和每一步的来历</span></h2>
       <ol class="cp-list">
-        {CAPITALS.map((city) => (
+        {SITES.map((city) => (
           <li><a href={capitalPath(city.name)}><strong>{city.title}</strong><span>{city.lead}</span>{city.parts.map((part) => <small>{part.tag && <b>{part.tag}</b>}{part.city.steps.map((step) => step.title).join(' → ')}</small>)}</a></li>
         ))}
       </ol>

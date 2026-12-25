@@ -47,16 +47,22 @@ const JOINED: Record<string, Omit<Capital, 'parts'> & { parts: Array<[name: stri
   },
 };
 const joinedIn = (city: City) => Object.values(JOINED).find(({ parts }) => parts.some(([name]) => name === city.name));
-export const CAPITALS: Capital[] = CITIES.flatMap((city): Capital[] => {
+/** 每一页一座：七座都城，加上圆明园。 */
+export const SITES: Capital[] = CITIES.flatMap((city): Capital[] => {
   const joined = joinedIn(city);
   if (!joined) return [{ name: city.name, title: city.title, lead: city.lead, show: { part: 0, step: city.walk!.show }, parts: [{ city, tag: '' }] }];
   return joined.parts[0][0] === city.name ? [{ ...joined, parts: joined.parts.map(([name, tag]) => ({ city: cityOf(name), tag })) }] : [];
 });
 
+/** 按真实大小做的园子（圆明园）不是都城：没有城墙、街坊，不参加比大小。 */
+export const CAPITALS = SITES.filter(({ parts }) => !parts[0].city.walk?.real);
+/** 都城的各处城址，一处一份。 */
+export const CAPITAL_CITIES = CITIES.filter((city) => !city.walk?.real);
+
 export const capitalPath = (name: string) => `/c/${name}/`;
 /** 一处城址属于哪座都城、排第几、前面有多少步。 */
 export const homeOf = (city: City) => {
-  const capital = CAPITALS.find(({ parts }) => parts.some((one) => one.city === city))!; const part = capital.parts.findIndex((one) => one.city === city);
+  const capital = SITES.find(({ parts }) => parts.some((one) => one.city === city))!; const part = capital.parts.findIndex((one) => one.city === city);
   return { capital, part, before: stepsBefore(capital, part), /** 写在链接、比大小里的名字：「长安 · 汉城」。 */ called: capital.parts.length > 1 ? `${capital.name} · ${capital.parts[part].tag}` : capital.name };
 };
 /** 某处城址某一步的地址（step 从 0 数起）。 */
@@ -74,7 +80,7 @@ export const citiesForEvent = (title: string): Array<{ city: City; step: number 
   const step = city.steps.findIndex((item) => item.event === title);
   return step >= 0 ? [{ city, step }] : [];
 });
-export const capitalsForPlace = (names: string[]) => CAPITALS.filter(({ parts }) => parts.some(({ city }) => city.places.some((name) => names.includes(name))));
+export const capitalsForPlace = (names: string[]) => SITES.filter(({ parts }) => parts.some(({ city }) => city.places.some((name) => names.includes(name))));
 /** 一个朝代用过的都城，直接指到那时候的城：先找朝代开头正赶上的一步，再找朝代里最早的一步，都没有就用之前最近的一步。 */
 export const capitalsForDynasty = (name: string, start: number, end: number | null) => CAPITALS.flatMap((capital) => {
   const found = capital.parts.find(({ city }) => city.dynasties.includes(name)); if (!found) return [];
