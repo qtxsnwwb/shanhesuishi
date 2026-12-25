@@ -10,9 +10,12 @@ def glazed(S, w, d, h, kind='hip', main=G_CYAN, trim=G_YELLOW, over=.9, **kw):
     roof(S, w, d, h, kind, tile='pot', color=main, trim='pot', tcolor=trim, over=over, lite=True, **kw)
 
 
-def oval(S, x, y, z, r=.62, color=MARBLE, glass=GLASS):
+def oval(S, x, y, z, r=.62, color=MARBLE, glass=GLASS, crest=True):
     """椭圆小窗：石套一圈，四角卷草。"""
     n = 8 if S.far else 14
+    if S.far:
+        S.put('pot', Part().face([(math.cos(a) * r, math.sin(a) * r * 1.28, .03) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]], [(0, 0)] * n), (x, y, z), color=glass)
+        return
     P = Part()
     q = lambda k, a, o: (math.cos(a) * (r + o), math.sin(a) * (r * 1.28 + o), k)
     for i in range(n):
@@ -25,9 +28,11 @@ def oval(S, x, y, z, r=.62, color=MARBLE, glass=GLASS):
     if not S.far:
         S.box('timber', .05, r * 2.5, .05, (x, y - r * 1.25, z + .05), color=0x6d4a34)
         S.box('timber', r * 1.96, .05, .05, (x, y - .025, z + .05), color=0x6d4a34)
-        carve(S, 'shell', 60, (x, y + r * 1.28 + .10, z + .12), .62, color=color)
+        if not crest:
+            return
+        carve(S, 'shell', 44, (x, y + r * 1.28 + .10, z + .12), .62, color=color)
         for s in (1, -1):
-            carve(S, 'scroll', 44, (x + s * r * .55, y - r * 1.28 - .42, z + .12), .5, color=color, flip=s < 0)
+            carve(S, 'scroll', 30, (x + s * r * .55, y - r * 1.28 - .42, z + .12), .5, color=color, flip=s < 0)
 
 
 # ---------- 蓄水楼 ----------
@@ -50,7 +55,7 @@ def cistern(S):
                 if i in (1, 4, 7):
                     window(S, x, .1, z, 1.7, 3.0, door=True, blind=True, rise=.85)
                 else:
-                    oval(S, x, 3.5, z)
+                    oval(S, x, 3.5, z, crest=i == 4 or i % 2 == 0)
     # 顶上的水池：石沿、栏杆
     ring = [(-13.68, 2.86), (13.68, 2.86), (13.68, -2.86), (-13.68, -2.86)]
     S.box('stone', L, .14, D, (0, H - .02, 0), skip='b')
@@ -58,10 +63,10 @@ def cistern(S):
         curbing2(S, 27.36, 5.72, .62)
         S.put('tint', Part().box(27.36, .02, 5.72, skip='bfklr'), (0, .30, 0), color=0x6f8a8c)
     for s in (1, -1):
-        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5, gap=.46)
+        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5, gap=.58)
         if not S.far:
-            for i in range(10):
-                urn(S, -L / 2 + L * i / 9, H + 1.0, s * (D / 2 - .2), .72, BLUES[i % 3], 'pot')
+            for i in range(6):
+                urn(S, -L / 2 + L * i / 5, H + 1.0, s * (D / 2 - .2), .72, BLUES[i % 3], 'pot')
     # 两头的水车房
     for s in (1, -1):
         with S.at(s * (L / 2 + EW / 2 - .1), 0, 0):
@@ -79,7 +84,7 @@ def cistern(S):
                     for i in range(m):
                         x = -w / 2 + w * (i + .5) / m
                         window(S, x, 1.2 if m == 3 or i else .1, z, 1.3, 2.1 if m == 3 or i else 3.0, blind=True, crown=False)
-                        oval(S, x, 6.9, z, .52)
+                        oval(S, x, 6.9, z, .52, crest=False)
             with S.at(0, EH, 0):
                 with S.at(0, 0, 0, math.pi / 2):
                     glazed(S, ED + 1.9, EW + 1.9, 2.9, 'hip', G_CYAN, G_YELLOW)
@@ -469,8 +474,8 @@ def xieqiqu(S):
                 cornice(S, w, 7.9, z, 0)
                 simple_front(S, w, n, 0, z, 4.0, n // 2 if w == W else None, sill=.9)
                 simple_front(S, w, n, 4.32, z, 3.55, n // 2 if t == 0 else None, sill=.7, win=(1.2, 1.9))
-        vases(S, (-W / 2, D / 2), (W / 2, D / 2), 8.7, post=3.6, solid=False, tall=.45)
-        vases(S, (-W / 2, -D / 2), (W / 2, -D / 2), 8.7, post=3.6, solid=False, tall=.45)
+        vases(S, (-W / 2, D / 2), (W / 2, D / 2), 8.7, post=3.6, solid=False, tall=.45, gap=.62)
+        vases(S, (-W / 2, -D / 2), (W / 2, -D / 2), 8.7, post=3.6, solid=False, tall=.45, gap=.62)
         with S.at(0, 8.7, 0):
             S.box('white', 11.2, 3.6, 7.6, color=PALE, skip='b')
             for t in (0, math.pi):
@@ -495,9 +500,14 @@ def xieqiqu(S):
                     S.box('lime', l + .1, .5, 3.4, (0, 3.6, 0), color=MARBLE, skip='')
                     for z in (1.45, -1.45):
                         for x in (-l / 2, 0):
-                            S.put('lime', Part().lathe([(.26, 0), (.26, .2), (.18, .3), (.17, 3.2), (.28, 3.6)], 6 if S.far else 9), (x, 0, z), color=MARBLE)
-                        vases(S, (-l / 2, z), (l / 2, z), 0, post=3.4, caps=False, gap=.4)
-                        vases(S, (-l / 2, z), (l / 2, z), 4.05, post=3.4, tall=.40, solid=False, caps=False, gap=.4)
+                            if S.far:
+                                S.box('lime', .34, 3.6, .34, (x, 0, z), color=MARBLE, skip='tb')
+                                continue
+                            S.put('lime', Part().lathe([(.26, 0), (.26, .2), (.18, .3), (.17, 3.2), (.28, 3.6)], 9), (x, 0, z), color=MARBLE)
+                        if S.far:
+                            continue
+                        vases(S, (-l / 2, z), (l / 2, z), 0, post=3.4, caps=False, gap=.68)
+                        vases(S, (-l / 2, z), (l / 2, z), 4.05, post=3.4, tall=.40, solid=False, caps=False, gap=.68)
             e = P(1.36)
             with S.at(e[0] + s * .9, -B, e[2] + 1.2):  # 八角亭
                 octagon(S, 3.9, (4.6, 3.9), B)

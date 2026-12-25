@@ -6,7 +6,10 @@ from marks_late_lib import *  # noqa: F401,F403
 from marks_late_lib import _plain  # noqa: F401
 import hashlib
 import inspect
+import os
 import pickle
+import sys
+import time
 
 import kit
 import buildings_lib
@@ -43,15 +46,28 @@ def _save(path, p):
     np.savez_compressed(path, v=np.array(p.v, 'f4'), f=np.array([i for f in p.f for i in f], 'i4'), n=np.array([len(f) for f in p.f], 'i4'))
 
 
+def rest():
+    """机器大家轮着用：做满八分钟就停，捏好的和做好的都存着，回头重新排队接着做。"""
+    if time.time() - kit.START > 480:
+        say('未完，重新排队')
+        sys.stdout.flush()
+        os._exit(0)
+
+
 def clay_part(name, faces, build, src=None):
     """build() 给一个捏好的物件；减到 faces 个面，变成 Part。src 是真正捏形的那个函数，改了它就重捏。"""
     def go():
-        sign = hashlib.md5(inspect.getsource(src or build).encode()).hexdigest()[:8]
+        text = inspect.getsource(src or build)
+        for tool in (blade, curl, leafy):  # 用到的小工具改了，也重捏
+            if tool.__name__ + '(' in text:
+                text += inspect.getsource(tool)
+        sign = hashlib.md5(text.encode()).hexdigest()[:8]
         small = KEEP / f'{name}-{sign}-{faces}.npz'
         if small.exists():
             return _load(small)
         big = KEEP / f'{name}-{sign}.npz'
         if not big.exists():
+            rest()
             _save(big, part_of(build()))
         p = _load(big)
         ob = thin(make(name, [(x, -z, y) for x, y, z in p.v], p.f, np.zeros((len(p.t), 2))), faces)
@@ -160,6 +176,9 @@ class Marks(late.Marks):
             return
         if self.only and name not in self.only.split(','):
             return
+        if 'since' in args() and kept.exists() and kept.stat().st_mtime > float(args()['since']):
+            return  # 这一轮已经做好的
+        rest()
         mine = {}
         views = view if isinstance(view, list) else [view]
         for rough in (False, True):
@@ -209,47 +228,63 @@ class Marks(late.Marks):
 
 
 # ---------- 雕花 ----------
+def blade(c, P, W, k=.02, fine=4, thin=.40, vein=True):
+    """扁的石雕叶带：贴着墙，由粗到细，中间起一道脊，两边各压一道浅沟。P 是走向，W 是半宽。"""
+    P, W = curve(P, W, fine) if fine else (np.array(P, float), np.array(W, float))
+    c.join(c.path(P, W, (1, thin, 1), .012), k)
+    if vein and max(W) > c.step * 1.6:
+        d = np.gradient(np.asarray(P, float), axis=0)
+        d /= np.maximum(1e-6, np.linalg.norm(d, axis=1))[:, None]
+        s = np.stack([-d[:, 2], 0 * d[:, 0], d[:, 0]], 1)
+        up = np.zeros((len(P), 3))
+        up[:, 1] = -W * thin
+        for q in (1, -1):
+            c.cut(c.path(P + s * (W * .46)[:, None] * q + up * 1.05, W * .17, k=.004), .008)
+        c.join(c.path(P + up * .92, W * .20, k=.004), .008)
+
+
 def curl(c, at, r, turns=1.6, way=1, thick=.05, y=0., start=0., out=.0):
-    """一个涡卷：从外往里绕。"""
+    """一个涡卷：扁叶带从外往里绕，越绕越细，当中一粒圆心。"""
     n = 26
     P, R = [], []
     for i in range(n):
         t = i / (n - 1)
         a = start + way * t * turns * 2 * math.pi
         rr = r * (1 - t) ** .85 + .012
-        P.append((at[0] + math.cos(a) * rr, y - out * t, at[1] + math.sin(a) * rr))
-        R.append(thick * (1 - .55 * t))
-    c.join(c.path(P, R, (1, 1.3, 1), thick * .4), thick * .5)
-    c.join(c.ball((at[0], y - out - thick * .3, at[1]), thick * 1.1), thick * .4)
+        P.append((at[0] + math.cos(a) * rr, y - out * .5 * t, at[1] + math.sin(a) * rr))
+        R.append(thick * 1.25 * (1 - .72 * t))
+    blade(c, P, R, thick * .3, 0)
+    c.join(c.egg((at[0], y - out * .5 - thick * .2, at[1]), (thick * .85, thick * .6, thick * .85)), thick * .15)
     return P[0]
 
 
 def leafy(c, root, tip, wide, y=0., ribs=3, curl_=.10):
-    """一片毛茛叶：中筋、几对裂片，叶尖往外翻。"""
+    """一片毛茛叶：扁叶身、几对尖裂片、中脊和侧脉，叶尖收薄、略往外翻。"""
     a, b = np.array(root, float), np.array(tip, float)
     d = b - a
     long = np.linalg.norm(d)
     d /= long
     s = A(-d[1], d[0])
     q = lambda u, v, o: (a[0] + d[0] * u * long + s[0] * v, y - o, a[1] + d[1] * u * long + s[1] * v)
-    c.join(c.path([q(0, 0, .0), q(.5, 0, .05 * long + .01), q(.85, 0, curl_ * long + .02), q(1, 0, curl_ * long * 1.5 + .02)], [.10 * wide + .008, .16 * wide + .006, .12 * wide + .006, .03 * wide + .005], fine=3), .02)
     for i in range(ribs):
-        u = .12 + .62 * i / max(1, ribs - 1)
-        w = wide * (.62 + .38 * math.sin(math.pi * (u + .15)))
+        u = .10 + .60 * i / max(1, ribs - 1)
+        w = wide * (.66 + .34 * math.sin(math.pi * (u + .15)))
         for k in (1, -1):
-            c.join(c.path([q(u, 0, .02), q(u + .10, k * w * .32, .03 * long + .015), q(u + .20, k * w * .52, .02 * long)], [.09 * wide + .006, .12 * wide + .006, .05 * wide + .004], (1, .7, 1), fine=2), .015)
+            blade(c, [q(u, 0, .0), q(u + .11, k * w * .30, .012), q(u + .24, k * w * .56, .004)], [.10 * wide + .008, .15 * wide + .006, .02 * wide + .003], .012, 2, vein=wide > .3)
+    blade(c, [q(0, 0, .0), q(.45, 0, .02), q(.82, 0, curl_ * long * .5 + .015), q(1, 0, curl_ * long + .02)], [.13 * wide + .010, .19 * wide + .006, .12 * wide + .005, .015 * wide + .003], .012, 3)
 
 
-def scroll_clay(step=.022):
-    """一对大 C 形卷草：山花两边、扶壁上用。宽 1.6、高 1，朝 -y。"""
-    c = Clay((-.95, -.28, -.1), (.95, .06, 1.15), step)
-    c.join(c.path([(-.62, 0, .16), (-.2, 0, .02), (.28, 0, .16), (.58, 0, .52), (.52, 0, .86)], [.07, .09, .10, .09, .06], (1, 1.2, 1), fine=5), .02)
-    curl(c, (-.62, .36), .22, 1.5, -1, .06, 0, -math.pi / 2, .05)
-    curl(c, (.36, .86), .17, 1.4, 1, .05, 0, 0, .05)
-    leafy(c, (-.05, .08), (.28, .66), .34, -.03)
-    leafy(c, (.5, .4), (.86, .55), .2, -.02, 2)
-    leafy(c, (-.4, .12), (-.86, .02), .18, -.02, 2)
-    return carved(c, 'scroll', 9000, 1, 1, 50)
+def scroll_clay(step=.017):
+    """一对大 C 形卷草：山花两边、扶壁上用。扁叶带由粗到细，叶子从弯处分出来。宽 1.6、高 1，朝 -y。"""
+    c = Clay((-.98, -.20, -.12), (.98, .07, 1.15), step)
+    blade(c, [(-.62, 0, .14), (-.2, 0, .02), (.28, 0, .16), (.58, 0, .52), (.53, 0, .86)], [.075, .135, .15, .115, .065], .02, 6)
+    curl(c, (-.62, .36), .22, 1.5, -1, .075, 0, -math.pi / 2, .05)
+    curl(c, (.36, .86), .17, 1.4, 1, .062, 0, 0, .05)
+    leafy(c, (-.10, .08), (.26, .74), .42, .0, 4)
+    leafy(c, (.50, .36), (.92, .58), .30, .0, 3)
+    leafy(c, (-.36, .10), (-.92, -.02), .26, .0, 3)
+    leafy(c, (.56, .62), (.86, .96), .22, .0, 2)
+    return carved(c, 'scroll', 12000, 1, 1, 50)
 
 
 def shell_clay():
@@ -267,30 +302,34 @@ def shell_clay():
 
 
 def lion_clay():
-    """狮子头：鬃毛一缕缕往后披，嘴张着，里头是出水口。脸朝 -y，头宽约 1。"""
-    c = Clay((-.62, -.72, -.62), (.62, .1, .66), .017)
-    c.join(c.egg((0, -.12, .02), (.36, .34, .40)), .05)
-    c.join(c.egg((0, -.42, -.08), (.21, .22, .17)), .08)
-    c.join(c.egg((0, -.60, .02), (.09, .06, .055)), .04)  # 鼻头
-    c.join(c.path([(0, -.36, .20), (0, -.52, .08)], [.08, .07]), .05)
-    for k in (1, -1):
-        c.join(c.egg((k * .12, -.56, -.08), (.12, .10, .085)), .04)  # 上唇
-        c.join(c.path([(k * .06, -.42, .24), (k * .17, -.40, .24), (k * .27, -.30, .16)], [.045, .055, .03], fine=2), .03)  # 眉
-        c.cut(c.ball((k * .145, -.445, .14), .045), .02)
-        c.join(c.ball((k * .145, -.415, .14), .045), .008)
-        c.join(c.egg((k * .33, -.12, .32), (.09, .05, .10)), .03)
-        c.join(c.path([(k * .10, -.60, -.10), (k * .24, -.50, -.13)], [.016, .008]), .01)
-    c.join(c.egg((0, -.44, -.30), (.13, .14, .06)), .05)  # 下巴
-    c.cut(c.egg((0, -.60, -.195), (.115, .20, .062)), .025)
-    c.cut(c.rod((0, -.7, -.19), (0, -.2, -.17), .045), .01)
-    for ring, (r, n, ln) in enumerate(((.36, 15, .20), (.47, 19, .17))):
+    """狮子头：眉骨压着眼窝，口鼻往前伸，嘴张着留出水口，鬃毛两圈、一缕缕分开往后披。脸朝 -y，头宽约 1.2。"""
+    c = Clay((-.70, -.80, -.70), (.70, .1, .74), .0165)
+    for ring, (r, n, ln, w, y0) in enumerate(((.47, 15, .20, .066, -.04), (.33, 13, .20, .062, -.17))):  # 先外圈后里圈，缕和缕之间留沟
         for i in range(n):
             a = 2 * math.pi * (i + ring * .5) / n
             s, u = math.sin(a), math.cos(a)
-            wob = .06 * math.sin(i * 2.7)
-            y = -.22 + ring * .16
-            c.join(c.path([(s * (r - .10), y - .06, u * (r - .06)), (s * (r + .02) + wob * u, y - .02, u * (r + .04) - wob * s), (s * (r + ln * .6) - wob * u * .8, y + .10, u * (r + ln * .6) + wob * s)], [.052, .060, .018], fine=2), .018)
-    return carved(c, 'lionface', 9000, 1, 1, 50)
+            b = .07 * (1 if i % 2 else -1)
+            p = [(s * (r - .12), y0 - .02, u * (r - .10)), (s * r + b * u * .5, y0 - .05, u * r - b * s * .5), (s * (r + ln * .55) + b * u, y0 + .01, u * (r + ln * .55) - b * s), (s * (r + ln) - b * u * .3, y0 + .06, u * (r + ln) + b * s * .3)]
+            c.join(c.path(p, [w * .8, w, w * .8, .012], (1, .8, 1), fine=3), .006)
+    c.join(c.egg((0, -.16, .03), (.29, .30, .34)), .012)
+    c.join(c.egg((0, -.44, -.05), (.165, .24, .13)), .05)  # 口鼻
+    c.join(c.path([(0, -.38, .24), (0, -.52, .13), (0, -.64, .035)], [.085, .070, .062], fine=2), .025)  # 鼻梁
+    c.join(c.egg((0, -.685, .02), (.085, .045, .048)), .012)  # 鼻头
+    for k in (1, -1):
+        c.join(c.egg((k * .095, -.625, -.075), (.098, .085, .070)), .014)  # 上唇两瓣
+        c.cut(c.egg((k * .150, -.46, .135), (.075, .09, .058)), .02)  # 眼窝
+        c.join(c.ball((k * .150, -.405, .130), .047), .006)
+        c.join(c.path([(k * .045, -.50, .215), (k * .15, -.505, .245), (k * .27, -.38, .185)], [.036, .050, .024], fine=3), .014)  # 眉骨
+        c.join(c.egg((k * .245, -.32, -.03), (.075, .10, .085)), .03)  # 颧骨
+        c.join(c.path([(k * .25, -.10, .30), (k * .34, -.14, .42), (k * .37, -.06, .50)], [.07, .07, .03], (1, .6, 1), fine=2), .012)  # 耳
+        c.cut(c.egg((k * .045, -.725, .005), (.020, .03, .014)), .004)  # 鼻孔
+    c.join(c.egg((0, -.50, -.285), (.120, .15, .050)), .025)  # 下颌
+    for i in range(5):  # 颔下的须
+        x = (i - 2) * .075
+        c.join(c.path([(x * .7, -.46, -.30), (x, -.46, -.42), (x * 1.25, -.38, -.52)], [.045, .042, .012], fine=2), .006)
+    c.cut(c.egg((0, -.66, -.190), (.115, .26, .062)), .012)  # 张开的嘴
+    c.cut(c.rod((0, -.8, -.185), (0, -.2, -.16), .050), .006)  # 出水口
+    return carved(c, 'lionface', 14000, 1, 1, 50)
 
 
 def flower_clay():
@@ -306,20 +345,46 @@ def flower_clay():
 
 
 def garland_clay():
-    """垂下来的花果串：叶、果、丝带。宽约 .5、高 1.5，朝 -y。"""
-    c = Clay((-.34, -.24, -.05), (.34, .05, 1.56), .018)
+    """垂下来的花果串：圆果子一颗颗分得开，叶子从两边伸出来，顶上系着丝带。宽约 .5、高 1.5，朝 -y。"""
+    c = Clay((-.36, -.24, -.05), (.36, .05, 1.58), .0165)
+    for i in range(8):
+        z, k = 1.32 - i * .155, 1 if i % 2 else -1
+        for q in (k, -k):
+            leafy(c, (q * .04, z), (q * (.29 - .012 * i), z - .13 - .03 * (i % 3)), .20, -.005, 2)
     rng = np.random.default_rng(3)
-    c.join(c.path([(0, 0, 1.5), (.04, -.03, 1.0), (-.03, -.03, .5), (0, 0, .05)], [.05, .07, .07, .02], fine=4), .03)
-    for i in range(26):
-        t = i / 25
-        z, w = 1.42 - t * 1.3, .15 * math.sin(math.pi * min(1, t * 1.1 + .1)) + .03
-        c.join(c.ball((rng.uniform(-w, w), -.05 - rng.random() * .07, z), .04 + rng.random() * .035), .012)
-    for i in range(9):
-        z, k = 1.36 - i * .14, 1 if i % 2 else -1
-        leafy(c, (k * .06, z), (k * .27, z - .12 - .04 * (i % 3)), .13, -.03, 2)
+    for i in range(13):
+        t = i / 12
+        z, w = 1.36 - t * 1.28, .10 * math.sin(math.pi * min(1, t * 1.1 + .12))
+        for x in ((-w, w) if i % 2 else (0,)):
+            r = (.070 if i % 3 else .082) * (1 - .35 * t)
+            c.join(c.ball((x + rng.uniform(-.01, .01), -.055, z), r), .003)
     for k in (1, -1):
-        c.join(c.path([(0, -.05, 1.48), (k * .18, -.08, 1.52), (k * .26, -.04, 1.40), (k * .14, -.05, 1.30)], [.03, .04, .035, .015], (1, .6, 1), fine=3), .012)
-    return carved(c, 'garland', 7000, 1, 1, 50)
+        blade(c, [(0, -.04, 1.47), (k * .17, -.06, 1.53), (k * .28, -.03, 1.43), (k * .17, -.03, 1.33)], [.025, .055, .045, .015], .006, 3)
+    c.join(c.ball((0, -.07, 1.47), .05), .004)
+    return carved(c, 'garland', 11000, 1, 1, 50)
+
+
+def drop_part():
+    """壁柱上的小花果串，几十处都用，所以是省面的：五颗果、四对折叶。宽约 .5、高 1.5。"""
+    p = Part()
+    for i, (y, r) in enumerate(((1.36, .10), (1.10, .13), (.80, .125), (.52, .105), (.28, .08))):
+        q = Part().lathe([(0, -r), (r * .86, -r * .5), (r * .86, r * .5), (0, r)], 6)
+        merge(p, q, ((i % 2 - .5) * .05, y, .05))
+        if i < 4:
+            for s in (1, -1):
+                a, b, m = (s * .05, y - .02, .03), (s * .27, y - .22, .05), (s * .19, y - .06, .085)
+                n = (s * .10, y - .22, .03)
+                p.face([a, b, m] if s > 0 else [a, m, b], [(0, 0)] * 3)
+                p.face([a, n, b] if s > 0 else [a, b, n], [(0, 0)] * 3)
+    return p
+
+
+def merge(p, q, at):
+    """把一块 Part 挪个地方并进来。"""
+    n = len(p.v)
+    p.v += [(x + at[0], y + at[1], z + at[2]) for x, y, z in q.v]
+    p.f += [tuple(i + n for i in f) for f in q.f]
+    p.t += list(q.t)
 
 
 def _panel(half, high, step=.026):
@@ -429,9 +494,13 @@ def carve(S, name, faces, at, size=1., turn=0., paint='lime', color=MARBLE, flip
     if S.far and faces < 440:
         return
     if name == 'flower' and faces < 260:  # 小团花减面会烂，直接车一朵六瓣的
-        p = once('rose', lambda: Part().lathe([(.50, 0), (.44, .13), (.24, .07), (.17, .17), (0, .21)], 12, wob=lambda a, i: 1 + (.20 * math.cos(6 * a) if i < 3 else 0)))
+        p = once('rose', lambda: Part().lathe([(.50, 0), (.40, .13), (.20, .06), (.15, .16), (0, .20)], 24, wob=lambda a, i: .74 + .26 * abs(math.sin(3 * a)) ** .55 if i < 2 else 1))
         k = size if np.isscalar(size) else size[0]
         S.put(paint, p, at, (Y(turn) if m is None else m) @ spin('x', math.pi / 2), (k,) * 3, color)
+        return
+    if name == 'garland' and faces < 200:
+        k = (size,) * 3 if np.isscalar(size) else size
+        S.put(paint, once('drop', drop_part), at, turn if m is None else m, k, color)
         return
     p = clay_part(name, max(16, faces // 14) if S.far else faces, CARVE[name])
     sx, sy, sz = (size,) * 3 if np.isscalar(size) else size
@@ -617,7 +686,13 @@ def column(S, x, y, z, h, r=.28, color=MARBLE, order='leaf', vine=False, faces=0
     if vine and not S.far:
         S.put('lime', clay_part('vine', faces or 2600, vine_clay), (x, y + .62, z), x * 1.7, (r / .30, (t - .60) / 3.4, r / .30), color)
     else:
-        prof = [(r, .62), (r * 1.02, t * .33), (r * 1.14, t * .34), (r * 1.14, t * .39), (r * 1.01, t * .40), (r * .90, t)] if bands and not S.far else [(r, .62), (r * .9, t)]
+        prof = [(r, .62), (r * .9, t)]
+        if bands and not S.far:  # 海晏堂遗址的柱子是四段石头拼成的：只留三道细缝，柱身往上略收
+            prof = [(r, .62)]
+            for q in (1, 2, 3):
+                y_, r_ = .62 + (t - .62) * q / 4, r * (1 - .10 * (q / 4) ** 1.6)
+                prof += [(r_, y_ - .012), (r_ - .012, y_), (r_, y_ + .012)]
+            prof += [(r * .9, t)]
         S.put('lime', Part().lathe(prof, n), (x, y, z), color=color)
     S.put('lime', Part().lathe([(r * 1.04, 0), (r * 1.04, .06), (r * .92, .08), (r * 1.02, r * 1.2), (r * 1.34, r * 2.0)], n), (x, y + t, z), color=color)
     S.box('lime', r * 3.1, r * .42, r * 3.1, (x, y + h - r * .46, z), color=color, skip='', bottom=.88)
