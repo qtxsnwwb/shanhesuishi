@@ -26,13 +26,14 @@ import { besideRow, rowShops } from './walk-qianmen';
 import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
 import { hangSigns, type Signed } from './walk-signs';
 import { nightMarket } from './walk-nightmarket';
+import { beamBridge, beamDeck, HIGH as BEAM_HIGH, RAMP } from './walk-beam-bridge';
 import { earthDitch, overDitch, treeRing } from './walk-avenue';
 import { grassyBanks } from './walk-banks';
 import { gardenRock } from './walk-rock';
 import { jinmingBank } from './walk-jinming';
 import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
 
-export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string };
+export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string; /** 石梁石柱的低平桥（walk-beam-bridge.ts）。 */ beam?: boolean };
 /** 借这套程序搭一段街，再接上自己做的地方（虹桥）：put 在动工前把那边的东西摆好，返回那边的地面情况。 */
 export type Guest = (tools: { blocks: Blocks; group: THREE.Group; paints: Record<Paint, THREE.Material>; plot: (x: number, z: number) => Chunk; fronts: WalkWorld['fronts']; lamps: WalkWorld['lamps']; posts: WalkWorld['posts'] }) => { box: [number, number, number, number]; bare: Point[][]; rivers: Array<{ line: Point[]; half: number }>; /** 可以零散长树、种菜、盖村舍的地方。 */ wild: Point[][]; /** 草房和庄稼地。 */ cottages: Array<[x: number, z: number, w: number, d: number, turn: number]>; fields: Array<[x: number, z: number, w: number, d: number]>; /** 这里已经占了。 */ keep: (x: number, z: number, r: number) => boolean; /** 花木自己排好了，占了的地方不再零散种灌木。 */ tidy?: boolean };
 export type WalkWorld = { /** 有名字的店。 */ signs?: Signed[]; /** 大街行道树的位置，找站处时好让开树冠。 */ crowns?: Point[];
@@ -618,17 +619,17 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const total = along[along.length - 1]; const spot = (s: number) => { let i = 1; while (i < line.length - 1 && along[i] < s) i += 1; const t = (s - along[i - 1]) / (along[i] - along[i - 1] || 1); const [p, q] = [line[i - 1], line[i]]; return { x: p[0] + (q[0] - p[0]) * t, z: p[1] + (q[1] - p[1]) * t, way: Math.atan2(q[1] - p[1], q[0] - p[0]) }; };
     const bank = (s: number, off: number): Point => { const h = 2; const [p, q] = [spot(Math.max(0, s - h)), spot(Math.min(total, s + h))]; const way = Math.atan2(q.z - p.z, q.x - p.x); const at = spot(s); return [at.x - Math.sin(way) * off, at.z + Math.cos(way) * off]; };
     /** 架桥：两头落脚的地方要空着。wide 是桥面多宽。 */
-    const span = (s: number, wide: number, name?: string, way?: number, force = false) => {
-      const at = spot(s); const turn = way ?? -(at.way + Math.PI / 2); const slant = Math.abs(Math.sin(at.way + turn)) || 1; const length = (half * 2) / Math.max(.5, slant) + 7; const [c, k] = [Math.cos(turn), Math.sin(turn)];
+    const span = (s: number, wide: number, name?: string, way?: number, force = false, beam = false) => {
+      const at = spot(s); const turn = way ?? -(at.way + Math.PI / 2); const slant = Math.abs(Math.sin(at.way + turn)) || 1; const length = (half * 2) / Math.max(.5, slant) + (beam ? RAMP * 2 : 7); const [c, k] = [Math.cos(turn), Math.sin(turn)];
       const foot = (l: number, m: number) => [at.x + l * c + m * k, at.z - l * k + m * c] as const;
       if (!force) for (const l of [-1, -.8, 0, .8, 1]) for (const m of [-1, 0, 1]) if (!blocks.free(...foot((l * (length + 3)) / 2, (m * wide) / 2), .8)) return false;
       if (bridges.some((other) => Math.hypot(other.x - at.x, other.z - at.z) < 24)) return false;
-      bridges.push({ x: at.x, z: at.z, turn, length, wide, rise: marks.find((mark) => name && mark.bridge === name)?.rise ?? Math.min(2.6, .5 + length * .055), name }); return true;
+      bridges.push({ x: at.x, z: at.z, turn, length, wide, beam, rise: beam ? BEAM_HIGH : marks.find((mark) => name && mark.bridge === name)?.rise ?? Math.min(2.6, .5 + length * .055), name }); return true;
     };
     const nearest = ([x, z]: Point) => { let [best, gap] = [0, Infinity]; for (let s = 0; s <= total; s += 1.5) { const p = spot(s); const d = Math.hypot(p.x - x, p.z - z); if (d < gap) { gap = d; best = s; } } return { s: best, gap }; };
-    const wanted: Array<{ at: Point; name?: string }> = [...(walk.bridges ?? []).filter((item) => isLive(item, step)).map((item) => ({ at: toWalk(item.at), name: item.name })), ...zones.filter(({ zone }) => zone.kind === 'bridge').map(({ zone, frame }) => ({ at: [frame.x, frame.z] as Point, name: zone.name }))];
+    const wanted: Array<{ at: Point; name?: string; beam?: boolean }> = [...(walk.bridges ?? []).filter((item) => isLive(item, step)).map((item) => ({ at: toWalk(item.at), name: item.name, beam: item.beam })), ...zones.filter(({ zone }) => zone.kind === 'bridge').map(({ zone, frame }) => ({ at: [frame.x, frame.z] as Point, name: zone.name }))];
     const axisWay = axis ? -Math.atan2(axis[1][1] - axis[0][1], axis[1][0] - axis[0][0]) : 0;
-    wanted.forEach(({ at, name }) => { const hit = nearest(at); if (hit.gap < half + 12) { const onAxis = axis && lineGap(axis, ...at) < 12; span(hit.s, onAxis ? 12 : 8, name, onAxis ? axisWay : undefined, true); } });
+    wanted.forEach(({ at, name, beam }) => { const hit = nearest(at); if (hit.gap < half + 12) { const onAxis = axis && lineGap(axis, ...at) < 12; span(hit.s, onAxis ? 12 : 8, name, onAxis ? axisWay : undefined, true, beam); } });
     // 门一开就是河的，门前架桥；园林、官署的围墙门也算。
     doors.filter(({ run, opening }) => run.kind === 'fence' || opening.kind === 'city' || opening.kind === 'palace').forEach(({ run, at }) => { const way = Math.atan2(run.b[1] - run.a[1], run.b[0] - run.a[0]) + Math.PI / 2; for (const s of [1, -1]) for (let out = 1; out < 15; out += 1) { const p: Point = [at[0] + Math.cos(way) * out * s, at[1] + Math.sin(way) * out * s]; if (lineGap(line, ...p) > half) continue; let far = out; while (far < 60 && lineGap(line, at[0] + Math.cos(way) * far * s, at[1] + Math.sin(way) * far * s) <= half) far += 1; const mid = (out + far) / 2; const [x, z] = [at[0] + Math.cos(way) * mid * s, at[1] + Math.sin(way) * mid * s]; if (!bridges.some((other) => Math.hypot(other.x - x, other.z - z) < 14)) bridges.push({ x, z, turn: -way, length: far - out + 7, wide: 4.4, rise: .7 }); break; } });
     if (axis) for (let t = 0; t <= 1; t += .004) { const p: Point = [axis[0][0] + (axis[1][0] - axis[0][0]) * t, axis[0][1] + (axis[1][1] - axis[0][1]) * t]; if (lineGap(line, ...p) < 1.2) span(nearest(p).s, 12, undefined, axisWay, true); }
@@ -639,9 +640,10 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const face = new THREE.BufferGeometry(); face.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); face.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); face.setIndex([...index, ...index.slice().reverse()]); face.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); face.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 4)); lay(face, .06, 'water');
     let chunk = fresh(); for (let i = 0; i < count; i += 1) { for (const f of [-1, 1]) { const [p, q] = [bank((total * i) / count, f * (half + .3)), bank((total * (i + 1)) / count, f * (half + .3))]; const [mx, mz] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (onBridge(mx, mz) || inWater(mx, mz) || rivers.some((other) => other.line !== line && lineGap(other.line, mx, mz) < other.half)) continue; chunk.weld('stone', boxOf(Math.hypot(q[0] - p[0], q[1] - p[1]) + .1, CURB, .7, 4), place(mx, 0, mz, -Math.atan2(q[1] - p[1], q[0] - p[0]))); } if (i % 40 === 39) { finish(chunk); chunk = fresh(); } } finish(chunk);
   });
-  const deck = (bridge: Bridge, l: number) => bridge.rise * (1 - ((2 * l) / bridge.length) ** 2);
+  const deck = (bridge: Bridge, l: number) => bridge.beam ? beamDeck(bridge, l) : bridge.rise * (1 - ((2 * l) / bridge.length) ** 2);
   bridges.forEach((bridge) => {
     const mine = marks.filter((mark) => bridge.name && mark.bridge === bridge.name); if (mine.length) { mine.forEach((mark) => stand(mark, bridge.x, bridge.z, bridge.turn)); return; }
+    if (bridge.beam) { const own = fresh(); beamBridge(own, place(bridge.x, 0, bridge.z, bridge.turn), bridge, bits); finish(own); return; }
     const chunk = fresh(); const n = 14; const at = place(bridge.x, 0, bridge.z, bridge.turn); const wood = (open && bridge.name !== '高梁桥') || city.name === '建康' ? 'dark' : 'stone';
     for (let i = 0; i < n; i += 1) { const [p, q] = [-bridge.length / 2 + (bridge.length * i) / n, -bridge.length / 2 + (bridge.length * (i + 1)) / n]; const [hp, hq] = [deck(bridge, p), deck(bridge, q)]; const tilt = new THREE.Matrix4().makeRotationZ(Math.atan2(hq - hp, q - p)); const seat = new THREE.Matrix4().multiplyMatrices(at, new THREE.Matrix4().makeTranslation((p + q) / 2, (hp + hq) / 2, 0)).multiply(tilt); const long = Math.hypot(q - p, hq - hp) + .06; chunk.weld(wood, boxOf(long, .4, bridge.wide, 4).translate(0, -.4, 0), seat); for (const s of [1, -1]) { chunk.weld('wood', boxOf(long, built ? .1 : .14, built ? .1 : .14).translate(0, built ? .88 : .95, (s * bridge.wide) / 2), seat); if (!built) chunk.weld('wood', boxOf(.16, 1.05, .16).translate(0, 0, (s * bridge.wide) / 2), seat); else if (i % 2 === 0) chunk.weld('wood', boxOf(.12, 1.05, .12), new THREE.Matrix4().multiplyMatrices(at, place(p, hp, (s * bridge.wide) / 2))); } }
     if (built) for (const s of [1, -1]) { // 桥底下：木桥是一排排木桩加横木，石桥是桥墩，迎水背水两头做成尖的

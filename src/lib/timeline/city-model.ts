@@ -103,7 +103,7 @@ export type City = {
     /** 小人穿哪个时代的衣服。 */
     dress?: Dress | Dress[];
     /** 有名字的桥，保证在这里架一座。 */
-    bridges?: Array<Span & { name: string; at: Point; text: string }>;
+    bridges?: Array<Span & { name: string; at: Point; text: string; /** 石梁石柱的低平桥，不写就照各城通行的样子架。 */ beam?: true }>;
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
