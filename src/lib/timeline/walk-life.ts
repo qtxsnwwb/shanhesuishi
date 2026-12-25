@@ -89,10 +89,12 @@ function boatShapes() {
   return mergeGeometries([colored(hull, 0x6b4a2e), colored(deck, 0x8f6c44), colored(cover, 0xa58a55), colored(pole, 0x7a5a36)].map((g) => { g.deleteAttribute('swing'); return g; }))!;
 }
 
-type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number; /** 跟着谁走、排第几。 */ lead?: Walker; rank?: number; /** 要去哪家铺子跟前，到了脸朝哪。 */ goal?: { x: number; z: number; way: number }; /** 在这儿算什么人：守店的、香客、买东西的；不写就按样子算。 */ as?: 'shop' | 'pilgrim' | 'buyer'; /** 领头的走过的路，每半米记一处。 */ trail?: Point[]; moving?: boolean };
+/** 站着的缘由：看货、说话、歇脚、上香、锄地、看车。 */
+export type Why = 'buy' | 'talk' | 'rest' | 'pray' | 'work' | 'cart'; const DOING: Partial<Record<Why, number>> = { buy: 1, talk: 2, work: 3 };
+type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number; /** 迈多大的步子，停和走之间慢慢过渡。 */ go: number; /** 为什么站着：没有缘由就不站。 */ why?: Why; /** 跟着谁走、排第几。 */ lead?: Walker; rank?: number; /** 要去哪家铺子跟前，到了脸朝哪。 */ goal?: { x: number; z: number; way: number }; /** 在这儿算什么人：守店的、香客、买东西的；不写就按样子算。 */ as?: 'shop' | 'pilgrim' | 'buyer'; /** 领头的走过的路，每半米记一处。 */ trail?: Point[]; moving?: boolean };
 type Boat = { x: number; z: number; turn: number; phase: number; size: number; /** 新零件里的哪一种船。 */ model?: 'skiff' | 'ferry' | 'barge'; path?: { line: Point[]; from: number; to: number; at: number; way: 1 | -1 } };
 export type Met = { kind: Kind; /** 是哪一个人：同一个人走开再回来还是他。 */ who: object; as: Kind | 'shop' | 'pilgrim' | 'buyer'; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
-export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number; as?: string; led: boolean }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
+export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number; as?: string; led: boolean; /** 站着的缘由；走着的是 null，不挪窝的（看店、守门）是 'post'。 */ why: Why | 'post' | null | undefined }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
 
 export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Kind[] = [], /** Blender 做的人；没下载成就用原来的方块人。 */ people: Cast | null = null): Life {
   const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard', ...also];
@@ -118,7 +120,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
     one.way = best;
   };
   const WOMEN: Kind[] = ['woman', 'maid', 'consort']; const have = (kind: Kind) => KINDS.includes(kind); const GAP = 1.15; const pickOne = <T>(list: T[]) => list[Math.floor(random() * list.length)];
-  const make = (kind: Kind, x: number, z: number, way: number, pause = 0): Walker => ({ kind, x, z, way, speed: PACE[kind] ?? 1 + random() * .4, phase: random() * 6, pause, look: random(), color: Math.floor(random() * 99), size: (WOMEN.includes(kind) ? .93 : 1) * (.95 + random() * .08), fixed: false, y: world.height(x, z) });
+  const make = (kind: Kind, x: number, z: number, way: number, pause = 0): Walker => ({ kind, x, z, way, speed: PACE[kind] ?? 1 + random() * .4, phase: random() * 6, pause, look: random(), color: Math.floor(random() * 99), size: (WOMEN.includes(kind) ? .93 : 1) * (.95 + random() * .08), fixed: false, y: world.height(x, z), go: pause > 0 ? 0 : 1 });
   /** 给领头的配上后头跟着的人，一开始就在身后排好；后头地方不够就少跟几个。 */
   const follow = (lead: Walker, area: Area | null): Walker[] => {
     const behind = lead.kind === 'monk' && area === null ? [] : TRAIN[lead.kind]?.(random()) ?? []; if (!behind.length) return []; const room = reach(lead.x, lead.z, lead.way + Math.PI, 7, lead.kind); const back = (d: number): Point => [lead.x - Math.sin(lead.way) * d, lead.z - Math.cos(lead.way) * d];
@@ -127,7 +129,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   };
   /** 跟着的人走领头人走过的路，不会穿墙。 */
   const trailing = (one: Walker, dt: number) => {
-    const lead = one.lead!; const path = lead.trail!; const at = one.rank! * GAP; const first = Math.hypot(lead.x - path[0][0], lead.z - path[0][1]); const k = Math.max(0, (at - first) / .5); const i = Math.min(path.length - 2, Math.floor(k)); const [a, b] = [path[i], path[i + 1]]; const t = Math.min(1, k - i); let [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const lead = one.lead!; const path = lead.trail!; const loose = one.kind === 'warden' ? 0 : 1; const at = one.rank! * GAP + (one.look - .6) * .4 * loose; const first = Math.hypot(lead.x - path[0][0], lead.z - path[0][1]); const k = Math.max(0, (at - first) / .5); const i = Math.min(path.length - 2, Math.floor(k)); const [a, b] = [path[i], path[i + 1]]; const t = Math.min(1, k - i); let [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; { const aside = ((one.color % 7) - 3) * .06 * loose; const [sx, sz] = [x + Math.cos(lead.way) * aside, z - Math.sin(lead.way) * aside]; if (open(sx, sz, .3)) [x, z] = [sx, sz]; } // 除了列队的侍卫，不走成一条直线
     const near = Math.hypot(x - lead.x, z - lead.z); if (near < .8) { const [sx, sz] = [Math.cos(lead.way), -Math.sin(lead.way)]; const out = .8 - near; if (open(x + sx * out, z + sz * out, .3)) { x += sx * out; z += sz * out; } } // 领头的掉头往回走，让到一边
     const [dx, dz] = [x - one.x, z - one.z]; const gone = Math.hypot(dx, dz); const most1 = 2.2 * dt; const go = gone > most1 && gone < 4 ? most1 / gone : 1; one.x += dx * go; one.z += dz * go; one.moving = lead.pause <= 0 && gone > .002; if (one.moving) { one.phase += Math.min(gone, most1) * 2.5; const want = Math.atan2(dx, dz); one.way += Math.atan2(Math.sin(want - one.way), Math.cos(want - one.way)) * Math.min(1, dt * 6); }
     one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
@@ -135,85 +137,110 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
 
   // ---- 店家和买家 ----
   const fronts = world.fronts; const stalls = new Set(world.stalls); type Front = (typeof fronts)[number]; let shops: Front[] = []; let keepers: Walker[] = []; const kept = new Map<Front, Walker | null>();
-  const tooClose = (x: number, z: number, gap: number, self?: Walker) => [...walkers, ...keepers].some((one) => one !== self && (Math.abs(one.x - x) < gap && Math.hypot(one.x - x, one.z - z) < gap || Boolean(one.goal && Math.hypot(one.goal.x - x, one.goal.z - z) < gap)));
+  const tooClose = (x: number, z: number, gap: number, self?: Walker) => [...walkers, ...keepers, ...drivers].some((one) => one !== self && (Math.abs(one.x - x) < gap && Math.hypot(one.x - x, one.z - z) < gap || Boolean(one.goal && Math.hypot(one.goal.x - x, one.goal.z - z) < gap)));
   /** 谁家的铺子有人守着：站在门边朝外，门口有柜台的站在柜台后头，摆摊的站在摊子后头。 */
   const keeperOf = (front: Front): Walker | null => {
     if (!kept.has(front)) { const [x, z, turn] = front; const luck = luckAt(x, z, 9.3); let found: Walker | null = null;
-      if (luck < .64) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop' }; break; }
+      if (luck < (world.area(x, z) === 'market' ? .9 : .7)) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop' }; break; }
       kept.set(front, found); }
     return kept.get(front)!;
   };
   const SHOPPERS: Kind[] = ['man', 'woman', 'elder'];
-  /** 站在这家跟前看货，脸朝里。 */
-  const before = ([x, z, turn]: Front) => { const out = 1.9 + random() * .7; const side = (random() - .5) * 2; return { x: x + Math.sin(turn) * out + Math.cos(turn) * side, z: z + Math.cos(turn) * out - Math.sin(turn) * side, way: turn + Math.PI + (random() - .5) * .5 }; };
-  const straight = (one: Walker, x: number, z: number) => { const far = Math.hypot(x - one.x, z - one.z); const [ux, uz] = [(x - one.x) / far, (z - one.z) / far]; return reach(one.x, one.z, Math.atan2(ux, uz), Math.ceil(far) + 1, one.kind) >= Math.floor(far) && open(x, z, .4); };
-  /** 去附近另一家看看；路不通就算了。 */
-  const visit = (one: Walker) => { if (!shops.length) return false; for (let k = 0; k < 5; k += 1) { const front = pickOne(shops); const far = Math.hypot(front[0] - one.x, front[1] - one.z); if (far < 3 || far > 20) continue; const goal = before(front); if (tooClose(goal.x, goal.z, .8, one) || !straight(one, goal.x, goal.z)) continue; one.goal = goal; one.way = Math.atan2(goal.x - one.x, goal.z - one.z); return true; } return false; };
+  /** 这家跟前能站的几处：前排贴着摊子，后排从人缝里看。脸朝着货。 */
+  const places = (front: Front) => { const [x, z, turn] = front; const near = stalls.has(front) ? .98 : 1.95; return [[-.95, 0], [-.2, 0], [.55, 0], [1.25, 0], [-.55, .82], [.3, .82]].map(([side, back]) => { const [a, b] = [side + (random() - .5) * .16, near + back + (random() - .5) * .16]; return { x: x + Math.sin(turn) * b + Math.cos(turn) * a, z: z + Math.cos(turn) * b - Math.sin(turn) * a, way: turn + Math.PI + Math.atan2(a, b) * .8 + (random() - .5) * .3 }; }); };
+  /** 挑一处没人站的。 */
+  const before = (front: Front, self?: Walker) => { const list = places(front); const from = Math.floor(random() * 3); for (let k = 0; k < list.length; k += 1) { const at = list[(k + from) % list.length]; if (open(at.x, at.z, .33) && !tooClose(at.x, at.z, .62, self)) return at; } return null; };
+  const straight = (one: Walker, x: number, z: number) => { const far = Math.hypot(x - one.x, z - one.z); const [ux, uz] = [(x - one.x) / far, (z - one.z) / far]; return reach(one.x, one.z, Math.atan2(ux, uz), Math.ceil(far) + 1, one.kind) >= Math.floor(far) - 1 && open(x, z, .33); };
+  /** 有的摊子生意好，有的冷清：围着的人两三个到四五个。 */
+  const pull = ([x, z]: Front) => 2 + Math.floor(luckAt(x, z, 4.4) * 3.4);
+  const round = (front: Front) => walkers.filter((one) => { const at = one.goal ?? one; return Math.abs(at.x - front[0]) < 3 && Math.hypot(at.x - front[0], at.z - front[1]) < 3; }).length;
+  /** 去附近另一家看看，爱往人多的摊子凑；路不通就算了。 */
+  const visit = (one: Walker) => { if (!shops.length) return false; for (let k = 0; k < 7; k += 1) { const front = pickOne(shops); const far = Math.hypot(front[0] - one.x, front[1] - one.z); if (far < 3 || far > 20 || !keeperOf(front) || round(front) > pull(front)) continue; const goal = before(front, one); if (!goal || !straight(one, goal.x, goal.z)) continue; one.goal = goal; one.why = 'buy'; one.way = Math.atan2(goal.x - one.x, goal.z - one.z); return true; } return false; };
+  /** 是墙、树、车这样能靠着歇脚的东西，不是水，也不是看不见的后院界线。 */
+  const solid = (x: number, z: number) => blocks.near(x, z).some((b) => { if (b.off || b.crowd || b.low > .6 || b.top < .7) return false; const [dx, dz] = [x - b.x, z - b.z]; return Math.abs(dx * b.cos - dz * b.sin) < b.hw && Math.abs(dx * b.sin + dz * b.cos) < b.hd; });
+  /** 找个能歇脚的地方：背后半步就是墙根、树下。 */
+  const nook = (x: number, z: number, kind: Kind, far = 5) => { for (const dir of [...DIRS].sort(() => random() - .5)) { const way = dir + world.lean; const [ux, uz] = [Math.sin(way), Math.cos(way)]; for (let d = .5; d < far; d += .25) { if (open(x + ux * d, z + uz * d, .42) && may(kind, x + ux * d, z + uz * d)) continue; const at = { x: x + ux * (d - .25), z: z + uz * (d - .25), way: way + Math.PI + (random() - .5) * .5 }; if ([.4, .65, .9].some((b) => solid(at.x + ux * b, at.z + uz * b)) && open(at.x, at.z, .36) && may(kind, at.x, at.z) && !tooClose(at.x, at.z, .8) && fronts.every((front) => Math.hypot(front[0] - at.x, front[1] - at.z) > 1.2)) return at; break; } } return null; };
+  const RESTS: Kind[] = ['man', 'woman', 'elder', 'porter', 'farmer', 'monk', 'student'];
   /** 歇够了，接着干什么。 */
-  const goOn = (one: Walker) => { if (SHOPPERS.includes(one.kind) && random() < .8 && visit(one)) return; steer(one, !one.trail); };
+  const goOn = (one: Walker) => { one.why = undefined; if (SHOPPERS.includes(one.kind) && random() < .8 && visit(one)) return; steer(one, !one.trail); };
 
   // ---- 按地方安排人 ----
   /** 站着说话的有多少。 */
   const CHAT: Partial<Record<Area | 'street', number>> = { ward: .5, street: .16, office: .4, front: .3, school: .55, yard: .2, temple: .16, park: .35, inner: .22, garden: .25, altar: .4, country: .12 };
   const TALKERS: Kind[] = ['man', 'woman', 'elder', 'official', 'student', 'maid', 'eunuch', 'monk', 'farmer'];
+  /** 站在哪种地方，眼前有几成人是围着铺子的：集市多，寺里、宫里少（那些铺子在墙外）。 */
+  const TRADE: Partial<Record<Area | 'street', number>> = { market: .74, fair: .42, street: .5, ward: .36, dock: .36, park: .22, temple: .16, country: .25 }; let trade = .5; let aim = 0; let spot0: Area | null = null;
+  const buyers = () => walkers.reduce((n, one) => n + Number(one.as === 'buyer' && Boolean(one.why)), 0);
+  const bustle = (x: number, z: number) => shops.reduce((n, front) => n + Number(Math.abs(front[0] - x) < 15 && Math.abs(front[1] - z) < 15), 0);
+  /** 一堆人围着一家：有看货的，有跟店家讨价还价的。没人看店就不围。 */
+  const gather = (front: Front): Walker[] => {
+    const keeper = keeperOf(front); if (!keeper) return []; const area = world.area(front[0], front[1]); const out: Walker[] = []; const room = pull(front) - round(front); const list = places(front);
+    for (const at of list) { if (out.length >= room) break; if (!open(at.x, at.z, .33) || tooClose(at.x, at.z, .62) || out.some((one) => Math.hypot(one.x - at.x, one.z - at.z) < .62)) continue; const kind = whoIn(area, random(), have); const who = SHOPPERS.includes(kind) ? kind : random() < .5 ? 'man' : 'woman'; if (!may(who, at.x, at.z)) continue; const one = make(who, at.x, at.z, at.way, 9 + random() * 26); one.as = 'buyer'; one.why = 'buy'; if (!out.length) { one.why = 'talk'; one.way = Math.atan2(keeper.x - at.x, keeper.z - at.z); keeper.why = 'talk'; } out.push(one); }
+    return out;
+  };
   const drop = (me: { x: number; z: number }, near: number): Walker[] => {
     for (let k = 0; k < 14; k += 1) {
-      let [x, z] = [0, 0]; let front: Front | null = null; const close = shops.filter(([sx, sz]) => { const d = Math.hypot(sx - me.x, sz - me.z); return d > near && d < 72; });
-      if (close.length > 3 && random() < .62) { front = pickOne(close); ({ x, z } = before(front)); }
+      let [x, z] = [0, 0]; const close = shops.filter(([sx, sz]) => { const d = Math.hypot(sx - me.x, sz - me.z); return d > near && d < 72; });
+      if (close.length > 3 && random() < .7 && buyers() < aim * trade) { const found = gather(pickOne(close)); if (found.length) return found; continue; }
       else if (random() < .75) { const way = Math.floor(random() * 4) * (Math.PI / 2) + world.lean; const long = reach(me.x, me.z, way, 72); if (long < near + 4) continue; const r = near + random() * (long - near); const off = (random() - .5) * 16; x = me.x + Math.sin(way) * r + Math.cos(way) * off; z = me.z + Math.cos(way) * r - Math.sin(way) * off; }
       else { const a = random() * Math.PI * 2; const r = near + random() * (72 - near); x = me.x + Math.cos(a) * r; z = me.z + Math.sin(a) * r; }
-      if (!open(x, z, front ? .4 : .7) || tooClose(x, z, 1)) continue; const area = world.area(x, z); const kind = whoIn(area, random(), have); const shopper = SHOPPERS.includes(kind);
-      const one = make(kind, x, z, pickOne(DIRS) + world.lean, kind === 'porter' ? 0 : random() < .2 ? 3 + random() * 9 : 0); if (shopper && kind !== 'elder') one.as = area === 'temple' || (area === 'fair' && random() < .5) ? 'pilgrim' : front || area === 'market' || area === 'fair' ? 'buyer' : undefined;
-      if (front && shopper) { one.way = front[2] + Math.PI; one.pause = 3 + random() * 14; return [one]; }
+      if (!open(x, z, .7) || tooClose(x, z, 1)) continue; const area = world.area(x, z); if (area !== spot0 && (spot0 === 'temple' || isClosed(spot0)) && random() < .6) continue; /* 寺庙、宫里地方不大，先顾着眼前这一处 */ if (shops.length > 6 && !isClosed(area) && random() > .22 + .15 * bustle(x, z)) continue; // 铺子多的地方人多，背街小巷人少
+      const kind = whoIn(area, random(), have); const shopper = SHOPPERS.includes(kind);
+      const one = make(kind, x, z, pickOne(DIRS) + world.lean, 0); if (shopper && kind !== 'elder') one.as = area === 'temple' || (area === 'fair' && random() < .5) ? 'pilgrim' : area === 'market' || area === 'fair' ? 'buyer' : undefined;
+      if (RESTS.includes(kind) && random() < (kind === 'elder' ? .3 : .13)) { const at = nook(x, z, kind); if (at) { Object.assign(one, at, { pause: 8 + random() * 20, why: 'rest', go: 0, y: world.height(at.x, at.z) }); return [one]; } }
       steer(one, true); if (reach(x, z, one.way, 9, kind) < 7) continue;
-      if (shopper && (area === 'temple' || area === 'fair') && random() < .55) { one.way = Math.PI + world.lean * .5; one.pause = 7 + random() * 15; return [one]; } // 朝着大殿站一会儿
+      if (shopper && (area === 'temple' || area === 'fair') && random() < .55) { one.way = Math.PI + world.lean * .5; one.pause = 7 + random() * 15; one.why = 'pray'; one.go = 0; return [one]; } // 朝着大殿站一会儿
       if (TALKERS.includes(kind) && random() < (CHAT[area ?? 'street'] ?? 0)) { // 两个人面对面说话
         const way = random() * Math.PI * 2; const [px, pz] = [x + Math.sin(way) * 1.3, z + Math.cos(way) * 1.3]; let other: Kind = kind; if (shopper) for (let q = 0; q < 6; q += 1) { const next = whoIn(area, random(), have); if (SHOPPERS.includes(next)) { other = next; break; } }
-        if (open(px, pz, .4) && may(other, px, pz)) { one.way = way; one.pause = 12 + random() * 26; const mate = make(other, px, pz, way + Math.PI, one.pause + random() * 3); mate.as = one.as; return [one, mate]; }
+        if (open(px, pz, .4) && may(other, px, pz)) { one.way = way; one.pause = 12 + random() * 26; one.why = 'talk'; one.go = 0; const mate = make(other, px, pz, way + Math.PI, one.pause + random() * 3); mate.as = one.as; mate.why = 'talk';
+          const [tx, tz] = [x + Math.sin(way) * .65 + Math.cos(way) * 1.15, z + Math.cos(way) * .65 - Math.sin(way) * 1.15]; if (random() < .4 && open(tx, tz, .4) && may(other, tx, tz) && !tooClose(tx, tz, .8)) return [one, mate, { ...make(other, tx, tz, way - Math.PI / 2, one.pause + random() * 3), as: one.as, why: 'talk' }]; // 有时是三个人
+          return [one, mate]; }
       }
-      if (kind === 'farmer' && random() < .45) one.pause = 8 + random() * 24;
+      if (kind === 'farmer' && random() < .55) { one.pause = 14 + random() * 30; one.why = 'work'; one.go = 0; } // 在地里锄草
       return [one, ...follow(one, area)];
     }
     return [];
   };
-  let guards: Walker[] = []; let guardAt = [1e9, 0]; let shopAt = [1e9, 0]; let tick = 0; let busyNow = 1; let nearby = 0; let filled = false;
+  let guards: Walker[] = []; let drivers: Walker[] = []; let guardAt = [1e9, 0]; let shopAt = [1e9, 0]; let tick = 0; let busyNow = 1; let nearby = 0; let filled = false;
   const matrix = new THREE.Matrix4(); const spin = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const color = new THREE.Color(); const [pos, scale] = [new THREE.Vector3(), new THREE.Vector3()];
   /** 清静的地方人少些。 */
-  const CALM: Partial<Record<Area, number>> = { country: .6, ward: .85, temple: .9, altar: .7, store: .8, sealed: .5, office: 1.1, front: 1.25, inner: 1.2, garden: 1.1, yard: 1.15 };
-  const everyone = () => [...walkers, ...keepers, ...guards];
+  const CALM: Partial<Record<Area, number>> = { country: .6, market: 1.35, fair: 1.25, ward: .8, temple: .9, altar: .7, store: .8, sealed: .5, office: 1.1, front: 1.25, inner: 1.2, garden: 1.1, yard: 1.15 };
+  const everyone = () => [...walkers, ...keepers, ...drivers, ...guards];
   let was = [1e9, 0];
   const moveAll = (dt: number, me: { x: number; z: number }) => {
     tick += 1; if (Math.hypot(was[0] - me.x, was[1] - me.z) > 25) { filled = false; walkers.length = 0; } was = [me.x, me.z]; // 一下子到了别处，跟前的人重新安排
     // 门口的兵：离得近的门才站；宫门、衙门口的是侍卫。
     if (Math.hypot(guardAt[0] - me.x, guardAt[1] - me.z) > 20) { guardAt = [me.x, me.z]; guards = world.left < .35 ? [] : world.posts.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 95).slice(0, 14).map(([x, z, turn]) => ({ ...make(have('warden') && [9, -9].some((out) => isClosed(world.area(x + Math.sin(turn) * out, z + Math.cos(turn) * out))) ? 'warden' : 'guard', x, z, turn, 1e9), size: 1.03, color: 0, look: 0, fixed: true })); }
     // 附近的铺子，和守着铺子的人；夜禁关了门就没人守。
-    if (Math.hypot(shopAt[0] - me.x, shopAt[1] - me.z) > 10) { shopAt = [me.x, me.z]; const far = (front: Front) => Math.hypot(front[0] - me.x, front[1] - me.z); shops = fronts.filter((front) => far(front) < 80 && !isClosed(world.area(front[0], front[1]))); keepers = busyNow < .3 ? [] : [...shops].sort((a, b) => far(a) - far(b)).slice(0, Math.min(60, most)).map(keeperOf).filter((one): one is Walker => Boolean(one)).slice(0, Math.min(20, Math.round(most * .2 * Math.sqrt(world.left)))); }
-    const crowded = shops.reduce((sum, [x, z]) => sum + Number(Math.hypot(x - me.x, z - me.z) < 60), 0); const here = world.area(me.x, me.z); const want = Math.round(Math.min(most - 14, (22 * (here ? CALM[here] ?? 1 : 1) + crowded * 1.15) * world.left * (isClosed(here) ? Math.max(.75, busyNow) : busyNow))); /* 宫里夜里也有人当值 */
+    if (Math.hypot(shopAt[0] - me.x, shopAt[1] - me.z) > 10) { shopAt = [me.x, me.z]; const far = (front: Front) => Math.hypot(front[0] - me.x, front[1] - me.z); shops = fronts.filter((front) => far(front) < 80 && !isClosed(world.area(front[0], front[1]))); keepers = busyNow < .3 ? [] : [...shops].sort((a, b) => far(a) - far(b)).slice(0, Math.min(60, most)).map(keeperOf).filter((one): one is Walker => Boolean(one)).slice(0, Math.min(26, Math.round(most * .22 * Math.sqrt(world.left))));
+      drivers = busyNow < .3 || world.left < .35 ? [] : world.drivers.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 60 && luckAt(x, z, 5.5) < .8 && open(x, z, .3) && may('man', x, z)).slice(0, 10).map(([x, z, turn]) => ({ ...make('man', x, z, turn + (luckAt(x, z, 6) - .5) * 1.6, 1e9), fixed: true, why: 'cart' })); } // 车把式守着车和牲口
+    const crowded = shops.reduce((sum, [x, z]) => sum + Number(Math.hypot(x - me.x, z - me.z) < 60), 0); const here = world.area(me.x, me.z); spot0 = here; trade = isClosed(here) ? .08 : TRADE[here ?? 'street'] ?? .4; const want = Math.round(Math.min(most - 14, (22 * (here ? CALM[here] ?? 1 : 1) + crowded * (isClosed(here) ? .3 : 1.15)) * world.left * (isClosed(here) ? Math.max(.75, busyNow) : busyNow))); /* 宫里夜里也有人当值 */
     for (let i = walkers.length - 1; i >= 0; i -= 1) if (Math.hypot(walkers[i].x - me.x, walkers[i].z - me.z) > (walkers[i].lead ? 999 : 88)) walkers.splice(i, 1);
-    if (walkers.length > want + 5) walkers.splice(want); for (let i = walkers.length - 1; i >= 0; i -= 1) if (walkers[i].lead && !walkers.includes(walkers[i].lead!)) walkers.splice(i, 1); let tries = filled ? 2 : 200; while (walkers.length < want && tries > 0) { tries -= 1; walkers.push(...drop(me, filled ? 42 : 7)); } filled = true;
-    nearby = 0; const all = everyone();
+    if (walkers.length > want + 5) walkers.splice(want); for (let i = walkers.length - 1; i >= 0; i -= 1) if (walkers[i].lead && !walkers.includes(walkers[i].lead!)) walkers.splice(i, 1); aim = want; if (!filled) for (const front of [...shops].sort((a, b) => Math.hypot(a[0] - me.x, a[1] - me.z) - Math.hypot(b[0] - me.x, b[1] - me.z))) { if (walkers.length > want * trade * .9) break; if (Math.hypot(front[0] - me.x, front[1] - me.z) > 4) walkers.push(...gather(front)); } // 先把近处的摊子围起来
+    let tries = filled ? 2 : 200; while (walkers.length < want && tries > 0) { tries -= 1; walkers.push(...drop(me, filled ? 42 : 7)); } filled = true;
+    nearby = 0; const all = everyone(); all.forEach((one) => { const moving = one.lead ? one.moving : one.pause <= 0; one.go += (Number(Boolean(moving)) - one.go) * Math.min(1, dt * 5); if (!moving) one.phase += dt * (.8 + one.look * .5); });
     walkers.forEach((one, i) => {
       const gap = Math.hypot(one.x - me.x, one.z - me.z); if (gap < 22) nearby += 1; if (one.lead) { trailing(one, dt); return; }
       if (one.pause > 0) { one.pause -= dt; if (one.pause <= 0) goOn(one); return; }
-      if (one.goal) { const [gx, gz] = [one.goal.x - one.x, one.goal.z - one.z]; if (Math.hypot(gx, gz) < .3) { one.way = one.goal.way; one.goal = undefined; one.pause = 5 + random() * 14; return; } one.way = Math.atan2(gx, gz); }
+      if (one.goal) { const [gx, gz] = [one.goal.x - one.x, one.goal.z - one.z]; if (Math.hypot(gx, gz) < .3) { one.way = one.goal.way; one.goal = undefined; one.pause = (one.why === 'rest' ? 9 : 6) + random() * 16; return; } one.way = Math.atan2(gx, gz); }
       const [dx, dz] = [Math.sin(one.way), Math.cos(one.way)];
       if (!one.goal && (tick + i) % 5 === 0) { // 隔几帧看一次前面
         if (reach(one.x, one.z, one.way, 3, one.kind) < 2) steer(one);
         else if (one.kind === 'porter') { if (random() < .001) steer(one); }
         else if (one.as === 'buyer' && random() < .03 && visit(one)) return;
-        else if (random() < .006) steer(one, !one.trail); else if (random() < .004) { one.pause = 2 + random() * 7; return; }
+        else if (random() < .006) steer(one, !one.trail); else if (random() < .004 && !one.trail && RESTS.includes(one.kind)) { const at = nook(one.x, one.z, one.kind, 4); if (at) { one.goal = at; one.why = 'rest'; one.way = Math.atan2(at.x - one.x, at.z - one.z); return; } } // 累了找墙根、树下歇一会儿
       }
       // 迎面碰到小人或别的行人，侧身让开。
       let side = 0; const dodge = (x: number, z: number, room: number) => { const [ox, oz] = [x - one.x, z - one.z]; if (Math.abs(ox) > room || Math.abs(oz) > room || ox * dx + oz * dz < 0 || Math.hypot(ox, oz) > room) return; side = Math.sign(oz * dx - ox * dz) || 1; }; for (const other of all) if (other !== one && other.lead !== one) dodge(other.x, other.z, .95); dodge(me.x, me.z, 1.5); if (gap < 1.5 && !side) side = Math.sign((one.x - me.x) * dz - (one.z - me.z) * dx) || 1;
       const [nx, nz] = [one.x + (dx + dz * side * 1.2) * one.speed * dt, one.z + (dz - dx * side * 1.2) * one.speed * dt];
-      if (open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; steer(one); }
+      if (open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; one.why = undefined; steer(one); }
       one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
     });
   };
   const robeFor = (one: Walker) => { const robes = robesOf(one.kind, dress); return robes[one.color % robes.length]; };
   const draw = (me: { x: number; z: number }) => {
     let n = 0; everyone().forEach((one) => { shadow.setMatrixAt(n, matrix.makeTranslation(one.x, one.y + .03, one.z)); n += 1; }); shadow.count = n; shadow.instanceMatrix.needsUpdate = true;
-    if (folk) { folk.draw(everyone().map((one) => ({ ...one, moving: one.lead ? Boolean(one.moving) : one.pause <= 0, robe: robeFor(one) })), me); return; } if (!cast) return;
+    if (folk) { folk.draw(everyone().map((one) => ({ ...one, doing: one.go > .97 ? 0 : DOING[one.why!] ?? 0, robe: robeFor(one) })), me); return; } if (!cast) return;
     const count = Object.fromEntries(KINDS.map((kind) => [kind, 0])) as Record<Kind, number>;
     everyone().forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); pair[0].setColorAt(i, color.setHex(robeFor(one))); gait.setXY(i, one.phase, (one.lead ? one.moving : one.pause <= 0) ? 1 : 0); });
     KINDS.forEach((kind) => { const { gait, pair } = cast[kind]; gait.needsUpdate = true; pair.forEach((mesh) => { mesh.count = count[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); });
@@ -256,10 +283,10 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   const shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.4, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false }), most + 44); shadow.count = 0; shadow.frustumCulled = false; group.add(shadow); own.push(shadow, shadow.geometry, shadow.material as THREE.Material);
 
   return {
-    group, crowd: () => nearby, folks: () => [...walkers, ...keepers].map(({ kind, x, z, way, as, lead }) => ({ kind, x, z, way, as, led: Boolean(lead) })),
+    group, crowd: () => nearby, folks: () => [...walkers, ...keepers, ...drivers].map(({ kind, x, z, way, as, lead, fixed, pause, why }) => ({ kind, x, z, way, as, led: Boolean(lead), why: fixed ? why ?? 'post' : lead || pause <= 0 ? null : why })),
     meet: (x, z, face, foot) => {
       let best: { one: Walker; d: number } | null = null; for (const one of everyone()) { const [dx, dz] = [one.x - x, one.z - z]; const d = Math.hypot(dx, dz); if (d > 3.2 || Math.abs(one.y - foot) > 1.2 || d >= (best?.d ?? 9) || (d > .7 && (dx * Math.sin(face) + dz * Math.cos(face)) / d < .35)) continue; best = { one, d }; }
-      if (!best) return null; const { one } = best; return { kind: one.kind, who: one, as: one.as ?? one.kind, x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) (one.lead ?? one).pause = 9; } };
+      if (!best) return null; const { one } = best; return { kind: one.kind, who: one, as: one.as ?? one.kind, x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) { const who = one.lead ?? one; who.pause = 9; who.why = 'talk'; } } };
     },
     hull: (x, y, z) => boats.some((boat) => { const [dx, dz] = [x - boat.x, z - boat.z]; if (y > 1.6 * boat.size || Math.abs(dx) + Math.abs(dz) > 5 * boat.size) return false; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; return Math.abs(dx * c - dz * s) < 2.7 * boat.size && Math.abs(dx * s + dz * c) < boat.size; }),
     fend: (x, z) => { for (const boat of boats) { const [dx, dz] = [x - boat.x, z - boat.z]; const long = 2.5 * boat.size; const wide = .8 * boat.size + .4; if (Math.abs(dx) + Math.abs(dz) > (long + wide) * 1.5) continue; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; const [l, m] = [dx * c - dz * s, dx * s + dz * c]; const at = Math.max(-long + wide * .6, Math.min(long - wide * .6, l)); const gap = Math.hypot(l - at, m) || .01; if (gap >= wide) continue; const [pl, pm] = [at + ((l - at) / gap) * wide, (m / gap || (l === at ? 1 : 0)) * wide]; x = boat.x + pl * c + pm * s; z = boat.z - pl * s + pm * c; } return [x, z]; },
