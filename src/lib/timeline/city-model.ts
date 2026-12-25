@@ -103,7 +103,7 @@ export type City = {
   };
   /** 比大小那一栏用：最盛时的外墙和宫城。 */
   compare: { outline: Point[]; palace: [number, number, number, number]; size: string; step: number };
-  sizes: Array<{ what: string; value: string; basis: '实测' | '文献' | '约数' }>;
+  sizes: Array<{ what: string; value: string; basis: '实测' | '文献' | '约数' | '示意' }>;
   /** 屋顶颜色：青灰瓦或黄琉璃。 */
   roof?: 'grey' | 'yellow';
   note: string;
