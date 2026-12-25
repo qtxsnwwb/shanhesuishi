@@ -224,7 +224,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   };
   const bodyPool = (name: string) => pool(`body|${name}`, () => {
     const { kit, map, relief } = set.bodies[name]; const joined = (far: string) => { const cut = kit.parts[`body${far}`]; const both = [cut && TUCKED.has(name) ? keep(easeSkirt(cut)) : cut, kit.parts[`hat${far}`]].filter(Boolean); return both.length > 1 ? keep(mergeGeometries(both)!) : both[0]; };
-    const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\nfloat main_; diffuseColor.rgb = wear(diffuseColor.rgb, diffuseColor.a, texture2D(normalMap, vNormalMapUv).b, main_); diffuseColor.rgb = embroider(diffuseColor.rgb, main_) * vTone; diffuseColor.a = 1.0;'], ['#include <normal_fragment_maps>', RELIEF]] });
+    const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: HEAD, vertex: VERTEX, pixel: `#define FOLK_SELF\n${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\nfloat main_; diffuseColor.rgb = wear(diffuseColor.rgb, diffuseColor.a, texture2D(normalMap, vNormalMapUv).b, main_); diffuseColor.rgb = embroider(diffuseColor.rgb, main_) * vTone; diffuseColor.a = 1.0;'], ['#include <normal_fragment_maps>', RELIEF]] });
     return [[joined(''), joined('~far'), fit(cloth, { ...standing(name), uOld: { value: name.includes('/') ? 1 : 0 } }, 'qing-cloth')]];
   }, () => standing(name));
   /** 额头正中是什么颜色：头皮、手都照它来，换了新脸也跟着变。 */
@@ -246,7 +246,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       return list.length > 1 ? keep(mergeGeometries(list)!) : list[0];
     };
     const old = new THREE.Color(look.hair ?? 0xffffff).multiplyScalar(look.hair ? 14 : 1);
-    const material = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'qing-gear', { head: HEAD, vertex: VERTEX, pixel: `${PIXEL} ${TINT} uniform vec3 uHair;`, uniforms: { uHair: { value: old } }, paint: [['#include <color_fragment>', 'float mark = vColor.a; float strand = 1.0 - smoothstep(.10, .16, abs(mark - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, mark) * mix(vec3(1.0), uHair, strand);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
+    const material = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'qing-gear', { head: HEAD, vertex: VERTEX, pixel: `#define FOLK_SELF\n${PIXEL} ${TINT} uniform vec3 uHair;`, uniforms: { uHair: { value: old } }, paint: [['#include <color_fragment>', 'float mark = vColor.a; float strand = 1.0 - smoothstep(.10, .16, abs(mark - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, mark) * mix(vec3(1.0), uHair, strand);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
     return [[joined(''), joined('~far'), fit(material, standing(look.body), 'qing-gear')]];
   }, () => standing(look.body));
   // 用得着的先建好，免得走着走着卡一下
