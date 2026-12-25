@@ -329,10 +329,8 @@ def main(opt):
     for t in small:
         parts.update(t.parts())
     if 'only' not in opt:
-        note = '名字是「东西|料子」。leaf/strand/needle/blade 的 color 是深浅、多能飘、随机数；bark、stone 的 color 是染色乘暗部。原点在树根。high 树高，wide 树冠半径（米）'
-        second = ('willow', 'pine', 'cypress')
-        for file, pick in (('trees', lambda k: not k.startswith(second)), ('trees2', lambda k: k.startswith(second))):
-            write(PROPS / f'{file}.bin', {k: v for k, v in parts.items() if pick(k)}, {'size': {k: v for k, v in info.items() if pick(k)}, 'note': note})
+        # 树改由 scripts/walk/tree_shapes.py 长、tree_leaves.py 拍叶子，写到 public/walk/trees/；这里只留石头和草丛
+        write(PROPS / 'trees.bin', {k: v for k, v in parts.items() if k.startswith(('rock', 'tuft', 'reed'))}, {'note': '名字是「东西|料子」。这里只有石头、草丛和芦苇；树在 public/walk/trees/'})
     if opt.get('look'):
         stage((.20, .19, .10))
         x = 0
