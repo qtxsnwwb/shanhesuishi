@@ -4,8 +4,8 @@
  *  田和村舍都是示意；有出处的几样写在 special 里，说明文字末尾标着见哪本书。 */
 import * as THREE from 'three';
 import type { City } from './city-model';
-import { place, seeded, type Chunk, type Paint } from './walk-parts';
-import { hasProps, luckAt, pieces, setProp } from './walk-props';
+import { place, seeded, type Chunk, type Era, type Paint } from './walk-parts';
+import { hasProps, luckAt, pieces, setProp, sitsLow } from './walk-props';
 import type { Signed } from './walk-signs';
 import { inRing, lineGap, type Blocks, type Run } from './walk-space';
 import type { Bridge } from './walk-world';
@@ -81,7 +81,7 @@ export const ringTest = (ring: Point[]): ((x: number, z: number) => boolean) => 
 };
 
 export type SuburbTools = {
-  city: City; step: number; era: string; small: boolean; blocks: Blocks; runs: Run[]; box: [x: number, z: number, w: number, d: number]; plan: Plan; start: Point;
+  city: City; step: number; era: Era; small: boolean; blocks: Blocks; runs: Run[]; box: [x: number, z: number, w: number, d: number]; plan: Plan; start: Point;
   /** 这一片归哪个网格管，零件往里放：plot 的走远了不画，wide 的一直画着。 */ plot: (x: number, z: number) => Chunk; wide: (x: number, z: number) => Chunk;
   /** 半径 r 之内空着、平的、不在路上也不在水里。 */ spare: (x: number, z: number, r: number) => boolean;
   /** 城墙圈；宫、庙、园、山这些有主的地方；水面；河；城门；大街和它的半宽。 */ rings: Point[][]; zones: Point[][]; waters: Point[][]; rivers: Array<{ line: Point[]; half: number }>; gates: Point[]; axis: Point[] | null; lane: number; nearRiver: (x: number, z: number, r: number) => boolean; inWater: (x: number, z: number) => boolean;
@@ -154,7 +154,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
 
   // ---- 零碎 ----
   const cart = (name: 'wagon' | 'barrow', x: number, z: number, turn: number, load = true) => { const [m, home] = [place(x, 0, z, turn), plot(x, z)]; if (drawn) { setProp(home, name, m); if (load) setProp(home, `${name}-load`, m); (name === 'wagon' ? [[.66, .78, -.12], [-.66, .78, -.12]] : [[0, .46, .12]]).forEach(([a, b, c]) => setProp(home, `${name}-wheel`, new THREE.Matrix4().multiplyMatrices(m, place(a, b, c)))); } wall(x, z, turn, 0, 0, 1.8, 3.2, 1.4); };
-  const shed = (x: number, z: number, turn: number) => { put('shed', x, z, turn, 1, undefined, true); wall(x, z, turn, 0, -1.8, 5.2, .2, 2.4); wall(x, z, turn, -1.35, .55, 1.4, 1.5, .75); wall(x, z, turn, 1, .55, 1.4, 1.5, .75); wall(x, z, turn, 1.95, -1, 1.1, 1, .8); fronts.push([x + Math.sin(turn) * 1.8, z + Math.cos(turn) * 1.8, turn]); yard(x, z, 8, 7, turn); stamp(x, z, 4); view(x, z, turn, 7); };
+  const shed = (x: number, z: number, turn: number) => { const low = sitsLow(era) && pieces('shed-low').length > 0; /* 唐以前席地坐，摆的是矮案 */ const [tw, td, th] = low ? [1.3, .6, .3] : [1.4, 1.5, .75]; put(low ? 'shed-low' : 'shed', x, z, turn, 1, undefined, true); wall(x, z, turn, 0, -1.8, 5.2, .2, 2.4); wall(x, z, turn, -1.35, .55, tw, td, th); wall(x, z, turn, 1, .55, tw, td, th); wall(x, z, turn, 1.95, -1, 1.1, 1, .8); fronts.push([x + Math.sin(turn) * 1.8, z + Math.cos(turn) * 1.8, turn]); yard(x, z, 8, 7, turn); stamp(x, z, 4); view(x, z, turn, 7); };
   const awning = (x: number, z: number, turn: number) => { put('awning', x, z, turn); wall(x, z, turn, 0, 0, 2.5, 1.8, .6); fronts.push([x + Math.sin(turn), z + Math.cos(turn), turn]); yard(x, z, 5, 4.4, turn); stamp(x, z, 2.5); view(x, z, turn, 5); };
   const hut = (x: number, z: number, turn: number, wideOne: boolean) => {
     const name = `hut-${south ? 's' : 'n'}${wideOne ? '' : 'b'}`; const [w, d] = south ? (wideOne ? [7.6, 5.2] : [5.6, 4.6]) : wideOne ? [8.4, 4.8] : [5.6, 4]; stamp(x, z, 5.5); yard(x, z, w + 5, d + 6, turn);
@@ -201,14 +201,16 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
   const special = specials({ city, step, south, roads, roadOf, beside, find, clear, spare, put, wall, wood, village, yard, stamp, tell, field, tilt, shed, awning, cart, at, broad, nearRiver, inWater, plan, blocks, drawn, plot, wide, row, random, box1, start0: start, view });
   special();
 
-  // ---- 门外草市 ----
+  // ---- 门外草市 ---- 汉代的路边还少见驴和独轮车，拴的是牛马，运货用牛车、挑担。
+  const han = era === 'han';
   roads.forEach((one) => {
     const list = ['shed', 'awning', 'hitch', 'awning', 'cart', 'shed', 'awning', 'barrow', 'awning']; let n = Math.floor(random() * 2); const first = one.road.name && Math.hypot(one.spot(0).x - start[0], one.spot(0).z - start[1]) < 90 ? 13 : 6; const more = one.road.half - 3.6;
     for (let s = 17, k = 0; s < Math.min(first > 6 ? 110 : 66, one.total - 6) && k < first; s += 4.5) for (const f of [1, -1]) {
       const what = list[n % list.length]; const wideOne = what === 'shed'; const p = beside(one, s, f * (more + (wideOne ? 11.2 : 9.4))); if (k >= first || !clear(p.x, p.z, wideOne ? 3.5 : 2) || !spare(p.x, p.z, wideOne ? 3.4 : 2)) continue; n += 1; k += 1;
       if (what === 'shed') { shed(p.x, p.z, p.turn); const flag = beside(one, s + 4, f * (more + 7.2)); if (blocks.free(flag.x, flag.z, .8)) put('wine-flag', flag.x, flag.z, p.turn, 1, [.2, .2, 4]); }
       else if (what === 'awning') awning(p.x, p.z, p.turn);
-      else if (what === 'hitch') { put('hitch', p.x, p.z, p.turn + Math.PI, 1, [3.4, 1.3, 1]); stamp(p.x, p.z, 3); [-.8, .7].forEach((a, i) => { const q = at(p.x, p.z, p.turn, a, 1.7); if (blocks.free(...q, .8)) { put('donkey', ...q, p.turn + Math.PI + (i - .5) * .3, 1, [.6, 1.8, 1.3]); if (i) put('donkey-pack', ...q, p.turn + Math.PI + (i - .5) * .3); } }); yard(p.x, p.z, 6, 6, p.turn); }
+      else if (what === 'hitch') { put('hitch', p.x, p.z, p.turn + Math.PI, 1, [3.4, 1.3, 1]); stamp(p.x, p.z, 3); [-.8, .7].forEach((a, i) => { const q = at(p.x, p.z, p.turn, a, 1.7); if (blocks.free(...q, .8)) { const beast = han ? (i ? 'horse' : 'ox') : 'donkey'; put(beast, ...q, p.turn + Math.PI + (i - .5) * .3, 1, han ? [.8, 2, 1.4] : [.6, 1.8, 1.3]); if (i) put(han ? 'horse-saddle' : 'donkey-pack', ...q, p.turn + Math.PI + (i - .5) * .3); } }); yard(p.x, p.z, 6, 6, p.turn); }
+      else if (what === 'barrow' && han) { put('carry-pole', p.x, p.z, p.turn, 1, [1.7, .6, .45]); stamp(p.x, p.z, 2.5); }
       else { const long = p.turn + Math.PI / 2 + .1; cart(what === 'cart' ? 'wagon' : 'barrow', p.x, p.z, long); stamp(p.x, p.z, 2.5); if (what === 'cart') { const q = at(p.x, p.z, long, 0, 4); if (blocks.free(...q, 1.1)) { put('ox', ...q, long + .2, 1, [.8, 2, 1.3]); stamp(...q, 2); } } }
     }
   });
