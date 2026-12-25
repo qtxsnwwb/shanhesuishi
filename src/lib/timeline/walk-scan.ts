@@ -148,7 +148,7 @@ const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
 const WASH = 'float wash = smoothstep(.60, .88, nz(vec2(layAt.x * .117, layAt.y * .006 + .1)).a * .45 + nz(vec2(layAt.x * .031 + .4, layAt.y * .013)).g * .55); c *= 1.0 - .26 * wash;';
 /** 夯层一段段打的，厚薄、高低、深浅都对不齐：两遍各错开一截，整道墙再慢慢起伏；中远看横纹淡下去，剩大块的深浅。 */
 const BANDS = 'at.y += (nz(vec2(layAt.x * .006, .7)).r - .5) * .10; vec2 a = at + hop(i), b = at + hop(i + 1.0);';
-const CALM = 'float calm = smoothstep(4.0, 30.0, away); { vec3 even = textureLod(uSkinD, a, 6.0).rgb; c = mix(c, even * (.80 + .22 * m1.b + .20 * nz(layAt * vec2(.043, .10) + .2).b), calm * .74); tn = mix(tn, vec3(.502, .502, tn.b), calm * .8); c *= 1.0 + (nz(layAt * vec2(.007, .19) + .5).a - .5) * .16 * calm; }';
+const CALM = 'float calm = smoothstep(3.0, 15.0, away); { vec3 even = textureLod(uSkinD, a, 6.0).rgb; c = mix(c, even * (.80 + .22 * m1.b + .20 * nz(layAt * vec2(.043, .10) + .2).b), calm * .74); tn = mix(tn, vec3(.502, .502, tn.b), calm * .8); c *= 1.0 + (nz(layAt * vec2(.007, .19) + .5).a - .5) * .16 * calm; }';
 /** 夯土墙：夯层对齐着横向错开取两遍；纴木洞、雨水冲痕、一版一版的深浅按位置算；顶面是踩实的泥。 */
 const rammed = (material: THREE.MeshStandardMaterial, scan: Scan, city: boolean) => { const { rammed: skin, earth } = scan.all; return coat(material, `scan-rammed${city ? '-city' : ''}-${scan.tier}`, {
   pixel: `${tapOf(scan)}${LAY} uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
