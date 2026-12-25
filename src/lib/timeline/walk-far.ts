@@ -18,3 +18,12 @@ export function herdMarks(group: THREE.Group, own: THREE.BufferGeometry[]) {
   });
   return (x: number, z: number, far: number) => made.forEach(({ list, whole, ball }) => { const gap = Math.hypot(ball.center.x - x, ball.center.z - z) - ball.radius; const away = list.every((one) => Math.hypot(one.x - x, one.z - z) > one.far * 1.06 + 1); whole.visible = away && gap < far; list.forEach(({ lod }) => { lod.visible = !away; }); });
 }
+
+/** 夜里从高处看远处的灯火：城门的灯都算，街上的门面每隔一些才亮一盏（夜禁时更稀）。画成一样大的小点，不随远近缩没了。 */
+export function farLights(lamps: ReadonlyArray<readonly number[]>, fronts: ReadonlyArray<readonly number[]>) {
+  const spots: number[] = []; const make = (list: ReadonlyArray<readonly number[]>, every: number, high?: number) => list.forEach((item, i) => { if (i % every === 0) spots.push(item[0], high ?? item[1], high === undefined ? item[2] : item[1]); });
+  make(lamps.filter((lamp) => lamp[3] === 0), 1); const busy = spots.length; make([...fronts.keys()].sort((a, b) => ((a * 7919) % 1009) - ((b * 7919) % 1009) || a - b).map((i) => fronts[i]), 9, 2.2); /* 打散了排，夜禁时留下的才分布得匀 */
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); const paint = new THREE.PointsMaterial({ color: 0xffb060, size: 2.4, sizeAttenuation: false, transparent: true, opacity: .8, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  const dots = new THREE.Points(shape, paint); dots.frustumCulled = false; dots.visible = false;
+  return { dots, /** shops：店铺还开着门就全亮；夜禁时门面只留三成。 */ show: (on: boolean, shops: boolean) => { dots.visible = on; const all = spots.length / 3; shape.setDrawRange(0, shops ? all : Math.round(busy / 3 + (all - busy / 3) * .3)); }, dispose: () => { dots.removeFromParent(); shape.dispose(); paint.dispose(); } };
+}
