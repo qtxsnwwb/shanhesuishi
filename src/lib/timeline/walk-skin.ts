@@ -24,6 +24,7 @@ const TONE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 export const useTone = (renderer: THREE.WebGLRenderer) => {
   const chunk = THREE.ShaderChunk as unknown as Record<string, string>;
   if (chunk.tonemapping_pars_fragment.includes(TONE)) chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(TONE, `vec3 CustomToneMapping( vec3 color ) {
+    if (toneMappingExposure < 0.0) { color = max(color, 0.0); return mix(pow((color + .055) / 1.055, vec3(2.4)), color / 12.92, vec3(lessThanEqual(color, vec3(.04045)))); } /* 画倒影：要原原本本的光，这里先反着算一遍，正好和后面转屏幕颜色那一步抵消 */
     const mat3 inset = mat3(vec3(0.856627153315983, 0.137318972929847, 0.11189821299995), vec3(0.0951212405381588, 0.761241990602591, 0.0767994186031903), vec3(0.0482516061458583, 0.101439036467562, 0.811302368396859));
     const mat3 outset = mat3(vec3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
     color *= toneMappingExposure; color = LINEAR_SRGB_TO_LINEAR_REC2020 * color; color = inset * color; color = max(color, 1e-10); color = log2(color); color = (color + 12.47393) / (4.026069 + 12.47393); color = clamp(color, 0.0, 1.0);
@@ -33,6 +34,13 @@ export const useTone = (renderer: THREE.WebGLRenderer) => {
   }`);
   renderer.toneMapping = THREE.CustomToneMapping;
 };
+/**
+ * 往贴图上画一遍街景（水里的倒影），用的就是画屏幕那套画法。
+ * three 平时给贴图另编一套，全城六七十种，头一回走到水边要卡好几秒到二十几秒；
+ * 把贴图标成和屏幕一样的输出，曝光给负数，上面那句就把颜色原样还回来。
+ */
+export const asScreen = <T extends THREE.WebGLRenderTarget>(target: T): T => { (target as T & { isXRRenderTarget?: boolean }).isXRRenderTarget = true; target.texture.colorSpace = THREE.SRGBColorSpace; return target; };
+export const drawRaw = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.Camera) => { const bright = renderer.toneMappingExposure; renderer.toneMappingExposure = -1; renderer.render(scene, eye); renderer.toneMappingExposure = bright; };
 
 type Swap = [from: string, to: string];
 type Coat = { /** 顶点里另加的声明和改动。 */ head?: string; vertex?: Swap[]; /** 像素里另加的。 */ pixel?: string; paint?: Swap[]; uniforms?: Record<string, THREE.IUniform> };

@@ -3,7 +3,7 @@
  *  人走动了才一面一面地补画，画的时候按存下来的远近把位置对准，所以平时几乎不花工夫。省力模式只映天。
  *  水的颜色深浅、波纹大小是示意。 */
 import * as THREE from 'three';
-import { AIR, coat, type Skins } from './walk-skin';
+import { AIR, asScreen, coat, drawRaw, type Skins } from './walk-skin';
 
 const plain = (r: number, g: number, b: number) => { const one = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); one.needsUpdate = true; return one; };
 const NOTHING = plain(0, 0, 0);
@@ -83,7 +83,7 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
 
 /** 存下来的倒影：眼睛翻到水面底下，朝四面各看一眼，一次只补画一面。 */
 export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, level: number, size = 384, /** 补画前后各叫一次：先把远处的收起来，画完再放出来。 */ around: (start: boolean) => void = () => {}) {
-  const tall = Math.round(size * .8); const target = new THREE.WebGLRenderTarget(size * 4, tall, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size * 4, tall, THREE.FloatType) }); target.scissorTest = true;
+  const tall = Math.round(size * .8); const target = asScreen(new THREE.WebGLRenderTarget(size * 4, tall, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size * 4, tall, THREE.FloatType) })); target.scissorTest = true;
   const eye = new THREE.PerspectiveCamera(); const [plane, clip, corner, UP, ahead, seat] = [new THREE.Plane(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Vector3()];
   const whole = new THREE.Matrix4(); let rest = -1; /* 哪一面还差右半边 */ const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; const taken = WAYS.map(() => ({ at: new THREE.Vector3(1e6, 0, 0), when: -1e9 })); let last = -1e9; let on = false; let spent = 4; /* 画半面，处理器大约花几毫秒 */ const light = new THREE.Color(); /* 存图那会儿的天光 */
   const off = () => { on = false; rest = -1; if (WATER.uMirrorOn.value === 2) WATER.uMirrorOn.value = 0; };
@@ -93,7 +93,7 @@ export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, le
     // 水面和水面以下的不画（河面是双面的，从底下看会挡住岸上的东西）
     plane.set(UP, -level - .015).applyMatrix4(eye.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = eye.projectionMatrix.elements; corner.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(corner)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w; whole.copy(eye.projectionMatrix); eye.projectionMatrix.makePerspective(half1 ? 0 : -n, half1 ? n : 0, n * 1.5, -n * .1, n, eye.far, THREE.WebGLCoordinateSystem); [2, 6, 10, 14].forEach((i) => { e[i] = whole.elements[i]; }); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     const shown = hide.map((item) => item.visible); hide.forEach((item) => { item.visible = false; }); const mode = WATER.uMirrorOn.value; WATER.uMirrorOn.value = 0; const [pano, deep] = [WATER.uPano.value, WATER.uPanoDeep.value]; WATER.uPano.value = WATER.uPanoDeep.value = NOTHING;
-    const from = performance.now(); around(true); const before = renderer.getRenderTarget(); target.viewport.set((f + half1 / 2) * size, 0, size / 2, tall); target.scissor.copy(target.viewport); renderer.setRenderTarget(target); renderer.render(scene, eye); renderer.setRenderTarget(before); around(false); spent += (Math.min(40, performance.now() - from) - spent) * .3; hide.forEach((item, i) => { item.visible = shown[i]; });
+    const from = performance.now(); around(true); const before = renderer.getRenderTarget(); target.viewport.set((f + half1 / 2) * size, 0, size / 2, tall); target.scissor.copy(target.viewport); renderer.setRenderTarget(target); drawRaw(renderer, scene, eye); renderer.setRenderTarget(before); around(false); spent += (Math.min(40, performance.now() - from) - spent) * .3; hide.forEach((item, i) => { item.visible = shown[i]; });
     WATER.uPanoAt.value[f].multiplyMatrices(whole, eye.matrixWorldInverse); WATER.uPanoBack.value[f].copy(WATER.uPanoAt.value[f]).invert(); WATER.uMirrorOn.value = mode; WATER.uPano.value = pano; WATER.uPanoDeep.value = deep;
   };
   return {

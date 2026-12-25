@@ -167,6 +167,8 @@
 .cw.is-touch .cw-jump { display: block; }
 .cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border-radius: 3px; background: rgba(24, 17, 10, .8); color: #fdf6e4; font-size: 1.15rem; transform: translate(-50%, -50%); }
 .cw-wait[hidden] { display: none; }
+/* 进城前遮着画面转一圈，别让人看见 */
+.cw.is-warming :is(canvas, .cw-tags) { visibility: hidden; }
 /* 选人物：六张半身像排成一排，手机上三张一行。 */
 .cw-cast { position: absolute; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: center; gap: 1.4rem; box-sizing: border-box; padding: 1.2rem; overflow-y: auto; background: rgba(18, 12, 6, .82); color: #fdf6e4; }
 .cw-cast[hidden] { display: none; }
