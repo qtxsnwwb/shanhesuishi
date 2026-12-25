@@ -31,12 +31,13 @@ const DYE = `{ float mark = texture2D(normalMap, vNormalMapUv).b; vec3 step3 = f
         float twill = sin((q.x + q.y) * 3900.0) * close; worn *= 1.0 - smoothstep(.008, .018, px); tone = worn * .07 + clothMotif * .13 + twill * .035; clothHigh = clothMotif * .00022 + twill * .00004;
       } else { float slub = near > .0 ? grit(q * vec2(34.0, 620.0)) + grit(q * vec2(620.0, 34.0)) - 1.0 : 0.0; float knit = sin(q.x * 2850.0) * sin(q.y * 2850.0) * close; worn *= 1.0 - smoothstep(.008, .018, px); tone = worn * .11 + slub * .13 * near + knit * .10; clothHigh = slub * .00024 * near + knit * .00016; }
       diffuseColor.rgb *= 1.0 + tone * clothOn; /* 金线压在底色上，带一点底色，不是贴上去的白点 */ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .37, .115) * (.55 + .9 * dot(diffuseColor.rgb, vec3(.333))) + diffuseColor.rgb * .22, clothGold * .72); } }`;
-const GLOSS: Paint = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, uSilk > .5 ? .50 - .12 * clothMotif - .14 * clothGold : uSilk > -.5 ? .96 : roughness, clothOn);'];
+const GLOSS: Paint = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, uSilk > 1.5 ? .50 - .14 * clothGold : uSilk > .5 ? .58 - .03 * clothMotif : uSilk > -.5 ? .96 : roughness, clothOn);'];
 /** 布面有绒、会透一点光，明暗交界处是慢慢过渡的；照硬面算，太阳从侧面来时胸口会劈出一条直线。 */
 const HARD = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
-/** 反光还照硬面算：背着光的地方本来没有反光，跟着放宽会冒出一片刺白。 */
+/** 反光还照硬面算：背着光的地方本来没有反光，跟着放宽会冒出一片刺白。绸子的反光带着绸子自己的颜色，也收着些，不然太阳一照，深色衣服的肩头就是一片白斑。 */
+const SHEEN = 'mix( vec3( 1.0 ), ( .30 + .70 * material.diffuseColor / max( max( material.diffuseColor.r, material.diffuseColor.g ), max( material.diffuseColor.b, .02 ) ) ) * .85, clothOn * step( .5, uSilk ) * step( uSilk, 1.5 ) )';
 const SHINE = 'reflectedLight.directSpecular += irradiance';
-const SOFT: Paint = ['#include <lights_physical_pars_fragment>', ShaderChunk.lights_physical_pars_fragment.replace(HARD, 'float bareNL = dot( geometryNormal, directLight.direction ); float dotNL = mix( saturate( bareNL ), pow( saturate( ( bareNL + .32 ) / 1.32 ), 1.55 ), clothOn );').replace(SHINE, '$& * ( saturate( bareNL ) / max( dotNL, 1e-4 ) )')];
+const SOFT: Paint = ['#include <lights_physical_pars_fragment>', ShaderChunk.lights_physical_pars_fragment.replace(HARD, 'float bareNL = dot( geometryNormal, directLight.direction ); float dotNL = mix( saturate( bareNL ), pow( saturate( ( bareNL + .32 ) / 1.32 ), 1.55 ), clothOn );').replace(SHINE, `$& * ( saturate( bareNL ) / max( dotNL, 1e-4 ) ) * ${SHEEN}`)];
 /** 合手、弯臂时宽袖里外两层会交错，露出来的那层法线背着镜头，灰扑扑像半透明；看得见的布，法线一律折到朝镜头这边。然后织纹的高低推一推法线；绸子转过去的边上亮一道。 */
 const RELIEF = `{ vec3 eye = normalize(vViewPosition); normal = normalize(normal - 2.0 * min(0.0, dot(normal, eye)) * eye); }
   if (clothOn > .01 && uSilk > -.5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(clothHigh), dFdy(clothHigh)) * clothOn; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
