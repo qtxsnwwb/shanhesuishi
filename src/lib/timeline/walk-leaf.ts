@@ -74,9 +74,10 @@ export const TINT = 'vec3 treeTint(vec2 root) { float a = fract(sin(dot(floor(ro
 /** 按离镜头多远渐隐。band 是（从几米起出现、几米出全、几米起消失、几米没了）。 */
 export type Band = { value: THREE.Vector4 };
 const FADE_HEAD = `uniform vec4 uBand; varying vec4 vPart; ${WIND}`;
-const fadeVertex = (sway: string): Array<[string, string]> => [['#include <begin_vertex>', `#include <begin_vertex>
+/** 枝叶（each）换级时一片一片轮着换：两级里同一片的随机数相同，细的这片收走，简的那片正好补上，看不见网点。 */
+const fadeVertex = (sway: string, each = false): Array<[string, string]> => [['#include <begin_vertex>', `#include <begin_vertex>
   { vec3 root = instanceMatrix[3].xyz; vec3 here = (instanceMatrix * vec4(position, 1.0)).xyz; float far = distance(root.xz, cameraPosition.xz); vPart = vec4(smoothstep(uBand.x, uBand.y, far), smoothstep(uBand.z, uBand.w, far), far, color.b);
-    if (vPart.x <= 0.0 || vPart.y >= 1.0) transformed = vec3(0.0); else { float k = length(instanceMatrix[0].xyz); vec3 go = windAt(here, root.xz, max(0.0, here.y - root.y), ${sway}, color.b) / k; transformed += (transpose(mat3(instanceMatrix)) * go) / k; } }`]];
+    if (vPart.x <= 0.0 || vPart.y >= 1.0${each ? ' || color.b * .98 + .01 > vPart.x || color.b * .98 + .01 < vPart.y' : ''}) transformed = vec3(0.0); else { float k = length(instanceMatrix[0].xyz); vec3 go = windAt(here, root.xz, max(0.0, here.y - root.y), ${sway}, color.b) / k; transformed += (transpose(mat3(instanceMatrix)) * go) / k; } }`]];
 /** 交接带：这一种画 [1-出来的, 1-消失的] 之间的点，另一种画剩下的。 */
 const PART = 'if (vPart.x < 1.0 || vPart.y > 0.0) { float g = sieve(); if (g < 1.0 - vPart.x || g > 1.0 - vPart.y) discard; }';
 
@@ -88,9 +89,9 @@ export const EDGE = (soft: string): [string, string] => ['#include <alphatest_fr
 export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, sharp: boolean) {
   const material = coat(new THREE.MeshLambertMaterial({ map: leaf.map, alphaTest: .38, side: THREE.DoubleSide, vertexColors: true }), `spray${sharp ? '-soft' : ''}`, {
     uniforms: { uBand: band, uShadeReach: reach }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; float leafMip = 0.0; ${SIEVE} ${DULL}`,
-    vertex: [...fadeVertex('color.g'), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
+    vertex: [...fadeVertex('color.g', true), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
     paint: [
-      ['#include <map_fragment>', `${PART} { /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
+      ['#include <map_fragment>', `{ /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
       ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
       ...(sharp ? [EDGE('smoothstep(.5, 2.0, leafMip)')] : []),
       ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = .85 * (1.0 - smoothstep(uShadeReach * .22, uShadeReach * .70, vPart.z));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),

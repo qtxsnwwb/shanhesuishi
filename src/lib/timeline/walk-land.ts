@@ -24,7 +24,7 @@ export function landMap({ box: [x0, z0, x1, z1], bare, lanes = [], green, hills,
   // 房子和墙：本身满格，往外晕两圈。
   pen.globalCompositeOperation = 'lighter';
   const solid = [...blocks.all()].filter((block) => block.low < 1 && block.top - block.low > 1.1 && !block.crowd && Math.max(block.hw, block.hd) > .7);
-  for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { pen.fillStyle = tone(red, 0, 0); solid.forEach(({ x, z, cos, sin, hw, hd }) => { pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
+  for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { solid.forEach(({ x, z, cos, sin, hw, hd, low, top }) => { /* 牲口、摊子这些小东西晕得浅，脚边不长墙根草 */ pen.fillStyle = tone(out === .7 && top - low < 2.6 && Math.max(hw, hd) < 2 ? .08 : red, 0, 0); pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
   const texture = new THREE.CanvasTexture(canvas); texture.flipY = false; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
   return { texture, use: () => { AIR.uLand.value = texture; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; texture.dispose(); } };
 }

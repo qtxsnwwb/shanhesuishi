@@ -261,11 +261,11 @@ def pine(name, seed, high=8.2, wide=2.9, old=.5):
             b = a + r.uniform(-.6, .6); blobs.append((line(z) * (1, 1, 0) + A(math.cos(b) * d * .5, math.sin(b) * d * .5, z + r.uniform(.1, .35)), A(q * .8, q * .8, q * .42)))
     blobs.append((line(high * .95), A(wide * .30, wide * .30, high * .06))); trunk = [line(z) if z > 0 else A(0, 0, -.12) for z in (-.1, .5, high * .2, high * .38, high * .55, high * .72, high * .88)]
     light = inside(r, 760, blobs); P, up, first = t.grow(trunk, light, .23, 1.9, .40, .02); R, kids = t.radii(up, .0075, .22, 2.2); t.size_up(P[first:]); col = lambda z: A(.95, .80, .70) * (1 - min(1, max(0, z / high - .25) * 1.8)) + A(1.25, .78, .52) * min(1, max(0, z / high - .25) * 1.8); t.limbs(P, up, R, kids, col, flare=.55)
-    ids = [i for i in range(first, len(P)) if R[i] < .020]; tips = [i for i in ids if not kids[i]]; pick = (tips + list(r.choice(ids, max(0, 980 - len(tips)), True)))[:980]
+    ids = [i for i in range(first, len(P)) if R[i] < .020]; tips = [i for i in ids if not kids[i]]; pick = (tips + list(r.choice(ids, max(0, 1500 - len(tips)), True)))[:1500]
     for i in pick:
         p = P[i] - (P[i] - P[up[i]]) * r.random() * .9; w = unit(P[i] - P[up[i]]); c = min(blobs, key=lambda q: float((((p - q[0]) / q[1]) ** 2).sum())); o = unit((p - c[0]) / c[1] * (1, 1, .6)); way = unit(w * .4 + o * .45 + r.normal(0, .38, 3) + A(0, 0, .62)); face = unit(r.normal(0, 1, 3) + o * .4)
         high_ = float((p - c[0])[2] / c[1][2]); tone = float(np.clip(.60 + .24 * high_ + .14 * min(1, np.linalg.norm((p - t.heart) / t.reach)) + r.normal(0, .06), .26, 1)); heart, reach = t.heart, t.reach; t.heart, t.reach = heart * .45 + c[0] * .55, reach * .3 + c[1] * .9
-        t.sprig(p, way, face, f'song{1 + int(r.integers(2))}', r.uniform(.82, 1.22), tone, (.05, .22), 0, .32, 1.05, .45); t.heart, t.reach = heart, reach
+        t.sprig(p, way, face, f'song{1 + int(r.integers(2))}', r.uniform(.58, .92), tone, (.05, .22), 0, .32, 1.05, .45); t.heart, t.reach = heart, reach
     return t, (P, up, R, kids, col)
 
 
@@ -344,7 +344,7 @@ def middle(name, t, grown):
             far.tube(pts[[0, 3, 6]], [.034, .024, .008], 3, col)
     else:
         far.bark = t.bark if name.startswith('guan') else t.bark[:6]
-    kind = name[:-1]; thin = {'liu': (.74, .98), 'song': (.34, 1.62), 'bai': (.34, 1.62), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.34, 1.62))
+    kind = name[:-1]; thin = {'liu': (.74, .98), 'song': (.46, 1.42), 'bai': (.56, 1.24), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.50, 1.34))
     return far.pack(thin)
 
 
