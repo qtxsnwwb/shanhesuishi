@@ -4,16 +4,17 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES, walkStart } from '../../src/lib/timeline/cities';
 import { launch } from '../../src/lib/timeline/walk-fountain';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
-import { useMarks } from '../../src/lib/timeline/walk-marks';
+import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
 import { inRing, toWalk } from '../../src/lib/timeline/walk-space';
 import { buildYmy, fountains, HEADS, mound, POSTS, realSize, WORDS, YMY_FIRST } from '../../src/lib/timeline/walk-ymy';
 
 const city = realSize(CITIES.find((item) => item.name === '圆明园')!);
+const PICTURES = ['marble', 'paving', 'hedge'].flatMap((name) => [`ymy/${name}_d.webp`, `ymy/${name}_n.jpg`]);
 beforeAll(async () => {
   const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
-  const raw = readFileSync('public/walk/marks/yuanmingyuan.bin'); useMarks(readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)));
+  useMarks(joinKits(await Promise.all(marksFiles(city).map(async (name) => { const raw = readFileSync(`public/walk/${name}.bin`); return readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); }))));
 });
 
 describe('圆明园', () => {
@@ -33,5 +34,10 @@ describe('圆明园', () => {
   });
   it('线法山：边上贴地，顶上八米，坡走得上去', () => { expect(mound(144, 14)).toBe(8); expect(mound(172, 14)).toBe(0); for (let r = 0; r < 27; r += .5) expect(mound(144 + r, 14) - mound(144.5 + r, 14)).toBeLessThan(.35); });
   it('对白句句有出处，没有百姓', () => { WORDS.forEach(({ says }) => says.forEach(([text, source]) => { expect(text.length).toBeLessThan(60); expect(source.length).toBeGreaterThan(5); })); expect(POSTS.every(({ doing }) => doing.length > 3)).toBe(true); });
-  it('新增的文件加起来不超过 4 兆', () => { const files = ['marks/yuanmingyuan.bin', ...['marble', 'paving', 'hedge'].flatMap((name) => [`ymy/${name}_d.webp`, `ymy/${name}_n.jpg`])].map((name) => `public/walk/${name}`); expect(files.every((file) => existsSync(file))).toBe(true); expect(files.reduce((sum, file) => sum + statSync(file).size, 0)).toBeLessThan(4e6); });
+  // 模型按年代分三份，走到那一步才下载。限的是「第一次进这一步要等多久」，所以按每一步算，不按总量算；看完三步一共多少另外封顶。
+  it.each([0, 1, 2])('第 %i 步第一次进去，模型加贴图不超过 4 兆', (step) => {
+    const files = [...marksFiles(city, step).map((name) => `${name}.bin`), ...PICTURES].map((name) => `public/walk/${name}`); expect(files.filter((file) => !existsSync(file))).toEqual([]);
+    const size = files.reduce((sum, file) => sum + statSync(file).size, 0); expect(size).toBeLessThan(4e6); expect(marksFiles(city, step).length).toBe(step + 1);
+  });
+  it('三步看完一共不超过 6 兆', () => { expect([...marksFiles(city).map((name) => `${name}.bin`), ...PICTURES].reduce((sum, name) => sum + statSync(`public/walk/${name}`).size, 0)).toBeLessThan(6e6); });
 });

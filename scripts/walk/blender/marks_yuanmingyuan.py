@@ -183,7 +183,7 @@ def haiyan_front(S):
     niche(S, 0, 0, z0 + LZ, 2.6, 2.0, 1.0, H1 - .12)
     rocks(S, [(-.6, 0, z0 + LZ - .55, .5), (.15, 0, z0 + LZ - .7, .62), (.72, 0, z0 + LZ - .5, .42)], 7)
     S.box('stone', LW * 2 + .3, .16, LZ + .2, (0, H1 - .15, z0 + LZ / 2 + .02), skip='')
-    S.block(0, z0 + LZ / 2, LW * 2, LZ, H1)
+    S.block(0, z0 + LZ / 2, LW * 2 + .06, LZ, H1)
     # 平台下的石洞：一眼壁龛、乱石、垂花
     zf = z0 + LZ
     arch_band(S, 0, 0, zf, 2.6, 2.0, 1.0)
@@ -206,7 +206,7 @@ def haiyan_front(S):
         pw = 3.2
         S.box('lime', pw, yM - .1, zb - za + .3, (sx(xM + pw / 2), 0, (za + zb) / 2), color=PALE, skip='b')
         S.box('stone', pw + .16, .14, zb - za + .44, (sx(xM + pw / 2), yM - .13, (za + zb) / 2), skip='')
-        S.block(sx(xM + pw / 2), (za + zb) / 2, pw, zb - za + .3, yM)
+        S.block(sx(xM + pw / 2), (za + zb) / 2, pw + .06, zb - za + .3, yM)  # 和台阶搭上一点，免得正踩在缝上漏下去
         vases(S, (sx(xM + pw - .1), za), (sx(xM + pw - .1), zb), yM, post=1.6)
         vases(S, (sx(xM), za), (sx(xM + pw - .1), za), yM, post=1.6)
         for s in (1,):
@@ -490,10 +490,11 @@ def shrine(S):
                 for q in range(4):
                     with S.at(0, 0, 0, q * math.pi / 2):
                         S.box('lime', .86, 4.4, .06, (0, .9, .675), color=MARBLE, skip='kb')
-                        if q != 2:  # 上下两块瓶花浮雕，跟石板连成一体；背面不雕
-                            carve(S, 'relief-c', 640 if q == 0 else 320, (0, 3.10, .742), (.54, 1.0, .85))
-                            carve(S, 'relief-c', 640 if q == 0 else 320, (0, .98, .742), (.54, 1.0, .85), flip=True)
-                        carve(S, 'shell', 110, (0, 5.5, .69), .95)
+                        if q == 0:  # 上下两块瓶花浮雕，跟石板连成一体；两侧紧贴小券和扶壁，看不见，不雕
+                            carve(S, 'relief-c', 640, (0, 3.10, .742), (.54, 1.0, .85))
+                            carve(S, 'relief-c', 640, (0, .98, .742), (.54, 1.0, .85), flip=True)
+                        if q != 2:
+                            carve(S, 'shell', 110, (0, 5.5, .69), .95)
                 cornice(S, 1.35, 6.4, .675, 1.35, .95, teeth=False)
                 cornice_back(S, 1.35, 6.4, .95)
                 urn(S, 0, 7.18, 0, 1.45, flower=None if S.far else MARBLE2)
@@ -633,4 +634,5 @@ if __name__ == '__main__':
     more(M)
     if 'join' in args():  # 只拼其中几件也要写文件
         M.only = None
-    M.save()
+    # 分三份：1747 年就有的和花木、园墙；1756 年起的；1781 年起的远瀛观。
+    M.save({'-b': '海晏堂 海晏堂顶 海晏堂前 生肖池 生肖像 蓄水楼 大水法 大水法池 喷水塔 观水法 方外观 竹亭 养雀笼 线法山亭 线法山门 线法画'.split(), '-c': '远瀛观 远瀛观翼 远瀛观台'.split()})

@@ -12,6 +12,7 @@ import sys
 import time
 
 import kit
+from pack import pack
 import buildings_lib
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -299,6 +300,25 @@ class Marks(late.Marks):
         if mine:
             kept.parent.mkdir(exist_ok=True)
             kept.write_bytes(pickle.dumps({'parts': mine, 'solid': solid, 'lamps': lamps}))
+
+    def save(self, later=None):
+        """later：{文件名尾巴: 那一年代才有的几件}，各写一份，走到那一步才下载；其余的写进头一份。"""
+        if self.only:
+            return super().save()
+        everything = (self.parts, self.solid, self.lamps)
+        file, taken = self.file, set()
+        of = lambda full: full.split('|')[0].split('~')[0]
+        for tail, names in (later or {}).items():
+            taken |= set(names)
+            self.parts, self.solid, self.lamps = ({k: v for k, v in d.items() if of(k) in names} for d in everything)
+            self.file = file + tail
+            if self.parts:
+                super().save()
+                pack(late.OUT / 'marks' / f'{self.file}.bin')
+        self.parts, self.solid, self.lamps = ({k: v for k, v in d.items() if of(k) not in taken} for d in everything)
+        self.file = file
+        super().save()
+        pack(late.OUT / 'marks' / f'{self.file}.bin')
 
 
 # ---------- 雕花 ----------
@@ -1149,7 +1169,7 @@ def urnrow(S, w, y, z, n, k=.9, colors=(G_YELLOW, G_GREEN), base=True):
 
 
 def cedar(S, tiers=3, h=3.6, r=1.0, pot=False, seed=1):
-    """剪成几层的圆柏：一层一个扁圆盘，越往上越小，顶上收成桃形。"""
+    """剪成几层的圆柏：一层一个厚实的圆饼，边上鼓、略有高低，越往上越小，顶上收成桃形。叶尖的毛边由网页那边加（walk-ymy.ts 的 leafy）。"""
     y0 = 0.
     if pot:
         S.put('lime', Part().lathe([(.30, 0), (.34, .06), (.26, .12), (.42, .46), (.48, .52), (.48, .60), (.40, .60), (.38, .50)], 6 if S.far else 14), color=MARBLE2)
@@ -1157,13 +1177,13 @@ def cedar(S, tiers=3, h=3.6, r=1.0, pot=False, seed=1):
         y0 = .5
     S.put('bark', Part().lathe([(.10 * r + .04, y0), (.07 * r + .02, h * .9)], 5 if S.far else 8), (0, 0, 0))
     rng = np.random.default_rng(seed)
-    n = 9 if S.far else 16
+    n = 9 if S.far else 15
     for i in range(tiers):
         t = i / max(1, tiers - 1) if tiers > 1 else 0
-        R = r * (1 - .72 * t) if tiers > 1 else r
+        R = r * (1 - .66 * t ** .9) if tiers > 1 else r
         gap = (h - y0) / (tiers + .35)
         y = y0 + gap * (i + .28)
         last = i == tiers - 1
-        thick = gap * (.74 if not last else 1.15)
-        prof = [(.12, 0), (R * .78, thick * .04), (R, thick * .28), (R * .94, thick * .55), (R * .62, thick * .84), (.05, thick * .96)] if not last else [(.08, 0), (R * .9, thick * .10), (R * 1.05, thick * .34), (R * .8, thick * .62), (R * .32, thick * .88), (0, thick * 1.06)]
-        S.put('tint', Part().lathe(prof, n, wob=lambda a, j, s=rng.random() * 9: 1 + (.045 * math.sin(a * 9 + s + j * 2.1) + .03 * math.sin(a * 17 + s * 2 + j)) * (0 if S.far else 1)), (0, y, 0), color=[0x35502f, 0x3d5933, 0x2f482c][(i + seed) % 3])
+        thick = gap * (.90 if not last else 1.18)
+        prof = [(.10, thick * .16), (R * .66, thick * .03), (R * .94, thick * .14), (R * 1.02, thick * .38), (R * .95, thick * .64), (R * .70, thick * .88), (.05, thick * 1.02)] if not last else [(.08, 0), (R * .9, thick * .10), (R * 1.05, thick * .34), (R * .8, thick * .62), (R * .32, thick * .88), (0, thick * 1.06)]
+        S.put('tint', Part().lathe(prof, n, wob=lambda a, j, s=rng.random() * 9: 1 + (.035 * math.sin(a * 2 + s) + .030 * math.sin(a * 5 + s * 3 + j * 1.3)) * (0 if S.far else 1)), (0, y, 0), color=[0x35502f, 0x3d5933, 0x2f482c][(i + seed) % 3])
