@@ -7,6 +7,7 @@ import { bare, hue, makePerson, massed, seeded } from './walk-parts';
 import type { WalkWorld } from './walk-world';
 import { hasProps, luckAt, pieces } from './walk-props';
 import { makeCrowd, type Cast, type Folk } from './walk-people';
+import type { Foot } from './walk-shade';
 import { isClosed, mayEnter, whoIn, type Area, type Court } from './walk-precinct';
 
 type Kind = Folk;
@@ -91,10 +92,10 @@ function boatShapes() {
 
 /** 站着的缘由：看货、说话、歇脚、上香、锄地、看车。 */
 export type Why = 'buy' | 'talk' | 'rest' | 'pray' | 'work' | 'cart'; const DOING: Partial<Record<Why, number>> = { buy: 1, talk: 2, work: 3 };
-type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number; /** 迈多大的步子，停和走之间慢慢过渡。 */ go: number; /** 为什么站着：没有缘由就不站。 */ why?: Why; /** 跟着谁走、排第几。 */ lead?: Walker; rank?: number; /** 要去哪家铺子跟前，到了脸朝哪。 */ goal?: { x: number; z: number; way: number }; /** 在这儿算什么人：守店的、香客、买东西的；不写就按样子算。 */ as?: 'shop' | 'pilgrim' | 'buyer'; /** 领头的走过的路，每半米记一处。 */ trail?: Point[]; moving?: boolean };
+type Walker = { /** 影子已经画进影子图，不用软影。 */ real?: boolean; kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number; /** 迈多大的步子，停和走之间慢慢过渡。 */ go: number; /** 为什么站着：没有缘由就不站。 */ why?: Why; /** 跟着谁走、排第几。 */ lead?: Walker; rank?: number; /** 要去哪家铺子跟前，到了脸朝哪。 */ goal?: { x: number; z: number; way: number }; /** 在这儿算什么人：守店的、香客、买东西的；不写就按样子算。 */ as?: 'shop' | 'pilgrim' | 'buyer'; /** 领头的走过的路，每半米记一处。 */ trail?: Point[]; moving?: boolean };
 type Boat = { x: number; z: number; turn: number; phase: number; size: number; /** 新零件里的哪一种船。 */ model?: 'skiff' | 'ferry' | 'barge'; path?: { line: Point[]; from: number; to: number; at: number; way: 1 | -1 } };
 export type Met = { kind: Kind; /** 是哪一个人：同一个人走开再回来还是他。 */ who: object; as: Kind | 'shop' | 'pilgrim' | 'buyer'; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
-export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number; as?: string; led: boolean; /** 站着的缘由；走着的是 null，不挪窝的（看店、守门）是 'post'。 */ why: Why | 'post' | null | undefined }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 所有的船，水痕用。 */ boats: () => Array<{ x: number; z: number; turn: number; size: number; path?: { way: number } }>; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
+export type Life = { group: THREE.Group; /** 算影子用：每个人的脚在哪、近处的人在影子图里的替身、夜里照着地的几盏灯。 */ feet: () => Foot[]; casters: THREE.Group | null; bulbs: () => Array<[number, number, number]>; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number; as?: string; led: boolean; /** 站着的缘由；走着的是 null，不挪窝的（看店、守门）是 'post'。 */ why: Why | 'post' | null | undefined }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 所有的船，水痕用。 */ boats: () => Array<{ x: number; z: number; turn: number; size: number; path?: { way: number } }>; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
 
 export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Kind[] = [], /** Blender 做的人；没下载成就用原来的方块人。 */ people: Cast | null = null): Life {
   const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard', ...also];
@@ -239,8 +240,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   };
   const robeFor = (one: Walker) => { const robes = robesOf(one.kind, dress); return robes[one.color % robes.length]; };
   const draw = (me: { x: number; z: number }) => {
-    let n = 0; everyone().forEach((one) => { shadow.setMatrixAt(n, matrix.makeTranslation(one.x, one.y + .03, one.z)); n += 1; }); shadow.count = n; shadow.instanceMatrix.needsUpdate = true;
-    if (folk) { folk.draw(everyone().map((one) => ({ ...one, doing: one.go > .97 ? 0 : DOING[one.why!] ?? 0, robe: robeFor(one) })), me); return; } if (!cast) return;
+    if (folk) { const all = everyone(); const copies = all.map((one) => ({ ...one, real: false, doing: one.go > .97 ? 0 : DOING[one.why!] ?? 0, robe: robeFor(one) })); folk.draw(copies, me); all.forEach((one, i) => { one.real = copies[i].real; }); return; } if (!cast) return;
     const count = Object.fromEntries(KINDS.map((kind) => [kind, 0])) as Record<Kind, number>;
     everyone().forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); pair[0].setColorAt(i, color.setHex(robeFor(one))); gait.setXY(i, one.phase, (one.lead ? one.moving : one.pause <= 0) ? 1 : 0); });
     KINDS.forEach((kind) => { const { gait, pair } = cast[kind]; gait.needsUpdate = true; pair.forEach((mesh) => { mesh.count = count[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); });
@@ -279,11 +279,9 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   /** 真正照亮地面的只有身边几盏。 */
   const bulbs = Array.from({ length: most > 80 ? 5 : 3 }, () => new THREE.PointLight(0xff9f4a, 0, 15, 1.5)); let lit: typeof world.lamps = []; let dark = false; let lampAt = [1e9, 0];
   const place = (me: { x: number; z: number }) => { if (!dark || Math.hypot(lampAt[0] - me.x, lampAt[1] - me.z) < 3) return; lampAt = [me.x, me.z]; const far = (lamp: number[]) => Math.hypot(lamp[0] - me.x, lamp[2] - me.z); const close = lit.filter((lamp) => far(lamp) < 40).sort((p, q) => far(p) - far(q)); const picked: number[][] = []; for (const lamp of close) if (picked.length < bulbs.length && !picked.some((other) => Math.hypot(other[0] - lamp[0], other[2] - lamp[2]) < 7)) picked.push(lamp); bulbs.forEach((bulb, i) => { const lamp = picked[i]; bulb.intensity = lamp ? 34 : 0; if (lamp) bulb.position.set(lamp[0], lamp[1] - .1, lamp[2]); }); };
-  // 人脚下的一团影子。
-  const shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.4, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false }), most + 44); shadow.count = 0; shadow.frustumCulled = false; group.add(shadow); own.push(shadow, shadow.geometry, shadow.material as THREE.Material);
 
   return {
-    group, crowd: () => nearby, folks: () => [...walkers, ...keepers, ...drivers].map(({ kind, x, z, way, as, lead, fixed, pause, why }) => ({ kind, x, z, way, as, led: Boolean(lead), why: fixed ? why ?? 'post' : lead || pause <= 0 ? null : why })),
+    group, feet: everyone, casters: folk?.casters ?? null, bulbs: () => (dark ? bulbs.filter((bulb) => bulb.intensity > 0).map(({ position }) => [position.x, position.y, position.z]) : []), crowd: () => nearby, folks: () => [...walkers, ...keepers, ...drivers].map(({ kind, x, z, way, as, lead, fixed, pause, why }) => ({ kind, x, z, way, as, led: Boolean(lead), why: fixed ? why ?? 'post' : lead || pause <= 0 ? null : why })),
     meet: (x, z, face, foot) => {
       let best: { one: Walker; d: number } | null = null; for (const one of everyone()) { const [dx, dz] = [one.x - x, one.z - z]; const d = Math.hypot(dx, dz); if (d > 3.2 || Math.abs(one.y - foot) > 1.2 || d >= (best?.d ?? 9) || (d > .7 && (dx * Math.sin(face) + dz * Math.cos(face)) / d < .35)) continue; best = { one, d }; }
       if (!best) return null; const { one } = best; return { kind: one.kind, who: one, as: one.as ?? one.kind, x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) { const who = one.lead ?? one; who.pause = 9; who.why = 'talk'; } } };

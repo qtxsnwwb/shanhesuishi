@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { loadKit } from './walk-kit';
 import type { Era, Paint, Slot } from './walk-parts';
 import type { Door } from './walk-space';
+import { FRESCO, JADE, VERDANT } from './walk-coats';
 
 type Piece = { paint: Paint; shape: THREE.BufferGeometry };
 export type Build = Map<string, Piece[]>;
@@ -17,7 +18,17 @@ const shelf: { now: Build | null; cells: Map<string, Cell> | null } = { now: nul
 export async function loadBuild(era: Era): Promise<Build | null> {
   const kits = await Promise.all([`timber-${era}`, `roof-${era}`, 'house', 'wall', 'gate', 'stone', 'bridge', 'tower'].map((name) => loadKit(`build/${name}`))); if (kits.some((kit) => !kit)) return null;
   const build: Build = new Map(); kits.forEach((kit) => Object.entries(kit!.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; if (!build.has(name)) build.set(name, []); build.get(name)!.push({ paint, shape }); }));
+  if (era === 'ming') dye(build);
   return build;
+}
+/** 明代另配的几样，形状都是现成的，只换料子：绿琉璃的檐口和脊兽，绿的那一半斗拱，画了彩画的额枋。 */
+function dye(build: Build) {
+  [...build].filter(([name]) => name.includes('-gold')).forEach(([name, list]) => { if (/^(drip|ridge|hip|hipend|end|hipbeast|runner|rider|lane)-gold/.test(name)) build.set(name.replace('-gold', '-jade'), list.map(({ shape }) => ({ paint: JADE, shape }))); });
+  const dou = build.get('dou'); if (dou) build.set('dou-green', dou.map(({ paint, shape }) => ({ paint: paint === 'dou' ? VERDANT : paint, shape })));
+  // 大小额枋的正面各贴一幅，宽 1（一间），y=0 是柱顶，和 buildings_timber.py 的 lintel 对齐。
+  const face = (y0: number, y1: number, z: number, v0: number, v1: number) => [[-.5, y0, z, 0, v0], [.5, y0, z, 1, v0], [.5, y1, z, 1, v1], [-.5, y1, z, 0, v1]]; const spots = [face(-.42, -.02, .172, .5, 1), face(-.54, -.44, .097, .375, .5), face(-.80, -.54, .152, 0, .375)].flat();
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots.flatMap(([x, y, z]) => [x, y, z]), 3)); shape.setAttribute('normal', new THREE.Float32BufferAttribute(spots.flatMap(() => [0, 0, 1]), 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(spots.flatMap(([, , , u, v]) => [u, v]), 2)); shape.setIndex([0, 1, 2].flatMap((k) => [0, 1, 2, 0, 2, 3].map((i) => i + k * 4)));
+  build.set('fresco', [{ paint: FRESCO, shape }]);
 }
 /** 搭一座城之前先说用不用；传 null 就全按老样子。 */
 export const useBuild = (build: Build | null) => { shelf.now = build; shelf.cells = build ? new Map() : null; };
@@ -116,36 +127,38 @@ export const onGrid = (rise: (t: number, s: number) => number, cols: number, row
   };
 };
 /** 一面坡：檐口在 z=out、长 long，脊长 end，坡往里收 deep。rise 是 (往上走了几成, 左右几成) 处的高度。 */
-export type Pitch = { long: number; end: number; out: number; deep: number; rise: (t: number, s: number) => number; slant: number; gold?: string; /** 只铺左右这一截。 */ from?: number; to?: number; rafters?: boolean; /** 瓦垄间距和头一垄的位置。 */ gap?: number; first?: number; lane?: string; /** 瓦垄往上铺到几成为止（塔檐上头是上一层的墙）。 */ stop?: number };
-export function tileUp(bake: Bake, at: THREE.Matrix4, { long, end, out, deep, rise, slant, gold = '', from = -1e9, to = 1e9, rafters = false, gap = .3, first = .15, lane = 'lane', stop = 1 }: Pitch) {
+export type Pitch = { long: number; end: number; out: number; deep: number; rise: (t: number, s: number) => number; slant: number; /** 哪种瓦：空的是灰瓦，'-gold' 黄琉璃，'-jade' 灰瓦绿剪边。 */ gold?: string; /** 剪边往上铺到几成。 */ rim?: number; /** 檐口那一排用哪个零件。 */ drip?: string; /** 只铺左右这一截。 */ from?: number; to?: number; rafters?: boolean; /** 瓦垄间距和头一垄的位置。 */ gap?: number; first?: number; lane?: string; /** 瓦垄往上铺到几成为止（塔檐上头是上一层的墙）。 */ stop?: number };
+export function tileUp(bake: Bake, at: THREE.Matrix4, { long, end, out, deep, rise, slant, gold = '', from = -1e9, to = 1e9, rafters = false, gap = .3, first = .15, lane = 'lane', stop = 1, rim = 0, drip = `drip${gold}` }: Pitch) {
   const reach = (t: number) => (long + (end - long) * t) / 2; const y = (x: number, t: number) => rise(t, Math.max(-1, Math.min(1, x / Math.max(reach(t), .001)))); const wide = gap / .3;
   for (let m = Math.floor(-long / 2 / gap) - 1; m * gap < long / 2; m += 1) {
     const x0 = first + m * gap; if (Math.abs(x0) > long / 2 - .1 || x0 < from || x0 >= to) continue; const top = Math.min(stop, Math.abs(x0) <= end / 2 ? 1 : (long / 2 - Math.abs(x0)) / (long / 2 - end / 2));
-    bake.put(lane, at, { v: (top * slant) / 2.4, warp: (x, h, z, o) => { const t = z * top * .995; o[0] = x0 + x * wide; o[1] = y(o[0], t) + h; o[2] = out - deep * t; } });
-    bake.put(`drip${gold}`, mul(at, spin(x0, y(x0, 0), out, 0, wide)));
+    for (const [name, a, b] of (rim ? [['lane-jade', 0, Math.min(rim, top * .995)], [lane, Math.min(rim, top * .995), top * .995]] : [[lane, 0, top * .995]]) as Array<[string, number, number]>) if (b - a > .004) bake.put(name, at, { v: ((b - a) * slant) / 2.4, warp: (x, h, z, o) => { const t = a + z * (b - a); o[0] = x0 + x * wide; o[1] = y(o[0], t) + h; o[2] = out - deep * t; } });
+    bake.put(drip, mul(at, spin(x0, y(x0, 0), out, 0, wide)));
   }
-  if (rafters) for (let x0 = -long / 2 + .4; x0 < long / 2 - .3; x0 += .34) if (x0 >= from && x0 < to) bake.put('rafter', mul(at, spin(x0, y(x0, 0) - .16, out, 0, 1, 1, 1.3)), { v: 1.3 });
+  if (rafters) for (let x0 = -long / 2 + .4; x0 < long / 2 - .3; x0 += .34) if (x0 >= from && x0 < to) bake.put('rafter', mul(at, spin(x0, y(x0, 0) - .03, out, 0, 1, 1, 1.3)), { v: 1.3 });
 }
-export type RoofShape = { w: number; d: number; h: number; hip: boolean; ridge: number; rise: (t: number, s: number) => number; gold: boolean; era: Era; small: boolean };
+export type RoofShape = { w: number; d: number; h: number; hip: boolean; ridge: number; rise: (t: number, s: number) => number; /** 同 Pitch 的 gold、rim。 */ tail: string; rim: number; era: Era; small: boolean };
 /** roof() 那片瓦的细件：瓦垄、瓦当滴水、椽子、脊、戗脊、走兽。长墙顶上的分段登记。 */
-export function roofDetail(at: THREE.Matrix4, { w, d, h, hip, ridge, rise, gold, era, small }: RoofShape, hide: Slot[]) {
-  if (!shelf.cells) return; const tail = gold ? '-gold' : ''; const k = Math.min(1, h / 3.2); const rows = small ? 2 : 4; const front = onGrid(rise, hip ? 12 : 2, rows); const flank = onGrid(rise, 8, rows); const lane = `lane${tail}`;
-  const n = Math.max(1, Math.ceil(w / 7)); const centre = new THREE.Vector3();
+export function roofDetail(at: THREE.Matrix4, { w, d, h, hip, ridge, rise, tail, rim, era, small }: RoofShape, hide: Slot[]) {
+  if (!shelf.cells) return; const k = Math.min(1, h / 3.2); const rows = small ? 2 : 4; const front = onGrid(rise, hip ? 12 : 2, rows); const flank = onGrid(rise, 8, rows); const lane = tail === '-jade' ? 'lane' : `lane${tail}`;
+  const n = Math.max(1, Math.ceil(w / 7)); const centre = new THREE.Vector3(); const whole = !small && w < 52; const all: Draw[] = []; /* 一座房子的屋顶要换一起换，不然半边细半边粗；长墙顶上的才分段 */
   for (let i = 0; i < n; i += 1) {
     const [from, to] = [-w / 2 + (w * i) / n, -w / 2 + (w * (i + 1)) / n]; centre.set((from + to) / 2, 0, 0).applyMatrix4(at); const [head, last] = [i === 0, i === n - 1];
-    detail(centre.x, centre.z, Math.hypot(w / n, d) / 2, (bake) => {
-      for (const f of [1, -1]) tileUp(bake, f > 0 ? at : mul(at, spin(0, 0, 0, Math.PI)), { long: w, end: ridge * 2, out: d / 2, deep: d / 2, rise: front, slant: Math.hypot(d / 2, h), gold: tail, lane, from: f > 0 ? from : -to, to: f > 0 ? to : -from, rafters: !small });
+    const draw: Draw = (bake) => {
+      for (const f of [1, -1]) tileUp(bake, f > 0 ? at : mul(at, spin(0, 0, 0, Math.PI)), { long: w, end: ridge * 2, out: d / 2, deep: d / 2, rise: front, slant: Math.hypot(d / 2, h), gold: tail, lane, from: f > 0 ? from : -to, to: f > 0 ? to : -from, rafters: !small, rim });
       bake.put(`ridge${tail}`, mul(at, spin(Math.max(from, -ridge - .1) / 2 + Math.min(to, ridge + .1) / 2, h - .1 * k, 0, 0, Math.max(0, Math.min(to, ridge + .1) - Math.max(from, -ridge - .1)), k, k)));
       for (const s of [1, -1]) {
         if (!(s > 0 ? last : head)) continue;
         if (!hip) { if (!small) for (const f of [1, -1]) hipLine(bake, at, (t) => [s * (w / 2 - .12), front(t, s), (f * d * (1 - t)) / 2], k, tail, rows); continue; }
-        tileUp(bake, mul(at, spin(0, 0, 0, (s * Math.PI) / 2)), { long: d, end: 0, out: w / 2, deep: w / 2 - ridge, rise: flank, slant: Math.hypot(w / 2 - ridge, h), gold: tail, lane, rafters: !small });
+        tileUp(bake, mul(at, spin(0, 0, 0, (s * Math.PI) / 2)), { long: d, end: 0, out: w / 2, deep: w / 2 - ridge, rise: flank, slant: Math.hypot(w / 2 - ridge, h), gold: tail, lane, rafters: !small, rim });
         if (ridge >= w * .08) bake.put(`end${tail}`, mul(at, spin(s * ridge, h, 0, s > 0 ? 0 : Math.PI, k, k, k)));
         for (const f of [1, -1]) { const line = (t: number): Spot => [s * (w / 2 + (ridge - w / 2) * t), front(t, 1), (f * d * (1 - t)) / 2]; hipLine(bake, at, line, k, tail, rows); const turn = Math.atan2(s * (w / 2 - ridge), (f * d) / 2); bake.put(`hipend${tail}`, mul(at, spin(...line(0), turn)));
           if (!small && (era === 'song' || era === 'ming')) for (let q = 0; q < 6; q += 1) { const [x, y, z] = line(q < 5 ? .02 + q * .035 : .24); bake.put(`${q === 5 ? 'hipbeast' : q === 0 && era === 'ming' ? 'rider' : 'runner'}${tail}`, mul(at, spin(x, y + .28 * k, z, turn))); } }
       }
-    }, i ? [] : hide);
+    };
+    if (whole) all.push(draw); else detail(centre.x, centre.z, Math.hypot(w / n, d) / 2, draw, i ? [] : hide);
   }
+  if (whole) { centre.set(0, 0, 0).applyMatrix4(at); detailAll(centre.x, centre.z, Math.hypot(w, d) / 2, all, hide); }
 }
 type Spot = [number, number, number];
 /** 顺着一条线接起来的垂脊、戗脊。 */
@@ -156,7 +169,9 @@ function hipLine(bake: Bake, at: THREE.Matrix4, line: (t: number) => Spot, k: nu
 export function houseDetail(x: number, z: number, w: number, d: number, h: number, turn: number, slope: (t: number) => number, y = 0, ribs = 4.2) {
   if (!shelf.cells) return; const at = spin(x, y, z, turn); const long = 1.13 * w; const fine = long / (ribs * 8); const step = Math.max(1, Math.round(.3 / fine)); const gap = fine * step; const rise = onGrid((t) => slope(t) * h, 1, 3); const out = .74 * d;
   detail(x, z, Math.hypot(long, out * 2) / 2, (bake) => {
-    for (const f of [1, -1]) tileUp(bake, f > 0 ? at : mul(at, spin(0, 0, 0, Math.PI)), { long, end: long, out, deep: out, rise, slant: Math.hypot(out, .66 * h), gap, first: -long / 2 + fine * .5 + Math.floor(step / 2) * fine + Math.ceil(long / 2 / gap) * gap, lane: 'house-lane' });
+    for (const f of [1, -1]) tileUp(bake, f > 0 ? at : mul(at, spin(0, 0, 0, Math.PI)), { long, end: long, out, deep: out, rise, slant: Math.hypot(out, .66 * h), gap, first: -long / 2 + fine * .5 + Math.floor(step / 2) * fine + Math.ceil(long / 2 / gap) * gap, lane: 'house-lane', drip: parts('house-drip').length ? 'house-drip' : 'drip' });
     const all = spin(x, y, z, turn, w, h, d); bake.put('house-ridge', all); bake.put('house-gable', all); bake.put('house-rafter', all);
+    // 山墙不能光秃秃一片：有的人家朝外开一扇小窗，糊着纸。
+    if (d > 3.6 && h > 2) for (const f of [1, -1]) { const luck = Math.abs(Math.sin(x * 12.9 + z * 7.3 + f * 3.7) * 4375.5) % 1; if (luck > .45) continue; const [c, s] = [Math.cos(turn), Math.sin(turn)]; const [lx, lz] = [(f * w) / 2, (luck - .22) * d * .5]; bake.put('window', spin(x + c * lx + s * lz, y, z - s * lx + c * lz, turn + (f * Math.PI) / 2, Math.min(3, d * .6), h * 1.02, 1)); }
   });
 }

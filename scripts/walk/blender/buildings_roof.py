@@ -48,6 +48,20 @@ def drip(era, far=False, near=False):
     return b.face([(x + LANE / 2, y - .012, z - .03 + y * -.15) for x, y in poly], [((x + .3) / TILE, .02 + y / TILE) for x, y in poly])
 
 
+def house_drip():
+    """民房的檐口：板瓦薄薄一道弧边，压在上面的一垄只露个半圆的瓦口。没有瓦当，那是宫殿、庙宇用的。原点同 drip。"""
+    b = Part()
+    u = lambda x: (x + LANE / 2) / TILE
+    ring = [(-.072, -.01), (-.040, .055), (.040, .055), (.072, -.01)]
+    b.face([(x, y, .012) for x, y in reversed(ring)], [(u(x), .03 + y / TILE) for x, y in reversed(ring)])
+    n = 4  # 仰瓦：两垄之间往下凹，厚两厘米
+    arc = [(.066 + .168 * i / n, -.004 - .03 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    for (x0, y0), (x1, y1) in zip(arc, arc[1:]):
+        b.quad((x0, y0 - .02, .03), (x1, y1 - .02, .03), (x1, y1, .034), (x0, y0, .034), [(u(x0), .02), (u(x1), .02), (u(x1), .03), (u(x0), .03)])
+        b.quad((x0, y0, .034), (x1, y1, .034), (x1, y1, -.12), (x0, y0, -.12), [(u(x0), .03), (u(x1), .03), (u(x1), .10), (u(x0), .10)])
+    return b
+
+
 def ridge(era, far=False):
     """正脊：顺 x 1 米（可拉长），底 y=0 放在脊高 h-.1，高 .5、宽 .42 以内；矮屋顶上下左右一起缩。"""
     b = Part()
@@ -283,5 +297,6 @@ def house():
     box.put('house-ridge', {**u, 'note': '民房屋脊和脊头'}, angle=30, ridge=gable('ridge'))
     box.put('house-gable', {**u, 'note': '山面搏风板、悬鱼'}, dark=gable('board'))
     box.put('house-rafter', {**u, 'note': '檐下椽头'}, dark=gable('rafter'))
+    box.put('house-drip', {'repeat': LANE, 'note': '民房檐口，薄板瓦'}, angle=50, tile=house_drip())
     box.put('house-lane', {'repeat': LANE, 'note': '民房用的瓦垄，只分三段；弯法同 roof 里的 lane'}, angle=70, tile=lane(n=3))
     return box

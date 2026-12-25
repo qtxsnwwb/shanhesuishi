@@ -595,11 +595,59 @@ def firewood():
     for s in (1, -1):
         t.rod(T, [(s * .53, -.2, 0), (s * .53, -.2, .62)], .022, 0x6b5138, 6)
         t.rod(T, [(s * .53, .2, 0), (s * .53, .2, .62)], .022, 0x6b5138, 6)
-    h = Thing('haystack', 51)  # 草垛，直径约 2.6 米
-    a_ = lambda u: u * 6.2832
-    prof = lambda v: np.interp(v, [0, .12, .45, .75, .93, 1], [1.08, 1.22, 1.15, .75, .26, 0.])
-    h.sheet('thatch', lambda u, v: (np.cos(a_(u)) * prof(v) * (1 + .035 * np.sin(u * 18.85 + v * 5) + .02 * np.sin(u * 43.98 + v * 9)), np.sin(a_(u)) * prof(v) * (1 + .035 * np.sin(u * 18.85 + v * 5) + .02 * np.sin(u * 43.98 + v * 9)), v * 2.25 + .03 * np.sin(u * 31.4) * v * (1 - v)), 30, 9, lambda P, u, v: np.outer(.85 + .3 * v + .12 * noise(P, 3, 1), np.array([1., .95, .82])), (7, 2.6))
-    h.rod(T, [(0, 0, 2.1), (.02, 0, 2.65)], [.03, .022], 0x6b5138, 6)
+    h = Thing('haystack', 51)  # 草垛，直径约 2.6 米：下圆上尖，草一绺一绺往下披，尖上压一顶草帽、勒两道草绳，脚下撒着散草
+    r_ = np.random.default_rng(77)
+    N, M = 48, 36
+    streak, ridge = r_.uniform(.66, 1.2, N + 1), r_.uniform(-.05, .04, N + 1)  # 竖着深浅、高低不同
+    hem = r_.uniform(.55, .74, M + 1)  # 草帽下沿长短不齐
+    for one in (streak, ridge, hem):
+        one[-1] = one[0]
+    lane = lambda u, a: np.interp(u, np.linspace(0, 1, len(a)), a)
+    lump = lambda u, v: 1 + .03 * np.sin(u * 12.566 + v * 3) + .012 * np.sin(u * 31.416 + 1.3 + v * 5)
+    side = lambda v: np.interp(v, [0, .1, .3, .48, .6, .72, .86, 1], [1.26, 1.22, 1.2, 1.17, 1.04, .78, .40, .04])
+    body = lambda u, v: side(v) * lump(u, v) * (1 + lane(u, ridge))
+    turn = lambda u: u * 6.2832
+    gold = np.array([1.32, 1.14, .80])
+    def strips(fn, n, m, col, wide, tall):
+        """一绺一条，各条的草纹上下错开：草梢参差，不会连成一道横圈。"""
+        if Thing.plain:
+            n, m = 14, 4
+        for i in range(n):
+            u, v = np.repeat([i / n, (i + 1) / n], m + 1), np.tile(np.linspace(0, 1, m + 1), 2)
+            Q = np.stack(fn(u, v), 1)
+            up_ = r_.uniform(0, 2)
+            h.raw('thatch', Q, [f for j in range(m) for f in ((j, m + 1 + j, m + 2 + j), (j, m + 2 + j, j + 1))], np.stack([u * wide + r_.uniform(0, .4), v * tall + up_], 1), col(Q, u, v), 50)
+
+    strips(lambda u, v: (np.cos(turn(u)) * body(u, v), np.sin(turn(u)) * body(u, v), v * 2.6), N, 8,
+           lambda P, u, v: np.outer((.62 + .3 * np.clip(v * 2.2, 0, 1) + .2 * noise(P, 2.6, 1)) * lane(u, streak), gold), 9, 2.3)
+    up = lambda u, v: lane(u, hem) + (1.03 - lane(u, hem)) * v
+    hat = lambda u, v: side(up(u, v)) * lump(u, up(u, v)) + .12 * (1 - v) ** 2 + .035
+    strips(lambda u, v: (np.cos(turn(u)) * hat(u, v), np.sin(turn(u)) * hat(u, v), up(u, v) * 2.6 + .06), M, 4,
+           lambda P, u, v: np.outer((.86 + .2 * v + .15 * noise(P, 3, 2)) * (.78 + (lane(u, hem) - .55) * 1.9), gold * [1.05, 1.05, .95]), 7, 1.1)
+    if not Thing.plain:
+        for f in (.77, .9):  # 勒顶的草绳
+            q = [(math.cos(a) * (side(f) * lump(a / 6.2832, f) + .075), math.sin(a) * (side(f) * lump(a / 6.2832, f) + .075), f * 2.6 + .06 + .03 * math.sin(a * 3)) for a in np.linspace(0, 6.2832, 17)]
+            h.rod('thatch', q, .026, 0x8a6f3e, 4, False)
+    # 一绺绺支棱出来的草：根扎在垛上，梢往外往下翘；最后一批散在脚下
+    P, F, C = [], [], []
+    for i in range(60 if Thing.plain else 190):
+        a, v, long, half = r_.uniform(0, 6.2832), r_.uniform(.12, .9), r_.uniform(.26, .55), r_.uniform(.018, .05)
+        c, s = math.cos(a), math.sin(a)
+        if i % 5:
+            r0, z0, out, skew = float(side(v) * lump(a / 6.2832, v)) + .05, v * 2.6, r_.uniform(.07, .2), r_.uniform(-.14, .14)
+            p, q, w = (c * r0, s * r0, z0), (c * (r0 + out) - s * skew, s * (r0 + out) + c * skew, max(.03, z0 - long)), (-s * half, c * half, 0)
+            if side(max(0, (z0 - long) / 2.6)) > r0 + out - .02:  # 垛肚子往外鼓的地方，梢也跟着出去
+                k = float(side(max(0, (z0 - long) / 2.6))) + .06
+                q = (c * k - s * skew, s * k + c * skew, max(.03, z0 - long))
+        else:
+            r0, b = r_.uniform(1.2, 1.8), r_.uniform(0, 6.2832)
+            p, q, w = (c * r0, s * r0, .05), (c * r0 + math.cos(b) * long, s * r0 + math.sin(b) * long, .04), (-math.sin(b) * half, math.cos(b) * half, 0)
+        n = len(P)
+        P += [tuple(np.add(p, w)), tuple(np.subtract(p, w)), q]
+        F += [(n, n + 1, n + 2)]
+        C += [gold * r_.uniform(.7, 1.2) * (1 if i % 5 else 1.7)] * 3
+    h.raw('thatch', P, F, [(.1, 0), (.16, 0), (.13, .4)] * (len(P) // 3), np.array(C), 0)
+    h.rod(T, [(0, 0, 2.5), (.02, 0, 2.95)], [.03, .022], 0x6b5138, 6)
     return [t, h]
 
 

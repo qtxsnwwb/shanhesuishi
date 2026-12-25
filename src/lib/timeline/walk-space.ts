@@ -216,6 +216,8 @@ export type Cell = { x: number; y: number; w: number; h: number; sides: 'all' | 
 /** 这一步有哪些坊：让开后来盖的宫殿；大街两边各退一点，中轴大街才显得宽。 */
 export function wards(city: City, step: number): Cell[] {
   const line = city.axis && isLive(city.axis, step) ? city.axis.points : undefined; const axis = line && line[0][0] === line[1][0] ? line[0][0] : undefined;
+  // 有坊墙的城，坊要退到大街边线外头，不然街边的沟和行道树会埋进墙里。
+  const edge = openStreets(city, step) ? 0 : avenueHalf(city) * SHRINK + 10; const cut = (gap: number) => Math.max(30, edge - gap);
   const south = Math.max(0, ...city.zones.filter((zone) => zone.kind === 'court' && zone.rect).map((zone) => zone.rect![1] + zone.rect![3]));
   const zones = city.zones.filter((zone) => isLive(zone, step) && zone.rect && zone.kind !== 'temple' && zone.kind !== 'ward');
   // 河、城墙、不方正的宫苑从坊里穿过去的，不砌坊墙。
@@ -224,8 +226,8 @@ export function wards(city: City, step: number): Cell[] {
   return city.grids.filter((grid) => isLive(grid, step)).flatMap((grid) => gridCells(grid).flatMap((cell): Cell[] => {
     let { x, y, w, h } = cell;
     if (axis !== undefined && y + h > line![0][1] && y < line![1][1]) {
-      if (x + w < axis && axis - x - w < 120) w -= 30;
-      if (x > axis && x - axis < 120) { x += 30; w -= 30; }
+      if (x + w < axis && axis - x - w < 120) w -= cut(axis - x - w);
+      if (x > axis && x - axis < 120) { const back = cut(x - axis); x += back; w -= back; }
     }
     for (const zone of zones) {
       const [zx, zy, zw, zh] = zone.rect!; const [ow, oh] = [Math.min(x + w, zx + zw) - Math.max(x, zx), Math.min(y + h, zy + zh) - Math.max(y, zy)];

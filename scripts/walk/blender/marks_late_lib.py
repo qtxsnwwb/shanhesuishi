@@ -171,23 +171,26 @@ def roof(S, w, d, h, kind='hip', tile='tile', color=None, trim='ridge', tcolor=N
         _sheet(p, _ends(4 if far else 8), srows, lambda s, t: (side(s, t), (-s * d / 2 * (1 - t) / TILE, t * slope / TILE)))
         T.add(p, Y(f))
     S.put(tile, T, color=color)
-    # 檐口
+    # 檐口：木连檐退在瓦头里面，瓦当和滴水才挂得到最外头
     E = Part()
+    back = 0. if far else .09
     for f in (0., math.pi):
         p = Part()
-        for fn, n in ((front, cols), (side, _ends(4 if far else 8))):
+        for fn, n, out in ((front, cols, A(0, 0, back)), (side, _ends(4 if far else 8), A(back, 0, 0))):
+            tuck = lambda s, a: tuple(np.array(fn(s, 0, a)) - out)
             for a, b in zip(n, n[1:]):
-                p.quad(fn(a, 0, -.16), fn(b, 0, -.16), fn(b, 0), fn(a, 0))
+                p.quad(tuck(a, -.16), tuck(b, -.16), tuck(b, -.004), tuck(a, -.004))
         E.add(p, Y(f))
-    S.put(trim, _plain(E) if trim == 'gold' else E, color=tcolor)
+    S.put(trim if far else 'dark', _plain(E) if far and trim == 'gold' else E, color=tcolor if far else None)
     # 檐底
     U = Part()
     for f in (0., math.pi):
         p = Part()
-        for fn, n, (hw, hd) in ((front, cols, (w / 2 - over, d / 2 - over)), (side, _ends(4 if far else 8), (w / 2 - over, d / 2 - over))):
+        for fn, n, (hw, hd), out in ((front, cols, (w / 2 - over, d / 2 - over), A(0, 0, back)), (side, _ends(4 if far else 8), (w / 2 - over, d / 2 - over), A(back, 0, 0))):
+            tuck = lambda s, a: tuple(np.array(fn(s, 0, a)) - out)
             inn = (lambda s: (s * hw, .02, hd)) if fn is front else (lambda s: (hw, .02, -s * hd))
             for a, b in zip(n, n[1:]):
-                p.quad(inn(a), inn(b), fn(b, 0, -.14), fn(a, 0, -.14))
+                p.quad(inn(a), inn(b), tuck(b, -.15), tuck(a, -.15))
         U.add(p, Y(f))
     S.put('dark', U)
     if not far:
@@ -217,7 +220,7 @@ def roof(S, w, d, h, kind='hip', tile='tile', color=None, trim='ridge', tcolor=N
                             a, b = most * j / m, most * (j + 1) / m
                             for (x0, y0), (x1, y1) in zip(rib, rib[1:]):
                                 q.quad(P(x0, a, y0), P(x1, a, y1), P(x1, b, y1), P(x0, b, y0), [((x + dx + step / 2) / TILE, t * slope / TILE) for dx, t in ((x0, a), (x1, a), (x1, b), (x0, b))])
-                    c = np.array(P(0, 0, -.01))
+                    c = np.array(P(0, 0, -.022))
                     n0 = A(0, 0, 1) if fn is front else A(1, 0, 0)
                     sd = A(1, 0, 0) if fn is front else A(0, 0, -1)
                     ring = [c + sd * math.sin(z) * .078 + A(0, math.cos(z) * .078, 0) + n0 * .04 for z in np.linspace(0, -2 * math.pi, 6)[:-1]]
@@ -308,8 +311,9 @@ def skirt(S, w, d, inn, h, tile='tile', color=None, trim='ridge', tcolor=None, o
         _sheet(p, cols, (0, 1) if far else (0, .5, 1), lambda s, t: (P(s, t), (s * (a / 2 - inn * t) / TILE, t * slope / TILE)))
         wi = lambda s: (s * (a / 2 - over), .02, b / 2 - over)
         for i, j in zip(cols, cols[1:]):
-            e.quad(P(i, 0, -.14), P(j, 0, -.14), P(j, 0), P(i, 0))
-            u.quad(wi(i), wi(j), P(j, 0, -.12), P(i, 0, -.12))
+            tuck = lambda s, up: tuple(np.array(P(s, 0, up)) - A(0, 0, 0 if far else .09))
+            e.quad(tuck(i, -.14), tuck(j, -.14), tuck(j, -.004), tuck(i, -.004))
+            u.quad(wi(i), wi(j), tuck(j, -.13), tuck(i, -.13))
         if not far:
             g = .4 if lite else .3
             n = int(a / g)
@@ -323,7 +327,7 @@ def skirt(S, w, d, inn, h, tile='tile', color=None, trim='ridge', tcolor=None, o
                 for m0, m1 in ((0, most),) if slope < 4 else ((0, most / 2), (most / 2, most)):
                     for (x0, y0), (x1, y1) in zip(rib, rib[1:]):
                         l.quad(X(x0, m0, y0), X(x1, m0, y1), X(x1, m1, y1), X(x0, m1, y0), [((x + dx + .15) / TILE, t * slope / TILE) for dx, t in ((x0, m0), (x1, m0), (x1, m1), (x0, m1))])
-                c = np.array(X(0, 0, -.01)) + A(0, 0, .04)
+                c = np.array(X(0, 0, -.022)) + A(0, 0, .04)
                 l.face([c + A(math.sin(z) * .078, math.cos(z) * .078, 0) for z in np.linspace(0, -2 * math.pi, 6)[:-1]], [(.0625 + .01 * k, .06) for k in range(5)])
             n = int(a / .56)
             for i in range(0 if lite else n):
@@ -333,7 +337,7 @@ def skirt(S, w, d, inn, h, tile='tile', color=None, trim='ridge', tcolor=None, o
                 r.beam(out - A(0, 0, back) + A(0, -(out[1] + .16) * back / over + .06, 0), out, .11, .11, skip='bf')
         for whole, one in ((T, p), (E, e), (U, u), (lane, l), (raf, r)):
             whole.add(one, Y(q * math.pi / 2))
-    S.put(tile, T, color=color).put(trim, _plain(E) if trim == 'gold' else E, color=tcolor).put('dark', U)
+    S.put(tile, T, color=color).put(trim if far else 'dark', _plain(E) if far and trim == 'gold' else E, color=tcolor if far else None).put('dark', U)
     if not far:
         S.put(tile, lane, color=color).put('wood' if S.era != 'ming' else 'dou', raf)
     for sx in (1, -1):
@@ -376,7 +380,7 @@ def walls(S, w, d, h, nx, nz, front='wdw', back='w', side='p', columns=True, fra
             pillars(S, w, d, h, nx, nz, r)
         if lintels:
             for q, (long, off) in enumerate(((w, d / 2), (d, w / 2)) * 2):
-                S.box('dou' if S.era == 'ming' else 'wood', long + .3, .30, .24, Y(q * math.pi / 2) @ A(0, h - .3, off + .04), q * math.pi / 2)
+                S.box('timber' if vivid(S) else 'dou' if S.era == 'ming' else 'wood', long + .3, .30, .24, Y(q * math.pi / 2) @ A(0, h - .3, off + .04), q * math.pi / 2, *([0x4a7488] if vivid(S) else []))
 
 
 def pillars(S, w, d, h, nx, nz, r=1., foot=True):
@@ -393,6 +397,21 @@ def pillars(S, w, d, h, nx, nz, r=1., foot=True):
                     S.box('stone', .8 * r, .1, .8 * r, at)
 
 
+def vivid(S):
+    """这座是不是画了彩画：宋代宫阙的青绿彩画（《营造法式》卷十四彩画作有碾玉装、青绿叠晕棱间装）。"""
+    return S.era == 'song' and getattr(S, 'painted', False)
+
+
+def lantern(S, x, y, z, r=.24):
+    """纱灯笼：圆鼓鼓的，一道道竹骨，上下黑漆口，底下一把穗子。y 是灯底。"""
+    n = 8 if S.far else 20
+    ribs = lambda a, i: 1 if S.far else 1 - .035 * (1 - abs(math.cos(a * 5)))
+    S.put('lamp', Part().lathe([(.42 * r, .05), (.80 * r, .10), (r, .21), (r, .35), (.80 * r, .46), (.42 * r, .51)], n, wob=ribs), (x, y, z), color=0xc9582c)
+    if not S.far:
+        cap = Part().lathe([(.46 * r, .50), (.46 * r, .56), (0, .57)], 10).lathe([(0, 0), (.46 * r, .01), (.46 * r, .06)], 10).box(.012, .3, .012, (0, .56, 0), skip='tb').box(.05, .22, .05, (0, -.22, 0), skip='t', top=.5)
+        S.put('dark', cap, (x, y, z))
+
+
 def cluster_lite(era):
     p = Part()
     p.box(.42, .20, .36, (0, 0, .08), None, 'tkb', bottom=(.7, .7))
@@ -406,7 +425,7 @@ def dougong(S, w, d, y, nx, nz, between=None, size=None, lite=False):
     """檐下一圈斗拱，返回一共多高。"""
     k, high = SET[S.era]
     k, high = (k * size, high * size) if size else (k, high)
-    S.box('dou' if S.era == 'ming' else 'wood', w - .1, high, d - .1, (0, y, 0), skip='tb')
+    S.box('white' if vivid(S) else 'dou' if S.era == 'ming' else 'wood', w - .1, high, d - .1, (0, y, 0), skip='tb')
     if S.far:
         return high
     b = once('doulite', lambda: cluster_lite(S.era)) if lite else once(('dou', S.era), lambda: cluster(S.era))
@@ -415,7 +434,7 @@ def dougong(S, w, d, y, nx, nz, between=None, size=None, lite=False):
         m = n * (between + 1)
         for i in range(m + 1):
             x = -long / 2 + long * i / m
-            S.put('dou', b, Y(q * math.pi / 2) @ A(x, y, off), q * math.pi / 2, (k, k, k))
+            S.put('timber' if vivid(S) else 'dou', b, Y(q * math.pi / 2) @ A(x, y, off), q * math.pi / 2, (k, k, k), *([(0x5b8f72, 0x4f7f9a)[i % 2]] if vivid(S) else []))
     return high
 
 
@@ -545,7 +564,7 @@ def base(S, w, d, h, y=0., style=None, rails=False, gaps=(), paint='stone', soli
                 at = b
 
 
-def tower(S, w, d, storeys, nx, nz, kind='xie', y=0., over=1.8, tile='tile', color=None, trim='ridge', tcolor=None, shrink=.6, deck=1.1, first='wd', upper='w', rkind='wood', rise=None, tiers_top=1, gable=.44, lanes=None, dou=.7, lite=False, frames=True, between=None):
+def tower(S, w, d, storeys, nx, nz, kind='xie', y=0., over=1.8, tile='tile', color=None, trim='ridge', tcolor=None, shrink=.6, deck=1.1, first='wd', upper='w', rkind='wood', rise=None, tiers_top=1, gable=.44, lanes=None, dou=.7, lite=False, frames=True, between=None, flank='p'):
     """几层的木楼：每层墙、斗拱、腰檐、平坐栏杆，顶上一个屋顶。storeys 是每层墙高。"""
     skin = dict(tile=tile, color=color, trim=trim, tcolor=tcolor, lite=lite)
     with S.at(0, y, 0):
@@ -553,7 +572,7 @@ def tower(S, w, d, storeys, nx, nz, kind='xie', y=0., over=1.8, tile='tile', col
         for i, h in enumerate(storeys):
             last = i == len(storeys) - 1
             with S.at(0, z, 0):
-                walls(S, w, d, h, nx, nz, first if i == 0 else upper, first if i == 0 else upper, 'w' if i else 'p', r=.85, frames=frames)
+                walls(S, w, d, h, nx, nz, first if i == 0 else upper, first if i == 0 else upper, 'w' if i else flank, r=.85, frames=frames)
                 S.block(0, 0, w + .2, d + .2, h + .6)
                 hh = dougong(S, w, d, h, nx, nz, between, dou, lite)
                 if last:
@@ -870,7 +889,7 @@ def gatebody(S, passes, wide, kind='palace', paint='brick', arch=False, color=No
                     stud = Part()
                     for r in range(7):
                         for c in range(5):
-                            stud.add(Part().lathe([(.075, 0), (0, .07)], 5), spin('z', s * math.pi / 2), (0, .5 + r * (clear - 2.6) / 6.5, (c - 2) * .36))
+                            stud.add(Part().lathe([(.08, 0), (.068, .04), (.036, .068), (0, .076)], 8), spin('z', s * math.pi / 2), (0, .5 + r * (clear - 2.6) / 6.5, (c - 2) * .36))
                     S.put('gold', _plain(stud), (x - s * .06, 0, -D * .12))
         for f in (1, -1):
             S.lamp(cx, clear - .9, f * (D / 2 - 1))
@@ -927,7 +946,7 @@ def dragon_head(c, at, way, k):
 
 
 # ---------- 出图、写文件 ----------
-SHOW.update({'red': (0xb98a70, None), 'dou': (0x8d4331, 'wood'), 'pot': (0xffffff, None), 'lime': (0xffffff, None), 'tint': (0xffffff, None), 'timber': (0xd8cfc4, 'wood'), 'water': (0x5d8288, None)})
+SHOW.update({'mat': (0xd8c08a, None), 'red': (0xb98a70, None), 'dou': (0x8d4331, 'wood'), 'pot': (0xffffff, None), 'lime': (0xffffff, None), 'tint': (0xffffff, None), 'timber': (0xd8cfc4, 'wood'), 'water': (0x5d8288, None)})
 
 
 def tidy(part):
@@ -986,7 +1005,7 @@ def finish(S, name):
         back = np.zeros(n, int)
         back[order] = np.arange(len(order))
         whole = {k: np.concatenate(v)[order] for k, v in whole.items()}
-        if paint in ('pot', 'lime', 'timber', 'tint') and 'uv' in whole:  # 这几样不用贴图
+        if (paint in ('pot', 'lime', 'tint') or (paint == 'timber' and name.endswith('~far'))) and 'uv' in whole:  # 这几样不用贴图
             whole['uv'] = whole['uv'] * 0
         out[f'{name}|{paint}'] = (whole, back[ids])
     return out, shows
