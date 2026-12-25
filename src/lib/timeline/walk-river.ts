@@ -3,7 +3,11 @@
  *  人走动了才一面一面地补画，画的时候按存下来的远近把位置对准，所以平时几乎不花工夫。省力模式只映天。
  *  水的颜色深浅、波纹大小是示意。 */
 import * as THREE from 'three';
-import { AIR, coat, type Skins } from './walk-skin';
+import { BAKE } from './walk-bake';
+import { AIR, asScreen, coat, drawRaw, type Skins } from './walk-skin';
+
+/** 算过光的地方才写进去的几句：桥洞里、船边上的水面映不到整片天，也照不到整片天光。 */
+const lit = (words: string) => (BAKE.on ? words : '');
 
 const plain = (r: number, g: number, b: number) => { const one = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); one.needsUpdate = true; return one; };
 const NOTHING = plain(0, 0, 0);
@@ -30,6 +34,7 @@ const WET_SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\(([
 const PIXEL = (lake: boolean) => `varying vec4 vMirror, vFlow; uniform sampler2D uWave, uMirror, uPano, uPanoDeep, uTrace, uBedD; uniform samplerCube uSky; uniform float uMirrorOn, uSilt; uniform mat4 uPanoAt[4], uPanoBack[4]; uniform vec3 uPanoEye; uniform vec4 uTraceBox;
   float lit = 1.0; /* 这一点晒着多少太阳 */
   vec3 skyAt(vec3 way) { return min(textureCube(uSky, way).rgb, vec3(mix(.07, 60.0, smoothstep(.7, 1.9, dot(uSunTint, vec3(.33)))))); } /* 夜里压住星星：一颗星会在水上拖出一长条白点 */
+  vec3 skyFrom(vec3 way) { return skyAt(way)${lit(' * min(1.0, bakeOpen(way)) + bakeW * .3')}; }
   float seenFar = 0.0; vec3 seenSky;
   vec4 seenHit(vec3 p) { /* 存下来的图里，朝 p 那个方向看见的东西在哪儿；w 是 0 就是天 */
     vec3 d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); vec2 at = q.xy / q.w; if (q.w <= 0.0 || at.y > .995) return vec4(0.0);
@@ -37,10 +42,10 @@ const PIXEL = (lake: boolean) => `varying vec4 vMirror, vFlow; uniform sampler2D
   vec3 seenAgain(vec3 from, vec3 way);
   /** 先当它就在跟前（桥墩、船帮），对不上再当它在远处。 */
   vec3 seenAt(vec3 from, vec3 way, float away) {
-    seenSky = skyAt(way); if (uMirrorOn < 1.5 || way.y > .92) return seenSky; seenFar = 400.0;
+    seenSky = skyFrom(way); if (uMirrorOn < 1.5 || way.y > .92) return seenSky; seenFar = 400.0;
     if (away < 25.0) { vec4 h = seenHit(from + way * 1.5); float t = dot(h.xyz - from, way); if (h.w > .5 && t > .02 && t < 8.0 && distance(from + way * t, h.xyz) < .15 + .10 * t) seenFar = t; }
     if (seenFar > 399.0) { vec4 h = seenHit(from + way * 9.0); if (h.w > .5) { float t = clamp(dot(h.xyz - from, way), .15, 120.0); if (distance(from + way * t, h.xyz) > .35 + .10 * t) { h = seenHit(from + way * t); t = dot(h.xyz - from, way); } /* 按量出来的远近再对一次；对不上就是凑巧碰到的栏杆，当成天，不然水上会爬出几道红线 */ if (h.w > .5 && t > .1 && distance(from + way * t, h.xyz) < .35 + .10 * t) seenFar = min(t, 390.0); } } return seenAgain(from, way); }
-  vec3 seenAgain(vec3 from, vec3 way) { vec3 got = seenSky; if (uMirrorOn > 1.5 && seenFar > 0.0 && seenFar < 399.0) { vec3 p = from + way * seenFar, d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); if (q.w > 0.0) { vec2 at = q.xy / q.w; float lo = float(f) * .25 + .001; got = mix(texture2D(uPano, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), vec2(lo, .003), vec2(lo + .248, .997))).rgb, seenSky, smoothstep(.80, .99, at.y)); } } else got = skyAt(way); return got; }
+  vec3 seenAgain(vec3 from, vec3 way) { vec3 got = seenSky; if (uMirrorOn > 1.5 && seenFar > 0.0 && seenFar < 399.0) { vec3 p = from + way * seenFar, d = p - uPanoEye; int f = abs(d.z) > abs(d.x) ? (d.z > 0.0 ? 0 : 2) : (d.x > 0.0 ? 1 : 3); vec4 q = uPanoAt[f] * vec4(p, 1.0); if (q.w > 0.0) { vec2 at = q.xy / q.w; float lo = float(f) * .25 + .001; got = mix(texture2D(uPano, clamp(vec2((float(f) + at.x * .5 + .5) * .25, at.y * .5 + .5), vec2(lo, .003), vec2(lo + .248, .997))).rgb, seenSky, smoothstep(.80, .99, at.y)); } } else got = skyFrom(way); return got; }
   ${lake ? '#define LAKE' : ''}`;
 
 /** lake 是土岸的湖塘：没有流向，水清一些，岸边按浪头和土包弯弯曲曲地收进去。 */
@@ -69,7 +74,7 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
       { float lap = land.b > .01 ? smoothstep(.030, .0, abs(land.b - .545 - .010 * sin(uTime * .9 + gp.x * .7 + gp.y * .5) - fine.x * .02)) : 0.0; froth = max(froth, lap * .16 * smoothstep(-.1, .35, fine.y)); } c *= 1.0 - .62 * clamp(mark.a, 0.0, 1.0); diffuseColor.rgb = mix(c, vec3(.50, .49, .44), froth);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.17, .34, slick) + .24 * moonlit + min(.25, away * .004);'],
     ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, k.y, 0.0)).xyz * (.42 / (1.0 + away * .012)));'],
-    ['#include <lights_fragment_maps>', '\n#if defined( RE_IndirectDiffuse )\niblIrradiance += PI * skyLight(vec3(0.0, 1.0, 0.0));\n#endif'],
+    ['#include <lights_fragment_maps>', `\n${lit('bakeLook();')}\n#if defined( RE_IndirectDiffuse )\niblIrradiance += PI * skyLight(vec3(0.0, 1.0, 0.0))${lit(' * bakeOpen(vec3(0.0, 1.0, 0.0)) + PI * bakeW')};\n#endif`],
     ['#include <opaque_fragment>', `{ vec3 shine = reflectedLight.directSpecular * mix(.45, .08, moonlit); outgoingLight += shine / (1.0 + 1.6 * max(shine.r, max(shine.g, shine.b))) - reflectedLight.directSpecular; /* 太阳照着的地方亮而不白，月光底下更柔 */ vec3 eye = normalize(vViewPosition); float graze = max(dot(normal, eye), 0.0); float fr = min(mix(.045, .085, silt) + .955 * pow(1.0 - graze, mix(4.0, 3.2, silt)), .86) * (1.0 - froth * .8);
       vec3 out1 = normalize(cameraPosition - vWp); vec3 up = normalize(vec3(k.x * .22, 1.0, k.y * .22)); vec3 back = reflect(-out1, up); back.y = abs(back.y) + .012; back = normalize(back); vec3 seen;
       if (uMirrorOn > .5 && uMirrorOn < 1.5) { vec2 at = vMirror.xy / vMirror.w + k * vec2(.045, .12) / (1.0 + away * .03); seen = min(texture2D(uMirror, clamp(at, .003, .997)).rgb, vec3(mix(60.0, .35, moonlit))); }
@@ -83,7 +88,7 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
 
 /** 存下来的倒影：眼睛翻到水面底下，朝四面各看一眼，一次只补画一面。 */
 export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, level: number, size = 384, /** 补画前后各叫一次：先把远处的收起来，画完再放出来。 */ around: (start: boolean) => void = () => {}) {
-  const tall = Math.round(size * .8); const target = new THREE.WebGLRenderTarget(size * 4, tall, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size * 4, tall, THREE.FloatType) }); target.scissorTest = true;
+  const tall = Math.round(size * .8); const target = asScreen(new THREE.WebGLRenderTarget(size * 4, tall, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size * 4, tall, THREE.FloatType) })); target.scissorTest = true;
   const eye = new THREE.PerspectiveCamera(); const [plane, clip, corner, UP, ahead, seat] = [new THREE.Plane(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Vector3()];
   const whole = new THREE.Matrix4(); let rest = -1; /* 哪一面还差右半边 */ const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; const taken = WAYS.map(() => ({ at: new THREE.Vector3(1e6, 0, 0), when: -1e9 })); let last = -1e9; let on = false; let spent = 4; /* 画半面，处理器大约花几毫秒 */ const light = new THREE.Color(); /* 存图那会儿的天光 */
   const off = () => { on = false; rest = -1; if (WATER.uMirrorOn.value === 2) WATER.uMirrorOn.value = 0; };
@@ -93,7 +98,7 @@ export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, le
     // 水面和水面以下的不画（河面是双面的，从底下看会挡住岸上的东西）
     plane.set(UP, -level - .015).applyMatrix4(eye.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = eye.projectionMatrix.elements; corner.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(corner)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w; whole.copy(eye.projectionMatrix); eye.projectionMatrix.makePerspective(half1 ? 0 : -n, half1 ? n : 0, n * 1.5, -n * .1, n, eye.far, THREE.WebGLCoordinateSystem); [2, 6, 10, 14].forEach((i) => { e[i] = whole.elements[i]; }); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     const shown = hide.map((item) => item.visible); hide.forEach((item) => { item.visible = false; }); const mode = WATER.uMirrorOn.value; WATER.uMirrorOn.value = 0; const [pano, deep] = [WATER.uPano.value, WATER.uPanoDeep.value]; WATER.uPano.value = WATER.uPanoDeep.value = NOTHING;
-    const from = performance.now(); around(true); const before = renderer.getRenderTarget(); target.viewport.set((f + half1 / 2) * size, 0, size / 2, tall); target.scissor.copy(target.viewport); renderer.setRenderTarget(target); renderer.render(scene, eye); renderer.setRenderTarget(before); around(false); spent += (Math.min(40, performance.now() - from) - spent) * .3; hide.forEach((item, i) => { item.visible = shown[i]; });
+    const from = performance.now(); around(true); const before = renderer.getRenderTarget(); target.viewport.set((f + half1 / 2) * size, 0, size / 2, tall); target.scissor.copy(target.viewport); renderer.setRenderTarget(target); drawRaw(renderer, scene, eye); renderer.setRenderTarget(before); around(false); spent += (Math.min(40, performance.now() - from) - spent) * .3; hide.forEach((item, i) => { item.visible = shown[i]; });
     WATER.uPanoAt.value[f].multiplyMatrices(whole, eye.matrixWorldInverse); WATER.uPanoBack.value[f].copy(WATER.uPanoAt.value[f]).invert(); WATER.uMirrorOn.value = mode; WATER.uPano.value = pano; WATER.uPanoDeep.value = deep;
   };
   return {

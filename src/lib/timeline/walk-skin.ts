@@ -3,6 +3,7 @@
  *  没有显卡加速的机器，或者贴图没下载成功，就不用这一套，仍用 walk-parts.ts 里现画的老料子。 */
 import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
+import { BAKE, BAKE_AMBIENT, BAKE_PIXEL, BAKED } from './walk-bake';
 import { EAVE_PIXEL } from './walk-eaves';
 import { facadeSkin } from './walk-facade';
 import { FOLK, withFolk } from './walk-shade';
@@ -24,6 +25,7 @@ const TONE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 export const useTone = (renderer: THREE.WebGLRenderer) => {
   const chunk = THREE.ShaderChunk as unknown as Record<string, string>;
   if (chunk.tonemapping_pars_fragment.includes(TONE)) chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(TONE, `vec3 CustomToneMapping( vec3 color ) {
+    if (toneMappingExposure < 0.0) { color = max(color, 0.0); return mix(pow((color + .055) / 1.055, vec3(2.4)), color / 12.92, vec3(lessThanEqual(color, vec3(.04045)))); } /* 画倒影：要原原本本的光，这里先反着算一遍，正好和后面转屏幕颜色那一步抵消 */
     const mat3 inset = mat3(vec3(0.856627153315983, 0.137318972929847, 0.11189821299995), vec3(0.0951212405381588, 0.761241990602591, 0.0767994186031903), vec3(0.0482516061458583, 0.101439036467562, 0.811302368396859));
     const mat3 outset = mat3(vec3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
     color *= toneMappingExposure; color = LINEAR_SRGB_TO_LINEAR_REC2020 * color; color = inset * color; color = max(color, 1e-10); color = log2(color); color = (color + 12.47393) / (4.026069 + 12.47393); color = clamp(color, 0.0, 1.0);
@@ -33,6 +35,13 @@ export const useTone = (renderer: THREE.WebGLRenderer) => {
   }`);
   renderer.toneMapping = THREE.CustomToneMapping;
 };
+/**
+ * 往贴图上画一遍街景（水里的倒影），用的就是画屏幕那套画法。
+ * three 平时给贴图另编一套，全城六七十种，头一回走到水边要卡好几秒到二十几秒；
+ * 把贴图标成和屏幕一样的输出，曝光给负数，上面那句就把颜色原样还回来。
+ */
+export const asScreen = <T extends THREE.WebGLRenderTarget>(target: T): T => { (target as T & { isXRRenderTarget?: boolean }).isXRRenderTarget = true; target.texture.colorSpace = THREE.SRGBColorSpace; return target; };
+export const drawRaw = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.Camera) => { const bright = renderer.toneMappingExposure; renderer.toneMappingExposure = -1; renderer.render(scene, eye); renderer.toneMappingExposure = bright; };
 
 type Swap = [from: string, to: string];
 type Coat = { /** 顶点里另加的声明和改动。 */ head?: string; vertex?: Swap[]; /** 像素里另加的。 */ pixel?: string; paint?: Swap[]; uniforms?: Record<string, THREE.IUniform> };
@@ -41,6 +50,8 @@ const AIR_PIXEL = `varying vec3 vWp; varying vec3 vWn; uniform float uTime; unif
   vec3 skyLight(vec3 n) { vec3 c = n.y > 0.0 ? mix(uBeside, uAbove, n.y) : mix(uBeside, uBelow, -n.y); float to = dot(n, uSun) * .5 + .5; return (c + uToward * to * to) * uAmple; }
   vec3 landAt(vec2 p) { vec2 q = (p - uLandBox.xy) * uLandBox.zw; vec3 v = texture2D(uLand, q).rgb; vec2 e = step(vec2(0.0), q) * step(q, vec2(1.0)); return v * e.x * e.y; }
   ${EAVE_PIXEL}`;
+/** 算过光的地方换一套散光；fake 是原来按那张俯视图猜的墙根暗影，有真的就不要了。 */
+const airPixel = (lit = true) => (BAKE.on && lit ? `${AIR_PIXEL}\nconst float fake = 0.0;\n${BAKE_PIXEL}` : `${AIR_PIXEL}\nconst float fake = 1.0;\n`); const ambient = () => (BAKE.on ? BAKE_AMBIENT : AMBIENT); const kind = (name: string) => (BAKE.on ? `${name}+bake` : name);
 const MIST = `#include <opaque_fragment>
   { float far = distance(vWp, cameraPosition); vec3 way = (vWp - cameraPosition) / far; float mist = 1.0 - exp(-far * uFog.x); mist = max(mist * mix(1.0, .55, clamp(way.y * 5.0, 0.0, 1.0)), smoothstep(uFog.y * .62, uFog.y * .97, far)); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(way), mist); }`;
 const AMBIENT = `
@@ -63,7 +74,7 @@ const softShade = () => {
 /** 给一种料子套上共用的雾和世界坐标，再加上它自己的画法。name 要各不相同，不然显卡程序会串。 */
 export function coat<T extends THREE.Material>(material: T, name: string, { head = '', vertex = [], pixel = '', paint = [], uniforms = {} }: Coat = {}): T {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, AIR, FOLK, uniforms);
+    Object.assign(shader.uniforms, AIR, FOLK, BAKE.on && BAKED, uniforms);
     shader.vertexShader = `varying vec3 vWp; varying vec3 vWn; uniform float uTime;\n${head}\n${shader.vertexShader}`;
     for (const [from, to] of vertex) shader.vertexShader = shader.vertexShader.replace(from, to);
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -72,26 +83,27 @@ export function coat<T extends THREE.Material>(material: T, name: string, { head
         at = instanceMatrix * at; mat3 im = mat3(instanceMatrix); up /= max(vec3(1e-6), vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]))); up = im * up;
       #endif
       vWp = (modelMatrix * at).xyz; vWn = mat3(modelMatrix) * up; }`);
-    shader.fragmentShader = `${AIR_PIXEL}\n${pixel}\n${shader.fragmentShader}`.replace('#include <shadowmap_pars_fragment>', softShade());
+    shader.fragmentShader = `${airPixel()}\n${pixel}\n${shader.fragmentShader}`.replace('#include <shadowmap_pars_fragment>', softShade());
     for (const [from, to] of paint) shader.fragmentShader = shader.fragmentShader.replace(from, to);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', AMBIENT).replace('#include <opaque_fragment>', MIST).replace('#include <fog_fragment>', '');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', ambient()).replace('#include <opaque_fragment>', MIST).replace('#include <fog_fragment>', '');
   };
-  material.customProgramCacheKey = () => name; material.userData.misty = true; return material;
+  material.customProgramCacheKey = () => kind(name); material.userData.misty = true; return material;
 }
 /** 别处来的普通料子（小人、行人、船、灯）也融进同一层雾里，原来的画法不动。 */
 export function mist(material: THREE.Material) {
   if (material.userData.misty) return; const before = material.onBeforeCompile; const key = material.customProgramCacheKey(); material.userData.misty = true; const fade = material.blending === THREE.AdditiveBlending ? 'vec3(0.0)' : 'hazeAt(way)';
   material.onBeforeCompile = (shader, renderer) => {
-    before.call(material, shader, renderer); Object.assign(shader.uniforms, AIR);
-    shader.vertexShader = `varying vec3 vWp;\n${shader.vertexShader}`.replace('#include <project_vertex>', `#include <project_vertex>
-      { vec4 at = vec4(transformed, 1.0);
+    before.call(material, shader, renderer); Object.assign(shader.uniforms, AIR, BAKE.on && BAKED);
+    const lit = shader.fragmentShader.includes('#include <lights_fragment_maps>'); /* 不受光的料子（灯火、光晕）没有法线，也用不着查光 */
+    shader.vertexShader = `varying vec3 vWp; varying vec3 vWn;\n${shader.vertexShader}`.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec4 at = vec4(transformed, 1.0); vec3 up = ${lit ? 'objectNormal' : 'vec3(0.0, 1.0, 0.0)'};
       #ifdef USE_INSTANCING
-        at = instanceMatrix * at;
+        at = instanceMatrix * at; up = mat3(instanceMatrix) * up;
       #endif
-      vWp = (modelMatrix * at).xyz; }`);
-    shader.fragmentShader = `${AIR_PIXEL}\n${shader.fragmentShader}`.replace('#include <lights_fragment_maps>', AMBIENT).replace('#include <opaque_fragment>', MIST.replace('hazeAt(way)', fade)).replace('#include <fog_fragment>', '');
+      vWp = (modelMatrix * at).xyz; vWn = mat3(modelMatrix) * up; }`);
+    shader.fragmentShader = `${airPixel(lit)}\n${shader.fragmentShader}`.replace('#include <lights_fragment_maps>', ambient()).replace('#include <opaque_fragment>', MIST.replace('hazeAt(way)', fade)).replace('#include <fog_fragment>', '');
   };
-  material.customProgramCacheKey = () => `mist-${fade}-${key}`; material.needsUpdate = true;
+  material.customProgramCacheKey = () => kind(`mist-${fade}-${key}`); material.needsUpdate = true;
 }
 
 // ---------- 贴图 ----------
@@ -125,7 +137,7 @@ const LAY = `uniform sampler2D uSkinD, uSkinN; uniform vec4 uSkin; uniform vec3 
   float grey(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
 `;
 /** 墙根：离地近的地方沾泥返潮，旁边有墙挡着天光的地方暗下去。 */
-const FOOT = `{ vec3 side = landAt(vWp.xz + layN.xz * 1.1); float shade = side.r * exp(-max(vWp.y, 0.0) * .42); c *= 1.0 - .42 * shade; }
+const FOOT = `{ vec3 side = landAt(vWp.xz + layN.xz * 1.1); float shade = side.r * exp(-max(vWp.y, 0.0) * .42); c *= 1.0 - .42 * shade * fake; }
   if (!layFlat) { float damp = smoothstep(1.15, 0.0, vWp.y - tn.b * .5 - big * .5) * step(-.3, vWp.y); c = mix(c, c * vec3(.62, .54, .44), damp * uSkin.z); }`;
 const lay = (material: THREE.MeshStandardMaterial, name: string, skin: { d: THREE.Texture; n: THREE.Texture }, { unit, bump = 1, dirt = .8, tint = 0xffffff, even = .5, extra = '', curved = '', slab }: { /** 整石用的贴图：没有缝，只有錾痕。 */ slab?: { d: THREE.Texture; n: THREE.Texture }; unit: number; /** 圆鼓鼓的东西，贴图不能跟着朝向转，不然起竖道。 */ curved?: string; bump?: number; dirt?: number; tint?: number; even?: number; extra?: string }) => coat(material, `lay-${name}`, {
   ...(slab ? { head: WHOLE_HEAD, vertex: [WHOLE_VERTEX] as Swap[] } : {}), pixel: `${LAY} ${slab ? `${WHOLE_HEAD} uniform sampler2D uSlabD, uSlabN;` : ''}`, uniforms: { ...(slab ? { uSlabD: { value: slab.d }, uSlabN: { value: slab.n } } : {}), uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, uSkin: { value: new THREE.Vector4(1 / unit, bump, dirt, even) }, uTint: { value: new THREE.Color(tint) } },
@@ -201,7 +213,7 @@ const grainy = (material: THREE.MeshStandardMaterial, name: string, skins: Skins
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
       vec2 at = vGrain * vec2(1.0, .5); vec3 tn = texture2D(uSkinN, at).rgb; float tone = texture2D(uSkinD, at).g; float old = texture2D(uSkinD, vGrain.yx * vec2(.11, .23)).g; vec3 c = uTint * ${lacquer ? 'mix(.92, 1.05, smoothstep(.12, .72, tone)) * (.84 + old * .32)' : 'mix(.42, 1.28, smoothstep(.12, .72, tone)) * (.62 + old * .8)'};
-      ${lacquer ? 'float foot = smoothstep(1.0, .05, vWp.y - old * .5) * step(-.2, vWp.y); c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.35, 1.05, .82) * mix(.7, 1.15, smoothstep(.2, .7, tone)), foot * .5);' : 'c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.12, 1.03, .92), .22 * smoothstep(.3, .65, old));'} { vec3 side = landAt(vWp.xz); c *= 1.0 - .35 * side.r * exp(-max(vWp.y, 0.0) * .5); } diffuseColor.rgb *= c;`],
+      ${lacquer ? 'float foot = smoothstep(1.0, .05, vWp.y - old * .5) * step(-.2, vWp.y); c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.35, 1.05, .82) * mix(.7, 1.15, smoothstep(.2, .7, tone)), foot * .5);' : 'c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.12, 1.03, .92), .22 * smoothstep(.3, .65, old));'} { vec3 side = landAt(vWp.xz); c *= 1.0 - .35 * fake * side.r * exp(-max(vWp.y, 0.0) * .5); } diffuseColor.rgb *= c;`],
     ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 du = dFdx(vGrain), dv = dFdy(vGrain); vec3 r1 = cross(py, normal), r2 = cross(normal, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); normal = normalize(normal + (T * (tn.x - .5) + B * (tn.y - .5)) * k * ${(bump * 1.5).toFixed(2)}); }`],
   ],
 });
@@ -225,7 +237,7 @@ const soil = (material: THREE.MeshStandardMaterial, name: string, skins: Skins, 
       /* 大街：当中一条踩得又亮又平，顺着走向一缕深一缕浅；两边人少，土松、发暗；墙根一溜风吹来的浮土 */ float side = 0.0; if (uLane > 0.0 && bare > .3) { vec2 run = uStreet.zw - uStreet.xy; float reach = length(run); run /= reach; vec2 from = vWp.xz - uStreet.xy; float s = dot(from, run), off = (from.x * run.y - from.y * run.x) / uLane; if (s > -8.0 && s < reach + 8.0 && abs(off) < 1.4) { float streak = textureLod(uEarthD, vec2(off * .31, s * .0045), 1.0).g + textureLod(uEarthD, vec2(off * .83 + .4, s * .011), 1.0).g - 2.0 * mud.g; float t = abs(off) + (big - .85) * .55; float mid = smoothstep(.62, .18, t); side = smoothstep(.55, .95, t); vec3 flat1 = mix(c, mud * 1.34, .30); c = mix(c, flat1, mid); c *= 1.0 + .20 * mid - .38 * side + clamp(streak * 1.5, -.12, .12) * (1.0 - .5 * side); c = mix(c, c * vec3(.94, .97, 1.0), side * .6); } }
       float drift = smoothstep(.10, .42, land.r + (tuft - .5) * .30 + (big - .85) * .25) * bare * (1.0 - g); c = mix(c, mud * vec3(1.36, 1.28, 1.14), drift * .42);
       /* 近处散着的小石子 */ if (away < 16.0) { vec2 cell = gp / .17; vec2 id = floor(cell); vec2 h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5453); vec2 p = (cell - id - .25 - h * .5) * .17; float r = (.006 + .022 * h.x * h.y) * (1.0 + .5 * side); float d = length(p * vec2(1.0, 1.25)); float on = step(.50 - .30 * max(side, drift), fract(h.x * 7.3 + h.y * 3.1)) * smoothstep(16.0, 8.0, away) * (1.0 - g * .8); c *= 1.0 - .35 * on * smoothstep(r * 1.7, r, length(p - vec2(-.3, -.4) * r)); c = mix(c, vec3(.36, .33, .28) * (.6 + h.y * .7), on * smoothstep(r, r * .8, d)); }
-      c = mix(c, c * vec3(.55, .52, .48), wet * .75); c *= 1.0 - .46 * land.r; diffuseColor.rgb *= mix(vec3(dot(c, vec3(.33))), c, .9);`],
+      c = mix(c, c * vec3(.55, .52, .48), wet * .75); c *= 1.0 - .46 * fake * land.r; diffuseColor.rgb *= mix(vec3(dot(c, vec3(.33))), c, .9);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(1.0, .62, wet);'],
     SOIL_TINT,
     ['#include <normal_fragment_maps>', `{ vec2 k = mix(texture2D(uEarthN, gp / 3.0).xy, texture2D(uGrassN, gp / 2.5).xy, g) * 2.0 - 1.0; normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, -k.y, 0.0)).xyz * .75); }`],
