@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteBar from '../../components/SiteBar.astro';
 import CityPlan from '../../components/CityPlan.astro';
 import CityCompare from '../../components/CityCompare.astro';
+import CityAfter from '../../components/CityAfter.astro';
 import '../../styles/event-page.css';
 import '../../styles/city.css';
 import '../../styles/city-walk.css';
@@ -30,6 +31,8 @@ const spots = [
   ...city.rivers.map((river, i) => ({ id: `r${i}`, name: river.name, text: river.text, kind: 'water' as CityKind, from: river.from })),
   ...city.grids.map((grid, i) => ({ id: `g${i}`, name: grid.name, text: grid.text, kind: 'ward' as CityKind, from: grid.from })),
 ];
+const real = Boolean(city.walk?.real);
+const enterWord = real ? '走进园里' : '走进城里';
 const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name === spot.name && other.text === spot.text) === i);
 ---
 
@@ -52,7 +55,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
             <button type="button" data-view="model" aria-pressed="false">立体模型</button>
           </div>
           {city.today && <label class="cp-check"><input type="checkbox" data-today-toggle />{city.today.name}</label>}
-          {city.walk && <button type="button" class="cp-enter" data-walk>走进城里</button>}
+          {city.walk && <button type="button" class="cp-enter" data-walk>{enterWord}</button>}
           <button type="button" class="cp-home" data-model-home hidden>回到全景</button>
         </div>
         <div class="cp-view">
@@ -60,7 +63,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
           <div class="cp-model" data-model hidden></div>
         </div>
         <p class="cp-key">{kinds.map((kind) => <span class={`is-${kind}`}>{KIND_LABEL[kind]}</span>)}<span class="is-new">红边：这一步新建</span></p>
-        <p class="cp-hint" data-model-hint hidden>拖动转方向，滚轮或双指放大。城墙、房屋的高度放大了许多，房屋样子只表示那里是什么地方，不是逐座复原。</p>
+        <p class="cp-hint" data-model-hint hidden>拖动转方向，滚轮或双指放大。{real ? '楼和墙的高度放大了，样子只表示那里有什么；要看细处，点「走进园里」。' : ''}{!real && <>城墙、房屋的高度放大了许多，房屋样子只表示那里是什么地方，不是逐座复原。</>}</p>
       </div>
 
       <aside class="cp-side">
@@ -104,10 +107,12 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
       </dl>
     </section>
 
-    <section class="ep-section">
+    {real && <CityAfter />}
+
+    {!real && <section class="ep-section">
       <h2>同一把尺子比大小<span>各城最盛时的城墙，按同一比例画，每格两公里；红色是宫城</span></h2>
       <CityCompare current={city.name} />
-    </section>
+    </section>}
 
     <section class="ep-section">
       <h2>尺寸和依据</h2>
@@ -120,6 +125,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
   </article>
 
   <script>
+    import { forModel } from '../../lib/timeline/city-real';
     import { isDownloadFailure } from '../../lib/timeline/load-failure';
     import type { City3D } from '../../lib/timeline/city3d';
     import { readHash, type City, type WalkView } from '../../lib/timeline/city-model';
@@ -221,7 +227,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
       try {
         const { createCity3D } = await import('../../lib/timeline/city3d');
         show('model');
-        view = createCity3D(model, city, { onPick: (id) => pick(id) });
+        view = createCity3D(model, forModel(city), { onPick: (id) => pick(id) });
         view.setStep(step);
         view.setToday(Boolean(today?.checked));
         if (spot) view.select(spot, false);
@@ -237,7 +243,7 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
     $('[data-model-home]').addEventListener('click', () => view?.home());
 
     // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
-    let coming = false;
+    let coming = false; const said0 = enter?.textContent ?? '走进城里';
     const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter, bridge = false) => {
       if (!enter || coming) return;
       coming = true;
@@ -248,11 +254,13 @@ const listed = spots.filter((spot, i) => spots.findIndex((other) => other.name =
       try {
         const { openCityWalk } = await import('../../lib/timeline/city-walk');
         const other = bridge ? await import('../../lib/timeline/walk-hongqiao') : null;
-        const site = other?.HONGQIAO ?? city;
+        const yard = city.walk?.real ? await import('../../lib/timeline/walk-ymy') : null;
+        const site = other?.HONGQIAO ?? yard?.realSize(city) ?? city;
         if (other) arrive.view ??= other.FIRST;
+        if (yard && step > 0) arrive.view ??= yard.YMY_FIRST;
         const walk = openCityWalk(site, bridge ? 0 : step, (at) => { if (!bridge) go(at); (from?.isConnected ? from : enter).focus(); }, arrive);
         if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
-        enter.textContent = '走进城里';
+        enter.textContent = said0;
       } catch (error) {
         console.error(error);
         enter.textContent = isDownloadFailure(error) ? '没下载成功，刷新页面再试' : '这台设备打不开街景';

@@ -1,6 +1,6 @@
 // 碰撞和推门的规矩，再查几座城的房子进不进得去。
 import { describe, expect, it } from 'vitest';
-import { CITIES } from '../../src/lib/timeline/cities';
+import { CAPITALS } from '../../src/lib/timeline/cities';
 import { Blocks, pushDoors } from '../../src/lib/timeline/walk-space';
 import { roomy } from './walk-rooms';
 
@@ -20,4 +20,4 @@ describe('碰撞按高度算', () => {
 });
 
 const elsewhere = ['隋唐长安', '临安', '建康', '汴京', '隋唐洛阳', '北京'];
-roomy(CITIES.map((city) => city.name).filter((name) => !elsewhere.includes(name)));
+roomy(CAPITALS.map((city) => city.name).filter((name) => !elsewhere.includes(name)));

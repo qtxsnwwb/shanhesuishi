@@ -1,9 +1,9 @@
 ---
 /* 同一把尺子比大小：各城最盛时的外墙和宫城，同一比例，每格两公里。 */
-import { CITIES, cityPath, type Point } from '../lib/timeline/cities';
+import { CAPITALS, cityPath, type Point } from '../lib/timeline/cities';
 
 const { current } = Astro.props as { current?: string };
-const boxes = CITIES.map(({ compare }) => {
+const boxes = CAPITALS.map(({ compare }) => {
   const xs = compare.outline.map(([x]) => x); const ys = compare.outline.map(([, y]) => y);
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 });
@@ -13,7 +13,7 @@ const path = (points: Point[]) => `M${points.map((point) => point.join(' ')).joi
 ---
 
 <ul class="cp-compare">
-  {CITIES.map((city, i) => {
+  {CAPITALS.map((city, i) => {
     const { x, y, w, h } = boxes[i];
     const [px, py, pw, ph] = city.compare.palace;
     return (

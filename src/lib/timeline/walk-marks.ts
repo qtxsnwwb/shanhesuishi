@@ -11,14 +11,15 @@ import type { Signed } from './walk-signs';
 
 /** box：中心 x、z，宽、深；top 是顶面多高，low 是底面，turn 是自己再转多少，ramp 是坡（见 Blocks.add）。roof 是带坡的屋面（见 Blocks.roof）。 */
 export type Solid = { box?: [number, number, number, number]; roof?: [number, number, number, number]; top: number; low?: number; turn?: number; ramp?: boolean; eave?: number; half?: number; round?: boolean };
-const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing' };
+const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing', 圆明园: 'yuanmingyuan' };
 const shelf: { now: Kit | null } = { now: null };
 /** 有地标数据的城才下载；还没登记的城没有文件。 */
 export const marksFile = (city: City) => (city.walk?.marks?.length && FILES[city.name] ? `marks/${FILES[city.name]}` : null);
 export const loadMarks = async (city: City) => { const file = marksFile(city); return file ? loadKit(file) : null; };
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
 
-const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));
+/** 一件零件的各种料子，没有这件就是空的。 */
+export const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));
 /** 这一步有哪些地标，零件齐了的才算。 */
 export const marksOf = (city: City, step: number) => (city.walk?.marks ?? []).filter((mark) => isLive(mark, step) && piecesOf(mark.part).length > 0);
 

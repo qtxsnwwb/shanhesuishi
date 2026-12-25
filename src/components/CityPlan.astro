@@ -11,6 +11,7 @@ const anchor = { n: 'middle', s: 'middle', w: 'end', e: 'start' };
 const shift = { n: [0, -1], s: [0, 1], w: [-.6, 0], e: [.6, 0] };
 const north = [bx + bw - bw * .05, by + bh * .035];
 const scaleY = by + bh - bh * .02;
+const [ruler, rule] = bw < 2000 ? [100, '100 米'] : [2000, '2 公里'];
 ---
 
 <svg class="cp-map" viewBox={city.box.join(' ')} role="group" aria-label={`${city.title}平面图`} style={`--uw:${bw / 100}px;--uh:${bh / 100}px`}>
@@ -43,8 +44,8 @@ const scaleY = by + bh - bh * .02;
   })}
   {city.today && <text class="cp-today-name" x={city.today.at[0]} y={city.today.at[1]} data-today hidden>{city.today.label}</text>}
   <g class="cp-scale" aria-hidden="true">
-    <path d={`M${bx + bw * .03} ${scaleY - bh * .008}V${scaleY}h2000v${-bh * .008}`} />
-    <text x={bx + bw * .03 + 1000} y={scaleY} dy="-.8em">2 公里</text>
+    <path d={`M${bx + bw * .03} ${scaleY - bh * .008}V${scaleY}h${ruler}v${-bh * .008}`} />
+    <text x={bx + bw * .03 + ruler / 2} y={scaleY} dy="-.8em">{rule}</text>
     <circle cx={north[0]} cy={north[1] + bw * .026} r={bw * .046} />
     <text x={north[0]} y={north[1]}>北</text>
     <path class="is-arrow" d={`M${north[0]} ${north[1] + bw * .022}l${bw * .013} ${bw * .042}h${-bw * .026}z`} />

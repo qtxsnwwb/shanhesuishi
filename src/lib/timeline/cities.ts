@@ -6,6 +6,8 @@ export * from './city-model';
 
 const files = import.meta.glob('../../cities/*.json', { eager: true, import: 'default' }) as Record<string, City>;
 export const CITIES: City[] = Object.values(files).sort((a, b) => a.order - b.order);
+/** 只要都城，不要圆明园这样按真实大小做的园子（它没有城墙、街坊，也不比大小）。 */
+export const CAPITALS = CITIES.filter((city) => !city.walk?.real);
 export const cityPath = (name: string) => `/c/${name}/`;
 /** 这件事在哪座城的第几步（从 1 数起）。 */
 export const citiesForEvent = (title: string): Array<{ city: City; step: number }> => CITIES.flatMap((city) => {
@@ -18,5 +20,5 @@ export const citiesForDynasty = (name: string) => CITIES.filter((city) => city.d
 export const cityIndex = (): SystemIndex => CITIES.map((city) => {
   const words: Record<string, [number, string]> = {};
   [...city.zones, ...city.rivers, ...city.gates].forEach(({ name, from }) => { words[name] ??= [from + 1, city.steps[from].title]; });
-  return { name: city.title, kind: '都城', href: cityPath(city.name), words };
+  return { name: city.title, kind: city.walk?.real ? '皇家园林' : '都城', href: cityPath(city.name), words };
 });

@@ -66,6 +66,8 @@ export type City = {
   steps: CityStep[];
   /** 能走进去的城才有：从哪进城、每一步的短名、城门和街道的说明。 */
   walk?: {
+    /** 按真实大小做，街景不缩小七倍（见 city-real.ts）。 */
+    real?: true;
     /** 从首页、目录直接走进去时，先看哪一步；封面图也是这一步（public/cities/城名.jpg）。 */
     show: number;
     /** 从哪进城；每一步不一样就写数组。 */
@@ -103,7 +105,7 @@ export type City = {
   };
   /** 比大小那一栏用：最盛时的外墙和宫城。 */
   compare: { outline: Point[]; palace: [number, number, number, number]; size: string; step: number };
-  sizes: Array<{ what: string; value: string; basis: '实测' | '文献' | '约数' }>;
+  sizes: Array<{ what: string; value: string; basis: '实测' | '文献' | '约数' | '示意' }>;
   /** 屋顶颜色：青灰瓦或黄琉璃。 */
   roof?: 'grey' | 'yellow';
   note: string;

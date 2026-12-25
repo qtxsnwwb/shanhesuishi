@@ -12,7 +12,7 @@ export const systemsForEvent = (title: string): Array<{ topic: SystemTopic; step
   return step > 0 ? [{ topic, step }] : [];
 });
 /** 检索用：图里出现的机构、考试、税目、军队名，对应到第几期（同名取最早一期）。 */
-export type SystemIndex = Array<{ name: string; href: string; kind?: '制度' | '世系' | '都城'; words: Record<string, [step: number, stage: string]> }>;
+export type SystemIndex = Array<{ name: string; href: string; kind?: '制度' | '世系' | '都城' | '皇家园林'; words: Record<string, [step: number, stage: string]> }>;
 export const systemIndex = (): SystemIndex => SYSTEM_TOPICS.map((topic) => {
   const words: Record<string, [number, string]> = {};
   topic.stages.forEach((stage, i) => {

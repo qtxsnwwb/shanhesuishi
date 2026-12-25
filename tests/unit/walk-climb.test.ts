@@ -1,6 +1,6 @@
 // 屋顶、墙头踩得准；檐下跳得出去；城墙、城楼顺着马道走得上去。
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CITIES } from '../../src/lib/timeline/cities';
+import { CAPITALS } from '../../src/lib/timeline/cities';
 import { Blocks, gatePoint, runLength, STEP } from '../../src/lib/timeline/walk-space';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
 
@@ -40,7 +40,7 @@ const stroll = (world: WalkWorld, a: [number, number], b: [number, number], high
   return false;
 };
 
-describe.each(CITIES.map((city) => [city.name, city] as const))('%s的城楼上得去', (_, city) => {
+describe.each(CAPITALS.map((city) => [city.name, city] as const))('%s的城楼上得去', (_, city) => {
   // 每座城查三步：头一步、中间、最后一步。
   it.each([...new Set([0, Math.floor((city.steps.length - 1) / 2), city.steps.length - 1])].map((step) => [step + 1, step] as const))('第 %i 步', async (_n, step) => {
     const world = buildWorld(city, step); const gates = world.runs.flatMap((run) => run.openings).filter((opening) => opening.kind === 'city' || opening.kind === 'palace').length; const lost: string[] = [];

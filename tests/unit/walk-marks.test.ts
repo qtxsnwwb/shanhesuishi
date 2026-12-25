@@ -6,6 +6,7 @@ import { readKit, unpack, type Kit } from '../../src/lib/timeline/walk-kit';
 import { marksFile, marksOf, useMarks, type Solid } from '../../src/lib/timeline/walk-marks';
 import { gatePoint, SHRINK, toWalk } from '../../src/lib/timeline/walk-space';
 import { buildWorld } from '../../src/lib/timeline/walk-world';
+import { buildYmy, isYmy, realSize } from '../../src/lib/timeline/walk-ymy';
 
 const path = (city: City) => `public/walk/${marksFile(city)}.bin`;
 const kits = new Map<string, Kit>();
@@ -18,7 +19,7 @@ beforeAll(() => {
 });
 afterAll(() => useMarks(null));
 
-const cities = CITIES.filter((city) => city.walk?.marks?.length).map((city) => [city.name, city] as const);
+const cities = CITIES.filter((city) => city.walk?.marks?.length).map((city) => [city.name, realSize(city)] as const);
 describe.each(cities)('%s的地标', (_, city) => {
   const marks = city.walk!.marks!; const zones = new Set(city.zones.map((zone) => zone.name)); const gates = new Set([...city.gates, ...(city.walk!.gates ?? [])].map((gate) => gate.name));
 
@@ -44,7 +45,7 @@ describe.each(cities)('%s的地标', (_, city) => {
   // 每个年代搭一遍；这一步没有地标就跳过。
   it.each(city.steps.map((step, i) => [i + 1, step.title, i] as const).filter(([, , i]) => marks.some((mark) => isLive(mark, i))))('第 %i 步「%s」立得下、走得到、上得去', async (_n, _t, step) => {
     await new Promise((done) => { setTimeout(done, 5); });
-    useMarks(await open(city)); const kit = kits.get(city.name)!; const live = marksOf(city, step); const world = buildWorld(city, step); const { blocks } = world; const wrong: string[] = [];
+    useMarks(await open(city)); const kit = kits.get(city.name)!; const live = marksOf(city, step); const world = isYmy(city) ? buildYmy(city, step) : buildWorld(city, step); const { blocks } = world; const wrong: string[] = [];
     expect(live.length).toBe(marks.filter((mark) => isLive(mark, step)).length);
     blocks.doors.forEach((door) => { door.block.off = true; });
     // 每一座都真的立上了：场景里找得到它挂着的零件。
