@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dress } from './city-model';
+import { stuffOf, weave } from './walk-cloth';
 import { loadKit, type Kit } from './walk-kit';
 import type { Court } from './walk-precinct';
 import { ghost } from './walk-shade';
@@ -21,7 +22,7 @@ export const HEROES: Hero[] = [
 ];
 export const heroOf = (id: string | null | undefined) => HEROES.find((one) => one.id === id) ?? HEROES[0];
 
-type Figure = { kit: Kit; map: THREE.Texture; relief: THREE.Texture };
+type Figure = { name: string; kit: Kit; map: THREE.Texture; relief: THREE.Texture };
 export type Cast = { dress: Dress; hero: Hero; body: Figure; head: Figure; /** 一片片头发共用的贴图。 */ hair: THREE.Texture; folk: Partial<Record<Folk, { body: Figure; heads: Figure[]; /** 戴帽子的都用同一种梳法。 */ manes: Figure[]; tint: number }>> };
 export type Folk = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder' | 'farmer' | Court;
 
@@ -33,7 +34,7 @@ function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
     const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(`${base()}${name}_c.webp`), loader.loadAsync(`${base()}${name}_n.webp`)]); if (!kit) throw new Error(name);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
-    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { kit, map, relief };
+    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { name, kit, map, relief };
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
 }
@@ -83,7 +84,8 @@ const NO_TINT: [string, string] = ['#include <color_fragment>', ''];
 function skinOf(figureOf: Figure, name: string, extra: Extra = {}, dye = 0xffffff, skin?: THREE.Color) {
   const material = new THREE.MeshStandardMaterial({ map: figureOf.map, normalMap: figureOf.relief, roughness: .82, side: THREE.DoubleSide });
   const tone: Array<[string, string]> = extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= vTone;']] : [];
-  return coat(material, `folk-${name}`, { head: extra.head, vertex: extra.vertex, pixel: `uniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', DYE], NO_TINT, ['#include <normal_fragment_maps>', RELIEF], ...tone] });
+  const cloth = weave(stuffOf(figureOf.name));
+  return coat(material, `folk-${name}`, { head: `${cloth.head}${extra.head ?? ''}`, vertex: [cloth.vertex, ...(extra.vertex ?? [])], pixel: `#define FOLK_SELF\n${cloth.pixel}uniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { ...cloth.uniforms, uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', `${DYE}\n${cloth.dye}`], NO_TINT, cloth.gloss, cloth.soft, ['#include <normal_fragment_maps>', `${RELIEF}\n${cloth.relief}`], ...tone] });
 }
 /** 脸：明暗存在点上；第二张图的蓝色格记着哪里湿润（眼珠、嘴唇），那里亮一些。 */
 const INK = 0x65594f; const WET: [string, string] = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .14, texture2D(normalMap, vNormalMapUv).b);'];
