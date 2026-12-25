@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { facadeSkin } from './walk-facade';
 import type { Era, Paint } from './walk-parts';
+import { loadScan, restScan, scanPaints, type Scan, type Tier } from './walk-scan';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
 export const AIR = {
@@ -91,21 +92,24 @@ export function mist(material: THREE.Material) {
 // ---------- 贴图 ----------
 const FLAT = ['earth', 'grass', 'rammed', 'brick', 'stone', 'plaster', 'tile', 'thatch', 'wood', 'bark', 'mat'] as const;
 type Name = (typeof FLAT)[number];
-export type Skins = Record<Name, { d: THREE.Texture; n: THREE.Texture }> & { wave: THREE.Texture; leaf: THREE.Texture; needle: THREE.Texture; strand: THREE.Texture; hide: THREE.Texture };
-let loading: Promise<Skins | null> | null = null;
+export type Skins = Record<Name, { d: THREE.Texture; n: THREE.Texture }> & { wave: THREE.Texture; leaf: THREE.Texture; needle: THREE.Texture; strand: THREE.Texture; hide: THREE.Texture; /** 扫描来的真材质；有它就不用上面那些程序画的。 */ scan?: Scan };
+let loading: Promise<Skins | null> | null = null; let common: Promise<[wave: THREE.Texture, leaf: THREE.Texture, needle: THREE.Texture, strand: THREE.Texture, hide: THREE.Texture]> | null = null;
 /** 贴图只下载一次；有一张没下载成就整套不用，下回再试。等过了 patience 毫秒也先不用，下载接着进行。 */
-export function loadSkins(small: boolean, patience = 8000): Promise<Skins | null> {
+export function loadSkins(small: boolean, tier: Tier | null = null, patience = tier ? 15000 : 8000): Promise<Skins | null> {
   const loader = new THREE.TextureLoader(); const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
   const one = (file: string, colour: boolean) => loader.loadAsync(base + file).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; });
-  loading ??= (async () => {
+  const shared = () => (common ??= Promise.all([one('wave_n.jpg', false), one('leaf.webp', true), one('needle.webp', true), one('strand.webp', true), one('props/hide.webp', true)]).catch((error) => { common = null; throw error; }));
+  /** 换上扫描材质的地方不下老贴图，只借席子那一张；扫描的没下载成，退回老的。 */
+  const real = async (): Promise<Skins | null> => { const [scan, [wave, leaf, needle, strand, hide], d, n] = await Promise.all([loadScan(tier!, small), shared(), one('mat_d.webp', true), one('mat_n.jpg', false)]); if (!scan) return null; const { all } = scan; return { earth: all.earth, grass: all.grass, rammed: all.rammed, brick: all.brick, stone: all.stone, plaster: all.lime, tile: all.tile, thatch: all.thatch, wood: all.wood, bark: all.bark, mat: { d, n }, wave, leaf, needle, strand, hide, scan }; };
+  const old = () => (loading ??= (async () => {
     const pairs = await Promise.all(FLAT.map(async (name) => { const [d, n] = await Promise.all([one(`${name}_d.webp`, true), one(`${name}_n.jpg`, false)]); return [name, { d, n }] as const; }));
-    const [wave, leaf, needle, strand, hide] = await Promise.all([one('wave_n.jpg', false), one('leaf.webp', true), one('needle.webp', true), one('strand.webp', true), one('props/hide.webp', true)]);
+    const [wave, leaf, needle, strand, hide] = await shared();
     return { ...(Object.fromEntries(pairs) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), wave, leaf, needle, strand, hide };
-  })().catch(() => { loading = null; return null; });
-  return Promise.race([loading, new Promise<null>((done) => { setTimeout(() => done(null), patience); })]);
+  })().catch(() => { loading = null; return null; }));
+  return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), new Promise<null>((done) => { setTimeout(() => done(null), patience); })]);
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */
-export const restSkins = (skins: Skins) => { FLAT.forEach((name) => { skins[name].d.dispose(); skins[name].n.dispose(); }); [skins.wave, skins.leaf, skins.needle, skins.strand, skins.hide].forEach((texture) => texture.dispose()); };
+export const restSkins = (skins: Skins) => { FLAT.forEach((name) => { skins[name].d.dispose(); skins[name].n.dispose(); }); [skins.wave, skins.leaf, skins.needle, skins.strand, skins.hide].forEach((texture) => texture.dispose()); if (skins.scan) restScan(skins.scan); };
 
 // ---------- 着色用的几段 ----------
 /** 按朝向铺贴图：竖着的面横向顺着墙、竖向是高度；平着的面就用东西、南北。 */
@@ -250,7 +254,7 @@ export function richPaints(era: Era, skins: Skins, small: boolean, foliage: Pick
     ],
   });
   const pave = era === 'ming' ? 0xf6f2e8 : 0xf0e6d2;
-  return {
+  const made: Record<Paint, THREE.Material> = {
     earth: rammed(mat(), skins), brick: lay(mat(), 'brick', skins.brick, { unit: 2.4, bump: 1.1, tint: 0xf2f0ea, even: .4 }), tawny: lay(mat(), 'brick', skins.brick, { unit: 2.4, bump: 1.1, tint: 0xecd6b4, even: .5 }), buddha: niches(mat({ roughness: .62 })), redwall: lay(mat(), 'redwall', skins.plaster, { unit: 3.6, bump: .8, tint: 0xa8463a, even: .35 }), white: lay(mat(), 'white', skins.plaster, { unit: 3, bump: .7, tint: 0xf1e8d6, even: .4, extra: `c = mix(vec3(.50, .45, .365), c, .5); if (layFlat && layN.y < 0.0) { float plank = fract(vWp.x / .32); c = ${era === 'ming' ? 'vec3(.05, .13, .115)' : 'vec3(.20, .115, .07)'} * (.8 + .5 * wide) * mix(.35, 1.0, smoothstep(0.0, .07, plank) * smoothstep(1.0, .93, plank)); }` }),
     stone: lay(mat({ roughness: .84 }), 'stone', skins.stone, { unit: 2.4, bump: 1, tint: pave, even: .35, dirt: .5 }), thatch: lay(mat(two), 'thatch', skins.thatch, { unit: 1.5, bump: 1.3, dirt: .3 }), glaze: iron(mat({ roughness: .34 })), lime: lay(mat(), 'lime', skins.plaster, { unit: 3, bump: .5, tint: 0xf4efe2, even: .3, dirt: .4, curved: 'if (!layFlat) layAt.x = abs(layN.x) > abs(layN.z) ? vWp.z : vWp.x;' }),
     tile: tiled(mat({ ...two, roughness: .86 }), 'grey', skins, false), gold: tiled(mat({ ...two, roughness: .42 }), 'gold', skins, true), ridge: coat(mat({ color: 0x565d5f, roughness: .86 }), 'ridge', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float r = fract(vWp.y / .075); diffuseColor.rgb *= (.72 + .4 * smoothstep(0.0, .5, r)) * (.86 + .28 * fract(sin(floor(vWp.y / .075) * 37.7 + floor((vWp.x + vWp.z) / .24) * 11.3) * 4375.5)); }']] }),
@@ -264,4 +268,5 @@ export function richPaints(era: Era, skins: Skins, small: boolean, foliage: Pick
     hide: coat(mat(), 'hide', { head: 'varying vec2 vFur;', pixel: 'varying vec2 vFur; uniform sampler2D uFur;', uniforms: { uFur: { value: skins.hide } }, vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvFur = uv * 2.0;']], paint: [['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= texture2D(uFur, vFur).rgb * 1.15;']] }),
     water, lake, ...foliage,
   };
+  return skins.scan ? { ...made, ...scanPaints(era, skins.scan, { red: { ...face.grand, made: made.red }, shop: { ...face.plain, made: made.shop } }) } : made;
 }

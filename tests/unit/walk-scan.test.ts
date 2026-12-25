@@ -1,0 +1,35 @@
+import { existsSync, statSync, readdirSync } from 'node:fs';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { edged, guessTier, scanned } from '../../src/lib/timeline/walk-scan';
+import { stockClutter, strew } from '../../src/lib/timeline/walk-clutter';
+import type { Props } from '../../src/lib/timeline/walk-props';
+
+describe('扫描材质', () => {
+  it('独立显卡用高画质，主板自带的和手机用普通', () => {
+    for (const card of ['ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Direct3D11)', 'ANGLE (AMD, AMD Radeon RX 6700 XT Direct3D11)', 'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2)']) expect(guessTier(card, false), card).toBe('fine');
+    for (const card of ['ANGLE (Intel, Intel(R) UHD Graphics 730 Direct3D11)', 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)', 'ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)', 'Adreno (TM) 740', '']) expect(guessTier(card, false), card).toBe('plain');
+    expect(guessTier('NVIDIA GeForce RTX 4060', true)).toBe('plain');
+  });
+  it('眼下只有虹桥换了', () => { expect(scanned('虹桥')).toBe(true); expect(scanned('汴京')).toBe(false); });
+  it('方料每个角记下离边多远，圆的留空', () => {
+    const box = edged(new THREE.BoxGeometry(2, 1, 4)); const { edge, position } = box.attributes; expect(edge.count).toBe(position.count);
+    for (let i = 0; i < edge.count; i += 1) { expect(Math.abs(edge.getX(i))).toBeCloseTo(edge.getZ(i)); expect(Math.abs(edge.getY(i))).toBeCloseTo(edge.getW(i)); expect([.5, 1, 2]).toContain(edge.getZ(i)); }
+    const ball = edged(new THREE.IcosahedronGeometry(1, 2).toNonIndexed()); expect(ball.attributes.edge).toBeUndefined();
+  });
+  it('贴图齐全，普通档不到 4 兆，一共不到 10 兆', () => {
+    const at = 'public/walk/scan'; const sum = (dir: string) => readdirSync(dir).filter((name) => /\.\w+$/.test(name)).reduce((all, name) => all + statSync(`${dir}/${name}`).size, 0); const plain = sum(at);
+    expect(plain).toBeLessThan(4e6); expect(plain + sum(`${at}/fine`)).toBeLessThan(10e6); for (const name of ['earth', 'loose', 'brick', 'stone', 'rammed']) expect(existsSync(`${at}/fine/${name}_h.webp`)).toBe(true);
+  });
+});
+
+describe('过日子的零碎', () => {
+  it('放进物件库只放一次，每件都有形状', () => {
+    const props = { fine: new Map(), far: new Map(), kits: [], low: false } as unknown as Props; stockClutter(props); const first = props.fine.get('bit-stones'); stockClutter(props); expect(props.fine.get('bit-stones')).toBe(first);
+    props.fine.forEach((list, name) => list.forEach(({ shape }) => { expect(shape.attributes.position.count, name).toBeGreaterThan(8); expect(Array.from(shape.attributes.position.array).every(Number.isFinite), name).toBe(true); }));
+  });
+  it('挡人的大件不摆在不许摆的地方', () => {
+    const solids: number[][] = []; const blocks = { free: () => true, add: (x: number, z: number) => { solids.push([x, z]); } } as never; strew([{ x: 0, z: 10, turn: Math.PI, w: 10, d: 6 }], { chunk: () => ({}) as never, blocks, height: () => 0, keep: (_x, z) => z < 4 });
+    expect(solids.length).toBeGreaterThan(0); solids.forEach(([, z]) => expect(z).toBeGreaterThanOrEqual(4));
+  });
+});

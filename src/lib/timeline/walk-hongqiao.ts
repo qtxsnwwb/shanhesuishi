@@ -3,11 +3,13 @@
  *  桥长约 21 米、宽约 7.8 米是今人按画推算的；岸上的房屋、摊子、车船是示意。 */
 import * as THREE from 'three';
 import type { City, Point, Sign, WalkView } from './city-model';
+import { roofGrass, stockClutter, strew } from './walk-clutter';
 import { loadKit, type Kit } from './walk-kit';
 import { landMap } from './walk-land';
 import { massed, Chunk, hideSlot, hue, place, type Paint } from './walk-parts';
 import { luckAt, makeFine, setProp, setTree, useProps } from './walk-props';
 import { makeRooms } from './walk-rooms';
+import { edged } from './walk-scan';
 import { Blocks, inRing, SHRINK, STEP } from './walk-space';
 import { buildWorld, type Rich, type WalkWorld } from './walk-world';
 
@@ -71,6 +73,7 @@ const DROP = 2.47; export const TIDE = -DROP; const BANK = 0; const FLOOR = .34;
 const deck = (x: number) => .03 + 2.97 * (.5 + .5 * Math.cos(Math.PI * Math.min(1, Math.abs(x) / HALF)));
 
 export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
+  /** 换了扫描材质：石头、木头的棱算出磨损，再摆上过日子的零碎。 */ const real = Boolean(rich?.skins.scan); if (real) stockClutter(rich!.props);
   let near = (_x: number, _z: number) => false;
   const { soil: grid, place: spots } = kit.extra as unknown as Extra; const own: Array<{ dispose: () => void }> = [];
   const levels = kit.parts.soil.attributes.position; const raw = (i: number, k: number) => levels.getY(Math.max(0, Math.min(grid.h - 1, k)) * grid.w + Math.max(0, Math.min(grid.w - 1, i)));
@@ -84,7 +87,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
   blocks.deep = -4;
   const paintOf = (name: Paint, shape: THREE.BufferGeometry) => (shape.attributes.color ? hue(paints[name]) : paints[name]);
   const solid = (mesh: THREE.Mesh, cast = true) => { mesh.castShadow = cast; mesh.receiveShadow = true; group.add(mesh); return mesh; };
-  const pieces = (head: string) => Object.entries(kit.parts).filter(([name]) => name.startsWith(head)).map(([name, shape]) => ({ name: name.slice(head.length).split('|')[0], paint: name.split('|')[1] as Paint, shape }));
+  const pieces = (head: string) => Object.entries(kit.parts).filter(([name]) => name.startsWith(head)).map(([name, shape]) => ({ name: name.slice(head.length).split('|')[0], paint: name.split('|')[1] as Paint, shape: real && /\|(stone|timber)$/.test(name) ? edged(shape) : shape }));
 
   // ---- 地面、水面 ----
   const span = (cuts: Array<[from: number, to: number, step: number]>) => { const line = cuts.flatMap(([from, to, step]) => Array.from({ length: Math.round((to - from) / step) }, (_, i) => from + i * step)); return [...line, cuts[cuts.length - 1][1]]; };
@@ -133,6 +136,13 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
   const barge = (x: number, z: number, turn: number, tilt: number) => { const at = place(x, TIDE + .04, z, turn); const home = chunk(x, z); setProp(home, 'barge', at); setProp(home, 'barge-rudder', new THREE.Matrix4().multiplyMatrices(at, place(0, 1.7, -8.88))); setProp(home, 'barge-mast', new THREE.Matrix4().multiplyMatrices(at, place(0, 2.92, 1.55)).multiply(new THREE.Matrix4().makeRotationX(tilt))); if (!tilt) setProp(home, 'barge-stays', at); blocks.add(x, z, 3.5, 15.5, TIDE + 1, turn, TIDE - 1); };
   barge(7.4, 14.5, 0, 0); barge(7.5, 34, Math.PI, 0); barge(-1.4, 13.5, Math.PI, -1.28); barge(-7.4, -30, 0, 0); setProp(chunk(-6.6, 24), 'skiff', place(-6.6, TIDE + .04, 24, .2)); blocks.add(-6.6, 24, 1.5, 6.6, TIDE + .6, .2, TIDE - 1);
 
+  if (real) {
+    /** 路和水边不摆：桥头两条街、沿河的纤道、码头、去酒楼门口的一段。 */ const road = (x: number, z: number) => Math.abs(z) < 4.9 || (Math.abs(x) > 12 && Math.abs(x) < 18.3) || Math.abs(x) <= 12 || soil(x, z) < -.3;
+    strew([...houses.map(({ x, z, turn, size }) => ({ x, z, turn, w: 10.2 * size, d: 6.6 * size })), { x: sx, z: sz, turn: 0, w: 10.4, d: 6.6 }].filter(({ x, z }) => Math.abs(x) < 72 && Math.abs(z) < 62), { chunk, blocks, height, keep: road });
+    roofGrass(houses.filter(({ x, z }) => Math.abs(x) < 72 && Math.abs(z) < 62), kit.parts['house-瓦|tile'], chunk);
+    // 街上压出来的两道车辙。
+    for (const [x0, x1, z] of [[14.5, 76, 1.5], [14.5, 76, -1.9], [-76, -14.5, 1.7], [-76, -14.5, -1.6]]) { const rut = new THREE.PlaneGeometry(2.5, x1 - x0, 1, 20).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate((x0 + x1) / 2, 0, z); const { uv, position } = rut.attributes; for (let i = 0; i < uv.count; i += 1) { uv.setY(i, uv.getY(i) * (x1 - x0) / 11); position.setY(i, Math.max(-.05, soil(position.getX(i), position.getZ(i))) + .012); } own.push(rut); const mesh = new THREE.Mesh(rut, paints.track); mesh.receiveShadow = true; group.add(mesh); }
+  }
   near = showNear;
   houses.slice(0, 18).forEach(({ x, z, turn }) => lamps.push([x + Math.sin(turn) * 3.9 + Math.cos(turn) * 3.2, BANK + 2.9, z + Math.cos(turn) * 3.9 - Math.sin(turn) * 3.2, 1])); lamps.push([sx - 2.4, BANK + 2.9, sz + 4.2, 1], [sx + 2.4, BANK + 2.9, sz + 4.2, 1]);
 
