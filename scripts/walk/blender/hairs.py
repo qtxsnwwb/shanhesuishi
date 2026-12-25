@@ -27,7 +27,8 @@ def sheet(n, wide, tips, fade, seed, body=0., roots=(0., .0)):
         y0 = h * (1 - rng.uniform(*roots))
         y = y0 - t * (y0 - end)
         x = x0 + drift * t ** 2 + bend * np.sin(t * 5 + ph) + (w * .5 - x0) * fade * t ** 2.4
-        tone = int(np.clip(rng.normal(120, 34), 30, 235))
+        lane = i / n * 9 + drift / w * 3  # 一缕一缕有深有浅
+        tone = int(np.clip(rng.normal(118, 30) + 24 * np.sin(lane * 4.1 + 2.6 * np.sin(lane * 1.37)), 16, 250))
         thick = rng.uniform(1.6, 4.4)
         for k in range(39):
             r = thick * (1 - F(t[k], .72, 1.) * .8)
@@ -71,7 +72,7 @@ def main():
     out = np.dstack([g, g, g, np.asarray(a, 'f4') / 255])
     out[:256, 768:, :3] = .05
     Image.fromarray(np.round(out * 255).astype('u1'), 'RGBA').save(H.ROOT_ / 'work' / 'hair.png')
-    Image.fromarray(np.round(out * 255).astype('u1'), 'RGBA').resize((512, 512), Image.LANCZOS).save(Path(__file__).resolve().parents[3] / 'public' / 'walk' / 'heads' / 'hair.webp', quality=88, exact=True)
+    Image.fromarray(np.round(out * 255).astype('u1'), 'RGBA').resize((1024, 1024), Image.LANCZOS).save(Path(__file__).resolve().parents[3] / 'public' / 'walk' / 'heads' / 'hair.webp', quality=60, alpha_quality=60, method=6, exact=True)
     print('头发贴图好了')
 
 

@@ -1,6 +1,7 @@
 """六张脸：真人比例的底模（human.py）、画好的妆面（face.py），再加眼珠、睫毛、一片片的头发，打包成网页的零件。
 用法：先 python hairs.py、python face.py，再 blender -b --factory-startup -P heads.py -- only=lady
 坐标以两眼中间为原点，脸朝 -y；写出去时摆到身子上（EYE_AT）。"""
+import json
 import math
 import sys
 from pathlib import Path
@@ -26,7 +27,9 @@ def head(key):
     import bmesh  # 脖子根往肩膀张开的那圈会伸到衣领外头，裁掉
     b = bmesh.new()
     b.from_mesh(ob.data)
-    wide = lambda f: (lambda c: (c.z < -.105 and abs(c.x) > .062) or (c.z < -.135 and c.y > .080 and abs(c.x) > .030) or (c.z < -.150 and c.y > .080))(f.calc_center_median())
+    slim = json.loads((Path(__file__).parent / 'faces.json').read_text('utf8'))[key].get('style', {}).get('neck', 0)
+    edge = .062 if not slim else .056 * (1 - slim) + .002
+    wide = lambda f: (lambda c: (c.z < -.105 and abs(c.x) > edge) or (c.z < -.135 and c.y > .080 and abs(c.x) > .030) or (c.z < -.150 and c.y > .080))(f.calc_center_median())
     bmesh.ops.delete(b, geom=[f for f in b.faces if wide(f)], context='FACES')
     b.to_mesh(ob.data)
     b.free()
@@ -50,11 +53,11 @@ def eyes(d):
     for s in (1, -1):
         at = len(v)
         for i in range(rows + 1):
-            a = i / rows * math.radians(78)
+            a = i / rows * min(math.radians(78), math.asin(min(1, .0185 / r)))
             for k in range(cols):
                 b = k / cols * 2 * math.pi
                 px, pz = math.sin(a) * math.cos(b), math.sin(a) * math.sin(b)
-                bulge = 1 + .030 * float(F.st(math.sin(a) * r * 1000, 7.0, 3.0))
+                bulge = 1 + (.030 if r < .0195 else .018) * float(F.st(math.sin(a) * r * 1000, 7.0, 3.0))
                 v.append((s * x + px * r, y - math.cos(a) * r * bulge, z + pz * r))
         for i in range(rows):
             for k in range(cols):
@@ -68,6 +71,12 @@ def eyes(d):
             u = ((v[i][0] - s * x) * 1000 + s * .35 + 13) / 26
             t = ((v[i][2] - z) * 1000 - .9 + 13) / 26  # 黑眼珠抬一点，让上眼皮盖住一线，不瞪眼
             uv.append((E0 + np.clip(u, .02, .98) * (E1 - E0), E2 + np.clip(t, .02, .98) * (E3 - E2)))
+    if 'plug' in d.files:
+        p, at, n = d['plug'], len(v), len(d['plug'])
+        v = np.concatenate([v, p + A(0, 0, .0022), p - A(0, 0, .0022)])
+        for i in range(n - 1):
+            f.append([at + i, at + n + i, at + n + i + 1, at + i + 1])
+            uv += [(.30, .50)] * 4  # 头皮那一片：深色、不反光
     return lay(make('eyes', v, f), uv)
 
 
@@ -353,7 +362,43 @@ def tail(h, root, up, z1, n=16, r=.020, wide=.030, back=.055, sway=.0):
         ring_ = A(math.cos(a), math.sin(a) * .8, 0) * r * (1 if i % 3 else .4)
         low = z1 + h.rng.uniform(-.02, .06)
         pts = [root + ring_ * .5, root + up * .35 + ring_ * .9 + A(0, back * .25, 0), root + up * .5 + ring_ * 1.25 + A(sway * .2, back * .75, -.004), root + ring_ * 1.45 + A(sway * .5, back * 1.15, -.055), A(0, 0, 0) + root + ring_ * 1.5 + A(sway, back * 1.25, -.16), A(ring_[0] * 1.6 + sway, root[1] + back * 1.15 + ring_[1], (low + root[2] - .16) / 2), A(ring_[0] * 1.1 + sway, root[1] + back * 1.0 + ring_[1], low)]
-        h.card(pts, [wide * .5, wide * .9, wide * 1.1, wide * 1.05, wide * .7], out=A(math.cos(a), math.sin(a) + .5, .1), cell=(0, 1, 1)[i % 3], v=(.0, 1.), seg=10)
+        h.card(pts, [wide * .5, wide * .9, wide * 1.1, wide * 1.05, wide * .7], out=A(math.cos(a), math.sin(a) + .5, .1), cell=(0, 1, 1)[i % 3], v=(.0, 1.), seg=12)
+
+
+def lock(h, path, wide=.014, n=3, jit=.0030, cells=(1, 1, 2), seg=10, face=None):
+    """一缕刘海或鬓发：n 片叠在一起，梢上散开。path 是正面看过去的（x，高，离皮肤多远）。"""
+    for i in range(n):
+        dx, dl = h.rng.normal(0, jit), .0016 * i
+        pts = []
+        for k, (x, z, out) in enumerate(path):
+            t = k / (len(path) - 1)
+            x_ = x + dx * (.4 + 1.6 * t)
+            edge = float(np.clip(x_, -.0655, .0655))
+            p = rim(h, edge, max(z, -.080))
+            pts.append(A(x_ + (x_ - edge) * .2, p[1] - out - dl, z + (h.rng.uniform(-.006, .007) if k == len(path) - 1 else 0)))
+        side = np.sign(path[-1][0] - path[0][0]) or 1
+        h.card(pts, np.array([.75, 1.05, 1.1, 1., .8, .55]) * wide * h.rng.uniform(.85, 1.15), out=face if face is not None else A(path[-1][0] * 11, -1, .12), cell=cells[i % len(cells)], v=(.0, 1.), seg=seg)
+
+
+def both(h, path, **k):
+    for s in (1, -1):
+        lock(h, [(s * x, z, o) for x, z, o in path], **k)
+
+
+def side(h, z1, wide=.013):
+    """耳朵前面那一小片鬓角，免得太阳穴光着一块。"""
+    for s in (1, -1):
+        for i in range(6):
+            y = -.004 + .0062 * i
+            a = h.on(A(s * .078, y - .010 - h.c[1], .040 - h.c[2]), .006)
+            b = h.on(A(s * .080, y - h.c[1], .012 - h.c[2]), .004)
+            c = h.on(A(s * .080, y + .002 - h.c[1], -.012 - h.c[2]), .003)
+            low = z1 + abs(i - 3) * .005 + h.rng.uniform(-.004, .004)
+            e = h.on(A(s * .078, y + .003 - h.c[1], low - h.c[2]), .002)
+            h.card([a, b, c, e], [wide * .9, wide * 1.2, wide, wide * .4], out=A(s, -.35, 0), cell=1, v=(.0, 1.), seg=7)
+
+
+LOW = {'scholar': -.009, 'ranger': -.010, 'noble': -.009, 'lady': -.009, 'swords': -.008, 'girl': -.008}  # 六个主角的发际线放低一点（米）
 
 
 WOMEN = ('lady', 'swords', 'girl')
@@ -377,70 +422,81 @@ def dress_hair(key, ob, rough=0):
     if key == 'monk':
         return None, None
     h = Hair(ob, sum(map(ord, key)), rough)
+    low = LOW.get(key, 0.)
     if key in ('porter', 'guard', 'elder'):  # 戴着帽子、头巾的，只要鬓角和后颈
         comb(h, f, h.on(A(0, .055, .080), .004), puff=.004)
         if key == 'elder':
             whiskers(h)
-    elif key in ('scholar', 'ranger'):
+    elif key == 'scholar':  # 束髻，额前中分两小缕；要戴得下帽子，头顶不能太蓬
         knot = h.on(A(0, .055, .080), .006)
-        comb(h, f, knot, puff=.009 if key == 'scholar' else .016)
-        if key == 'scholar':
-            h.ribbon_ball(knot + A(0, .004, .020), .023, 12, .017, -.3, (1, 1, 1.15))
-            curtain(h, 1, .010, 3, .015, .020)
-            curtain(h, -1, -.030, 3, .016, .016)
-        else:
-            tail(h, knot + A(0, .004, .008), A(0, .01, .055), -.42, n=20)
-            curtain(h, 1, -.070, 3, .016, .012)
-            curtain(h, -1, -.045, 3, .017, .004)
-            wisp(h, -1, .056, .044, -.105, .012, 2)
-    elif key == 'noble':
-        knot = h.on(A(0, .060, .070), .006)
-        comb(h, f, knot, puff=.014, under=False)
+        comb(h, f, knot, puff=.009, low=low)
+        h.ribbon_ball(knot + A(0, .004, .020), .023, 12, .017, -.3, (1, 1, 1.15))
+        lock(h, [(-.006, .062, .001), (-.014, .058, .002), (-.029, .042, .003), (-.043, .014, .007), (-.052, -.022, .009), (-.050, -.058, .008)], wide=.010, n=3, cells=(1, 1, 2), seg=11)  # 两边长短不一的龙须
+        lock(h, [(.004, .062, .001), (.012, .058, .002), (.030, .043, .003), (.046, .020, .006), (.055, -.006, .007)], wide=.009, n=2, cells=(1, 2), seg=9)
+        both(h, [(.040, .050, .002), (.054, .036, .003), (.065, .012, .006), (.069, -.018, .005)], wide=.012, n=2)
+        side(h, -.022)
+    elif key == 'ranger':  # 高马尾，碎刘海往一边扫
+        knot = h.on(A(0, .055, .080), .008)
+        comb(h, f, knot, puff=.021, low=low, wide=.021)
+        h.ribbon_ball(knot + A(0, .008, .016), .023, 12, .017, -.3, (1, 1.05, 1.1))
+        tail(h, knot + A(0, .004, .008), A(0, .012, .050), -.44, n=22, r=.022, wide=.033, back=.060)
+        for x1, z1, r in ((.012, .016, .004), (.026, .010, .006), (.040, .000, .010), (.052, -.016, .014), (.061, -.040, .018)):
+            lock(h, [(-.014 + r, .066, .005), (-.002 + r, .064, .014), (x1 * .55, .050, .014), (x1 * .88, (z1 + .050) / 2, .010), (x1, z1, .005)], wide=.016, n=3, jit=.0036)
+        for x1, z1, r in ((-.030, .014, 0), (-.046, .000, .003), (-.058, -.022, .006), (-.065, -.052, .009)):
+            lock(h, [(-.014 - r, .066, .005), (-.024 - r, .062, .013), (x1 * .92, .044, .011), (x1 * 1.02, (z1 + .044) / 2, .008), (x1, z1, .005)], wide=.015, n=3, jit=.0032)
+        side(h, -.030)
+    elif key == 'noble':  # 半披发，中分长刘海
+        knot = h.on(A(0, .060, .070), .008)
+        comb(h, f, knot, puff=.019, under=False, low=low, wide=.021)
         h.ribbon_ball(knot + A(0, .004, .016), .020, 11, .015, -.3, (1, 1, 1.1))
         fall(h, 13, -.50, top=.030, wide=.030, spread_=.066)
         for s in (1, -1):
-            drape(h, s, -.46)
-            curtain(h, s, -.095, 3, .015)
+            drape(h, s, -.46, wide=.028)
+        both(h, [(.002, .066, .005), (.016, .066, .016), (.040, .050, .016), (.060, .018, .012), (.069, -.020, .010), (.066, -.062, .009), (.062, -.100, .012)], wide=.017, n=4, seg=13)
+        both(h, [(.008, .066, .005), (.028, .060, .016), (.054, .034, .013), (.068, .002, .011), (.073, -.036, .009), (.070, -.074, .010)], wide=.017, n=3, seg=11)
+        both(h, [(.004, .064, .003), (.014, .056, .008), (.026, .036, .008), (.036, .012, .005)], wide=.008, n=2, cells=(2, 2), seg=7)
     elif key == 'lady':
-        knot = h.on(A(0, .070, .062), .010)
-        comb(h, f, knot, puff=.021, under=False, wide=.021)
+        knot = h.on(A(0, .070, .062), .012)
+        comb(h, f, knot, puff=.024, under=False, wide=.022, low=low)
         fall(h, 13, -.52, top=.022, wide=.030, spread_=.064)
         c = knot + A(0, -.004, .018)
         for s in (1, -1):  # 云髻：两边各一个高环，中间一团
             drape(h, s, -.48)
-            tube(h, [c + A(s * .006, .006, -.010), c + A(s * .030, .004, .022), c + A(s * .034, .002, .052), c + A(s * .014, .0, .066), c + A(s * .002, .004, .040), c + A(s * .004, .010, .0)], [.012, .0125, .012, .011, .010, .009], flat=(1, 1.35), turns=.6)
+            tube(h, [c + A(s * .006, .006, -.010), c + A(s * .030, .004, .022), c + A(s * .034, .002, .052), c + A(s * .014, .0, .066), c + A(s * .002, .004, .040), c + A(s * .004, .010, .0)], [.012, .0125, .012, .011, .010, .009], flat=(1, 1.35), turns=.6, seg=20)
             tube(h, [c + A(s * .010, .0, -.012), c + A(s * .046, .004, -.006), c + A(s * .056, .010, -.022), c + A(s * .034, .020, -.030), c + A(s * .006, .020, -.020)], [.010, .012, .012, .010, .007], flat=(1, 1.3), turns=.6)
-            curtain(h, s, -.085, 2, .013)
         h.ribbon_ball(c + A(0, .010, .004), .024, 12, .018, -.2)
-    elif key == 'swords':
-        knot = h.on(A(0, .052, .082), .008)
-        comb(h, f, knot, puff=.017)
-        tail(h, knot + A(0, .004, .010), A(0, .006, .062), -.50, n=22, r=.019, back=.060)
-        curtain(h, 1, -.050, 3, .014, .010)
-        curtain(h, -1, -.030, 3, .014, .004)
-        for s, x, z, l, w, c in ((1, .056, .040, -.100, .011, 2), (-1, .056, .040, -.090, .011, 2)):
-            wisp(h, s, x, z, l, w, c, curl=.007)
+        both(h, [(.002, .064, .005), (.014, .064, .015), (.034, .050, .016), (.053, .022, .012), (.064, -.010, .010), (.062, -.040, .008), (.054, -.062, .008)], wide=.016, n=4, seg=12)  # 八字刘海
+        both(h, [(.006, .066, .005), (.026, .061, .016), (.050, .038, .014), (.066, .008, .011), (.072, -.030, .009), (.069, -.074, .009)], wide=.017, n=3)
+        both(h, [(.003, .062, .003), (.010, .054, .007), (.020, .036, .007), (.031, .018, .005)], wide=.007, n=2, cells=(2, 2), seg=7)
+    elif key == 'swords':  # 高马尾，三七分
+        knot = h.on(A(0, .052, .082), .010)
+        comb(h, f, knot, puff=.021, low=low, wide=.021)
+        h.ribbon_ball(knot + A(0, .006, .018), .022, 12, .016, -.3, (1, 1.05, 1.15))
+        tail(h, knot + A(0, .004, .010), A(0, .008, .054), -.52, n=24, r=.021, wide=.032, back=.064)
+        part = .016
+        for d, x1, z1 in ((0, -.040, .018), (.004, -.054, -.006), (.008, -.063, -.036), (.012, -.068, -.078)):  # 大的一边，盖过额头
+            lock(h, [(part - d, .066, .005), (part - .014 - d, .066, .015), (x1 * .55, .052, .016), (x1 * .90, .028 - d, .012), (x1 * 1.02, (z1 + .02) / 2, .009), (x1 * .96, z1, .007)], wide=.017, n=3, seg=12)
+        for d, x1, z1 in ((0, .050, .006), (.004, .062, -.024), (.008, .067, -.070)):
+            lock(h, [(part + d, .066, .005), (part + .014 + d, .062, .013), (x1 * .92, .040, .012), (x1 * 1.03, (z1 + .03) / 2, .009), (x1 * .97, z1, .007)], wide=.015, n=3, seg=11)
+        side(h, -.040)
     elif key == 'girl':
         for s in (1, -1):
             drape(h, s, -.36)
-        knots = [h.on(A(s * .052, .030, .070), .008) for s in (1, -1)]
-        comb(h, f, h.on(A(0, .060, .060), .010), puff=.016, under=False, wide=.021)
+        knots = [h.on(A(s * .052, .030, .070), .012) for s in (1, -1)]
+        comb(h, f, h.on(A(0, .060, .060), .012), puff=.021, under=False, wide=.022, low=low)
         fall(h, 13, -.40, top=.030, wide=.030, spread_=.066)
         for s, k in zip((1, -1), knots):  # 双髻：盘成一圈的小髻
             for q in range(2):
-                ring_ = [k + rot('y', s * .55) @ (A(math.cos(a), math.sin(a), 0) * (.021 - .009 * q)) + A(s * .004, 0, .006 + q * .010) for a in np.linspace(0, 6.6, 12)]
-                tube(h, ring_, [.0105 - .001 * q] * 3, sides=9, turns=1.6, seg=16)
+                ring_ = [k + rot('y', s * .55) @ (A(math.cos(a), math.sin(a), 0) * (.023 - .010 * q)) + A(s * .004, 0, .006 + q * .011) for a in np.linspace(0, 6.6, 12)]
+                tube(h, ring_, [.0120 - .001 * q] * 3, sides=9, turns=1.6, seg=18)
             for j, (dx, l) in enumerate(((.0, -.36), (.010, -.32), (-.008, -.30))):  # 髻下垂的两束
                 a = k + A(s * .020, .010 + dx, -.004)
-                h.card([a, a + A(s * .016, .004, -.02), a + A(s * .024, -.004, -.10), A(s * .098, a[1] - .020, -.20), A(s * .094, a[1] - .035, l)], [.010, .020, .024, .018], out=A(s, -.3, 0), cell=1, seg=9)
-        for x in np.linspace(-.040, .040, 15):  # 空气刘海
-            a = rim(h, x, .066)
-            e = rim(h, x * 1.12, .020 + abs(x) * .10 + h.rng.uniform(-.003, .003))
-            m = rim(h, x * 1.05, .046)
-            h.card([a + A(0, .006, .010), a + A(0, -.006, .002), m + A(0, -.010, 0), e + A(0, -.007, 0)], [.010, .016, .017, .010], out=A(x * 4, -1, .2), cell=1 if int(abs(x) * 1000) % 2 else 2, v=(.1, .98), seg=6)
-        for s in (1, -1):
-            wisp(h, s, .053, .044, -.10, .013, 1, curl=.005)
-    cap = scalp_cap(ob, h, hairline(f), .0022 if rough < 2 else .006)
+                h.card([a, a + A(s * .016, .004, -.02), a + A(s * .024, -.004, -.10), A(s * .098, a[1] - .020, -.20), A(s * .094, a[1] - .035, l)], [.012, .022, .026, .018], out=A(s * .35, -1, 0), cell=1, seg=9)
+        for i, x in enumerate(np.linspace(-.047, .047, 19)):  # 空气刘海：里一层密，外一层疏，正好到眉毛
+            end = .021 - abs(x) * .10 + h.rng.uniform(-.003, .003)
+            lock(h, [(x * .55, .072, .006), (x * .80, .066, .016), (x * 1.0, .048, .015), (x * 1.08, .033, .011), (x * 1.10, end, .008)], wide=.013, n=2, jit=.0018, cells=(1, 2), seg=8, face=A(x * 6, -1, .2))
+        both(h, [(.040, .066, .006), (.056, .048, .012), (.065, .018, .011), (.068, -.016, .010), (.062, -.046, .009), (.054, -.066, .009)], wide=.017, n=4, seg=11)  # 公主切似的鬓发，把脸修小
+    cap = scalp_cap(ob, h, hairline(f, low), .0022 if rough < 2 else .006)
     if rough == 2:
         thin(cap, 160)
     return cap, h.build()
@@ -453,11 +509,14 @@ def lashes(d):
     c = A(fy[0], fy[1] - d['eye'][1], fy[2] - d['eye'][2])
     r = fy[3]
     line = ob_up[np.linspace(3, len(ob_up) - 1, 12).astype(int)]
+    skin = d['v'] - d['eye'] * A(0, 1, 1)
+    skin = skin[(skin[:, 0] > 0) & (skin[:, 1] < .02)]
     for s in (1, -1):
         at = len(v)
         for i, (x, z) in enumerate(line):
             t = i / (len(line) - 1)
-            y = c[1] - math.sqrt(max(1e-8, (r + .0016) ** 2 - (x - c[0]) ** 2 - (z - c[2]) ** 2))
+            near = np.exp(-(((skin[:, 0] - x) ** 2 + (skin[:, 2] - z) ** 2) / .0022 ** 2))
+            y = float((skin[:, 1] * near).sum() / max(near.sum(), 1e-12)) - .0012
             long = .0062 * (.55 + .6 * t ** .7)
             way = A((x - c[0]) / r * .9 + .22 * t, -.80, .52)
             way /= np.linalg.norm(way)

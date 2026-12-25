@@ -79,23 +79,23 @@
 
 ## 🏯 走进都城的 3D 世界
 
-书上的长安、汴京，在这里能自己走进去。九座古都按考古和史书的尺寸搭成 3D 世界，打开网页就能进，不用下载游戏。
+书上的长安、汴京，在这里能自己走进去。七座古都按考古和史书的尺寸搭成 3D 世界，打开网页就能进，不用下载游戏。长安、洛阳都搬过家，新旧两处城址各搭了一座，接在同一条时间轴上。
 
 <p align="center">
-  <a href="https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3"><img src="./docs/images/walk-hero.jpg" alt="一位公子站在隋唐洛阳应天门的城楼上，望着清晨的明堂和天堂" width="92%"/></a>
+  <a href="https://shanhesuishi.pages.dev/c/洛阳/#walk-9"><img src="./docs/images/walk-hero.jpg" alt="一位公子站在隋唐洛阳应天门的城楼上，望着清晨的明堂和天堂" width="92%"/></a>
 </p>
 <p align="center">
   <em>武则天时的洛阳：清晨登上应天门，明堂和天堂就在眼前。点图就能走进去</em>
 </p>
 
-**挑一座城进去**：[汉长安](https://shanhesuishi.pages.dev/c/汉长安/#walk-4) · [汉魏洛阳](https://shanhesuishi.pages.dev/c/汉魏洛阳/#walk-5) · [邺城](https://shanhesuishi.pages.dev/c/邺城/#walk-1) · [建康](https://shanhesuishi.pages.dev/c/建康/#walk-4) · [隋唐长安](https://shanhesuishi.pages.dev/c/隋唐长安/#walk-2) · [隋唐洛阳](https://shanhesuishi.pages.dev/c/隋唐洛阳/#walk-3) · [汴京](https://shanhesuishi.pages.dev/c/汴京/#walk-3) · [临安](https://shanhesuishi.pages.dev/c/临安/#walk-3) · [北京](https://shanhesuishi.pages.dev/c/北京/#walk-4)
+**挑一座城进去**：长安（[汉城](https://shanhesuishi.pages.dev/c/长安/#walk-4)、[隋唐城](https://shanhesuishi.pages.dev/c/长安/#walk-9)） · 洛阳（[汉魏城](https://shanhesuishi.pages.dev/c/洛阳/#walk-5)、[隋唐城](https://shanhesuishi.pages.dev/c/洛阳/#walk-9)） · [邺城](https://shanhesuishi.pages.dev/c/邺城/#walk-1) · [建康](https://shanhesuishi.pages.dev/c/建康/#walk-4) · [汴京](https://shanhesuishi.pages.dev/c/汴京/#walk-3) · [临安](https://shanhesuishi.pages.dev/c/临安/#walk-3) · [北京](https://shanhesuishi.pages.dev/c/北京/#walk-4)
 
 - **看名楼**：未央宫、铜雀台、永宁寺塔、含元殿、明堂、白矾楼、午门、天坛……每座城的地标按史书和考古资料单独建模，出处写在说明里。
 - **走进《清明上河图》**：汴京城外的虹桥和汴河两岸，照着画搭出来，漕船、脚店、柳岸都在。
 - **选个人物**：三男三女，衣冠跟着朝代换。
 - **随便走**：能跑能跳，能翻墙、游泳，推门进屋，登城楼、爬高塔，还能飞起来看全城。
 - **跟人聊天**：卖酒的、说书的、僧人、挑夫，各说各的行当，多聊几句又有新的话；讲到的掌故都注明参考哪本史书。
-- **换年代**：同一座城能回到不同时候，看它修起来，也看它被烧毁。
+- **换年代**：同一座城能回到不同时候，看它修起来，也看它被烧毁；走到迁城那一年，会告诉你城搬去了哪边、多远。
 - **换早晚**：唐长安入夜，街上没人；南宋临安的夜市正热闹。
 - **找名胜**：不知道去哪，让它带路；看到好景致就拍照，把链接发给朋友，点开就站在同一处。
 

@@ -1,0 +1,29 @@
+---
+/* 旧网址 /c/汉长安/、/c/隋唐长安/、/c/汉魏洛阳/、/c/隋唐洛阳/：两处城址并成一座城以后，把人带到新页，# 后面的步数和位置一起换算。
+   不进网站地图。步数写在 # 后面，服务器看不到，只能在页面里换。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteBar from '../../components/SiteBar.astro';
+import '../../styles/event-page.css';
+import { OLD_PATHS } from '../../lib/timeline/cities';
+
+export function getStaticPaths() { return OLD_PATHS.map((moved) => ({ params: { old: moved.name }, props: { moved } })); }
+const { moved } = Astro.props as { moved: (typeof OLD_PATHS)[number] };
+---
+
+<BaseLayout title={`${moved.title} · 山河岁时`} description={`${moved.title}已并入${moved.capital}一页。`} canonicalPath={moved.to} hidden>
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '都城布局', href: '/c/' }, { name: moved.capital, href: moved.to }]} />
+  <article class="ep" data-moved data-to={moved.to} data-before={moved.before} data-steps={moved.steps}>
+    <header class="ep-head">
+      <h1>{moved.title}</h1>
+      <p class="ep-lead">这一页并进了「{moved.capital}」，正在带你过去。没有自动打开，就<a href={`${moved.to}#${moved.before + 1}`} data-moved-link>点这里</a>。</p>
+    </header>
+  </article>
+  <script>
+    import { movedHash } from '../../lib/timeline/capital-model';
+
+    const page = document.querySelector<HTMLElement>('[data-moved]')!;
+    const to = `${page.dataset.to}${location.search}${movedHash(location.hash, Number(page.dataset.before), Number(page.dataset.steps))}`;
+    document.querySelector<HTMLAnchorElement>('[data-moved-link]')!.href = to;
+    location.replace(to);
+  </script>
+</BaseLayout>

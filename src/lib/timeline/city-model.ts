@@ -153,8 +153,6 @@ export const ringCenter = (ring: Point[]): Point => {
 export const ringArea = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [nx, ny] = ring[(i + 1) % ring.length]; return sum + x * ny - nx * y; }, 0)) / 2;
 export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => grid.rows.flatMap(([y, h], r) => (grid.skip?.includes(`${c},${r}`) ? [] : [{ x, y, w, h }])));
 
-/** 直接走进城里的地址：打开城的页面就进街景。 */
-export const walkPath = (city: City) => `/c/${city.name}/#walk-${city.walk!.show + 1}`;
 /** 街景里站在哪、看着哪：x、z 是街景里的米，y 是脚多高，yaw、pitch 是度。 */
 export type WalkView = { x: number; z: number; y: number; yaw: number; pitch: number; hour: string };
 /** 带位置的街景链接：别人点开就站在同一处。 */
