@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const TREE = 150; const ROOF = 110;
 const LEAF = /\|(leaf|strand|needle)\|/; const BARK = /^p-(broad|willow|pine|cypress|mulberry|bush).*\|bark\|/; const SHELL = /^(cap|house-|gate-|shop-|low|wing-|hall-)/;
 /** 登高时太远就不画的：地里的庄稼叶、摊子上的布棚。 */
-const DROP: Array<[RegExp, number]> = [[/^p-acre.*\|(blade|strand|leaf)\|/, 240], [/^tuft\|/, 240], [/^p-booth/, 330], [/^p-(wine-flag|hut)/, 420]];
+const DROP: Array<[RegExp, number]> = [[/^p-acre.*\|(blade|strand|leaf)\|/, 240], [/^tuft\|/, 240], [/^wares-/, 130], [/^word-/, 200], [/^p-booth/, 330], [/^p-(wine-flag|hut)/, 420]];
 
 type Tri = [number, number, number];
 const trisOf = (shape: THREE.BufferGeometry) => { const { index, attributes } = shape; const n = (index ? index.count : attributes.position.count) / 3; const at = (i: number) => (index ? index.getX(i) : i); return Array.from({ length: n }, (_, i): Tri => [at(i * 3), at(i * 3 + 1), at(i * 3 + 2)]); };
@@ -35,7 +35,7 @@ function trunkOnly(shape: THREE.BufferGeometry) { const tris = trisOf(shape); co
 /** 朝下的面从高处看不见；瓦面（tiles）连檐口、山面那一道窄边也省掉。 */
 function topOnly(shape: THREE.BufferGeometry, tiles: boolean) { const tris = trisOf(shape); const kept = tris.filter((tri) => { const { area, down, up } = areaOf(shape, tri); return area > 1e-6 && (tiles ? up : !down); }); return kept.length < tris.length * .85 ? rebuild(shape, kept) : null; }
 
-export type Fade = { mesh: THREE.InstancedMesh; until: number; /** 登高时离多远换成 lean；没有 lean 就是不画。 */ swap?: number; lean?: THREE.InstancedMesh };
+export type Fade = { mesh: THREE.InstancedMesh; until: number; /** 登高时离多远换成 lean；没有 lean 就是不画。 */ swap?: number; lean?: THREE.InstancedMesh; /** 省面样子也只画到这么远（树干远了藏在树冠里）。 */ end?: number };
 /** 一座城用一份：同一种形状只简化一次。own 收着新做的形状，离开时一起扔。 */
 export function makeLean(own: THREE.BufferGeometry[]) {
   const done = new Map<THREE.BufferGeometry, THREE.BufferGeometry | null>();
@@ -45,12 +45,12 @@ export function makeLean(own: THREE.BufferGeometry[]) {
       if (!(mesh instanceof THREE.InstancedMesh)) return; const { name } = mesh; let fade = fades.find((one) => one.mesh === mesh); const add = () => { if (!fade) { fade = { mesh, until: 1e9 }; fades.push(fade); } return fade; };
       const drop = DROP.find(([rule]) => rule.test(name)); if (drop) { add().swap = drop[1]; return; }
       const tree = LEAF.test(name) || BARK.test(name); if (!tree && !SHELL.test(name)) return; const shape = slim(name, mesh.geometry); if (!shape) return;
-      const lean = new THREE.InstancedMesh(shape, mesh.material, 0); lean.instanceMatrix = mesh.instanceMatrix; lean.instanceColor = mesh.instanceColor; lean.count = mesh.count; lean.boundingSphere = mesh.boundingSphere; lean.name = `lean-${name}`; lean.visible = false; lean.castShadow = false; lean.receiveShadow = true; group.add(lean); lean.updateMatrixWorld(true); Object.assign(add(), { swap: tree ? TREE : ROOF, lean });
+      const lean = new THREE.InstancedMesh(shape, mesh.material, 0); lean.instanceMatrix = mesh.instanceMatrix; lean.instanceColor = mesh.instanceColor; lean.count = mesh.count; lean.boundingSphere = mesh.boundingSphere; lean.name = `lean-${name}`; lean.visible = false; lean.castShadow = false; lean.receiveShadow = true; group.add(lean); lean.updateMatrixWorld(true); Object.assign(add(), { swap: tree ? TREE : ROOF, lean, ...(BARK.test(name) ? { end: 340 } : {}) });
     });
   };
 }
 /** 每次重算哪些该画时用。high：正站在高处看远。 */
 export function showFade(one: Fade, gap: number, high: boolean) {
   const until = high ? Math.min(one.until * .72, 1e9) : one.until; const far = high && one.swap !== undefined && gap >= one.swap;
-  one.mesh.visible = gap < until && !far; if (one.lean) one.lean.visible = far && gap < until;
+  one.mesh.visible = gap < until && !far; if (one.lean) one.lean.visible = far && gap < Math.min(until, one.end ?? 1e9);
 }

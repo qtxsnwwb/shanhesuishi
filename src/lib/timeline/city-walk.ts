@@ -2,11 +2,12 @@
  *  点了「走进城里」才下载。整个界面放在一个全屏对话框里，关掉就全部收走。 */
 import * as THREE from 'three';
 import { locate, stepsBefore, stepYear, type Capital } from './capital-model';
-import { isLive, ringCenter, zoneRing, gridCells, walkHash, walkStart, type City, type Point, type WalkView } from './city-model';
+import { isLive, ringCenter, zoneRing, gridCells, walkHash, walkLook, walkStart, type City, type Point, type WalkView } from './city-model';
 import { makeChooser, savedHero } from './walk-choose';
 import { loadMarks, useMarks } from './walk-marks';
 import { buildHongqiao, isHongqiao, loadHongqiao, TIDE } from './walk-hongqiao';
 import { farLights, highAir } from './walk-far';
+import { layNames } from './walk-names';
 import { cityReach, climbsOf, onSlope, onTop, roofTop, sightAt } from './walk-hill';
 import { makeGuide, manual, tipAt } from './walk-guide';
 import { makeLife, type Life } from './walk-life';
@@ -161,8 +162,8 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   let places = openPlaces(); corner.append(chart, places.row); dialog.append(places.mark, places.news, places.panel, album.box);
 
   // ---- 走路 ----
-  const start = toWalk(walkStart(city, step)); const me = { x: start[0], z: start[1], face: Math.PI, y: 0, walked: 0, pace: 0, /** 脚实际多高；y 是画出来的，跟得慢一点。 */ foot: 0, rise: 0, air: false, /** 半空里又蹬了几下；want 是按了还没蹬的，画得慢时一帧里按好几下也不会漏；since 是离上一下多久。 */ hops: 0, want: 0, since: 0, /** 正从檐下往外翻：让到哪里、檐口多高。 */ slip: null as null | { x: number; z: number; nx: number; nz: number; top: number; wait: number }, /** 在不在水里；wet 是画出来的程度，慢慢变。 */ afloat: false, wet: 0, go: 0, beat: 0, low: 0 };
-  const view = { yaw: Math.PI, pitch: .16, tilt: .16, back: 5.6, back2: 5.6, height: 70 };
+  const start = toWalk(walkStart(city, step)); const me = { x: start[0], z: start[1], face: walkLook(city, step), y: 0, walked: 0, pace: 0, /** 脚实际多高；y 是画出来的，跟得慢一点。 */ foot: 0, rise: 0, air: false, /** 半空里又蹬了几下；want 是按了还没蹬的，画得慢时一帧里按好几下也不会漏；since 是离上一下多久。 */ hops: 0, want: 0, since: 0, /** 正从檐下往外翻：让到哪里、檐口多高。 */ slip: null as null | { x: number; z: number; nx: number; nz: number; top: number; wait: number }, /** 在不在水里；wet 是画出来的程度，慢慢变。 */ afloat: false, wet: 0, go: 0, beat: 0, low: 0 };
+  const view = { yaw: walkLook(city, step), pitch: .16, tilt: .16, back: 5.6, back2: 5.6, height: 70 };
   let world: WalkWorld | null = null; let life: Life | null = null; let sound: ReturnType<typeof makeSound> | null = null; let waterNear = 0; const keys = new Set<string>(); const lean = { x: 0, y: 0 }; let looked = -9999;
   let [far, farFly] = weak ? [150, 420] : [small ? 260 : 460, small ? 620 : 1000];
   /** 站到高处最远看多远（走得慢会自动缩），和眼下看到多远（慢慢变，不突然冒出房子）。 */ let [farHigh, seeing] = [weak ? 420 : small ? 760 : 1400, far];
@@ -195,7 +196,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const goTo = (x: number, z: number) => { me.x = x; me.z = z; if (mode !== 'fly') { if (world!.wet(x, z)) land(x, z); else landOpen(x, z); faceOpen(); } dirty = true; shadowAt.x = 1e9; };
 
   /** 直接到一处名胜，脸朝着它。 */
-  const visit = (sight: Sight) => { if (mode === 'fly') { goTo(...sight.stand); return; } if (sight.exact) { land(...sight.stand); dirty = true; shadowAt.x = 1e9; } else goTo(...sight.stand); const [dx, dz] = [sight.face[0] - me.x, sight.face[1] - me.z]; const yaw = Math.atan2(dx, dz); const off = Math.hypot(dx, dz); if (off > 4 && clear(yaw) > Math.min(14, off * .75)) view.yaw = me.face = yaw; /* 正对着墙就不转，照最开阔的一边看 */ view.pitch = mode === 'eyes' ? .02 : .1; };
+  const visit = (sight: Sight) => { if (mode === 'fly') { goTo(...sight.stand); return; } if (sight.exact) { land(...sight.stand); dirty = true; shadowAt.x = 1e9; } else goTo(...sight.stand); const [dx, dz] = [sight.face[0] - me.x, sight.face[1] - me.z]; const yaw = Math.atan2(dx, dz); const off = Math.hypot(dx, dz); if (off > 4 && clear(yaw) > Math.min(14, off * .75)) view.yaw = me.face = yaw; /* 正对着墙就不转，照最开阔的一边看 */ /* 高的抬头看 */ const up = off > 4 && sight.high > 9 ? Math.atan2(sight.high * .5 - 3, off) * .7 : 0; view.pitch = Math.max(-.32, (mode === 'eyes' ? .02 : .1) - Math.max(0, up)); };
   /** 头一回搭好以后，去该去的地方。 */
   const settleIn = () => {
     const { view: at, place } = arrive; arrive = {};
@@ -242,13 +243,13 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     hushTalk(); near = null; call.hidden = true; release(); chart.classList.remove('is-big'); life?.dispose(); world?.dispose(); life = world = null; wake.clear(); me.afloat = me.air = false; me.wet = me.foot = me.y = me.rise = 0; me.slip = null;
     [places.row, places.mark, places.news, places.panel].forEach((one) => one.remove()); places.dispose(); places = openPlaces(); corner.append(places.row); dialog.append(places.mark, places.news, places.panel);
     sky.dispose(); sky = makeSky(city, small); scene.add(sky.group); if (skins) sky.deepen(renderer, scene); label();
-    [me.x, me.z] = toWalk(walkStart(city, to)); me.face = view.yaw = Math.PI; arrive = {};
+    [me.x, me.z] = toWalk(walkStart(city, to)); me.face = view.yaw = walkLook(city, to); arrive = {};
     tripTitle.textContent = onward ? `城搬到了${move.way}边，约 ${move.far} 公里外` : `回到${move.back}边的旧城，约 ${move.far} 公里外`; tripText.replaceChildren(node('span', '', '两座城不相连，走不过去。'), node('span', '', `接下来站到${whole.parts[next].tag}的起点，${city.steps[to].time}。`));
     tripGo.disabled = true; tripGo.textContent = '正在把城搭起来…'; trip.hidden = false; dialog.classList.add('is-moving'); dialog.focus(); setStep(to);
   }
   function setStep(next: number) {
     // 还站在起点没走开，就挪到新年代自己的起点。
-    const [from, to] = [toWalk(walkStart(city, step)), toWalk(walkStart(city, next))]; if (next !== step && Math.hypot(me.x - from[0], me.z - from[1]) < 4) { [me.x, me.z] = to; me.face = view.yaw = Math.PI; }
+    const [from, to] = [toWalk(walkStart(city, step)), toWalk(walkStart(city, next))]; if (next !== step && Math.hypot(me.x - from[0], me.z - from[1]) < 4) { [me.x, me.z] = to; me.face = view.yaw = walkLook(city, next); }
     step = next; segs[part].list.forEach((one, i) => one.setAttribute('aria-pressed', String(i === next))); wait.hidden = false;
     // 先让「正在搭」显示出来，再动手。
     const turn = turnNo += 1; const begin = () => requestAnimationFrame(() => setTimeout(() => {
@@ -292,12 +293,13 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   };
   /** 站在山顶：只标最有名的八九处，挂在各自屋顶上头，被挡住的不标，挤在一起的往旁边错开。 */
   const placeFamous = (w: number, h: number) => {
-    const taken: Array<[number, number, number]> = []; const now = performance.now(); signs.forEach(({ el }) => { el.hidden = true; });
+    const list: Array<{ sign: (typeof signs)[number]; x: number; y: number; half: number }> = []; const now = performance.now(); signs.forEach(({ el }) => { el.hidden = true; });
     signs.filter((sign) => sign.fame || (sign.dir && hour !== 'night')).sort((p, q) => (p.fame ?? 8.5) - (q.fame ?? 8.5)).forEach((sign) => {
-      if (taken.length > 8) return; if (sign.dir) sign.at.copy(camera.position).add(sign.dir); const d = Math.hypot(sign.at.x - camera.position.x, sign.at.z - camera.position.z); ray.copy(sign.at).project(camera); if (ray.z >= 1 || d < 14) return; const [x, y] = [(ray.x * .5 + .5) * w, (-ray.y * .5 + .5) * h]; const half = 14 + (sign.el.textContent ?? '').length * 9;
-      if (x < 60 || x > w - 60 || y < barHigh + 14 || y > h - 60 || (!sign.dir && !inSight(sign, d, now))) return;
-      const spot = [[0, 0], [half + 16, 0], [-half - 16, 0], [half + 16, -26], [-half - 16, -26], [0, -34], [half + 16, 28], [-half - 16, 28], [half + 26, -54], [-half - 26, -54]].map(([a, b]) => [x + a, y + b]).find(([a, b]) => !taken.some(([tx, ty, th]) => Math.abs(tx - a) < th + half + 6 && Math.abs(ty - b) < 30)); if (!spot) return;
-      taken.push([spot[0], spot[1], half]); sign.el.hidden = false; { const [lx, ly] = [x - spot[0], y + 20 - spot[1]]; const led = Math.abs(lx) > 6 || ly > 30; sign.el.classList.toggle('is-led', led); if (led) { sign.el.style.setProperty('--lead', `${Math.round(Math.hypot(lx, ly))}px`); sign.el.style.setProperty('--way', `${Math.atan2(ly, lx).toFixed(3)}rad`); } } /* 牌子挪开了，拉一根细线连回屋顶 */ sign.el.style.transform = `translate(${Math.round(spot[0])}px, ${Math.round(spot[1])}px) translate(-50%, -50%)`; });
+      if (list.length > 8) return; if (sign.dir) sign.at.copy(camera.position).add(sign.dir); const d = Math.hypot(sign.at.x - camera.position.x, sign.at.z - camera.position.z); ray.copy(sign.at); if (!sign.dir) ray.y -= 2.6; /* 屋脊 */ ray.project(camera); if (ray.z >= 1 || d < 14) return; const [x, y] = [(ray.x * .5 + .5) * w, (-ray.y * .5 + .5) * h];
+      if (x < 60 || x > w - 60 || y < barHigh + 34 || y > h - 60 || (!sign.dir && !inSight(sign, d, now))) return; list.push({ sign, x, y, half: 14 + (sign.el.textContent ?? '').length * 9 }); });
+    layNames(list, barHigh + 14, w).forEach((spot, i) => {
+      if (!spot) return; const { sign: { el }, x, y, half } = list[i]; el.hidden = false; el.classList.toggle('is-led', spot.from !== 0); el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -50%)`;
+      if (spot.from) { const [lx, ly] = [x - spot.x - spot.from * half, y - spot.y]; el.style.setProperty('--from', spot.from < 0 ? '0%' : '100%'); el.style.setProperty('--lead', `${Math.round(Math.hypot(lx, ly))}px`); el.style.setProperty('--way', `${Math.atan2(ly, lx).toFixed(3)}rad`); } });
   };
   const placeTags = (w: number, h: number) => {
     if (mode !== 'fly' && onTop(city, step, me.x, me.z, me.foot)) { placeFamous(w, h); return; }

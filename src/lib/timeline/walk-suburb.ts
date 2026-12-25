@@ -4,6 +4,7 @@
  *  田和村舍都是示意；有出处的几样写在 special 里，说明文字末尾标着见哪本书。 */
 import * as THREE from 'three';
 import type { City } from './city-model';
+import { skyline } from './walk-horizon';
 import { place, seeded, type Chunk, type Era, type Paint } from './walk-parts';
 import { hasProps, luckAt, pieces, setProp, sitsLow } from './walk-props';
 import type { Signed } from './walk-signs';
@@ -246,6 +247,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
     const cut = pick([[3, 3], [2, 4], [4, 2]]); let left = -36; cut.forEach((nx) => { const rows = pick([[6], [3, 3], [2, 4], [4, 2]]); let top = -36; rows.forEach((nz) => { const p = at(x, z, tilt, left + nx * 6, top + nz * 6); field(...p, nx, nz, cropAt()); top += nz * 12; }); left += nx * 12; });
     if (random() < .5) for (let b = -30; b < 34; b += 13) { const p = at(x, z, tilt, 38.6, b); if (random() < .8 && open(...p)) wood(south ? 'mulberry1' : 'mulberry2', ...p, 1.1 + random() * .4); }
   }
+  if (drawn) skyline([bx, bz, bw, bd], [NEAR + 70, FAR + 46], wide, (x, z, r) => !look(x, z) && !nearRiver(x, z, r * .6) && !inWater(x, z) && !roads.some(({ road }) => lineGap(road.line, x, z) < r + 4), hash(city.name));
   sheets.forEach(({ position, uv, index }, name) => { const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shape.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); shape.setIndex(index); lay(shape, 0, name); });
 }
 
@@ -286,7 +288,7 @@ function specials(t: any): () => void {
       const north = roadOf('广德门');
       const stream = plan.streams[0]; if (stream) { // 拦河的堰：一道石墩，墩子中间是水门
         const i = stream.line.findIndex(([x, z]: Point) => x > 118 && z < 0); const [p, q] = [stream.line[i], stream.line[i + 1]]; const way = Math.atan2(q[0] - p[0], q[1] - p[1]); const wideOf = stream.half * 1.25; for (let k = 0; k <= 6; k += 1) { const c = at(p[0], p[1], way, -wideOf + (k * wideOf) / 3, 0); wide(...c).put('stone', box1, 'stone', place(c[0], -.4, c[1], way, 1.3, 1.9, 3.4)); blocks.add(c[0], c[1], 1.3, 3.4, 1.5, way); if (k < 6) { const g = at(p[0], p[1], way, -wideOf + ((k + .5) * wideOf) / 3, 0); wide(...g).put('stick', box1, 'timber', place(g[0], -.4, g[1], way, wideOf / 3 - 1.2, 1.35, .14), 0x7a5a3a); wide(...g).put('stick', box1, 'timber', place(g[0], 1.35, g[1], way, wideOf / 3 + .4, .16, 1.1), 0x8a6a44); } }
-        const s = at(p[0], p[1], way, wideOf + 3.5, 0); const s1 = at(p[0], p[1], way, -wideOf - 3.5, 0); const land = s[1] > s1[1] ? s : s1; tell('漳水十二墱', '城外', '曹操在漳水上筑堰拦水，叫天井堰。二十里长的一段修了十二道坎，每道相隔三百步，都装水门，水就能分出来浇地；引进城的那条渠叫长明沟。这里只做了一道，样子是示意。见《水经注·浊漳水》。', land[0], land[1], way + (land === s ? Math.PI / 2 : -Math.PI / 2), 10, 4); }
+        const s = at(p[0], p[1], way, wideOf + 3.5, 0); const s1 = at(p[0], p[1], way, -wideOf - 3.5, 0); const land = s[1] > s1[1] ? s : s1; tell('漳水十二墱', '城外', '曹操在漳水上筑堰拦水，叫天井堰。二十里长的一段修了十二道坎，每道相隔三百步，都装水门，水就能分出来浇地；引进城的那条渠叫长明沟。这里只做了一道，样子是示意。见《水经注·浊漳水》。', (p[0] + land[0]) / 2, (p[1] + land[1]) / 2, way + (land === s ? Math.PI / 2 : -Math.PI / 2) + .85 /* 斜着站在岸上，才看得见一道坎横过河 */, 20, 4); }
       if (step >= 1) bridgeSign('紫陌桥', '紫陌浮桥', '后赵石虎在漳水的紫陌渡口造过浮桥。早先战国时西门豹治邺，也是在这一带的祭陌戳穿了给河伯娶妇的骗局。桥的样子是示意。见《水经注·浊漳水》。', north);
       else if (north?.road.shore) { const p = jetty(north); if (p) tell('祭陌渡口', '城外', '战国时邺县有给河伯娶妇的恶俗，县令西门豹把巫婆扔进河里，这事才断了。书上说地点就在漳水边的祭陌。渡口木栈是示意。见《水经注·浊漳水》。', p.x, p.z, p.turn + Math.PI, 9, 4); }
     }

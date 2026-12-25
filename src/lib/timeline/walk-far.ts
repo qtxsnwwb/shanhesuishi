@@ -47,7 +47,7 @@ export function highAir() {
     /** 回来的是雾、日光、天光各乘几倍。 */
     set: (hour: string, lift: number, sun: THREE.Vector3) => {
       const low = hour === 'dusk' || hour === 'dawn'; band.visible = low && lift > .02; paint.opacity = lift; cool.intensity = low ? lift * .85 : 0;
-      if (band.visible && told !== hour) { told = hour; const { color: at } = shape.attributes; const long = Math.hypot(sun.x, sun.z) || 1; const warm = hour === 'dusk' ? [.26, .125, .03] : [.2, .12, .05]; for (let i = 0; i < at.count; i += 1) { const a = ((i % (n + 1)) / n) * Math.PI * 2; const near = Math.max(0, (Math.sin(a) * sun.x + Math.cos(a) * sun.z) / long); const k = rows[Math.floor(i / (n + 1))][1] * (.5 + .5 * near * near); at.setXYZ(i, warm[0] * k, warm[1] * k, warm[2] * k); } at.needsUpdate = true; }
+      if (band.visible && told !== hour) { told = hour; const { color: at } = shape.attributes; const long = Math.hypot(sun.x, sun.z) || 1; const warm = hour === 'dusk' ? [.33, .16, .04] : [.2, .12, .05]; for (let i = 0; i < at.count; i += 1) { const a = ((i % (n + 1)) / n) * Math.PI * 2; const near = Math.max(0, (Math.sin(a) * sun.x + Math.cos(a) * sun.z) / long); const k = rows[Math.floor(i / (n + 1))][1] * (.5 + .5 * near * near); at.setXYZ(i, warm[0] * k, warm[1] * k, warm[2] * k); } at.needsUpdate = true; }
       return { fog: 1 - lift * (low ? .68 : .5), sun: low ? 1 + lift * .6 : 1, sky: low ? 1 - lift * .34 : 1 };
     },
     dispose: () => { band.removeFromParent(); cool.removeFromParent(); shape.dispose(); paint.dispose(); },
