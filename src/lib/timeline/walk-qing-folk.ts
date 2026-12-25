@@ -11,7 +11,7 @@ type Kind = Court | Commoner | 'guard';
 /** 身份归哪类人（说话、能进哪儿照这个），穿哪套衣服。朝鲜使臣穿的是明朝样式的官服，借那一套。 */
 const WEARS: Record<QingRole, [Kind, Wear]> = { banner: ['guard', 'banner'], civil: ['official', 'civil'], military: ['official', 'military'], missionary: ['official', 'missionary'], eunuch: ['eunuch', 'eunuch'], guard: ['warden', 'guard'], maid: ['maid', 'maid'], bannerman: ['man', 'bannerman'], bannerwoman: ['woman', 'bannerwoman'], scholar: ['man', 'scholar'], worker: ['man', 'worker'], hanwoman: ['woman', 'hanwoman'], vendor: ['man', 'vendor'], porter: ['porter', 'porter'], player: ['man', 'player'], lama: ['monk', 'lama'], monk: ['monk', 'monk'], envoy: ['man', 'player'] };
 export type Stander = { kind: Kind; role: Wear; called?: string; x: number; z: number; way: number; as?: 'shop'; talk: boolean };
-const RANKS: QingRole[] = ['banner', 'civil', 'military', 'envoy', 'scholar', 'lama']; const LINES: QingRole[] = ['guard', 'vendor'];
+const RANKS: QingRole[] = ['banner', 'civil', 'military', 'envoy', 'scholar']; const LINES: QingRole[] = ['guard', 'vendor'];
 /** 搭话时报什么身份：和身上的衣服对得上。 */
 const CALLS: Partial<Record<Wear, string>> = { civil: '上朝的官员', military: '上朝的官员', missionary: '时宪书局的官员', bannerman: '住内城的旗人', scholar: '进京的读书人' };
 export const calledOf = (role: Wear | undefined, kind: string, luck: number) => (role ? CALLS[role] : undefined) ?? (kind === 'man' ? (role === 'worker' && luck < .12 ? '看象的人' : '街上的人') : undefined);
@@ -21,7 +21,7 @@ export function placesOf({ role, at, faces, many }: QingSpot): Array<{ x: number
   const [cx, cz] = [at[0] / SHRINK, at[1] / SHRINK]; const [s, c] = [Math.sin(faces), Math.cos(faces)]; const spot = (side: number, back: number) => ({ x: cx + c * side - s * back, z: cz - s * side - c * back, way: faces, talk: false });
   if (many < 2) return [spot(0, 0)];
   if (role === 'scholar' && many > 3) return Array.from({ length: many }, (_, i) => spot(((i % 2) - .5) * 1.7, Math.floor(i / 2) * 1.7));
-  if (RANKS.includes(role) && role !== 'scholar') return Array.from({ length: many }, (_, i) => spot(((i % 2) - .5) * 1.8, Math.floor(i / 2) * 1.8));
+  if (RANKS.includes(role) && role !== 'scholar' && many > 2) return Array.from({ length: many }, (_, i) => { const at = spot(((i % 2) - .5) * 1.8, Math.floor(i / 2) * 1.8); return { ...at, way: faces + (role === 'banner' ? 0 : (((i * 7) % 5) - 2) * .06) }; /* 官员站班也不是一个模子，头脸略偏一点 */ });
   if (LINES.includes(role)) return Array.from({ length: many }, (_, i) => spot((i - (many - 1) / 2) * 2.6, 0));
   const r = .74 / Math.sin(Math.PI / many); return Array.from({ length: many }, (_, i) => { const a = faces + (i * Math.PI * 2) / many; return { x: cx + Math.sin(a) * r, z: cz + Math.cos(a) * r, way: a + Math.PI, talk: true }; });
 }
