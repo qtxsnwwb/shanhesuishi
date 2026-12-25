@@ -8,6 +8,7 @@ import { loadKit, type Kit } from './walk-kit';
 import { landMap } from './walk-land';
 import { coatHongqiao, fillShop, splitFront } from './walk-hongqiao-coat';
 import { massed, Chunk, hideSlot, hue, place, type Paint } from './walk-parts';
+import type { Footing } from './walk-life';
 import { makeLitter, type Litter } from './walk-litter';
 import { luckAt, makeFine, setProp, setTree, useProps } from './walk-props';
 import { makeRooms } from './walk-rooms';
@@ -75,7 +76,7 @@ export const loadHongqiao = () => loadKit('build/hongqiao');
 const DROP = 2.47; export const TIDE = -DROP; const BANK = 0; const FLOOR = .34; const HALF = 13; const WIDE = 3.9; const RAIL = 3.55;
 const deck = (x: number) => .03 + 2.97 * (.5 + .5 * Math.cos(Math.PI * Math.min(1, Math.abs(x) / HALF)));
 
-export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
+export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Footing } {
   /** 换了扫描材质：石头、木头的棱算出磨损，再摆上过日子的零碎。 */ const real = Boolean(rich?.skins.scan); if (real) stockClutter(rich!.props);
   coatHongqiao(kit, real);
   let near = (_x: number, _z: number) => false; let litter: Litter | null = null;
@@ -175,9 +176,11 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
     fields: [[102, 22, 30, 24], [146, -26, 34, 30], [172, 24, 40, 28], [112, -50, 44, 26], [150, 54, 56, 22]], wild: [[[80, -74], [206, -74], [206, 74], [80, 74]]], keep: (x, z, r) => Math.abs(z) < 7 + r };
   });
   const climb: WalkWorld['climb'] = (x0, z0, x1, z1, feet) => { if (town(x1)) return base.climb(x0, z0, x1, z1, feet); const [from, to] = [onDeck(x0, z0), onDeck(x1, z1)]; const high = Math.max(deck(x0), deck(x1)); if (feet === undefined) { if (from !== to && Math.abs(x0) < HALF - .4) return false; return Math.abs(height(x1, z1) - height(x0, z0)) < .7 * Math.max(.4, Math.hypot(x1 - x0, z1 - z0)) + .3 && !(to && Math.abs(z1) > RAIL - .3); } if (from !== to && Math.abs(x0) < HALF && !beneath(x0, z0, feet) && !beneath(x1, z1, feet)) return feet > high + .8; return true; };
+  /** 行人走得了、站得住的地方：岸上要平，河边木桩里外的斜坡、桥台两边的土坡都不走人；桥面只管过，桥台那两段陡坡上不停下来。 */
+  const footing: Footing = (x, z, stay) => { if (town(x)) return true; if (onDeck(x, z)) return !stay || Math.abs(x) < 8.5 || Math.abs(x) > HALF + 1; const at = soil(x, z); const steep = Math.max(...[[.8, 0], [0, .8], [.57, .57], [.57, -.57]].map(([a, b]) => Math.abs(soil(x + a, z + b) - soil(x - a, z - b)) / 1.6)); return at > (stay ? -.35 : -.6) && steep < (stay ? .26 : .36); };
   const town = (x: number) => x < -80; const edge: Point[] = [[-345, -84], [205, -84], [205, 84], [-345, 84]]; const dispose = base.dispose;
   return {
-    ...base, bridges: [...base.bridges, { x: 0, z: 0, turn: 0, length: HALF * 2, wide: WIDE * 2, rise: 2.97, name: '虹桥' }], inside: (x, z) => inRing(edge, x, z),
+    ...base, footing, bridges: [...base.bridges, { x: 0, z: 0, turn: 0, length: HALF * 2, wide: WIDE * 2, rise: 2.97, name: '虹桥' }], inside: (x, z) => inRing(edge, x, z),
     wet: (x, z) => (town(x) ? base.wet(x, z) : !onDeck(x, z) && water(x, z)), water: (x, z) => (town(x) ? base.water(x, z) : water(x, z)), height: (x, z) => (town(x) ? base.height(x, z) : height(x, z)),
     ground: (x, z, feet) => (town(x) ? base.ground(x, z, feet) : beneath(x, z, feet) ? Math.max(TIDE, soil(x, z)) : height(x, z)), above: (x, z, feet) => (town(x) ? base.above(x, z, feet) : beneath(x, z, feet) ? deck(x) - .75 : Infinity), plank: (x, y, z) => (town(x) ? base.plank(x, y, z) : onDeck(x, z) && Math.abs(y - deck(x) + .35) < .55),
     afloat: (x, z, feet) => (town(x) ? base.afloat(x, z, feet) : feet < TIDE + .3 && water(x, z) && (!onDeck(x, z) || beneath(x, z, feet))), climb,
