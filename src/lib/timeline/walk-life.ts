@@ -144,7 +144,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   /** 谁家的铺子有人守着：站在门边朝外，门口有柜台的站在柜台后头，摆摊的站在摊子后头。 */
   const keeperOf = (front: Front): Walker | null => {
     if (!kept.has(front)) { const [x, z, turn] = front; const luck = luckAt(x, z, 9.3); let found: Walker | null = null;
-      if (luck < (world.area(x, z) === 'market' ? .9 : .7)) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop', role: undefined }; break; }
+      if (luck < (world.area(x, z) === 'market' ? .9 : .7)) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop', role: undefined, called: qing?.shopCalled(px, pz) }; break; }
       kept.set(front, found); }
     return kept.get(front)!;
   };

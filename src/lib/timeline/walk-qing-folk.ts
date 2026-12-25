@@ -33,7 +33,9 @@ const pickFrom = (list: Array<[Wear, number]>, luck: number) => { let left = luc
 const INNER: Record<'man' | 'woman', Array<[Wear, number]>> = { man: [['bannerman', 74], ['scholar', 8], ['worker', 10], ['boy', 8]], woman: [['bannerwoman', 84], ['hanwoman', 7], ['girl', 9]] };
 const OUTER: Record<'man' | 'woman', Array<[Wear, number]>> = { man: [['scholar', 32], ['worker', 38], ['vendor', 15], ['boy', 8], ['bannerman', 7]], woman: [['hanwoman', 84], ['girl', 10], ['bannerwoman', 6]] };
 
-export type QingFolk = { standers: Stander[]; /** 走到这儿的人是哪一种；说不上来的照原来的抽。 */ roleAt: (kind: string, x: number, z: number, luck: number) => Wear | undefined; /** 这儿站多少人：前门大街这类铺面挨着铺面的地方少两成。 */ share: (x: number, z: number) => number };
+/** 店家报哪儿的字号：琉璃厂的是书铺伙计，外城的是前门外的店家，内城的只说是店家。 */
+const shopAt = (books: Array<[number, number, number, number]>, inner: boolean, x: number, y: number) => (books.some((one) => inside([one[0] - 40, one[1] - 40, one[2] + 80, one[3] + 80], x, y)) ? '琉璃厂的书铺伙计' : inner ? '店家' : '前门外的店家');
+export type QingFolk = { shopCalled: (x: number, z: number) => string;  standers: Stander[]; /** 走到这儿的人是哪一种；说不上来的照原来的抽。 */ roleAt: (kind: string, x: number, z: number, luck: number) => Wear | undefined; /** 这儿站多少人：前门大街这类铺面挨着铺面的地方少两成。 */ share: (x: number, z: number) => number };
 /** 这一步穿清朝衣服才有；别的年代是 null。 */
 export function qingFolk(city: City, step: number): QingFolk | null {
   const dress = city.walk?.dress; if ((Array.isArray(dress) ? dress[step] : dress) !== 'qing') return null;
@@ -42,8 +44,9 @@ export function qingFolk(city: City, step: number): QingFolk | null {
   /* 两黄旗在北，两白旗在东，两红旗在西，两蓝旗在南（《日下旧闻考》卷三十七）。 */
   post.bannerAt = (x, z) => { const [east, y] = [x * SHRINK > middle, z * SHRINK]; return y < 1500 ? (east ? 0 : 1) : y < 2800 ? (east ? 2 : 4) : y < 4100 ? (east ? 3 : 5) : east ? 6 : 7; };
   const rows = (city.walk?.rows ?? []).filter((row) => isLive(row, step));
+  const books = city.zones.filter((item) => /^琉璃厂/.test(item.name) && item.kind === 'market' && isLive(item, step) && item.rect).map((item) => item.rect as [number, number, number, number]); const shopCalled = (x: number, z: number) => shopAt(books, inner(x * SHRINK, z * SHRINK), x * SHRINK, z * SHRINK);
   return {
-    standers: standersOf(QING_SPOTS),
+    shopCalled, standers: standersOf(QING_SPOTS).map((one) => (one.as ? { ...one, called: shopCalled(one.x, one.z) } : one)),
     roleAt: (kind, x, z, luck) => {
       const [mx, my] = [x * SHRINK, z * SHRINK];
       if (kind === 'man' || kind === 'woman') return pickFrom((inner(mx, my) ? INNER : OUTER)[kind], luck);
