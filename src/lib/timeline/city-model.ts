@@ -46,7 +46,10 @@ export type Sign = Span & { name: string; /** 牌子上写的字，不写就用�
 /** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开（和 zone 一起写：那块地不盖通用的，地标挪到 at）；
  *  gate：立在这座城门（宫门）正中，正面朝城外，bare 是原来的城楼不盖了，由它来盖（城台顶高：城门 8.95、宫门 8.35）；bridge：整座桥换成它，零件的 x 顺着桥，rise 是桥面正中拱多高。
  *  name、text 有了就能走近看说明，也列进名胜（sight: false 不列）；和地块同名的不用写。reach 是离多近算到了（街景里的米），high 是名牌多高，far 是多远换成粗的。 */
-export type Mark = Span & { part: string; zone?: string; /** 离地多高（街景里的米）：立在石台、山顶上的。 */ up?: number; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 铺在地上的石板路多宽、多长（街景里的米）：上头不种树、不摆东西。 */ paved?: [number, number]; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
+export type Mark = Span & { part: string; /** 整个缩小到几成。 */ scale?: number; zone?: string; /** 离地多高（街景里的米）：立在石台、山顶上的。 */ up?: number; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 铺在地上的石板路多宽、多长（街景里的米）：上头不种树、不摆东西。 */ paved?: [number, number]; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
+/** 能登的山。坐标是地图上的米，高度、宽窄是街景里的米。peaks 是要堆出来的山头（x、y、多高、顶上平地半径），trails 是从山脚到山顶的路（x、y、多高），
+ *  gate 是山前的门，walls 是围墙一段一段的两头；top 是山顶站的地方、朝哪看、多大一圈算到了，text 写四面看得见什么。 */
+export type Climb = Span & { zone: string; wide: number; /** 铺石阶；不写是土磴道。 */ stone?: true; peaks?: Array<[x: number, y: number, up: number, r: number]>; trails: Array<Array<[x: number, y: number, high: number]>>; gate?: { at: Point; size: [number, number]; high: number; name: string; text: string }; walls?: Array<[Point, Point]>; top: { at: Point; face: Point; high: number; reach: number; name: string; kind: string; text: string; /** 名胜里点哪些名字直接上到这里。 */ sights: string[] } };
 export type City = {
   name: string;
   order: number;
@@ -102,6 +105,8 @@ export type City = {
     notes: Record<string, string>;
     signs?: Sign[];
     marks?: Mark[];
+    /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
+    climbs?: Climb[];
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */

@@ -14,6 +14,7 @@ import { hasProps, luckAt, makeFine, pieces, setProp, useProps, type Fine, type 
 import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
 import { waterPaint } from './walk-water';
 import { markAt, marksOf, seatMarks, setMark } from './walk-marks';
+import { blocksView, carve, climbsOf, steps, trailGap } from './walk-hill';
 import { rowShops } from './walk-qianmen';
 import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
 import { hangSigns, type Signed } from './walk-signs';
@@ -614,14 +615,16 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   });
 
   // ---- 山 ----
+  const peakWays = climbsOf(city, step);
   type Hill = { x0: number; z0: number; cell: number; nx: number; nz: number; high: Float32Array };
   const hills: Hill[] = zones.filter(({ zone }) => zone.kind === 'hill').map(({ ring, box }) => {
-    const reach = Math.sqrt(ringArea(ring)); const peak = Math.max(7, Math.min(62, reach * .24)); const cell = Math.max(3, Math.min(8, reach / 40)); const [x0, z0] = [box[0] - cell, box[1] - cell]; const [nx, nz] = [Math.ceil((box[2] - x0) / cell) + 2, Math.ceil((box[3] - z0) / cell) + 2];
+    const reach = Math.sqrt(ringArea(ring)); const peak = Math.max(7, Math.min(62, reach * .24)); const ways = peakWays.filter((climb) => inRing(ring, climb.top.at[0] / SHRINK, climb.top.at[1] / SHRINK)); const cell = ways.length ? 1.2 : Math.max(3, Math.min(8, reach / 40)); const [x0, z0] = [box[0] - cell, box[1] - cell]; const [nx, nz] = [Math.ceil((box[2] - x0) / cell) + 2, Math.ceil((box[3] - z0) / cell) + 2];
     // 先量每一点离山脚多远、离房子和城墙多远：山脚和有建筑的地方放平。
     const off = new Float32Array(nx * nz); const edge = new Float32Array(nx * nz); let deep = 1;
-    for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const [x, z] = [x0 + i * cell, z0 + k * cell]; const inside = inRing(ring, x, z); edge[k * nx + i] = inside ? lineGap(ring, x, z, true) : 0; deep = Math.max(deep, edge[k * nx + i]); off[k * nx + i] = inside && (!blocks.free(x, z, cell * .8) || nearRiver(x, z, 4) || inWater(x, z) || zones.some((other) => !['hill', 'bridge'].includes(other.zone.kind) && !other.zone.back && inBox(other.box, x, z) && inRing(other.ring, x, z)) || bridges.some((bridge) => Math.hypot(bridge.x - x, bridge.z - z) < bridge.length) || doors.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 14)) ? 0 : 1e3; }
+    for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const [x, z] = [x0 + i * cell, z0 + k * cell]; const inside = inRing(ring, x, z); edge[k * nx + i] = inside ? lineGap(ring, x, z, true) : 0; deep = Math.max(deep, edge[k * nx + i]); off[k * nx + i] = inside && (!blocks.free(x, z, cell * .8) || nearRiver(x, z, 4) || inWater(x, z) || zones.some((other) => !['hill', 'bridge'].includes(other.zone.kind) && !other.zone.back && inBox(other.box, x, z) && inRing(other.ring, x, z)) || bridges.some((bridge) => Math.hypot(bridge.x - x, bridge.z - z) < bridge.length) || doors.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < (ways.length ? 5 : 14))) ? 0 : 1e3; }
     for (const back of [false, true]) for (let q = 0; q < nx * nz; q += 1) { const id = back ? nx * nz - 1 - q : q; const [i, k] = [id % nx, Math.floor(id / nx)]; for (const [a, b, c] of [[1, 0, 1], [0, 1, 1], [1, 1, 1.41], [-1, 1, 1.41]]) { const [u, v] = back ? [i + a, k + b] : [i - a, k - b]; if (u >= 0 && v >= 0 && u < nx && v < nz) off[id] = Math.min(off[id], off[v * nx + u] + c * cell); } }
     const high = new Float32Array(nx * nz).map((_, id) => { const [x, z] = [x0 + (id % nx) * cell, z0 + Math.floor(id / nx) * cell]; const bump = .78 + .13 * Math.sin(x * .052 + z * .021) + .09 * Math.sin(z * .083 - x * .037); return peak * ease(edge[id] / (deep * .95)) * bump * ease((off[id] - cell) / 26); }); seatMarks(marks, { x0, z0, cell, nx, nz, high }, (id) => Math.min(edge[id], off[id] - cell), (x, z) => inRing(ring, x, z));
+    if (ways.length) carve(ways, { x0, z0, cell, nx, nz, high }, marks.filter((mark) => mark.up && mark.at).map((mark) => [mark.at![0] / SHRINK, mark.at![1] / SHRINK, mark.up!] as const), (id) => Math.min(edge[id], off[id] - cell));
     // 山脚往地下斜进去，露出来的边才是顺的，不带锯齿。
     const foot = (id: number) => { const [x, z] = [x0 + (id % nx) * cell, z0 + Math.floor(id / nx) * cell]; return edge[id] > 0 ? -.03 - Math.max(0, cell * 2 - off[id]) * .01 : -.04 - Math.min(1.2, lineGap(ring, x, z, true) * .09); };
     const position: number[] = []; const uv: number[] = []; const index: number[] = [];
@@ -630,7 +633,9 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     return { x0, z0, cell, nx, nz, high };
   });
   const slope = (x: number, z: number) => hills.reduce((best, { x0, z0, cell, nx, nz, high }) => { const [u, v] = [(x - x0) / cell, (z - z0) / cell]; const [i, k] = [Math.floor(u), Math.floor(v)]; if (i < 0 || k < 0 || i >= nx - 1 || k >= nz - 1) return best; const [s, t] = [u - i, v - k]; const at = (a: number, b: number) => high[(k + b) * nx + i + a]; return Math.max(best, (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t); }, 0);
-  zones.filter(({ zone }) => zone.kind === 'hill').forEach(({ ring, box }) => { const count = Math.min(320, Math.round(ringArea(ring) / 90)); let chunk = fresh(); for (let i = 0; i < count; i += 1) { const [x, z] = [box[0] + random() * (box[2] - box[0]), box[1] + random() * (box[3] - box[1])]; if (!inRing(ring, x, z) || slope(x, z) < .6 || !blocks.free(x, z, 3) || marks.some((mark) => mark.up && mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 11)) continue; tree(chunk, shapes.tree, random, x, z, .7 + random() * .5, slope(x, z) - .3); blocks.add(x, z, .5, .5, slope(x, z) + 4); if (i % 60 === 59) { finish(chunk); chunk = fresh(); } } finish(chunk); });
+  zones.filter(({ zone }) => zone.kind === 'hill').forEach(({ ring, box }) => { const count = Math.min(320, Math.round(ringArea(ring) / 90)); let chunk = fresh(); for (let i = 0; i < count; i += 1) { const [x, z] = [box[0] + random() * (box[2] - box[0]), box[1] + random() * (box[3] - box[1])]; if (!inRing(ring, x, z) || slope(x, z) < .6 || !blocks.free(x, z, 3) || marks.some((mark) => mark.up && mark.at && Math.hypot(mark.at[0] / SHRINK - x, mark.at[1] / SHRINK - z) < 11)) continue; const size = .7 + random() * .5; const y = slope(x, z); /* 压在登山路上、挡住山顶视线的不栽 */ const shy = peakWays.length > 0 && (trailGap(peakWays, x, z) < 2.6 || blocksView(peakWays, x, z, y + size * 7)); tree(shy ? fresh() : chunk, shapes.tree, random, x, z, size, y - .3); if (!shy) blocks.add(x, z, .5, .5, y + 4); if (i % 60 === 59) { finish(chunk); chunk = fresh(); } } finish(chunk); });
+
+  peakWays.forEach((climb) => { const c = fresh(); steps(climb, slope, c); (climb.walls ?? []).forEach(([p, q]) => { const run: Run = { a: toWalk(p), b: toWalk(q), kind: 'fence', openings: [] }; wallPiece(c, run, 0, runLength(run), royal === 'gold' ? 'redwall' : 'earth'); }); if (climb.gate) gateHall(c, blocks, climb.gate.at[0] / SHRINK, climb.gate.at[1] / SHRINK, ...climb.gate.size, climb.gate.high, royal); if (climb.gate) stood.push({ name: climb.gate.name, kind: '山门', text: climb.gate.text, x: climb.gate.at[0] / SHRINK, z: climb.gate.at[1] / SHRINK, turn: 0, sight: false, reach: 7, high: 8 }); finish(c); });
 
   // ---- 旧墙和野地 ----
   const start = toWalk(walkStart(city, step));

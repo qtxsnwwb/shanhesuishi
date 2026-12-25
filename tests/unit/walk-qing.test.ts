@@ -32,7 +32,7 @@ describe('清代北京的人', () => {
     const wide = Array.from({ length: 36 }, (_, i) => 842 + i).map((z) => open(z, 1) + open(z, -1)); expect(Math.max(...wide)).toBeLessThan(14); expect(Math.min(...wide)).toBeGreaterThan(5);
     const shops = world.fronts.filter(([x, z]) => Math.abs(x - 3463 / SHRINK) < 8 && z > 805 && z < 960); expect(shops.length).toBeGreaterThan(28);
     // 宫禁里不挑灯笼杆；外金水桥中间一座走得过去。
-    const poles = world.lamps.filter(([x, , z]) => z > 3890 / SHRINK && z < 5160 / SHRINK && Math.abs(x - 3463 / SHRINK) < 27); expect(poles).toEqual([]);
+    const poles = world.lamps.filter(([x, , z]) => z > 3890 / SHRINK && z < 5160 / SHRINK && Math.abs(x - 3463 / SHRINK) < 27).map(([x, y, z]) => `${Math.round(x * SHRINK)},${Math.round(z * SHRINK)} 高 ${y.toFixed(1)}`); expect(poles.join("；")).toBe("");
     const bridge = walk(3463, 4700, 4530); expect(bridge.y, `金水桥停在 ${bridge.y}`).toBeLessThan(4535);
     const bad = QING_SPOTS.filter(({ at }) => { const [x, z] = [at[0] / SHRINK, at[1] / SHRINK]; const feet = world.height(x, z); const [a, b] = blocks.push(x, z, .4, feet); return Math.hypot(a - x, b - z) > .6 || world.wet(x, z); }).map(({ role, at }) => `${role} ${at}`); expect(bad).toEqual([]); world.dispose();
   }, 60_000);

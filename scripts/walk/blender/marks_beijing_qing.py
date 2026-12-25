@@ -220,16 +220,11 @@ def throne(S, w, d, h, tall, recess):
                 S.block(s * x, z, .5, .5, h)
         S.put('q-bronze', stamp('ding', ding), (s * 1.9, 0, z0 + 4.0), scale=(.45, .55, .45))
         S.block(s * 1.9, z0 + 4., .4, .4, 1.1)
-    for s in (1, -1):
-        S.lamp(s * 9, 3.2, 0)
 
 
 def taihe(S):
     """太和殿：面阔十一间，重檐庑殿顶。"""
     qhall(S, 33, 9.6, 4.9, 11, 5, 'hip', 2, over=2.1, front='wd', back='r', side='r', recess=1.7, rise=5.6, inn=1.8, band=.5, name='太和殿', open_=3, inside=throne, pin=.29, mid=1.45)
-    if not S.far:
-        for s in (1, -1):
-            S.lamp(s * 6, 3.4, 5.4)
 
 
 def zhonghe(S):
@@ -270,8 +265,6 @@ def taihemen(S):
                 S.block((a + b) / 2, 0, b - a, .4, 3.6)
             S.block(X[i], 0, .4, .4, 4)
         S.block(0, 0, 24, 6.6, 9., 4.4)
-        for x in (-6, 0, 6):
-            S.lamp(x, 3.4, 2.6)
     with S.at(0, 0, 10.6):
         beast_pair(S, 'q-bronze', 7.6)
 
@@ -304,12 +297,6 @@ def lou9(S):
     """九间重檐歇山的城楼（天安门、端门）。立在城台顶上。"""
     with S.at(0, DECK, 0):
         qhall(S, 32, 7.4, 4.6, 9, 3, 'xie', 2, over=1.9, front='wd', back='wd', side='d', recess=1.2, rise=4.7, inn=1.6, band=.5, dh=.68, step=.7, pin=.27)
-        if not S.far:
-            for x in np.linspace(-12.4, 12.4, 8):
-                S.put('timber', Part().lathe([(.10, -.1), (.20, 0), (.46, .24), (.46, .62), (.20, .86), (.10, .94)], 12), (x, 2.3, 4.3), color=0xb3281a)
-                S.put('q-gilt', Part().lathe([(.21, -.03), (.21, .03)], 12).lathe([(.21, .83), (.21, .89)], 12).lathe([(.03, -.55), (.07, -.1)], 6), (x, 2.3, 4.3))
-        for x in (-12, -4, 4, 12):
-            S.lamp(x, 3., 5.)
 
 
 def cap_rail(S, wide, deep=11.):
@@ -336,6 +323,7 @@ def duanmen(S):
     cap_rail(S, 42.)
     with S.at(0, DECK, 0):
         plaque(S, '端门', 7.0, 4.55, 1.5)
+    S.lamps.clear()  # 宫里入夜不点灯，也没查到宫门平时挂灯
 
 
 def daqing(S):
