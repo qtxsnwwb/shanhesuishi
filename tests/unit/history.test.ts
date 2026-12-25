@@ -1,7 +1,11 @@
 /** 史实的规矩：人说的事、立的东西、门的名字，都要和那一步的年代对得上。年份的出处写在每一条后面。 */
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { stepSpan } from '../../src/lib/timeline/capital-model';
 import { CITIES } from '../../src/lib/timeline/cities';
+import { eraOf, type Era } from '../../src/lib/timeline/walk-parts';
+import { instead, sitsLow, usesFlames } from '../../src/lib/timeline/walk-props';
 import { steles } from '../../src/lib/timeline/walk-suburb';
 import { TALKS } from '../../src/lib/timeline/walk-talk';
 
@@ -64,5 +68,12 @@ describe('史实和年代对得上', () => {
   it('西汉和禁碑的年代，坟前不立碑', () => {
     expect(cityOf('汉长安').steps.some((_, step) => steles('汉长安', step))).toBe(false);
     expect([0, 1, 2, 3, 4].map((step) => steles('汉魏洛阳', step))).toEqual([false, false, false, false, true]); expect([0, 1, 2].map((step) => steles('邺城', step))).toEqual([false, false, true]); expect(steles('隋唐洛阳', 0)).toBe(true);
+  });
+  it('摆设跟着时代换：汉代成捆的简册、直凭几、火把，晋唐只有卷轴，宋以后才有书函、高桌、灯笼', () => {
+    expect(instead('han')).toEqual({ 'rack-books': 'rack-slips', armrest: 'armrest-han' }); (['jin', 'tang'] as Era[]).forEach((era) => expect(instead(era)).toEqual({ 'rack-books': 'rack-scrolls' })); (['song', 'ming'] as Era[]).forEach((era) => expect(instead(era)).toEqual({}));
+    expect((['han', 'jin', 'tang', 'song', 'ming'] as Era[]).map(usesFlames)).toEqual([true, true, false, false, false]); expect((['han', 'jin', 'tang', 'song', 'ming'] as Era[]).map(sitsLow)).toEqual([true, true, true, false, false]);
+    const eras = (name: string) => [cityOf(name).walk!.dress!].flat().map(eraOf); expect(eras('汉长安').slice(0, 5)).toEqual(Array(5).fill('han')); expect(eras('汉魏洛阳')).not.toContain('tang');
+    const raw = gunzipSync(readFileSync('public/walk/props/early.bin')); const names = Object.keys(JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString('utf8')).parts).map((full) => full.split('|')[0]);
+    ['shed-low', 'rack-slips', 'rack-scrolls', 'armrest-han', 'torch', 'lamp-hang', 'carry-pole'].forEach((name) => { expect(names).toContain(name); expect(names).toContain(`${name}~far`); });
   });
 });
