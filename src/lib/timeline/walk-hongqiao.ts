@@ -166,7 +166,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   houses.slice(0, 18).forEach(({ x, z, turn }) => lamps.push([x + Math.sin(turn) * 3.9 + Math.cos(turn) * 3.2, BANK + 2.9, z + Math.cos(turn) * 3.9 - Math.sin(turn) * 3.2, 1])); lamps.push([sx - 2.4, BANK + 2.9, sz + 4.2, 1], [sx + 2.4, BANK + 2.9, sz + 4.2, 1]);
 
   // ---- 哪里踩秃、哪里潮 ----
-  const bare: Point[][] = [[[-131, -5.8], [215, -5.8], [215, 5.8], [-131, 5.8]], [[-19.5, -80], [-14, -80], [-14, 48], [-19.5, 48]], [[14, -80], [19.5, -80], [19.5, 48], [14, 48]], ...houses.map(({ x, z, turn }): Point[] => { const [c, s] = [Math.cos(turn), Math.sin(turn)]; return ([[-6, -5], [6, -5], [6, 7], [-6, 7]] as Point[]).map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]); })];
+  const bare: Point[][] = [[[-131, -5.8], [215, -5.8], [215, 5.8], [-131, 5.8]], [[-19.5, -80], [-14, -80], [-14, 48], [-19.5, 48]], [[14, -80], [19.5, -80], [19.5, 48], [14, 48]], /* 河边那家脚店：不登记，草就从地板里长出来 */ [[sx - 5.8, sz - 4], [sx + 5.8, sz - 4], [sx + 5.8, sz + 5.4], [sx - 5.8, sz + 5.4]], ...houses.map(({ x, z, turn }): Point[] => { const [c, s] = [Math.cos(turn), Math.sin(turn)]; return ([[-6, -5], [6, -5], [6, 7], [-6, 7]] as Point[]).map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]); })];
   // 郊外：一队驮炭的驴往城里走，路边田里堆着草。
   [0, 1, 2, 3, 4].forEach((i) => { const [x, z] = [112 + i * 3.1, 1.4 + Math.sin(i * 2) * .4]; beast('donkey', x, z, -Math.PI / 2 + Math.sin(i) * .1, 'donkey-pack'); }); cart('wagon', 158, -1.6, -Math.PI / 2); beast('ox', 154.6, -1.6, -Math.PI / 2, 'ox-yoke');
   // 城门口、街上：大伞下的小摊、轿子、拦车马的杈子。
