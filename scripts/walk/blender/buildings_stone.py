@@ -152,7 +152,7 @@ def gateleaf(s, far=False):
             wood.box(W * .97, .17, .07, (0, y * H - .08, -.085), skip='f')
         for r in range(9):
             for c in range(7):
-                g = Part().lathe([(.056, 0), (.053, .018), (.036, .037), (0, .046)], 8)
+                g = Part().lathe([(.056, 0), (.050, .022), (.032, .038), (0, .046)], 14)
                 metal.add(g, spin('x', math.pi / 2), ((c + .5) * W / 7 - W / 2, H * (.10 + r * .10), .055))
         for y in (.015, .965):
             metal.box(W * .99, .10, .03, (0, y * H, .065), skip='k')
@@ -182,7 +182,7 @@ def gate():
         box.put(f'beam-{name}', {'note': '过梁带斜撑，y=0 是洞顶梁底'}, dark=guoliang(half))
     for s, n in ((-1, 'l'), (1, 'r')):
         for tail, far in (('', False), ('~far', True)):
-            box.put(f'gateleaf-{n}{tail}', {'unit': True, 'note': '城门门扇，门轴 x=0，宽 1 高 1，厚按米；l 对 s=-1、r 对 s=1'}, angle=62, **gateleaf(s, far))
+            box.put(f'gateleaf-{n}{tail}', {'unit': True, 'note': '城门门扇，门轴 x=0，宽 1 高 1，厚按米；l 对 s=-1、r 对 s=1'}, angle=75, **gateleaf(s, far))
     box.put('plaque', {'note': '门额石匾，不写字；中心放券顶上方'}, stone=plaque())
     return box
 
@@ -270,6 +270,8 @@ def stone():
     cloud = baluster('lion')  # 云纹柱头：圆柱头上三圈鼓起来的卷云，宫里的殿台用；蹲狮是桥上用的
     cloud.lathe([(.075, .98), (.088, 1.0), (.088, 1.03), (.072, 1.05), (.082, 1.09), (.088, 1.13), (.074, 1.165), (.084, 1.205), (.087, 1.245), (.070, 1.28), (.076, 1.31), (.070, 1.345), (.045, 1.37), (0, 1.38)], 12)
     box.put('baluster-cloud', {'note': '云纹望柱，高约 1.38，云纹是示意'}, angle=50, stone=cloud)
+    from relief import mesh  # 御道当中的云龙石：平放，宽 1 长 1，龙头朝 -z
+    box.put('dragon-slab', {'stretch': 'xz', 'note': '御路石云龙浮雕，示意'}, stone=mesh('dragon-slab', 4.2, 3600))
     pole = baluster('lion').object('pole')
     box.put('baluster-lion', {'note': '蹲狮望柱，高约 1.36，示意'}, stone=fuse('lion-post', [pole, lion()]))
     return box

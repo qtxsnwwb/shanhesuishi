@@ -223,7 +223,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
   });
   // 水塘：岸边柳树、芦苇，塘里荷叶、鸭子；江南的塘边架着水车。
   plan.ponds.forEach(({ ring, x, z, r }, i) => {
-    ring.forEach(([px, pz], q) => { const out = (far: number): Point => [px + ((px - x) / r) * far, pz + ((pz - z) / r) * far]; if (drawn && (q * 7 + i) % 5 < 2) put('reeds', ...out(-.4), random() * 6, .8 + random() * .3); if (q % 5 === i % 5) { const p = out(4); if (blocks.free(...p, 1)) wood('willow1', ...p, .8 + random() * .2); } });
+    ring.forEach(([px, pz], q) => { const out = (far: number): Point => [px + ((px - x) / r) * far, pz + ((pz - z) / r) * far]; if (drawn && (q * 7 + i) % 5 < 2) put('reeds', ...out(-.4), random() * 6, .62 + random() * .2); if (q % 5 === i % 5) { const p = out(4); if (blocks.free(...p, 1)) wood('willow1', ...p, .8 + random() * .2); } });
     if (drawn) for (let q = 0; q < (south ? 9 : 5); q += 1) { const [a, far] = [random() * 2.2 + i, r * (.3 + random() * .38)]; put('lotus', x + Math.cos(a) * far, z + Math.sin(a) * far, random() * 6, 1 + random() * .3); } if (drawn) for (let q = 0; q < 3; q += 1) setProp(plot(x, z), 'duck', place(x - 2 + q * 1.3, .02, z - r * .3 + (q % 2), 1 + q * .4));
     if (south && i % 2 === 0) { const [px, pz] = ring[(i * 5 + 3) % 22]; const a = Math.atan2(x - px, z - pz); const p: Point = [px - Math.sin(a) * 1.6, pz - Math.cos(a) * 1.6]; if (blocks.free(...p, 1.5)) { put('pump', ...p, a, 1, [2.6, 2, 2]); stamp(...p, 3); } }
     stamp(x, z, r * 1.3 + 5);
@@ -246,6 +246,15 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
     // 田：一格八十米，切成两到四块。
     const cut = pick([[3, 3], [2, 4], [4, 2]]); let left = -36; cut.forEach((nx) => { const rows = pick([[6], [3, 3], [2, 4], [4, 2]]); let top = -36; rows.forEach((nz) => { const p = at(x, z, tilt, left + nx * 6, top + nz * 6); field(...p, nx, nz, cropAt()); top += nz * 12; }); left += nx * 12; });
     if (random() < .5) for (let b = -30; b < 34; b += 13) { const p = at(x, z, tilt, 38.6, b); if (random() < .8 && open(...p)) wood(south ? 'mulberry1' : 'mulberry2', ...p, 1.1 + random() * .4); }
+  }
+  // 地头、路边再添些树：三五棵一丛，长在两块地的埂上，不占田。用按位置定的数，不打乱前头的随机数。疏密是示意。
+  if (drawn) {
+    const plant = (name: string, x: number, z: number, size: number) => { if (!open(x, z) || inSight(x, z) || (off(x, z) < 0 && !blocks.free(x, z, 1.4))) return; stand(wide(x, z), name, x, z, place(x, 0, z, luckAt(x, z, 5) * 6, size, size * (.92 + luckAt(x, z, 6) * .18), size)); if (off(x, z) < 0) blocks.add(x, z, .5, .5, 4); };
+    for (let i = -n; i < n; i += 1) for (let k = -n; k < n; k += 1) {
+      const [x, z] = at(mx, mz, tilt, (i + 1) * 80, (k + 1) * 80); if (off(x, z) > FAR - NEAR) continue; const luck = luckAt(i * 1.7 + .3, k * 2.3 + .9, 3); if (luck > .8) continue; const near = broad(x, z); const many = 4 + Math.floor(luckAt(i + .4, k + .2, 5) * 5);
+      for (let q = 0; q < many; q += 1) { const s1 = (q - many / 2) * 5.6 + luckAt(x + q, z, 7) * 3; const p = at(x, z, tilt, ...(q % 3 === 2 ? [1.2 - luckAt(x, z + q) * 2.4, s1] : [s1, 1.2 - luckAt(x, z + q) * 2.4]) as Point); plant(luck < .12 ? 'willow1' : near, ...p, .78 + luckAt(x + q, z + q, 4) * .5); }
+    }
+    roads.forEach((one, i) => { for (let s = 25; s < one.total; s += 10.5) for (const f of [1, -1]) { const p = one.spot(s); if (off(p.x, p.z) < 0) continue; const q = beside(one, s, f * (one.road.half - 3.6 + 6.8 + luckAt(s, i, 4))); if (luckAt(s, f + i, 3) < .3 || !still(q.x, q.z)) continue; plant(south || luckAt(i, 3) < .5 ? 'willow1' : broad(q.x, q.z), q.x, q.z, .74 + luckAt(q.x, q.z) * .3); } });
   }
   if (drawn) skyline([bx, bz, bw, bd], [NEAR + 70, FAR + 46], wide, (x, z, r) => !look(x, z) && !nearRiver(x, z, r * .6) && !inWater(x, z) && !roads.some(({ road }) => lineGap(road.line, x, z) < r + 4), hash(city.name));
   sheets.forEach(({ position, uv, index }, name) => { const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shape.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); shape.setIndex(index); lay(shape, 0, name); });

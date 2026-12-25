@@ -29,12 +29,12 @@ const PAINTED = '见于《清明上河图》，位置照画里的先后排，是
 /** 画里认得出、书里有名字的店。街在城门里，从东往西走就是画卷从右往左。 */
 const SIGNS: Sign[] = [
   { ...always, name: '十千脚店', board: '十千脚店', at: far([[-19.8, -4.6]])[0], faces: 0, exact: true, kind: '酒楼', lamps: ['十千', '脚店'], sight: true, text: `虹桥边的酒楼，门口的灯箱写着「十千」「脚店」。《东京梦华录》说，京城能自己酿酒的正店有七十二家，其余都叫脚店。可以走进去。${PAINTED}` },
-  { ...always, name: '孙羊正店', board: '孙羊店', at: far([[-206, -10]])[0], faces: 0, kind: '酒楼', bower: 'high', lamps: ['孙羊', '正店', '香醪'], sight: true, text: `画里最气派的一座酒楼，门前扎着高高的彩楼，立着灯箱。灯箱上第三块的字，有人读作「香醪」，有人读作「香汤」。${PAINTED}` },
-  { ...always, name: '久住王员外家', at: far([[-228, 10]])[0], faces: Math.PI, kind: '客店', sight: true, text: `一家客店。宋朝的客店常用「久住」两个字招揽客人，意思是开了很久的老店。${PAINTED}` },
-  { ...always, name: '刘家上色沉檀拣香铺', at: far([[-256, -10]])[0], faces: 0, kind: '香铺', sight: true, text: `卖沉香、檀香的铺子，开在十字路口。画上招牌被挡住了一个字，有几种读法。《东京梦华录》说，香铺的人戴顶帽、披披背，一眼就认得出。${PAINTED}` },
-  { ...always, name: '王家匹帛铺', at: far([[-262, 10]])[0], faces: Math.PI, kind: '绸缎铺', text: `卖绸缎布匹。画上的字残缺了，一般读作「王家□绢匹帛铺」。${PAINTED}` },
-  { ...always, name: '赵太丞家', at: far([[-300, -10]])[0], faces: 0, kind: '药铺', sight: true, text: `一家看病兼卖药的铺子，在画卷最左头。太丞是太医里的官名。门两边的大招牌写着治酒伤、调脾胃的丸药。${PAINTED}` },
-  { ...always, name: '饮子', at: far([[-176, 10]])[0], faces: Math.PI, kind: '小摊', text: `卖饮子的摊子。饮子是用草药、果子煎的汤水，相当于那时候的凉茶。${PAINTED}` },
+  { ...always, name: '孙羊正店', board: '孫羊店', at: far([[-206, -10]])[0], faces: 0, kind: '酒楼', bower: 'high', lamps: ['孫羊', '正店', '香醪'], sight: true, text: `画里最气派的一座酒楼，门前扎着高高的彩楼，立着灯箱。灯箱上第三块的字，有人读作「香醪」，有人读作「香汤」。${PAINTED}` },
+  { ...always, name: '久住王员外家', board: '久住王員外家', at: far([[-228, 10]])[0], faces: Math.PI, kind: '客店', sight: true, text: `一家客店。宋朝的客店常用「久住」两个字招揽客人，意思是开了很久的老店。${PAINTED}` },
+  { ...always, name: '刘家上色沉檀拣香铺', board: '劉家上色沉檀揀香鋪', at: far([[-256, -10]])[0], faces: 0, kind: '香铺', sight: true, text: `卖沉香、檀香的铺子，开在十字路口。画上招牌被挡住了一个字，有几种读法。《东京梦华录》说，香铺的人戴顶帽、披披背，一眼就认得出。${PAINTED}` },
+  { ...always, name: '王家匹帛铺', board: '王家匹帛鋪', at: far([[-262, 10]])[0], faces: Math.PI, kind: '绸缎铺', text: `卖绸缎布匹。画上的字残缺了，一般读作「王家□绢匹帛铺」。${PAINTED}` },
+  { ...always, name: '赵太丞家', board: '趙太丞家', at: far([[-300, -10]])[0], faces: 0, kind: '药铺', sight: true, text: `一家看病兼卖药的铺子，在画卷最左头。太丞是太医里的官名。门两边的大招牌写着治酒伤、调脾胃的丸药。${PAINTED}` },
+  { ...always, name: '饮子', board: '飲子', at: far([[-176, 10]])[0], faces: Math.PI, kind: '小摊', text: `卖饮子的摊子。饮子是用草药、果子煎的汤水，相当于那时候的凉茶。${PAINTED}` },
 ];
 /** 城门和城里那条街：交给搭城的程序去盖。 */
 const [GATE, MOAT, WEST] = [-132, -116, -334];
@@ -83,7 +83,10 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   const { soil: grid, place: spots } = kit.extra as unknown as Extra; const own: Array<{ dispose: () => void }> = [];
   const levels = kit.parts.soil.attributes.position; const raw = (i: number, k: number) => levels.getY(Math.max(0, Math.min(grid.h - 1, k)) * grid.w + Math.max(0, Math.min(grid.w - 1, i)));
   /** 泥地多高，河底是负的。样板的 y 朝北，这里的 z 朝南。 */
-  const soil = (x: number, z: number) => { const u = Math.min(grid.w - 1.001, Math.max(0, (x - grid.x) / grid.step)); const v = Math.min(grid.h - 1.001, Math.max(0, (-z - grid.y) / grid.step)); const [i, k] = [Math.floor(u), Math.floor(v)]; const [a, b] = [u - i, v - k]; const y = (raw(i, k) * (1 - a) + raw(i + 1, k) * a) * (1 - b) + (raw(i, k + 1) * (1 - a) + raw(i + 1, k + 1) * a) * b - DROP; const out = Math.min(1, Math.max(0, (Math.abs(x) - 62) / 10)); return y * (1 - out) - .06 * out; };
+  const earth = (x: number, z: number) => { const u = Math.min(grid.w - 1.001, Math.max(0, (x - grid.x) / grid.step)); const v = Math.min(grid.h - 1.001, Math.max(0, (-z - grid.y) / grid.step)); const [i, k] = [Math.floor(u), Math.floor(v)]; const [a, b] = [u - i, v - k]; const y = (raw(i, k) * (1 - a) + raw(i + 1, k) * a) * (1 - b) + (raw(i, k + 1) * (1 - a) + raw(i + 1, k + 1) * a) * b - DROP; const out = Math.min(1, Math.max(0, (Math.abs(x) - 62) / 10)); return y * (1 - out) - .06 * out; };
+  /** 左岸下水的石阶：一级高 .185、宽 .32，两边有垂带石。人踩在石面上；石头底下的土往下挖一截，不然土盖住踏面，只露出一道道石棱。 */
+  const onStair = (x: number, z: number) => -x > 10.12 && -x < 15.45 && z > 8.5 && z < 11.7; const tread = (x: number) => Math.min(2.44, -.34 + ((-x - 10.28) / .32) * .185) - DROP;
+  const soil = (x: number, z: number) => (onStair(x, z) ? tread(x) : earth(x, z)); const bed = (x: number, z: number) => (-x > 9.9 && -x < 15.3 && z > 8.5 && z < 11.7 ? Math.min(earth(x, z), tread(x) - .5) : earth(x, z));
   const onDeck = (x: number, z: number) => Math.abs(z) < WIDE && Math.abs(x) < HALF + 1.2;
   const height = (x: number, z: number) => (onDeck(x, z) ? deck(x) : Math.max(TIDE, soil(x, z)));
   const water = (x: number, z: number) => Math.abs(x) < 14 && soil(x, z) < TIDE - .05;
@@ -96,8 +99,8 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
 
   // ---- 地面、水面 ----
   const span = (cuts: Array<[from: number, to: number, step: number]>) => { const line = cuts.flatMap(([from, to, step]) => Array.from({ length: Math.round((to - from) / step) }, (_, i) => from + i * step)); return [...line, cuts[cuts.length - 1][1]]; };
-  const [xs, zs] = [[-900, -300, -120, ...span([[-75, -21, 3], [-21, -8, .5], [-8, 8, 4], [8, 21, .5], [21, 75, 3]]), 120, 300, 900], [-900, -300, -130, ...span([[-75, 45, 1]]), 90, 300, 900]];
-  const ground = new THREE.BufferGeometry(); ground.setAttribute('position', new THREE.Float32BufferAttribute(zs.flatMap((z) => xs.flatMap((x) => [x, soil(x, z), z])), 3)); ground.setIndex(zs.slice(1).flatMap((_, k) => xs.slice(1).flatMap((__, i) => { const [a, b] = [k * xs.length + i, (k + 1) * xs.length + i]; return [a, b, a + 1, a + 1, b, b + 1]; }))); ground.setAttribute('uv', new THREE.Float32BufferAttribute(zs.flatMap((z) => xs.flatMap((x) => [x / 22, z / 22])), 2)); ground.computeVertexNormals(); own.push(ground);
+  const [xs, zs] = [[-900, -300, -120, ...span([[-75, -21, 3], [-21, -8, .5], [-8, 8, 4], [8, 21, .5], [21, 75, 3]]), 120, 300, 900], [-900, -300, -130, ...span([[-75, 8, 1], [8, 9, .2], [9, 11, 1], [11, 12, .2], [12, 45, 1]]), 90, 300, 900]];
+  const ground = new THREE.BufferGeometry(); ground.setAttribute('position', new THREE.Float32BufferAttribute(zs.flatMap((z) => xs.flatMap((x) => [x, bed(x, z), z])), 3)); ground.setIndex(zs.slice(1).flatMap((_, k) => xs.slice(1).flatMap((__, i) => { const [a, b] = [k * xs.length + i, (k + 1) * xs.length + i]; return [a, b, a + 1, a + 1, b, b + 1]; }))); ground.setAttribute('uv', new THREE.Float32BufferAttribute(zs.flatMap((z) => xs.flatMap((x) => [x / 22, z / 22])), 2)); ground.computeVertexNormals(); own.push(ground);
   solid(new THREE.Mesh(ground, paints.grass)); const river = new THREE.PlaneGeometry(30, 1800, 1, 60).rotateX(-Math.PI / 2); own.push(river); { const at = river.attributes.position; river.setAttribute('aFlow', new THREE.Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => [at.getZ(i), at.getX(i), 0, 2]).flat(), 4)); } solid(new THREE.Mesh(river, paints.water), false).position.y = TIDE;
 
   // ---- 桥、桩、石阶、酒楼 ----
@@ -110,11 +113,11 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   blocks.roof(sx, sz, 11.7, 8.6, 0, BANK + 3.4, BANK + 6.4, { eave: BANK + 3.75, half: 5.8, thin: .35 });
 
   // ---- 水边一排护岸的木桩：样子和疏密都是示意 ----
-  const stakes: THREE.Matrix4[] = []; for (const s of [1, -1]) for (let z = -72; z < 72; z += .42) { if (Math.abs(z) < 6.5 || luckAt(z, s, 5) < .16) continue; let x = 6; while (x < 15 && soil(s * x, z) < TIDE + .12) x += .15; if (x >= 15 || x < 7) continue; const luck = luckAt(z, s, 3); const lean = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((luckAt(z, s, 7) - .5) * .16, luck * 6, (luckAt(z, s, 9) - .5) * .16)); stakes.push(new THREE.Matrix4().makeTranslation(s * (x - .1 + luck * .12), TIDE - .5, z).multiply(lean).scale(new THREE.Vector3(.8 + luck * .5, .82 + luckAt(z, s, 4) * .5, .8 + luck * .5))); }
+  const stakes: THREE.Matrix4[] = []; for (const s of [1, -1]) for (let z = -72; z < 72; z += .42) { if (Math.abs(z) < 6.5 || luckAt(z, s, 5) < .16 || (s < 0 && z > 8.2 && z < 12) /* 石阶口上不打桩 */) continue; let x = 6; while (x < 15 && soil(s * x, z) < TIDE + .12) x += .15; if (x >= 15 || x < 7) continue; const luck = luckAt(z, s, 3); const lean = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((luckAt(z, s, 7) - .5) * .16, luck * 6, (luckAt(z, s, 9) - .5) * .16)); stakes.push(new THREE.Matrix4().makeTranslation(s * (x - .1 + luck * .12), TIDE - .5, z).multiply(lean).scale(new THREE.Vector3(.8 + luck * .5, .82 + luckAt(z, s, 4) * .5, .8 + luck * .5))); }
   if (stakes.length) { const post = new THREE.CylinderGeometry(.07, .085, 1, 7).translate(0, .5, 0); own.push(post); const row = new THREE.InstancedMesh(post, massed(paints.timber), stakes.length); stakes.forEach((at, i) => { row.setMatrixAt(i, at); row.setColorAt(i, new THREE.Color(0x6b5a48).multiplyScalar(.7 + luckAt(i, 1, 2) * .5)); }); row.frustumCulled = false; own.push(row); solid(row); }
 
   // ---- 两岸的铺子和人家：走近了才画全部的梁架 ----
-  const houses = spots.house.map(([x, y, , turn, size]) => ({ x, z: -y, turn, at: place(x, BANK, -y, turn, size, size, size), size })); fronts.push([sx, sz + 3.8, 0], [-5, 0, 0], [0, .6, 0], [5, 0, Math.PI], [15.6, 0, 0], [-16, 0, 0], [16.5, 13, 0], ...[88, 104, 122, 140].map((x): [number, number, number] => [x, 0, 0]), [-88, 0, 0], [-100, 0, 0]);
+  const houses = spots.house.map(([x0, y, , turn, size]) => [Math.abs(x0 + 23.4) < .1 && y < 0 ? -82.6 : x0, y, turn, size] /* 石阶顶上正对着这家的山墙，挪到街西头去，让出上街的路 */).map(([x, y, turn, size]) => ({ x, z: -y, turn, at: place(x, BANK, -y, turn, size, size, size), size })); fronts.push([sx, sz + 3.8, 0], [-5, 0, 0], [0, .6, 0], [5, 0, Math.PI], [15.6, 0, 0], [-16, 0, 0], [16.5, 13, 0], ...[88, 104, 122, 140].map((x): [number, number, number] => [x, 0, 0]), [-88, 0, 0], [-100, 0, 0]);
   houses.forEach(({ x, z, turn, size }) => { blocks.add(x, z, 10.2 * size, 6.4 * size, BANK + 3.6, turn); blocks.roof(x, z, 11.7 * size, 8.6 * size, turn, BANK + 3.4 * size, BANK + 6.4 * size, { eave: BANK + 3.75 * size, half: 5.8 * size, thin: .35 }); if (Math.abs(z) < 62 && Math.abs(x) < 62) fronts.push([x + Math.sin(turn) * 3.8, z + Math.cos(turn) * 3.8, turn]); });
   const sells = ({ z }: { z: number }) => Math.abs(z) < 12; const homes = houses.filter((one) => !sells(one)); type Home = (typeof houses)[number]; // 沿街的开着铺子
   const row = (shape: THREE.BufferGeometry, paint: Paint, fine: boolean, who: Home[]) => { const mesh = new THREE.InstancedMesh(shape, massed(paintOf(paint, shape)), who.length); mesh.frustumCulled = false; own.push(mesh); solid(mesh); if (!fine) who.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); else mesh.count = 0; return mesh; };
@@ -128,11 +131,11 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   const put = (name: string, x: number, z: number, turn = 0, size = 1, solidBox?: [number, number, number], up = 0) => { const y = height(x, z); setProp(chunk(x, z), name, place(x, y + up, z, turn, size, size, size)); if (solidBox) blocks.add(x, z, solidBox[0], solidBox[1], y + solidBox[2], turn); };
   /** 离桥头远的草和芦苇隔一丛种一丛，种下的放大一点，省一半的面。 */
   const sparse = (x: number, y: number, i: number) => (Math.hypot(x, y) < 24 ? 1 : i % 2 ? 0 : 1.35);
-  if (rich) { spots.reed.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size) setProp(chunk(x, -y), 'reed', place(x, z - DROP, -y, turn, size, size, size)); }); /* 岸上的草 walk-grass.ts 会长，这里只管斜坡上的 */ spots.tuft.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size && Math.abs(x) < 14 && z < DROP - .2) setProp(chunk(x, -y), 'tuft', place(x, z - DROP, -y, turn, size, size, size)); }); }
+  if (rich) { spots.reed.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size) setProp(chunk(x, -y), 'reed', place(x, z - DROP, -y, turn, size, size, size)); }); /* 岸上的草 walk-grass.ts 会长，这里只管斜坡上的 */ spots.tuft.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size && Math.abs(x) < 14 && z < DROP - .9 /* 只长在坡上，路边的不要 */) setProp(chunk(x, -y), 'tuft', place(x, z - DROP, -y, turn, size, size, size)); }); }
   if (rich) houses.filter(sells).forEach(({ x, z, turn }, k) => { const [c, n] = [Math.cos(turn), Math.sin(turn)]; fillShop(k, (name, side, out, y, spin = 0) => { setProp(chunk(x, z), name, place(x + c * side + n * out, BANK + y, z - n * side + c * out, turn + spin)); }); });
   const WARES = ['wares-pottery', 'wares-food', 'wares-sundry']; const stall = (x: number, z: number, turn: number, k: number) => { put('booth', x, z, turn, 1, [2.7, 1.1, .8]); put(WARES[k % 3], x, z, turn, 1, undefined, .757); };
   // 桥上两边摆摊，中间留路；坡上只铺席子、放筐。
-  [[-2.1, 2.5, Math.PI, 0], [1.6, 2.5, Math.PI, 1], [-.6, -2.5, 0, 2]].forEach(([x, z, turn, k]) => stall(x, z, turn, k)); [[-7.6, 2.75, 'basket-fruit'], [-6.7, 2.75, 'basket-greens'], [6.4, -2.75, 'jar'], [7, -2.7, 'jar'], [7.7, -2.75, 'basket-fruit'], [-5.4, -2.75, 'tray'], [4.6, 2.7, 'cloth-bolts']].forEach(([x, z, name]) => put(name as string, x as number, z as number));
+  /* 桥顶正中是看河的地方，摊子让到两边 */ [[-5.1, 2.5, Math.PI, 0], [5.1, 2.5, Math.PI, 1], [-5.3, -2.5, 0, 2]].forEach(([x, z, turn, k]) => stall(x, z, turn, k)); [[-7.6, 2.75, 'basket-fruit'], [-6.7, 2.75, 'basket-greens'], [6.4, -2.75, 'jar'], [7, -2.7, 'jar'], [7.7, -2.75, 'basket-fruit'], [-7.9, -2.75, 'tray'], [7.4, 2.7, 'cloth-bolts']].forEach(([x, z, name]) => put(name as string, x as number, z as number));
   // 桥头街市。
   [[17, 4.2, Math.PI, 1], [20.6, 4.2, Math.PI, 0], [24.4, 4.3, Math.PI, 2], [-28.6, 4.3, Math.PI, 0], [-32.4, 4.3, Math.PI, 1], [29.6, -4.6, 0, 2]].forEach(([x, z, turn, k]) => stall(x, z, turn, k));
   put('wine-flag', 16.4, -5.3, 0, 1, [.2, .2, 4]); put('well', -31, -5.6, 0, 1, [1.9, 1.9, 1.2]); put('firewood', -34.6, -5.2, .3); put('vat', 23, -5.2); put('vat', 24.1, -5.3); put('basket-greens', 21.6, -5.2);

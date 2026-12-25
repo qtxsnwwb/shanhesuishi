@@ -68,7 +68,7 @@ export const lightSwaps = (thin: string): Array<[string, string]> => [
 const FULL = (size: string) => `{ vec2 td = vMapUv * ${size}; float mip = leafMip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); /* 柳条细长，补多了会糊成一根带子 */ diffuseColor.a *= 1.0 + mip * (vMapUv.x > .667 ? .05 : .20); }`;
 /** 每棵树颜色略有深浅：按树根的位置定。 */
 /** 贴图是照着新叶拍的，偏艳：压暗一点、往灰绿靠。 */
-export const DULL = 'vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .87, .84); }';
+export const DULL = 'vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .87, .84); } /* 柳条（贴图上单占一条）是春天的嫩黄绿 */ vec3 spring(vec2 uv) { return mix(vec3(1.0), vec3(1.36, 1.30, .84), step(.6667, uv.x) * step(uv.x, .8330)); }';
 export const TINT = 'vec3 treeTint(vec2 root) { float a = fract(sin(dot(floor(root * 4.0), vec2(12.9898, 78.233))) * 43758.5453), b = fract(a * 57.31); return vec3(.90 + .26 * b, .92 + .16 * a, .82 + .30 * (1.0 - b)); }';
 
 /** 按离镜头多远渐隐。band 是（从几米起出现、几米出全、几米起消失、几米没了）。 */
@@ -92,7 +92,7 @@ export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, shar
     vertex: [...fadeVertex('color.g', true), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
     paint: [
       ['#include <map_fragment>', `{ /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
-      ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
+      ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * spring(vMapUv) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
       ...(sharp ? [EDGE('smoothstep(.5, 2.0, leafMip)')] : []),
       ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = .85 * (1.0 - smoothstep(uShadeReach * .22, uShadeReach * .70, vPart.z));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
