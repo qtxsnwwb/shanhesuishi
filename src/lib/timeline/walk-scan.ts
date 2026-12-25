@@ -5,7 +5,7 @@
 import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
 import type { Era, Paint } from './walk-parts';
-import { coat } from './walk-skin';
+import { coat, SOIL_TINT, WALL_TINT } from './walk-skin';
 
 // ---------- 用不用、用哪一档 ----------
 /** 换上扫描材质的地方。 */
@@ -139,7 +139,7 @@ const HOME: Swap = ['#include <begin_vertex>', `#include <begin_vertex>
 
 /** 夯土墙：夯层对齐着横向错开取两遍；纴木洞、雨水冲痕、一版一版的深浅按位置算；顶面是踩实的泥。 */
 const rammed = (material: THREE.MeshStandardMaterial, scan: Scan) => { const { rammed: skin, earth } = scan.all; return coat(material, `scan-rammed-${scan.tier}`, {
-  pixel: `${tapOf(scan)}${LAY} uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
+  pixel: `${tapOf(scan)}${LAY} uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uMudD, uMudN; float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
   uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: skin.d }, uSkinN: { value: skin.n }, uMudD: { value: earth.d }, uMudN: { value: earth.n }, uSkin: { value: new THREE.Vector4(1 / 1.7, 1.9, .8, .5) }, uTint: { value: new THREE.Color(1, 1, 1) } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
@@ -154,6 +154,7 @@ const rammed = (material: THREE.MeshStandardMaterial, scan: Scan) => { const { r
       }
       gloss = tn.b; c *= .70 + .28 * m1.r + .20 * m2.b; c *= uTint; ${FOOT} diffuseColor.rgb *= c;`],
     ROUGH, ['#include <normal_fragment_maps>', 'normal = bend((tn.xy - .502) * uSkin.y);'],
+    WALL_TINT,
   ],
 }); };
 
@@ -203,7 +204,7 @@ const ware = (material: THREE.MeshStandardMaterial, scan: Scan) => coat(material
 
 /** 地面。看俯视图：绿是踩秃的地，红是墙根屋角，蓝是离水多近。由踩得多到踩得少依次是：踩实的土、带土块的松土、枯草落叶、青草；墙根积落叶；水边是晒裂的泥，再往下是湿泥。 */
 const soil = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, bare: string) => { const { earth, loose, grass, litter, silt } = scan.all; const fine = scan.tier === 'fine'; return coat(material, `scan-soil-${name}-${scan.tier}`, {
-  pixel: `${tapOf(scan)}${BASE} uniform sampler2D uEarthD, uEarthN, uLooseD, uLooseN, uGrassD, uGrassN, uLitterD, uSiltD, uSiltN; ${fine ? 'uniform sampler2D uEarthH;' : ''}`,
+  pixel: `${tapOf(scan)}${BASE} uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uEarthD, uEarthN, uLooseD, uLooseN, uGrassD, uGrassN, uLitterD, uSiltD, uSiltN; ${fine ? 'uniform sampler2D uEarthH;' : ''}`,
   uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uEarthD: { value: earth.d }, uEarthN: { value: earth.n }, uLooseD: { value: loose.d }, uLooseN: { value: loose.n }, uGrassD: { value: grass.d }, uGrassN: { value: grass.n }, uLitterD: { value: litter.d }, uSiltD: { value: silt.d }, uSiltN: { value: silt.n }, ...(fine ? { uEarthH: { value: earth.h } } : {}) },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
@@ -224,6 +225,7 @@ const soil = (material: THREE.MeshStandardMaterial, name: string, scan: Scan, ba
       c *= mix(vec3(1.0), vec3(.50, .465, .42), moist * .85); gloss = mix(gloss, .52, moist); c = mix(c, vec3(.060, .052, .038), pool * .8); gloss = mix(gloss, .07, pool); k *= 1.0 - .96 * pool;
       c *= 1.0 - .42 * ${SHADE} * land.r; diffuseColor.rgb *= c;`],
     ROUGH, ['#include <normal_fragment_maps>', 'normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool) + (viewMatrix * vec4(k.x, 0.0, -k.y, 0.0)).xyz);'],
+    SOIL_TINT,
   ],
 }); };
 
@@ -253,13 +255,14 @@ const facade = (material: THREE.MeshStandardMaterial, scan: Scan, relief: THREE.
 
 /** 车辙、檐下滴水沟：形状在 walk-ruts.ts 里真起伏地做出来，这里只管颜色。贴图坐标：横的是离沟心多远（米），竖的整数部分是哪一种，小数是几成。 */
 export const rutPaint = (scan: Scan) => coat(new THREE.MeshStandardMaterial({ roughness: .95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), `scan-track-${scan.tier}`, {
-  pixel: `${tapOf(scan)}${BASE} varying vec2 vRut; uniform sampler2D uSkinD, uSkinN, uLooseD;`, head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: scan.all.earth.d }, uSkinN: { value: scan.all.earth.n }, uLooseD: { value: scan.all.loose.d } },
+  pixel: `${tapOf(scan)}${BASE} uniform vec3 uSoilLit, uSoilDim; varying vec2 vRut; uniform sampler2D uSkinD, uSkinN, uLooseD;`, head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], uniforms: { uNoise: { value: scan.noise }, uTide: TIDELINE, uSkinD: { value: scan.all.earth.d }, uSkinN: { value: scan.all.earth.n }, uLooseD: { value: scan.all.loose.d } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
       vec2 gp = vec2(vWp.x, -vWp.z); vec4 m1 = nz(gp * .06 + .2), m2 = nz(gp * .45); float off = abs(vRut.x), kind = floor(vRut.y), on = fract(vRut.y); vec3 floorC = texture2D(uSkinD, gp / 2.2).rgb, lipC = texture2D(uLooseD, gp / 1.4).rgb, tn = ${scan.tier === 'fine' ? 'texture2D(uSkinN, gp / 1.1).rgb' : 'vec3(.502)'}; float crumb = (lum(floorC) - .20) * .55 + (m2.a - .5) * .07; on *= smoothstep(.40, .56, m1.r * .6 + m2.r * .4 + crumb * .8); float seat = smoothstep(.066, .030, off + crumb * .55), lip = smoothstep(.17, .07, off + (m2.g - .5) * .14 - (lum(lipC) - .19) * .5) * (1.0 - seat); float damp = smoothstep(.45, .80, m1.b);
       vec3 c; float a; if (kind < .5) { c = mix(lipC * 1.02, floorC * mix(vec3(.60, .565, .51), vec3(.36, .33, .29), damp), seat); a = max(seat * .88, lip * .75) * on; gloss = mix(.95, mix(.80, .36, damp), seat); } else { float drop1 = nz(gp * 1.9).a; c = lipC * mix(vec3(.62, .60, .56), vec3(.36, .34, .31), seat * drop1); a = max(seat * .9, lip * .4) * on * smoothstep(.1, .5, m2.r + .2); gloss = mix(.9, .5, seat); }
       diffuseColor.rgb *= c; diffuseColor.a = clamp(a, 0.0, 1.0);`],
     ROUGH, ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4((tn.x - .502) * 1.2, 0.0, (.502 - tn.y) * 1.2, 0.0)).xyz);'],
+    SOIL_TINT,
   ],
 });
 

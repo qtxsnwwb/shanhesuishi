@@ -2,6 +2,7 @@
  *  地上哪里长草、哪里发湿、水边哪里浅，都照这张图。 */
 import * as THREE from 'three';
 import type { Point } from './city-model';
+import { eaveMap } from './walk-eaves';
 import { AIR } from './walk-skin';
 import type { Blocks } from './walk-space';
 
@@ -20,12 +21,12 @@ export function landMap({ box: [x0, z0, x1, z1], bare, lanes = [], green, hills,
   // 水：一圈一圈往里加深。每个颜色取大的，几条河连着也不会叠过头。
   pen.globalCompositeOperation = 'lighten';
   for (const [off, blue] of SHORE) { pen.strokeStyle = pen.fillStyle = tone(0, 0, blue); rivers.forEach(({ line, half }) => { if (half + off < .5) return; trace(line, false); pen.lineWidth = (half + off) * 2; pen.stroke(); }); if (off >= 0) lakes.forEach((ring) => { trace(ring); pen.lineWidth = off * 2 || .01; pen.stroke(); pen.fill(); }); }
-  lakes.forEach((ring) => { pen.save(); trace(ring); pen.clip(); pen.globalCompositeOperation = 'lighten'; pen.fillStyle = tone(0, 0, 1); pen.fill(); pen.globalCompositeOperation = 'source-over'; for (const [off, blue] of [...SHORE].reverse()) if (off < 0) { const next = SHORE[SHORE.findIndex(([d]) => d === off) - 1][1]; pen.strokeStyle = tone(0, 0, (blue + next) / 2 - .06); pen.lineWidth = -off * 2; trace(ring); pen.stroke(); } pen.restore();
-    /* 裁边的那一圈像素半深半浅，会在岸上漏出一串水洼：沿岸线再描一道浅的盖住 */ pen.globalCompositeOperation = 'source-over'; pen.strokeStyle = tone(0, 0, .5); pen.lineWidth = Math.max(.6, 2.6 / k); trace(ring); pen.stroke(); });
+  lakes.forEach((ring) => { pen.save(); trace(ring); pen.clip(); pen.globalCompositeOperation = 'lighten'; pen.fillStyle = tone(0, 0, 1); pen.fill(); pen.globalCompositeOperation = 'source-over'; for (const [off, blue] of [...SHORE].reverse()) if (off < 0) { const next = SHORE[SHORE.findIndex(([d]) => d === off) - 1][1]; pen.strokeStyle = tone(0, 0, (blue + next) / 2 - .06); pen.lineWidth = -off * 2; trace(ring); pen.stroke(); } pen.restore(); });
   // 房子和墙：本身满格，往外晕两圈。
   pen.globalCompositeOperation = 'lighter';
   const solid = [...blocks.all()].filter((block) => block.low < 1 && block.top - block.low > 1.1 && !block.crowd && Math.max(block.hw, block.hd) > .7);
   for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { solid.forEach(({ x, z, cos, sin, hw, hd, low, top }) => { /* 牲口、摊子这些小东西晕得浅，脚边不长墙根草 */ pen.fillStyle = tone(out === .7 && top - low < 2.6 && Math.max(hw, hd) < 2 ? .08 : red, 0, 0); pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
   const texture = new THREE.CanvasTexture(canvas); texture.flipY = false; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
-  return { texture, use: () => { AIR.uLand.value = texture; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; texture.dispose(); } };
+  const eaves = eaveMap(blocks.all(), [x0, z0], k, canvas.width, canvas.height);
+  return { texture, use: () => { AIR.uLand.value = texture; AIR.uEaves.value = eaves; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; if (AIR.uEaves.value === eaves) AIR.uEaves.value = null; texture.dispose(); eaves.dispose(); } };
 }

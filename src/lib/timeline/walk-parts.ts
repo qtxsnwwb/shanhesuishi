@@ -15,7 +15,7 @@ const rand = seeded(4242);
 type Pen = CanvasRenderingContext2D;
 export type Era = 'han' | 'jin' | 'tang' | 'song' | 'ming';
 /** 房子跟着小人的时代走；元代的木构接着宋金的做法。 */
-export const eraOf = (dress: Dress): Era => (dress === 'yuan' ? 'song' : dress);
+export const eraOf = (dress: Dress): Era => (dress === 'yuan' ? 'song' : dress === 'qing' ? 'ming' : dress);
 type EraLook = {
   /** 屋顶高占进深多少；檐角翘多少；屋面凹多少。佛光寺东大殿约 1/4.8，《营造法式》殿阁约 1/3。 */
   rise: number; lift: number; dip: number;
@@ -377,6 +377,13 @@ export class Chunk {
   scatter(home: (x: number, z: number) => Chunk) {
     this.many.forEach((from, full) => from.items.forEach((item) => { const chunk = home(item[0].matrix.elements[12], item[0].matrix.elements[14]); let mine = chunk.many.get(full); if (!mine) { mine = { ...from, items: [] }; chunk.many.set(full, mine); } item[0].index = mine.items.length; mine.items.push(item); })); this.many.clear();
   }
+  /** 焊成一体的大件按位置倒进别的大块里，批次才少。 */
+  pour(home: (x: number, z: number) => Chunk) { this.solid.forEach((list, name) => list.forEach((shape) => { const p = shape.attributes.position; const { solid } = home(p.getX(0), p.getZ(0)); const mine = solid.get(name); if (mine) mine.push(shape); else solid.set(name, [shape]); })); this.solid.clear(); }
+  /** 把看得远的大件（焊成一体的，和 big 认的）搬到另一块去，自己只留小件。 */
+  lift(to: Chunk, big: (shape: THREE.BufferGeometry, most: number) => boolean) {
+    const up = new Chunk(this.era); this.many.forEach((item, full) => { let most = 0; item.items.forEach(([slot]) => { most = Math.max(most, slot.matrix.getMaxScaleOnAxis()); }); if (big(item.geometry, most)) { up.many.set(full, item); this.many.delete(full); } });
+    this.solid.forEach((list, name) => up.solid.set(name, list)); this.solid.clear(); to.absorb(up);
+  }
   /** 把另一块并进来，画的批次就少了。那一块的记号照样能用。 */
   absorb(other: Chunk) {
     other.many.forEach((from, full) => { const mine = this.many.get(full); if (!mine) { this.many.set(full, from); return; } from.items.forEach((item) => { item[0].index = mine.items.length; mine.items.push(item); }); });
@@ -388,7 +395,7 @@ export class Chunk {
       const mesh = new THREE.InstancedMesh(geometry, massed(geometry.attributes.color ? hue(paints[name]) : paints[name], items.some(([, tint]) => tint !== undefined)), items.length);
       items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
-      mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
+      mesh.name = key; mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
     });
     this.solid.forEach((list, name) => { const whole = mergeGeometries(level(list))!; const mesh = new THREE.Mesh(whole, whole.attributes.color ? hue(paints[name]) : paints[name]); mesh.userData.own = true; group.add(mesh); });
     group.children.forEach((mesh) => { mesh.castShadow = !mesh.userData.flat; mesh.receiveShadow = true; });
@@ -600,9 +607,9 @@ export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: 
   roofBlock(blocks, chunk.era, x, h + deep, z, 0, w + over * 2, d + over * 2, high, true);
 }
 
-export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上石匾写的名字，side 是朝城外的那一面。 */ title?: { name: string; side: 1 | -1 } };
+export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上石匾写的名字，side 是朝城外的那一面。 */ title?: { name: string; side: 1 | -1 }; /** 门洞上头不嵌石匾（宫里的匾另挂在城楼上）。 */ plain?: boolean };
 /** 城门、宫门：城台开几个真能穿过去的门洞，台上起楼。早期是木柱木梁撑的方洞，砖城是拱洞。 */
-export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, title }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
+export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, title, plain: blank }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
   const at = place(x, 0, z, turn); const pass = PASS[kind];
   const spot = (lx: number, lz: number) => [x + lx * Math.cos(turn) + lz * Math.sin(turn), z - lx * Math.sin(turn) + lz * Math.cos(turn)] as const;
   if (kind === 'ward' || kind === 'market') { // 坊门、市门：两根柱子一个顶，门扇敞着
@@ -629,7 +636,7 @@ export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, tu
     if (arch) {
       const [half, spring] = [pass / 2, clear - pass / 2]; const shape = new THREE.Shape(); shape.moveTo(-half, spring); shape.absarc(0, spring, half, Math.PI, 0, true); shape.lineTo(half, clear + .02); shape.lineTo(-half, clear + .02); shape.closePath();
       const vault = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -deep / 2); const uv = vault.attributes.uv; for (let k = 0; k < uv.count; k += 1) uv.setXY(k, uv.getX(k) / 6, uv.getY(k) / 6);
-      chunk.weld(wall, bare(vault).translate(cx, 0, 0), at); for (const f of [1, -1]) { kit(`arch-${kin}`, cx, 0, (f * deep) / 2, f > 0 ? 0 : Math.PI); if (i === (passes - 1) / 2) { kit('plaque', cx, clear + 1.55, (f * deep) / 2, f > 0 ? 0 : Math.PI); const words = title?.side === f ? titlePlane(title.name) : null; if (words) chunk.weld(TITLE, words, new THREE.Matrix4().multiplyMatrices(at, place(cx, clear + 1.55, (f * deep) / 2 + f * .075, f > 0 ? 0 : Math.PI))); } }
+      chunk.weld(wall, bare(vault).translate(cx, 0, 0), at); for (const f of [1, -1]) { kit(`arch-${kin}`, cx, 0, (f * deep) / 2, f > 0 ? 0 : Math.PI); if (i === (passes - 1) / 2 && !blank) { kit('plaque', cx, clear + 1.55, (f * deep) / 2, f > 0 ? 0 : Math.PI); const words = title?.side === f ? titlePlane(title.name) : null; if (words) chunk.weld(TITLE, words, new THREE.Matrix4().multiplyMatrices(at, place(cx, clear + 1.55, (f * deep) / 2 + f * .075, f > 0 ? 0 : Math.PI))); } }
       continue;
     }
     for (let k = 0; k < 7; k += 1) { const lz = -deep / 2 + .3 + (k * (deep - .6)) / 6; for (const s of [1, -1]) chunk.weld('dark', boxOf(.28, clear, .32).translate(cx + s * (pass / 2 - .14), 0, lz), at); chunk.weld('dark', boxOf(pass, .34, .32).translate(cx, clear - .34, lz), at); for (const s of [1, -1]) kit(`post-${kin}`, cx + s * (pass / 2 - .2), 0, lz, s > 0 ? Math.PI : 0); kit(`beam-${kin}`, cx, clear - .34, lz); }
@@ -666,6 +673,8 @@ type Grown = { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry; paint: 
 export type TreeShapes = { trunk: THREE.BufferGeometry; leaf: THREE.BufferGeometry; bush: THREE.BufferGeometry; grown?: Record<'broad' | 'willow' | 'pine', Grown[]>; sort?: (x: number, z: number, y: number) => 'broad' | 'willow' | 'pine' | 'ginkgo' };
 export const treeShapes = (): TreeShapes => ({ trunk: new THREE.CylinderGeometry(.16, .3, 4.8, 6).translate(0, 2.4, 0), leaf: leafBall(2), bush: leafBall(1) });
 const LEAF = [0x6d8a45, 0x5c7a3c, 0x7d9650, 0x52703a];
+/** 这一棵不栽，只把随机数照样取掉，后面的东西才一处不差。（不能栽到没用的块里：近处换精细样子的登记册会记上它。） */
+export const skipTree = (random: () => number, size = 1) => { for (let i = (size >= .9 ? 9 : 7) * 6 + 1; i; i -= 1) random(); };
 export function tree(chunk: Chunk, shapes: TreeShapes, random: () => number, x: number, z: number, size = 1, y = 0) {
   if (hasProps()) { // Blender 做的树；随机数照样取那么多个
     const turn = random() * 6; for (let i = (size >= .9 ? 9 : 7) * 6; i; i -= 1) random();
@@ -689,6 +698,7 @@ const DRESS: Record<Dress, { robe: number; trim: number; sash: number; sleeve: n
   song: { robe: 0x6d7a52, trim: 0xe8dcc2, sash: 0x3a2c22, sleeve: .13, hem: .32, hat: 'scarf' },
   yuan: { robe: 0x9a6a34, trim: 0x4a2f1c, sash: 0x4a2f1c, sleeve: .075, hem: .36, hat: 'brim' },
   ming: { robe: 0x44608a, trim: 0xece4d2, sash: 0x2b2a33, sleeve: .16, hem: .33, hat: 'square' },
+  qing: { robe: 0x3f5a72, trim: 0x2a3450, sash: 0x2a3450, sleeve: .085, hem: .31, hat: 'cap' },
 };
 export function makePerson(dress: Dress = 'tang', fine = 1) {
   const look = DRESS[dress];

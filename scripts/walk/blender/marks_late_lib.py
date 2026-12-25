@@ -986,7 +986,8 @@ def finish(S, name):
             attrs['position'] = np.round(attrs['position'] * fine) / fine
             attrs['normal'] = np.round(attrs['normal'] * 10) / 10
             if 'uv' in attrs:
-                attrs['uv'] = np.round(attrs['uv'] * (128 if paint in ('red', 'gold', 'tile') else 32)) / (128 if paint in ('red', 'gold', 'tile') else 32)
+                grid = 1024 if paint in ('q-paint', 'q-door', 'q-name') else 128 if paint in ('red', 'gold', 'tile', 'q-glaze') else 32
+                attrs['uv'] = np.round(attrs['uv'] * grid) / grid
             if hued:
                 attrs['color'] = np.tile([*(hexed(color) if color is not None else (1, 1, 1)), 1], (m, 1))
                 if paint == 'tint':  # 石头不能一片死白：大块的深浅、凹处和朝下的地方暗一点
@@ -1005,7 +1006,7 @@ def finish(S, name):
         back = np.zeros(n, int)
         back[order] = np.arange(len(order))
         whole = {k: np.concatenate(v)[order] for k, v in whole.items()}
-        if (paint in ('pot', 'lime', 'tint') or (paint == 'timber' and name.endswith('~far'))) and 'uv' in whole:  # 这几样不用贴图
+        if (paint in ('pot', 'lime', 'tint', 'q-wall', 'q-pave', 'q-marble', 'q-lacquer', 'q-gilt', 'q-bronze') or (paint == 'timber' and name.endswith('~far'))) and 'uv' in whole:  # 这几样不用贴图
             whole['uv'] = whole['uv'] * 0
         out[f'{name}|{paint}'] = (whole, back[ids])
     return out, shows
@@ -1062,4 +1063,4 @@ class Marks:
             return
         folder = OUT / 'marks'
         folder.mkdir(parents=True, exist_ok=True)
-        write(folder / f'{self.file}.bin', self.parts, {'title': self.title, 'solid': self.solid, 'lamps': self.lamps})
+        write(folder / f'{self.file}.bin', self.parts, {'title': self.title, 'solid': self.solid, 'lamps': self.lamps, **getattr(self, 'more', {})})

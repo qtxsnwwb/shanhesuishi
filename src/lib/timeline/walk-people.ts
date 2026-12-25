@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dress } from './city-model';
+import { stuffOf, weave } from './walk-cloth';
 import { loadKit, type Kit } from './walk-kit';
 import type { Court } from './walk-precinct';
+import { loadQing, makeQingCrowd, restQing, type QingSet } from './walk-people-qing';
 import { ghost } from './walk-shade';
 import { coat } from './walk-skin';
 
@@ -21,26 +23,26 @@ export const HEROES: Hero[] = [
 ];
 export const heroOf = (id: string | null | undefined) => HEROES.find((one) => one.id === id) ?? HEROES[0];
 
-type Figure = { kit: Kit; map: THREE.Texture; relief: THREE.Texture };
-export type Cast = { dress: Dress; hero: Hero; body: Figure; head: Figure; /** 一片片头发共用的贴图。 */ hair: THREE.Texture; folk: Partial<Record<Folk, { body: Figure; heads: Figure[]; /** 戴帽子的都用同一种梳法。 */ manes: Figure[]; tint: number }>> };
+export type Figure = { name: string; kit: Kit; map: THREE.Texture; relief: THREE.Texture };
+export type Cast = { dress: Dress; hero: Hero; body: Figure; head: Figure; /** 一片片头发共用的贴图。 */ hair: THREE.Texture; folk: Partial<Record<Folk, { body: Figure; heads: Figure[]; /** 戴帽子的都用同一种梳法。 */ manes: Figure[]; tint: number }>>; /** 清朝的人另有一套画法。 */ qing?: QingSet };
 export type Folk = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder' | 'farmer' | Court;
 
 const base = () => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
 const HAT_AT = new THREE.Matrix4().makeTranslation(0, 1.585, -0); const BIGGER = HAT_AT.clone().multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(HAT_AT.clone().invert());
 const shelf = new Map<string, Promise<Figure | null>>();
 /** 一个人（或一个头）：形状一个文件、颜色一张、凹凸和染色范围一张。只下载一次。 */
-function figure(name: string): Promise<Figure | null> {
+export function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
     const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(`${base()}${name}_c.webp`), loader.loadAsync(`${base()}${name}_n.webp`)]); if (!kit) throw new Error(name);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
-    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { kit, map, relief };
+    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { name, kit, map, relief };
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
 }
 let hair: Promise<THREE.Texture | null> | null = null;
 const loadHair = () => { hair ??= new THREE.TextureLoader().loadAsync(`${base()}heads/hair.webp`).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { hair = null; return null; }); return hair; };
 /** 收走显卡里的，内存里留着。 */
-export const restPeople = () => { void hair?.then((map) => map?.dispose()); return rest(); };
+export const restPeople = () => { void hair?.then((map) => map?.dispose()); restQing(); return rest(); };
 const rest = () => shelf.forEach((one) => { void one.then((got) => { got?.map.dispose(); got?.relief.dispose(); }); });
 const guardOf = (dress: Dress) => (dress === 'han' || dress === 'jin' ? 'guard-han' : dress === 'ming' ? 'guard-ming' : 'guard-tang');
 /** 宫里人穿什么：几朝样子相近的共用一件。 */
@@ -54,11 +56,18 @@ const STAND_IN: Partial<Record<Folk, Folk>> = { farmer: 'porter', elder: 'man', 
 const HATTED: Folk[] = ['man', 'student', 'official', 'eunuch']; const HELD: Folk[] = ['official', 'eunuch', 'maid', 'consort']; // 手里捧着东西、拢着袖子，走路不甩手
 /** 一座城要用到的人。主角没下载成就返回 null，退回老样子；行人缺了哪种，街上就还用原来的。 */
 export async function loadCast(dress: Dress, id: HeroId, also: Folk[]): Promise<Cast | null> {
+  if (dress === 'qing') return qingCast(id, also);
   const hero = heroOf(id); const [body, head, strands] = await Promise.all([figure(`people/${hero.female ? 'woman' : 'man'}-${dress}`), figure(`heads/${hero.id}`), loadHair()]); if (!body || !head || !strands) return null;
   const folk: Cast['folk'] = {}; const files: Record<Folk, [string, string[]]> = { man: [`man-${dress}`, ['scholar', 'ranger', 'noble']], woman: [`woman-${dress}`, ['lady', 'swords', 'girl']], porter: ['porter', ['porter']], guard: [guardOf(dress), ['guard']], monk: ['monk', ['monk']], elder: ['elder', ['elder']], farmer: ['farmer', ['porter']], ...courtFiles(dress) };
   await Promise.all((['man', 'woman', 'porter', 'guard', ...also] as Folk[]).map(async (kind) => { const [name, faces] = files[kind]; const [one, ...heads] = await Promise.all([figure(`people/${name}`), ...faces.map((face) => figure(`heads/${face}`))]); if (one && heads.every(Boolean)) folk[kind] = { body: one, heads: heads as Figure[], manes: heads.map((own) => (HATTED.includes(kind) ? heads[0] : own)) as Figure[], tint: kind === 'elder' ? 0xb4aea4 : INK }; }));
   for (const kind of also) if (!folk[kind] && STAND_IN[kind]) folk[kind] = folk[STAND_IN[kind]!]; // 衣服没下载成的，先穿平常的
   return { dress, hero, body, head, hair: strands, folk };
+}
+
+/** 清朝：主角穿长衫、旗袍，行人交给 walk-people-qing.ts。folk 里只是占个位，表示这种人齐了。 */
+async function qingCast(id: HeroId, also: Folk[]): Promise<Cast | null> {
+  const hero = heroOf(id); const kinds = [...new Set<Folk>(['man', 'woman', 'porter', 'guard', ...also])]; const [body, head, strands, qing] = await Promise.all([figure(hero.female ? 'qing/qi' : 'qing/pao'), figure(`heads/${hero.id}`), loadHair(), loadQing(kinds, ['player', 'banner'])]); if (!body || !head || !strands || !qing) return null;
+  return { dress: 'qing', hero, body, head, hair: strands, qing, folk: Object.fromEntries(kinds.map((kind) => [kind, { body, heads: [head], manes: [head], tint: INK }])) };
 }
 
 // ---------- 骨架 ----------
@@ -83,19 +92,20 @@ const NO_TINT: [string, string] = ['#include <color_fragment>', ''];
 function skinOf(figureOf: Figure, name: string, extra: Extra = {}, dye = 0xffffff, skin?: THREE.Color) {
   const material = new THREE.MeshStandardMaterial({ map: figureOf.map, normalMap: figureOf.relief, roughness: .82, side: THREE.DoubleSide });
   const tone: Array<[string, string]> = extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= vTone;']] : [];
-  return coat(material, `folk-${name}`, { head: extra.head, vertex: extra.vertex, pixel: `uniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', DYE], NO_TINT, ['#include <normal_fragment_maps>', RELIEF], ...tone] });
+  const cloth = weave(stuffOf(figureOf.name));
+  return coat(material, `folk-${name}`, { head: `${cloth.head}${extra.head ?? ''}`, vertex: [cloth.vertex, ...(extra.vertex ?? [])], pixel: `#define FOLK_SELF\n${cloth.pixel}uniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { ...cloth.uniforms, uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', `${DYE}\n${cloth.dye}`], NO_TINT, cloth.gloss, cloth.soft, ['#include <normal_fragment_maps>', `${RELIEF}\n${cloth.relief}`], ...tone] });
 }
 /** 脸：明暗存在点上；第二张图的蓝色格记着哪里湿润（眼珠、嘴唇），那里亮一些。 */
 const INK = 0x65594f; const WET: [string, string] = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .14, texture2D(normalMap, vNormalMapUv).b);'];
 type Extra = { head?: string; vertex?: Array<[string, string]>; tone?: boolean };
 const toned = (extra: Extra): Array<[string, string]> => (extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= mix(1.0, vTone, .6);']] : []); const pixel = (extra: Extra) => (extra.tone ? 'varying float vTone;' : '');
-const faceOf = (head: Figure, name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.relief, roughness: .52, vertexColors: true }), `face-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [WET, ['#include <normal_fragment_maps>', RELIEF], ...toned(extra)] });
+export const faceOf = (head: Figure, name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.relief, roughness: .52, vertexColors: true }), `face-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [WET, ['#include <normal_fragment_maps>', RELIEF], ...toned(extra)] });
 /** 头发：一片片贴着发丝的薄片，空的地方不画。睫毛在贴图右上角，远了糊成一条黑线，像眯着眼，就不画。 */
 const LASH: [string, string] = ['#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.x > .752 && vMapUv.y > .75 && fwidth(vMapUv.x) > .007) discard;\n{ vec2 px = vMapUv * vec2(textureSize(map, 0)); float far = .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))); diffuseColor.a *= 1.0 + max(0.0, far) * .15; }']; // 远了贴图缩小，发梢会断成一截一截，把透明度补回来
 const FACE_US: [string, string] = ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;'];
 // 大屏画面有抗锯齿，发梢按透明程度占几个采样点，边上是软的；画布的透明度不能动，不然发梢会透出网页底色。小屏没有抗锯齿，还是一刀切
 const FEATHER = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const; const SOFTEN: [string, string] = [LASH[0], `${LASH[1]}\ndiffuseColor.a = smoothstep(.12, .62, diffuseColor.a); if (diffuseColor.a < .03) discard;`];
-const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => { const soft = !matchMedia('(max-width: 760px), (max-height: 480px)').matches; return coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, side: THREE.DoubleSide, ...(soft ? FEATHER : { alphaTest: .34 }) }), `mane-${name}${soft ? '-soft' : ''}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [soft ? SOFTEN : LASH, FACE_US] }); };
+export const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => { const soft = !matchMedia('(max-width: 760px), (max-height: 480px)').matches; return coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, side: THREE.DoubleSide, ...(soft ? FEATHER : { alphaTest: .34 }) }), `mane-${name}${soft ? '-soft' : ''}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [soft ? SOFTEN : LASH, FACE_US] }); };
 /** 发簪、发带、花钗：颜色存在点上。 */
 const gearOf = (name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ roughness: .42, metalness: .15, vertexColors: true, side: THREE.DoubleSide }), `gear-${name}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [] });
 /** 手的颜色跟着脸走：手烘的时候用的是同一种底色。 */
@@ -161,8 +171,9 @@ const WALK_HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec4 gait
     float bow = buy * (.03 + .07 * own(29.0)) + hoe * (.26 + .2 * sin(gait.x * 1.6)); if (bow > 0.0 && i > 0) p = tip(p, uPivot[0] * k, bow); } return p; }
   vec3 posed(vec3 p, float k) { return (bent(int(bone.x + .5), p, k) * load.x + bent(int(bone.y + .5), p, k) * load.y + bent(int(bone.z + .5), p, k) * load.z + bent(int(bone.w + .5), p, k) * load.w) / dot(load, vec4(1.0)); }`;
 const WALK: Array<[string, string]> = [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(posed(objectNormal, 0.0)); vTone = gait.z;'], ['#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); transformed.y += (abs(cos(gait.x)) - .5) * .03 * gait.y;']];
-export type Stroller = { kind: Folk; x: number; y: number; z: number; way: number; size: number; phase: number; /** 迈多大的步子：0 站着，1 走着。 */ go: number; /** 站着在做什么：0 没事，1 看货，2 说话，3 锄地。 */ doing: number; /** 衣服颜色。 */ robe: number; color: number; look: number; /** 画完以后填：影子进了影子图。 */ real?: boolean };
+export type Stroller = { kind: Folk; x: number; y: number; z: number; way: number; size: number; phase: number; /** 迈多大的步子：0 站着，1 走着。 */ go: number; /** 站着在做什么：0 没事，1 看货，2 说话，3 锄地。 */ doing: number; /** 清朝那一套画法认这个。 */ moving?: boolean; /** 衣服颜色。 */ robe: number; color: number; look: number; /** 画完以后填：影子进了影子图。 */ real?: boolean };
 export function makeCrowd(cast: Cast, most: number) {
+  if (cast.qing) return makeQingCrowd(cast.qing, cast.hair, most);
   /** 近处的人在影子图里的替身：用省面的身子，位置和步子跟正身共用。 */ const casters = new THREE.Group();
   const group = new THREE.Group(); const own: Array<{ dispose: () => void }> = []; /** 手里没东西、不甩手的人里，拢着袖子的占几成。 */ const joins: Partial<Record<Folk, number>> = { monk: .6, elder: .35, man: .45, woman: .6, student: .5 }; type Row = { gait: THREE.InstancedBufferAttribute; meshes: THREE.InstancedMesh[]; dyed: THREE.InstancedMesh; dark: THREE.InstancedMesh[]; n: number; room: number }; const rows = new Map<string, Row>();
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];

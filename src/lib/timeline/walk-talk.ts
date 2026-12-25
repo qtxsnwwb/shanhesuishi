@@ -3,6 +3,7 @@
 
 /** 人的样子：守门的兵、铺子跟前的人、挑担的、男子、女子、僧人、老人；all 是人人都知道的事，谁都可能说。 */
 import { COURT, type Court } from './walk-precinct';
+import { QING_TALKS } from './walk-qing';
 /** pilgrim 香客，buyer 买东西的客人，farmer 农人；宫里、衙门里的人见 walk-precinct。 */
 export type Look = 'guard' | 'shop' | 'porter' | 'man' | 'woman' | 'monk' | 'elder' | 'farmer' | 'pilgrim' | 'buyer' | Court;
 /** 一种身份在某几个年代会说的话。steps 从第几步到第几步（从 0 数）。 */
@@ -15,6 +16,7 @@ const chat = (city: string, steps: [number, number], look: Look, called: string,
 const everyone = (city: string, steps: [number, number], ...says: Array<[string, string]>) => people(city, steps, 'all', '', ...says);
 
 export const TALKS: Talk[] = [
+  ...QING_TALKS,
   // ---- 汉长安 ----
   everyone('汉长安', [0, 0], ['太上皇住在宫里想老家，皇帝就照着家乡的样子造了新丰，把杀猪卖酒的老街坊都搬来陪他。', '《西京杂记》卷二']),
   people('汉长安', [0, 0], 'shop', '做买卖的', ['天下刚平定，皇上就定了规矩：做买卖的不许穿丝绸，不许坐车，还要多交税。', '《史记·平准书》']),
@@ -514,7 +516,7 @@ export const looksAt = (city: string, step: number, look: Look) => during(city, 
 export function makeTalk(city: string, step: number, random: () => number = Math.random) {
   const known = new WeakMap<object, Role>(); const decks: Partial<Record<Look, Role[]>> = {}; const heard = new Set<string>(); const shared = commonSays(city, step);
   /** 同一种样子的人轮着发身份，发完一轮再洗牌，跟前的几个人就不会全是一个身份。 */
-  const roleOf = (one: object, look: Look) => { let role = known.get(one); if (!role) { if (!decks[look]?.length) decks[look] = shuffled(rolesOf(city, step, look), random); role = decks[look]!.pop()!; known.set(one, role); } return role; };
+  const roleOf = (one: object, look: Look) => { let role = known.get(one); const called = (one as { called?: string }).called; if (!role && called) { /* 身份跟着衣服走（清代北京） */ role = rolesOf(city, step, look).find((item) => item.called === called) ?? (look === 'man' || look === 'shop' ? { look, called, says: [] } : undefined); if (role) known.set(one, role); } if (!role) { if (!decks[look]?.length) decks[look] = shuffled(rolesOf(city, step, look), random); role = decks[look]!.pop()!; known.set(one, role); } return role; };
   const told = new WeakMap<object, Set<string>>(); const any = (list: string[]) => list[Math.floor(random() * list.length)];
   const court = (look: Look) => COURT.includes(look as Court); const any0 = talksAt(city, step);
   /** 这种人会不会搭话：宫里人总会应一句；街上的人，没有史料的年代不开口。 */
