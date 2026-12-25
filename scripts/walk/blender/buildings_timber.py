@@ -328,7 +328,7 @@ def leaves(era, grand, s, far=False):
     else:
         n = 1 if far else 4
         for k in range(n):
-            wood.box(W / n - (.012 if n > 1 else 0), H, .07 - .012 * (k % 2), (-W / 2 + (k + .5) * W / n, 0, 0), skip='b')
+            wood.box(W / n - (.012 if n > 1 else 0), H, .088 - .010 * (k % 2), (-W / 2 + (k + .5) * W / n, 0, 0), skip='b')  # 要比原来那扇平板厚，不然底下的红漆会从缝里顶出来
         if not far:
             for y in (.18, .50, .84):
                 wood.box(W * .96, .10, .05, (0, y * H, -.055), skip='f')
@@ -336,11 +336,11 @@ def leaves(era, grand, s, far=False):
                 for r_ in range(5):
                     for c_ in range(4):
                         g = Part().lathe([(.040, 0), (0, .036)], 6)
-                        metal.add(g, spin('x', math.pi / 2), ((c_ + .5) * W / 4 - W / 2, H * (.12 + r_ * .19), .035))
+                        metal.add(g, spin('x', math.pi / 2), ((c_ + .5) * W / 4 - W / 2, H * (.12 + r_ * .19), .044))
             # 铺首衔环
             g = Part().lathe([(.075, 0), (.06, .03), (.0, .05)], 8)
             x = W * .36 * (1 if s < 0 else -1)
-            metal.add(g, spin('x', math.pi / 2), (x, 1.12, .035))
+            metal.add(g, spin('x', math.pi / 2), (x, 1.12, .044))
             for i in range(8):
                 a0, a1 = i / 8 * 2 * math.pi, (i + 1) / 8 * 2 * math.pi
                 metal.beam((x + math.sin(a0) * .062, 1.05 + math.cos(a0) * .062, .085), (x + math.sin(a1) * .062, 1.05 + math.cos(a1) * .062, .085), .014, .014, skip='tb', up=(0, 0, 1))
@@ -348,8 +348,10 @@ def leaves(era, grand, s, far=False):
     for p in (wood, metal):
         p.v = [(x / W + shift, y / H, z) for x, y, z in p.v]
     out = {'wood' if grand else 'dark': wood}
-    if metal.f:
-        out['gold' if grand and era != 'han' else 'ridge'] = metal
+    if metal.f and grand:
+        out['gold' if era != 'han' else 'ridge'] = metal
+    elif metal.f:  # 民房是熟铁的，和旧木门一样发黑
+        wood.add(metal)
     return out
 
 

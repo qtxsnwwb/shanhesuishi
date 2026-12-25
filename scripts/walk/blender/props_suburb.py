@@ -577,12 +577,17 @@ def scarecrow(fine):
 
 
 def mound(name, r, h, fine, stone_=False):
-    """坟茔：一座土堆，长着草。"""
+    """坟茔：一座土堆，长着草。年头久了，顶上圆了，坡脚摊开和地面接上，坡上有雨水冲的浅沟。"""
     t = Thing(name, 21)
-    n, m = (24, 6) if fine else (10, 3)
-    q = np.random.default_rng(21)
-    wob = q.uniform(0, 6, 3)
-    fn = lambda u, v: (np.cos(u * TAU) * r * (1 - v) ** .72 * (1 + .05 * np.sin(u * TAU * 2 + wob[0]) + .03 * np.sin(u * TAU * 5 + wob[1])), np.sin(u * TAU) * r * (1 - v) ** .72 * (1 + .05 * np.sin(u * TAU * 2 + wob[0]) + .03 * np.sin(u * TAU * 5 + wob[1])), h * np.sin(v * math.pi / 2) ** 1.15 - .05)
+    n, m = (36, 11) if fine else (14, 5)
+    wob = np.random.default_rng(21).uniform(0, 6, 4)
+
+    def fn(u, v):
+        a, s = u * TAU, 1 - v
+        out = r * 1.14 * s * (1 + .06 * np.sin(a * 2 + wob[0]) + .035 * np.sin(a * 5 + wob[1]) * s)
+        lump = .05 * np.sin(a * 3 + wob[2] + s * 4) * np.sin(s * math.pi) + .03 * np.sin(a * 9 + wob[3] + s * 3) * np.sin(s * math.pi) ** 2
+        z = h * (np.cos(s * math.pi / 2) ** 1.25 + lump * (1 if fine else .6)) - .05 * s
+        return np.cos(a) * out, np.sin(a) * out, z
     t.sheet('hill', fn, n, m, (1, 1, 1), (1, 1), 0, 180)
     return t
 
@@ -614,17 +619,17 @@ def stele_big(fine):
     n = 16 if fine else 8
     t.box(S, (0, 0, .12), (1.7, 2.5, .24), 0xb9b1a2, bevel=.03 if fine else 0)
     dome = lambda u, v: (np.cos(u * TAU) * .72 * (1 - v) ** .5, .05 + np.sin(u * TAU) * .98 * (1 - v) ** .5, .30 + .46 * np.sin(v * math.pi / 2))
-    t.sheet(S, dome, n, 4 if fine else 2, 0xaea697, (3, 1), 0, 45)
-    t.rod(S, [(0, -.85, .42), (0, -1.15, .58), (0, -1.38, .62)], [.20, .17, .13], 0xaea697, 6 if fine else 5)
+    t.sheet('tint', dome, n, 4 if fine else 2, 0xaea697, (3, 1), 0, 45)
+    t.rod('tint', [(0, -.85, .42), (0, -1.15, .58), (0, -1.38, .62)], [.20, .17, .13], 0xaea697, 6 if fine else 5)
     for a in (1, -1):
         for b in (1, -1):
-            t.rod(S, [(a * .48, b * .62, .36), (a * .80, b * .80, .28)], [.15, .11], 0xaea697, 5 if fine else 4)
-    t.box(S, (0, .05, 1.75), (.95, .28, 2.1), 0xa8a092, bevel=.02 if fine else 0)
-    t.box(S, (0, .05, 3.05), (1.06, .36, .55), 0xa39b8d, bevel=.10 if fine else 0)
+            t.rod('tint', [(a * .48, b * .62, .36), (a * .80, b * .80, .28)], [.15, .11], 0xaea697, 5 if fine else 4)
+    t.box('tint', (0, .05, 1.75), (.95, .28, 2.1), 0xa8a092, bevel=.02 if fine else 0)
+    t.box('tint', (0, .05, 3.05), (1.06, .36, .55), 0xa39b8d, bevel=.10 if fine else 0)
     if fine:
-        t.box(S, (0, -.10, 1.75), (.74, .012, 1.8), 0x989082, vary=0)
+        t.box('tint', (0, -.10, 1.75), (.74, .012, 1.8), 0x989082, vary=0)
         for s in (1, -1):
-            t.rod(S, [(s * .50, .05, 2.82), (s * .56, .05, 3.15), (s * .30, .05, 3.40), (0, .05, 3.36)], [.07, .10, .09, .07], 0xa39b8d, 7, fine=3)
+            t.rod('tint', [(s * .50, .05, 2.82), (s * .56, .05, 3.15), (s * .30, .05, 3.40), (0, .05, 3.36)], [.07, .10, .09, .07], 0xa39b8d, 7, fine=3)
     return t
 
 

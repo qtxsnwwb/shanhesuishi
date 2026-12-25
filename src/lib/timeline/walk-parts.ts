@@ -201,6 +201,15 @@ export function boxOf(w: number, h: number, d: number, unit = 6) {
   [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]].forEach(([a, b], face) => { for (let i = face * 4; i < face * 4 + 4; i += 1) uv.setXY(i, (uv.getX(i) * a) / unit, (uv.getY(i) * b) / unit); });
   geometry.userData.unit = unit; return geometry;
 }
+/** 把直上直下的墙改成往上往里收：lean 是高 1 米收多少米。both 连两头也收（墙角的墩台）。 */
+export function leaning<T extends THREE.BufferGeometry>(geometry: T, lean: number, both: boolean): T {
+  if (!lean) return geometry; const { position: p, normal: n } = geometry.attributes; const fit = 1 / Math.hypot(1, lean);
+  for (let i = 0; i < p.count; i += 1) {
+    const cut = p.getY(i) * lean; p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * cut); if (both) p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * cut);
+    if (Math.abs(n.getZ(i)) > .9 || (both && Math.abs(n.getX(i)) > .9)) n.setXYZ(i, n.getX(i) * fit, lean * fit, n.getZ(i) * fit);
+  }
+  return geometry;
+}
 const WOODY = new Set<Paint>(['wood', 'dark', 'dou', 'timber']);
 /** 木料的贴图坐标改成米，竖向顺着木头长的那一头，木纹才不会横过来。要在转动、挪动以前或者以后都行，盒子和圆柱记得自己多大。 */
 export function alongGrain<T extends THREE.BufferGeometry>(geometry: T): T {

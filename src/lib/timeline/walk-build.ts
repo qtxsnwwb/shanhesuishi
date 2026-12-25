@@ -171,5 +171,7 @@ export function houseDetail(x: number, z: number, w: number, d: number, h: numbe
   detail(x, z, Math.hypot(long, out * 2) / 2, (bake) => {
     for (const f of [1, -1]) tileUp(bake, f > 0 ? at : mul(at, spin(0, 0, 0, Math.PI)), { long, end: long, out, deep: out, rise, slant: Math.hypot(out, .66 * h), gap, first: -long / 2 + fine * .5 + Math.floor(step / 2) * fine + Math.ceil(long / 2 / gap) * gap, lane: 'house-lane', drip: parts('house-drip').length ? 'house-drip' : 'drip' });
     const all = spin(x, y, z, turn, w, h, d); bake.put('house-ridge', all); bake.put('house-gable', all); bake.put('house-rafter', all);
+    // 山墙不能光秃秃一片：有的人家朝外开一扇小窗，糊着纸。
+    if (d > 3.6 && h > 2) for (const f of [1, -1]) { const luck = Math.abs(Math.sin(x * 12.9 + z * 7.3 + f * 3.7) * 4375.5) % 1; if (luck > .45) continue; const [c, s] = [Math.cos(turn), Math.sin(turn)]; const [lx, lz] = [(f * w) / 2, (luck - .22) * d * .5]; bake.put('window', spin(x + c * lx + s * lz, y, z - s * lx + c * lz, turn + (f * Math.PI) / 2, Math.min(3, d * .6), h * 1.02, 1)); }
   });
 }
