@@ -577,12 +577,17 @@ def scarecrow(fine):
 
 
 def mound(name, r, h, fine, stone_=False):
-    """坟茔：一座土堆，长着草。"""
+    """坟茔：一座土堆，长着草。年头久了，顶上圆了，坡脚摊开和地面接上，坡上有雨水冲的浅沟。"""
     t = Thing(name, 21)
-    n, m = (24, 6) if fine else (10, 3)
-    q = np.random.default_rng(21)
-    wob = q.uniform(0, 6, 3)
-    fn = lambda u, v: (np.cos(u * TAU) * r * (1 - v) ** .72 * (1 + .05 * np.sin(u * TAU * 2 + wob[0]) + .03 * np.sin(u * TAU * 5 + wob[1])), np.sin(u * TAU) * r * (1 - v) ** .72 * (1 + .05 * np.sin(u * TAU * 2 + wob[0]) + .03 * np.sin(u * TAU * 5 + wob[1])), h * np.sin(v * math.pi / 2) ** 1.15 - .05)
+    n, m = (36, 11) if fine else (14, 5)
+    wob = np.random.default_rng(21).uniform(0, 6, 4)
+
+    def fn(u, v):
+        a, s = u * TAU, 1 - v
+        out = r * 1.14 * s * (1 + .06 * np.sin(a * 2 + wob[0]) + .035 * np.sin(a * 5 + wob[1]) * s)
+        lump = .05 * np.sin(a * 3 + wob[2] + s * 4) * np.sin(s * math.pi) + .03 * np.sin(a * 9 + wob[3] + s * 3) * np.sin(s * math.pi) ** 2
+        z = h * (np.cos(s * math.pi / 2) ** 1.25 + lump * (1 if fine else .6)) - .05 * s
+        return np.cos(a) * out, np.sin(a) * out, z
     t.sheet('hill', fn, n, m, (1, 1, 1), (1, 1), 0, 180)
     return t
 
@@ -614,17 +619,17 @@ def stele_big(fine):
     n = 16 if fine else 8
     t.box(S, (0, 0, .12), (1.7, 2.5, .24), 0xb9b1a2, bevel=.03 if fine else 0)
     dome = lambda u, v: (np.cos(u * TAU) * .72 * (1 - v) ** .5, .05 + np.sin(u * TAU) * .98 * (1 - v) ** .5, .30 + .46 * np.sin(v * math.pi / 2))
-    t.sheet(S, dome, n, 4 if fine else 2, 0xaea697, (3, 1), 0, 45)
-    t.rod(S, [(0, -.85, .42), (0, -1.15, .58), (0, -1.38, .62)], [.20, .17, .13], 0xaea697, 6 if fine else 5)
+    t.sheet('tint', dome, n, 4 if fine else 2, 0xaea697, (3, 1), 0, 45)
+    t.rod('tint', [(0, -.85, .42), (0, -1.15, .58), (0, -1.38, .62)], [.20, .17, .13], 0xaea697, 6 if fine else 5)
     for a in (1, -1):
         for b in (1, -1):
-            t.rod(S, [(a * .48, b * .62, .36), (a * .80, b * .80, .28)], [.15, .11], 0xaea697, 5 if fine else 4)
-    t.box(S, (0, .05, 1.75), (.95, .28, 2.1), 0xa8a092, bevel=.02 if fine else 0)
-    t.box(S, (0, .05, 3.05), (1.06, .36, .55), 0xa39b8d, bevel=.10 if fine else 0)
+            t.rod('tint', [(a * .48, b * .62, .36), (a * .80, b * .80, .28)], [.15, .11], 0xaea697, 5 if fine else 4)
+    t.box('tint', (0, .05, 1.75), (.95, .28, 2.1), 0xa8a092, bevel=.02 if fine else 0)
+    t.box('tint', (0, .05, 3.05), (1.06, .36, .55), 0xa39b8d, bevel=.10 if fine else 0)
     if fine:
-        t.box(S, (0, -.10, 1.75), (.74, .012, 1.8), 0x989082, vary=0)
+        t.box('tint', (0, -.10, 1.75), (.74, .012, 1.8), 0x989082, vary=0)
         for s in (1, -1):
-            t.rod(S, [(s * .50, .05, 2.82), (s * .56, .05, 3.15), (s * .30, .05, 3.40), (0, .05, 3.36)], [.07, .10, .09, .07], 0xa39b8d, 7, fine=3)
+            t.rod('tint', [(s * .50, .05, 2.82), (s * .56, .05, 3.15), (s * .30, .05, 3.40), (0, .05, 3.36)], [.07, .10, .09, .07], 0xa39b8d, 7, fine=3)
     return t
 
 
@@ -860,7 +865,7 @@ class Green(Thing):
         for ids in ((0, 1, 2), (0, 2, 3)):
             self.bits.setdefault('strand', []).append((np.array([P[i] for i in ids], float), np.tile((0, -.35, .94), (3, 1)), np.array([uv[i] for i in ids], float), np.array([C[i] for i in ids], float)))
 
-    def hump(self, y, w, h, tone, bright, half=6., n=3, paint_='blade'):
+    def hump(self, y, w, h, tone, bright, half=6., n=3, paint_='blade', soil=(.80, .76, .72)):
         """一垄：矮矮的一条脊，天上看就是一道道的绿。"""
         for i in range(n):
             a, b = -half + half * 2 * i / n, -half + half * 2 * (i + 1) / n
@@ -869,7 +874,7 @@ class Green(Thing):
                 P = [(a, y - s * w / 2, 0), (b, y - s * w / 2, 0), (b, y, hb), (a, y, ha)]
                 if s < 0:
                     P = [P[1], P[0], P[3], P[2]]
-                col = [(bright * .5, 0, tone), (bright * .5, 0, tone), (bright, 0, tone), (bright, 0, tone)] if paint_ == 'blade' else [np.array((.80, .76, .72)) * k for k in (.70, .70, 1., 1.)]
+                col = [(bright * .5, 0, tone), (bright * .5, 0, tone), (bright, 0, tone), (bright, 0, tone)] if paint_ == 'blade' else [np.array(soil) * k for k in (.66, .66, 1., 1.)]
                 for ids in ((0, 1, 2), (0, 2, 3)):
                     self.bits.setdefault(paint_, []).append((np.array([P[i] for i in ids], float), np.tile(unit(np.array((0, -s * .6, 1.))), (3, 1)), np.zeros((3, 2)), np.array([col[i] for i in ids], float)))
 
@@ -882,7 +887,11 @@ def acre(name, seed, h, tone, bright, cards=True, w=1.36, side=0):
     """一亩庄稼的省面样子，12 米见方，八垄。"""
     t = Green(name, seed)
     for i, y in enumerate(rows()):
-        t.hump(y, w, .13 if cards else h * .62, tone, bright * (.66 if cards else .82) * (1 + .08 * (i % 3)), n=1 if cards else 2)
+        if cards:  # 垄是土的，苗长在垄上；垄沟露一条黑一些的湿土
+            k = 1 + .07 * math.sin(i * 2.7 + seed)
+            t.hump(y, w, .13, 0, 0, n=3, paint_='ground', soil=(.60 * k, .55 * k, .47 * k))
+        else:
+            t.hump(y, w, h * .62, tone, bright * .82 * (1 + .08 * (i % 3)), n=2)
         if cards:
             for k in (-.24, .20):
                 t.row(-6, 6, y + k, .02, h * (1.12 + k * .5), tone, bright * (1 + k * .4), .36)

@@ -122,10 +122,12 @@ def goulan(S):
                 u0, u1 = max(0, j / rows - .02), (j + 1) / rows
                 k = rng.uniform(0, .05)
                 q = [slope(s, u0, b, .05 + k), slope(s, u0, a, .05 + k), slope(s, u1, a, k), slope(s, u1, b, k)]
-                bags[rng.integers(4)].face(q[::-1] if s > 0 else q, [(0, 0)] * 4)
+                W_, H_ = (D + 1.4) / cols, (hw + .75) / rows
+                t = [(W_, 0), (0, 0), (0, H_), (W_, H_)]
+                bags[rng.integers(4)].face(q[::-1] if s > 0 else q, t[::-1] if s > 0 else t)
     for b, c in zip(bags, MATS):
         if b.f:
-            S.put('tint', b, color=c)
+            S.put('tint' if S.far else 'mat', b, color=c)
     if not S.far:
         p = Part()
         for s in (1, -1):
@@ -138,7 +140,8 @@ def goulan(S):
         S.put('timber', p, color=0xa9944f)
         for f in (1, -1):  # 山花也用席子挡上
             tri = [(-hw, EAVE, f * hd), (hw, EAVE, f * hd), (0, TOP - .1, f * hd)]
-            S.put('tint', Part().face(tri if f > 0 else tri[::-1], [(0, 0)] * 3), color=MATS[1])
+            t = [(0, 0), (W, 0), (hw, TOP - EAVE)]
+            S.put('mat', Part().face(tri if f > 0 else tri[::-1], t if f > 0 else t[::-1]), color=MATS[1])
     # 戏台：高一米，后头挂幕，幕后是戏房
     sw, sz0, sz1, sh = 8.4, -hd + 2.1, -hd + 6.6, 1.
     mid = (sz0 + sz1) / 2

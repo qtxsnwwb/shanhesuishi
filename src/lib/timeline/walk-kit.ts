@@ -2,6 +2,7 @@
  *  一个文件装许多零件，整个压过一遍；坐标、贴图坐标压成整数，读出来是能直接拿去摆的几何体。
  *  用法：const kit = await loadKit('build/song'); if (kit) chunk.put('铺子', kit.parts.铺子, 'timber', place(x, y, z, turn)); */
 import * as THREE from 'three';
+import { markWhole } from './walk-whole';
 
 type Spot = [at: number, lo?: number[], size?: number[]];
 type Item = { n: number; i: number; at: Record<string, Spot>; index: number };
@@ -21,7 +22,7 @@ export function readKit(raw: ArrayBuffer): Kit {
     geometry.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(raw, base + index, i) : new Uint32Array(raw, base + index, i), 1));
     geometry.userData.kit = true; return geometry;
   };
-  return { parts: Object.fromEntries(Object.entries(parts).map(([name, item]) => [name, shape(item)])), extra };
+  return { parts: Object.fromEntries(Object.entries(parts).map(([name, item]) => [name, name.endsWith('|stone') ? markWhole(shape(item)) : shape(item)])), extra };
 }
 
 /** 有的服务器会自己先解开，所以看开头两个字节再决定要不要解。 */

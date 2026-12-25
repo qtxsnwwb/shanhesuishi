@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { City, Point } from './city-model';
 import { enlarge, isReal } from './city-real';
 import { makeFountains, zodiacShow, type FountainOptions, type FountainPlan, type FountainView } from './walk-fountain';
-import { piecesOf } from './walk-marks';
+import { markPieces } from './walk-marks';
 import { hue, massed, place, type Chunk, type Paint } from './walk-parts';
 import { luckAt, setTree } from './walk-props';
 import { coat } from './walk-skin';
@@ -181,7 +181,7 @@ export function buildYmy(city: City, step: number, rich?: Rich): WalkWorld {
   // 地标、水面、山照数据搭；别的地块只在平面图上用。
   const town: City = { ...city, walls: [], zones: city.zones.filter(({ name }) => name === '方河') };
   const world = buildWorld(town, step, rich, ({ blocks, group, paints, plot, lamps }) => {
-    const piece = (chunk: Chunk, part: string, at: THREE.Matrix4) => { const pieces = piecesOf(part); pieces.forEach(({ paint, shape }) => { paintOf.set(shape, paint); chunk.put(`ymy-${part}`, shape, paint, at); }); return pieces.length > 0; };
+    const piece = (chunk: Chunk, part: string, at: THREE.Matrix4) => { const pieces = markPieces(part); pieces.forEach(({ paint, shape }) => { paintOf.set(shape, paint); chunk.put(`ymy-${part}`, shape, paint, at); }); return pieces.length > 0; };
     const plate = (ring: Point[], y: number, material: THREE.Material) => { const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / 22, uv.getY(i) / 22); own.push(geometry); const mesh = new THREE.Mesh(geometry, material); mesh.position.y = y; mesh.receiveShadow = true; group.add(mesh); };
     const shape = (geometry: THREE.BufferGeometry, material: THREE.Material) => { own.push(geometry); const mesh = new THREE.Mesh(geometry, material); mesh.receiveShadow = mesh.castShadow = true; group.add(mesh); };
     if (step >= 1) { shape(moundShape(), paints.grass); shape(spiral(), paints.ground); }

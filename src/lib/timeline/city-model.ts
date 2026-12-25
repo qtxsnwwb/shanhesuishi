@@ -20,6 +20,12 @@ export type CityZone = Span & {
   back?: boolean;
   /** 位置或形状只是示意。 */
   rough?: boolean;
+  /** 早就有的地方，这一步只是换了说法或改了里面：不描「新建」的红边。 */
+  keep?: boolean;
+  /** 平面图上挤，不写名字，点了照样出说明。 */
+  quiet?: boolean;
+  /** 走进城里时，围墙只有这几面（沿这条线的才砌），别的面敞开。临湖的园子用。 */
+  fence?: Point[];
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
   tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang'; /** 塔身用什么：黄砖、佛像砖、白墙，不写按 look 来。 */ skin?: 'tawny' | 'buddha' | 'white'; /** 每层每面几间，写几层算几层，后面的照最后一个。 */ bays?: number[]; /** 木塔每面几个门，默认一个。 */ doors?: number; /** 塔刹拉四条铁链到顶层檐角。 */ chains?: boolean; /** 底层外面有一圈副阶（回廊）。 */ skirt?: boolean };
   /** 山：立体模型里堆多高（示意，1 约等于一座城墙的一半多一点），不写按大小算。 */
@@ -36,13 +42,16 @@ export type CityStep = { time: string; title: string; text: string; event?: stri
 export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [w: number, d: number]; high?: number; tiers?: number; base?: number; /** 能穿过去的门殿。 */ gate?: boolean; /** 长廊、库房：不做斗拱。 */ plain?: boolean; /** 外面再围一圈小院墙，南面开口。 */ yard?: [w: number, d: number]; /** 绕竖轴转多少个直角。 */ quarter?: number };
 export type PalacePlan = Span & { zone: string; halls: PlanHall[]; /** 石台：几块拼成，levels 层；stairs 是南北台阶的位置（米）和朝向。 */ terraces?: Array<{ parts: Array<{ at: Point; size: [w: number, d: number] }>; levels: number; stairs: Array<{ at: Point; side: 'n' | 's'; wide: number }> }>; walls?: Array<[Point, Point]>; trees?: Array<{ at: Point; size: [w: number, d: number]; count: number }> };
 export type WallLook = 'earth' | 'brick' | 'red';
-export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming';
+export type Dress = 'han' | 'jin' | 'tang' | 'song' | 'yuan' | 'ming' | 'qing';
 /** 街上有名字的店。at 是大概位置（米），挂在最近的一间铺子门口；exact 是就立在这里。faces 是店门朝哪（弧度，0 朝南）。 */
 export type Sign = Span & { name: string; /** 牌子上写的字，不写就用名字。 */ board?: string; kind?: string; at: Point; text: string; faces?: number; bower?: 'high' | 'low'; /** 灯箱上的字。 */ lamps?: string[]; /** 列进名胜。 */ sight?: true; exact?: true };
 /** 单独建模的地标（walk-marks.ts）。zone：整块地换成它，原来通用的盖法不要了；at（米）：立在这里，后盖的房子自己让开（和 zone 一起写：那块地不盖通用的，地标挪到 at）；
  *  gate：立在这座城门（宫门）正中，正面朝城外，bare 是原来的城楼不盖了，由它来盖（城台顶高：城门 8.95、宫门 8.35）；bridge：整座桥换成它，零件的 x 顺着桥，rise 是桥面正中拱多高。
  *  name、text 有了就能走近看说明，也列进名胜（sight: false 不列）；和地块同名的不用写。reach 是离多近算到了（街景里的米），high 是名牌多高，far 是多远换成粗的。 */
-export type Mark = Span & { part: string; zone?: string; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 铺在地上的石板路多宽、多长（街景里的米）：上头不种树、不摆东西。 */ paved?: [number, number]; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
+export type Mark = Span & { part: string; /** 整个缩小到几成。 */ scale?: number; zone?: string; /** 离地多高（街景里的米）：立在石台、山顶上的。 */ up?: number; /** 这块地的围墙也由它自己带，不再另砌一圈。 */ walled?: true; /** 铺在地上的石板路多宽、多长（街景里的米）：上头不种树、不摆东西。 */ paved?: [number, number]; /** 和 zone 一起写：那块地空着的地方栽几棵树。 */ trees?: number; at?: Point; gate?: string; bare?: true; bridge?: string; rise?: number; turn?: number; name?: string; kind?: string; text?: string; sight?: boolean; reach?: number; high?: number; far?: number };
+/** 能登的山。坐标是地图上的米，高度、宽窄是街景里的米。peaks 是要堆出来的山头（x、y、多高、顶上平地半径），trails 是从山脚到山顶的路（x、y、多高），
+ *  gate 是山前的门，walls 是围墙一段一段的两头；top 是山顶站的地方、朝哪看、多大一圈算到了，text 写四面看得见什么。 */
+export type Climb = Span & { zone: string; wide: number; /** 铺石阶；不写是土磴道。 */ stone?: true; peaks?: Array<[x: number, y: number, up: number, r: number]>; trails: Array<Array<[x: number, y: number, high: number]>>; gate?: { at: Point; size: [number, number]; high: number; name: string; text: string }; walls?: Array<[Point, Point]>; top: { at: Point; face: Point; high: number; reach: number; name: string; kind: string; text: string; /** 站在山顶标哪些名字，越有名越靠前；一次最多标九个。 */ labels: Array<[name: string, at: Point]>; /** 名胜里点哪些名字直接上到这里。 */ sights: string[] } };
 export type City = {
   name: string;
   order: number;
@@ -71,7 +80,7 @@ export type City = {
     /** 从首页、目录直接走进去时，先看哪一步；封面图也是这一步（public/cities/城名.jpg）。 */
     show: number;
     /** 从哪进城；每一步不一样就写数组。 */
-    start: Point | Point[];
+    start: Point | Point[]; /** 起点朝哪看（度，0 南、90 东、180 北、270 西），不写就朝北；可以每步一个。 */ look?: number | number[];
     steps: string[];
     /** 城门几个门洞，不写按 door（再不写按三个）。 */
     passes?: Record<string, number>;
@@ -85,6 +94,12 @@ export type City = {
     court?: WallLook | WallLook[];
     /** 大街：半宽（缩小后的米），种不种树、挖不挖沟、铺不铺砖石。 */
     avenue?: { half?: number; trees?: boolean; ditch?: boolean; paved?: boolean };
+    /** 宫禁里的地方：不走大车，不压车辙，门洞不踩成土路，门口不挑灯笼。rect 和地块一样写。 */
+    clean?: Array<Span & { rect: [number, number, number, number] }>;
+    /** 大街两边一间挨一间的铺面：竖街写街心 x，横街写街心 y，span 是从哪到哪一段（见 walk-qianmen.ts）。 */
+    rows?: Array<Span & { x?: number; y?: number; span: [number, number]; /** 只排一边：1 是西边、北边，-1 是东边、南边。 */ side?: 1 | -1; /** 铺面离街心几米（街景米）。 */ edge?: number; /** 门前支摊子的占几成。 */ stalls?: number; /** 不盖铺子，只沿墙根摆摊。 */ bare?: true }>;
+    /** 从哪一步起院子里、街边的树多起来（清代内城）。 */
+    leafy?: Span;
     /** 小人穿哪个时代的衣服。 */
     dress?: Dress | Dress[];
     /** 有名字的桥，保证在这里架一座。 */
@@ -94,10 +109,12 @@ export type City = {
     notes: Record<string, string>;
     signs?: Sign[];
     marks?: Mark[];
+    /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
+    climbs?: Climb[];
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
-    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming' | 'garden'>;
+    night: Array<'han' | 'old' | 'tang' | 'song' | 'linan' | 'yuan' | 'ming' | 'qing' | 'garden'>;
     /** 天边看得见的山：方位角（正北 0，顺时针）从哪到哪，多高（1 是一般）。 */
     skyline?: Array<{ name: string; from: number; to: number; high: number }>;
     /** 一座宫里各殿的真实排法；不写就按通用的中轴排。 */
@@ -140,8 +157,6 @@ export const ringCenter = (ring: Point[]): Point => {
 export const ringArea = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [nx, ny] = ring[(i + 1) % ring.length]; return sum + x * ny - nx * y; }, 0)) / 2;
 export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => grid.rows.flatMap(([y, h], r) => (grid.skip?.includes(`${c},${r}`) ? [] : [{ x, y, w, h }])));
 
-/** 直接走进城里的地址：打开城的页面就进街景。 */
-export const walkPath = (city: City) => `/c/${city.name}/#walk-${city.walk!.show + 1}`;
 /** 街景里站在哪、看着哪：x、z 是街景里的米，y 是脚多高，yaw、pitch 是度。 */
 export type WalkView = { x: number; z: number; y: number; yaw: number; pitch: number; hour: string };
 /** 带位置的街景链接：别人点开就站在同一处。 */
@@ -155,6 +170,8 @@ export const readHash = (hash: string): { step: number; walk: boolean; view: Wal
 export const walkCover = (city: City) => `/cities/${city.name}.jpg`;
 /** 走进城里时从哪开始。 */
 export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };
+/** 起点朝哪看，弧度。 */
+export const walkLook = (city: City, step: number) => { const look = city.walk!.look ?? 180; return ((Array.isArray(look) ? look[step] : look) * Math.PI) / 180; };
 /** 数据检查：返回问题清单，空的才算过。 */
 export function checkCity(city: City, titles: Set<string>, places: Set<string>): string[] {
   const bad: string[] = [];

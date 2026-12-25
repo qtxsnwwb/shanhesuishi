@@ -301,9 +301,6 @@ def chengtian(S):
     """承天门城楼：重檐歇山，黄琉璃瓦，前头一排白石栏杆。"""
     with S.at(0, DECK, 0):
         hall(S, 31, 5.4, 4.4, 9, 2, 'xie', porch=1.4, over=2.2, tiers=2, band=1.2, front='wd', back='wd', between=1, **GOLD)
-        if not S.far:
-            for x in np.linspace(-12.4, 12.4, 8):  # 檐下的大红灯笼
-                S.put('tint', Part().lathe([(.16, 0), (.42, .22), (.42, .56), (.16, .78)], 10), (x, 2.6, 4.75), color=0xc22a1c)
         for x in (-12, -4, 4, 12):
             S.lamp(x, 3., 5.)
 

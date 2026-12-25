@@ -1,6 +1,6 @@
 // 什么地方有什么人：老百姓不进宫，妃嫔只在后宫，寺庙有僧人，集市有店家和买家；跟着走的人不穿墙。
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CAPITALS } from '../../src/lib/timeline/cities';
+import { CAPITAL_CITIES } from '../../src/lib/timeline/cities';
 import { makeLife } from '../../src/lib/timeline/walk-life';
 import { COURT, isClosed, mayEnter, peopleOf, whoIn, type Area } from '../../src/lib/timeline/walk-precinct';
 import { SHRINK } from '../../src/lib/timeline/walk-space';
@@ -12,7 +12,7 @@ beforeAll(() => {
   const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
 });
-const cityOf = (name: string) => CAPITALS.find((city) => city.name === name)!;
+const cityOf = (name: string) => CAPITAL_CITIES.find((city) => city.name === name)!;
 type Seen = { kind: string; as?: string; area: Area | null; led: boolean };
 /** 每一类地方挑一处空地站着，看八秒里周围都是谁、走到了哪儿。 */
 async function watch(city: City, step: number, only?: Area[], seconds = 8) {
@@ -29,6 +29,9 @@ async function around(world: WalkWorld, city: City, step: number, x: number, z: 
   for (let i = 0; i < seconds * 30; i += 1) {
     life.update(1 / 30, i / 30, { ...me, foot: 0 } as never, 1); if (i % 15) continue;
     const folks = life.folks(); last = folks.map((one) => ({ kind: one.kind, as: one.as, led: one.led, area: world.area(one.x, one.z) }));
+    // 站着不动的都得有缘由：看货的在铺子跟前，说话的有对家，歇脚的背后有墙有树。
+    folks.forEach((one) => { if (one.why === null || one.why === 'post') return; const at = `${city.name}${step} ${one.kind}@${one.x.toFixed(1)},${one.z.toFixed(1)}`; const beside = (gap: number) => folks.some((other) => other !== one && Math.hypot(other.x - one.x, other.z - one.z) < gap); const shop = world.fronts.some((front) => Math.hypot(front[0] - one.x, front[1] - one.z) < 3.6);
+      if (one.why === undefined) bad.push(`没来由站着 ${at}`); if (one.why === 'buy' && !shop) bad.push(`跟前没铺子 ${at}`); if (one.why === 'talk' && !shop && !beside(6)) bad.push(`没人跟他说话 ${at}`); if (one.why === 'rest' && world.blocks.free(one.x, one.z, 1.1)) bad.push(`空地里歇脚 ${at}`); });
     folks.forEach((one, k) => { const { area } = last[k]; const at = `${city.name}${step} ${one.led ? '跟着的' : ''}${one.kind}@${one.x.toFixed(1)},${one.z.toFixed(1)} ${area}`; if (!one.led && !mayEnter(one.kind, area)) bad.push(`走错地方 ${at}`); if (one.led && isClosed(area) !== COURT.includes(one.kind as never) && one.kind !== 'porter') bad.push(`跟错地方 ${at}`); if (!world.blocks.free(one.x, one.z, .15)) bad.push(`穿墙 ${at}`); });
   }
   life.dispose(); return last;
@@ -46,11 +49,11 @@ describe('谁能去哪儿', () => {
   it('衣服没下载成的人不抽', () => { for (let i = 0; i < 20; i += 1) expect(whoIn('temple', i / 20, (kind) => kind === 'man')).toBe('man'); });
   it('宫里人总会应一声；没有史料的年代，街上的人不搭话', () => {
     const chat = makeTalk('邺城', 4); expect(chat.has('man')).toBe(false); COURT.forEach((kind) => { expect(chat.has(kind)).toBe(true); const said = chat.pick({}, kind)!; expect(said.says).not.toBe(''); expect(said.from).toBe(''); });
-    CAPITALS.forEach((city) => { const talk = makeTalk(city.name, city.walk!.show); (['buyer', 'pilgrim', 'farmer', ...COURT] as const).forEach((look) => { const one = {}; for (let i = 0; i < 9; i += 1) expect(talk.pick(one, look), `${city.name} ${look}`).not.toBeNull(); }); });
+    CAPITAL_CITIES.forEach((city) => { const talk = makeTalk(city.name, city.walk!.show); (['buyer', 'pilgrim', 'farmer', ...COURT] as const).forEach((look) => { const one = {}; for (let i = 0; i < 9; i += 1) expect(talk.pick(one, look), `${city.name} ${look}`).not.toBeNull(); }); });
   });
 });
 
-describe.each(CAPITALS.map((city) => [city.name, city] as const))('%s里都是谁', (_, city) => {
+describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s里都是谁', (_, city) => {
   it('各在各的地方，没人穿墙', async () => {
     const { seen, bad } = await watch(city, city.walk!.show); const count = (area: Area | 'street') => { const all = seen.get(area) ?? []; const out: Record<string, number> = {}; all.forEach((one) => { const key = one.as ?? one.kind; out[key] = (out[key] ?? 0) + 1; }); return out; };
     console.log(city.name, [...seen.keys()].map((area) => `${area} ${JSON.stringify(count(area))}`).join('\n  ')); expect(bad.slice(0, 5)).toEqual([]);

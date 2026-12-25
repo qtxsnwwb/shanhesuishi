@@ -124,9 +124,12 @@ def curbing2(S, w, d, h):
 
 
 # ---------- 远瀛观 ----------
-def yuanying(S):
-    """远瀛观：高台上的主殿，灰砖墙嵌白石，正面五间凹字形，中间重檐庑殿，两侧钟形亭顶。正面朝 +z，原点在台子正中。"""
-    BW, BD, B = 38., 17., 3.6
+YY = (38., 17., 3.6)  # 台子宽、深、高
+
+
+def yuanying_base(S):
+    """远瀛观的高台、栏杆和正面台阶。原点同远瀛观。"""
+    BW, BD, B = YY
     S.box('brick', BW, B, BD, color=0xffffff, skip='b')
     S.block(0, 0, BW, BD, B)
     for t, w, d in ((0, BW, BD), (math.pi, BW, BD), (math.pi / 2, BD, BW), (-math.pi / 2, BD, BW)):
@@ -140,6 +143,33 @@ def yuanying(S):
                         if i < 5:
                             tilework(S, x + s * 1.2, .95, d / 2, 1.5, 1.7, (G_YELLOW, G_GREEN, G_BLUE)) if i % 2 else carve(S, 'garland', 260, (x + s * 1.2, .95, d / 2), (1.7, 1.2, 1.1))
                         S.box('lime', .44, B - 1.0, .12, (x, .56, d / 2 + .04), color=MARBLE, skip='kb')
+    with S.at(0, B, 0):
+        vases(S, (-BW / 2 + .3, BD / 2 - .25), (-4.4, BD / 2 - .25), 0, post=2.6)
+        vases(S, (4.4, BD / 2 - .25), (BW / 2 - .3, BD / 2 - .25), 0, post=2.6)
+        for s in (1, -1):
+            vases(S, (s * (BW / 2 - .25), BD / 2 - .3), (s * (BW / 2 - .25), -BD / 2 + .3), 0, post=3.2)
+            urn(S, s * 4.4, .98, BD / 2 - .25, 1.0)
+            urn(S, s * (BW / 2 - .3), .98, BD / 2 - .25, 1.0)
+    # 正面台阶：先在中间出一个平台，左右各一段往两边下
+    S.box('lime', 7.4, B - .14, 3.0, (0, 0, BD / 2 + 1.5), color=PALE, skip='bk')
+    S.box('stone', 7.6, .15, 3.1, (0, B - .15, BD / 2 + 1.52), skip='')
+    S.block(0, BD / 2 + 1.5, 7.4, 3.0, B)
+    vases(S, (-3.7, BD / 2 + 2.85), (3.7, BD / 2 + 2.85), B, post=1.85)
+    zf = BD / 2 + 3.0
+    window(S, 0, .1, zf, 2.0, 2.0, blind=True, rise=.7, crown=False)
+    carve(S, 'lion', 700, (0, 2.95, zf + .05), .85)
+    for s in (1, -1):
+        with S.at(s * 3.7, 0, BD / 2 + 1.5, s * math.pi / 2):
+            stairs(S, 0, 0, 2.6, B, 6.3, 0, cheeks=False)
+            for e in (1, -1):
+                if e * s > 0:
+                    vases(S, (e * 1.36, 0), (e * 1.36, 6.3), B - .02, 0, post=2.1)
+                    urn(S, e * 1.36, .95, 6.35, .9)
+
+
+def yuanying(S):
+    """远瀛观：高台上的主殿，灰砖墙嵌白石，正面五间，中间重檐庑殿。正面朝 +z，原点在台子正中。"""
+    BW, BD, B = YY
     with S.at(0, B, 0):
         W, D, H = 17.6, 9.4, 6.3
         z0 = -1.6
@@ -158,8 +188,8 @@ def yuanying(S):
             # 正门：缠葡萄藤的石柱、圆花窗山花
             window(S, 0, .02, f, 2.1, 3.1, door=True, rise=.95)
             for s in (1, -1):
-                column(S, s * 1.95, 0, f + .85, H - .5, .33, vine=True, faces=4200)
-                column(S, s * 2.85, 0, f + .45, H - .5, .30, vine=True, faces=1600)
+                column(S, s * 1.95, 0, f + .85, H - .5, .33, vine=True, faces=3000)
+                column(S, s * 2.85, 0, f + .45, H - .5, .30, vine=True, faces=1500)
                 S.block(s * 2.0, f + .85, .9, .9, H)
                 S.block(s * 2.85, f + .45, .9, .9, H)
             S.box('lime', 7.0, .30, 1.5, (0, H - .52, f + .62), color=MARBLE, skip='')
@@ -182,6 +212,11 @@ def yuanying(S):
                 with S.at(0, 2.3, 0):
                     glazed(S, W - .2, D - .2, 3.2, 'hip', G_CYAN, G_YELLOW)
                     finial(S, 2.95, .8)
+
+
+def yuanying_wings(S):
+    """远瀛观两翼：往前伸成凹字形，前头各一座钟形顶的方亭。原点同远瀛观。"""
+    with S.at(0, YY[2], 0):
         # 两翼往前伸：凹字形，前头各一座钟形顶的方亭
         for s in (1, -1):
             with S.at(s * 12.2, 0, .9):
@@ -215,27 +250,6 @@ def yuanying(S):
                     S.pitch(0, 0, 7.4, 7.4, .7, 4.6, 0, .4, True)
                 with S.at(0, h, -d / 2 + 3.1):
                     glazed(S, 7.6, 7.2, 2.2, 'hip', G_CYAN, G_YELLOW)
-        vases(S, (-BW / 2 + .3, BD / 2 - .25), (-4.4, BD / 2 - .25), 0, post=2.6)
-        vases(S, (4.4, BD / 2 - .25), (BW / 2 - .3, BD / 2 - .25), 0, post=2.6)
-        for s in (1, -1):
-            vases(S, (s * (BW / 2 - .25), BD / 2 - .3), (s * (BW / 2 - .25), -BD / 2 + .3), 0, post=3.2)
-            urn(S, s * 4.4, .98, BD / 2 - .25, 1.0)
-            urn(S, s * (BW / 2 - .3), .98, BD / 2 - .25, 1.0)
-    # 正面台阶：先在中间出一个平台，左右各一段往两边下
-    S.box('lime', 7.4, B - .14, 3.0, (0, 0, BD / 2 + 1.5), color=PALE, skip='bk')
-    S.box('stone', 7.6, .15, 3.1, (0, B - .15, BD / 2 + 1.52), skip='')
-    S.block(0, BD / 2 + 1.5, 7.4, 3.0, B)
-    vases(S, (-3.7, BD / 2 + 2.85), (3.7, BD / 2 + 2.85), B, post=1.85)
-    zf = BD / 2 + 3.0
-    window(S, 0, .1, zf, 2.0, 2.0, blind=True, rise=.7, crown=False)
-    carve(S, 'lion', 700, (0, 2.95, zf + .05), .85)
-    for s in (1, -1):
-        with S.at(s * 3.7, 0, BD / 2 + 1.5, s * math.pi / 2):
-            stairs(S, 0, 0, 2.6, B, 6.3, 0, cheeks=False)
-            for e in (1, -1):
-                if e * s > 0:
-                    vases(S, (e * 1.36, 0), (e * 1.36, 6.3), B - .02, 0, post=2.1)
-                    urn(S, e * 1.36, .95, 6.35, .9)
 
 
 # ---------- 观水法 ----------
@@ -742,6 +756,8 @@ def lantern(S):
 def more(M):
     M.add('蓄水楼', cistern, [((30, 9, 26), (4, 3.6, 0)), ((34, 7, 4), (18, 3.6, 0))])
     M.add('远瀛观', yuanying, [((13, 9.5, 36), (0, 7, 0)), ((4, 5.4, 15), (0, 6.6, 3), 34)])
+    M.add('远瀛观翼', yuanying_wings, ((16, 9, 30), (6, 6, 0)))
+    M.add('远瀛观台', yuanying_base, ((14, 6, 30), (0, 2, 6)))
     M.add('观水法', viewing, [((5, 4, 17), (0, 2.2, 0)), ((1.6, 2.4, 7.6), (0, 2.3, 0), 40)])
     M.add('方外观', fangwai, ((14, 7, 24), (0, 5.6, 0)))
     M.add('谐奇趣', xieqiqu, ((18, 9, 40), (0, 6, 0)))

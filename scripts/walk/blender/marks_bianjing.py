@@ -15,6 +15,7 @@ DECK = 8.35
 
 
 def xuande(S):
+    S.painted = True
     with S.at(0, DECK, 0):
         hall(S, 27, 5.8, 4.3, 7, 2, 'hip', over=2.3, front='wd', back='wd', between=1, rise=4., **SKIN)
         for s in (1, -1):  # 两头挟屋
@@ -26,6 +27,7 @@ def xuande(S):
 
 def xuande_wing(S, s):
     """一边的朵楼、斜廊、阙楼：曲尺一样折向南。"""
+    S.painted = True
     x = s * 28.6
     with S.at(x, 0, 3.6):
         podium(S, 12, 12.4, DECK, rails='')
@@ -108,8 +110,8 @@ def lattice_gate(S, w, h):
             S.put('tint', Part().box(.05, .6, .02, (x, h * .9 - .85, .12)), color=c[i % 2 * 2])
 
 
-def lantern(S, x, y, z, r=.24):
-    S.put('tint', Part().lathe([(.1, 0), (r, .14), (r, .42), (.1, .56)], 4 if S.far else 8), (x, y, z), color=0xe05a35)
+def hang(S, x, y, z, r=.26):
+    lantern(S, x, y, z, r)
     S.lamp(x, y + .3, z)
 
 
@@ -119,7 +121,7 @@ LOU = dict(shrink=.45, deck=.95, over=1.5, dou=.62, lite=True, between=0)
 
 def fanlou_side(S):
     """四面的楼都一样，摆四次。"""
-    tower(S, 11.6, 6.4, ST, 5, 3, 'xie', y=.22, **LOU)
+    tower(S, 11.6, 6.4, ST, 5, 3, 'xie', y=.22, first='d', flank='w', **LOU)
 
 
 def fanlou(S):
@@ -141,13 +143,13 @@ def fanlou(S):
     with S.at(0, .22, 17.3):
         lattice_gate(S, 7., 5.6)
     for x in (-4.4, -2.2, 0, 2.2, 4.4):
-        lantern(S, x, 3.0, 16.6)
+        hang(S, x, 3.0, 16.6)
     for x, z in ((16.6, 0), (-16.6, 0)):
         for k in (-3, 0, 3):
-            lantern(S, x, 3.0, z + k)
+            hang(S, x, 3.0, z + k)
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        lantern(S, math.sin(a) * 6.4, 7.6, math.cos(a) * 6.4)
+        hang(S, math.sin(a) * 6.4, 7.6, math.cos(a) * 6.4)
 
 
 # ---------- 州桥石壁 ----------

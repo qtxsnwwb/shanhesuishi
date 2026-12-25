@@ -451,6 +451,7 @@ def shrine(S):
         for i in range(7):
             y, z, ww = 2.75 - i * .42, -.72 + i * .20, 1.5 + i * .30
             pr = [(0, -.30), (.34, -.22), (.52, -.05), (.56, .02), (.50, .06), (.40, .02), (-.3, .0)]
+            pr = pr[::3] if S.far else pr
             q = Part()
             m = 4 if S.far else 12
             f = lambda t, o: (math.sin(t) * (ww * .62 + o), math.cos(t) * (.30 + o * .9))

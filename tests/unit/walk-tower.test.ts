@@ -1,6 +1,6 @@
 // 塔能一层层走上去：从台基脚下出发，只用走的，每一层都到得了；上面几层窄得放不下楼梯的到那里为止。
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CAPITALS } from '../../src/lib/timeline/cities';
+import { CAPITAL_CITIES } from '../../src/lib/timeline/cities';
 import { STEP } from '../../src/lib/timeline/walk-space';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
 
@@ -25,7 +25,7 @@ const highest = (world: WalkWorld, tower: WalkWorld['towers'][number]) => {
   return { best, reached: reached.size };
 };
 
-describe.each(CAPITALS.map((city) => [city.name, city] as const))('%s的塔', (_, city) => {
+describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的塔', (_, city) => {
   it('每一层都走得上去', () => {
     const done = new Set<string>();
     city.steps.forEach((_step, step) => {

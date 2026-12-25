@@ -161,11 +161,11 @@ def rammed():
     save('rammed', col, h, .34, 9, size=768)
 
 
-def courses(cols, rows, joint, jitter):
+def courses(cols, rows, joint, jitter, wander=1.):
     """错缝砌的砖石：每块一个编号，和离砖缝多远（0 是缝）。"""
-    yy = YY * rows + spec(2, 14, 1.4) * .02
+    yy = YY * rows + spec(2, 14, 1.4) * .02 * wander
     row = np.floor(yy).astype(int) % rows
-    xx = XX * cols + (row % 2) * .5 + spec(2, 14, 1.4) * .012
+    xx = XX * cols + (row % 2) * .5 + spec(2, 14, 1.4) * .012 * wander
     col = np.floor(xx).astype(int) % cols
     fx, fy = xx % 1, yy % 1
     wobble = spec(20, 200, 1.1) * jitter
@@ -191,14 +191,14 @@ def brick():
 
 def stone():
     """条石、石板，一块 2.4 米：錾过的面，边角磕碰。"""
-    ids, face, _, _ = courses(3, 4, 5, 2.2)
+    ids, face, _, _ = courses(3, 4, 1.7, .5, .2)
     big, mid, fine = spec(2, 18, 1.2), spec(12, 120, 1.15), spec(80, 440, .7)
     pick = strokes(5200, 10, 26, 1, .1, .9, .25)
     crack = st(-np.abs(spec(3, 30, 1.5)), -.018, 0) * st(spec(2, 8, 1), .5, 1.2)
     h = face * (12 + (ids[..., 1] - .5) * 3) + mid * 1.1 + fine * .4 - pick * 1.3 * face - crack * 4
     col = lerp(rgb(142, 137, 126), rgb(184, 178, 164), np.clip(ids[..., 0] * .6 + u(mid + big * .6) * .45, 0, 1)) * (.88 + .24 * u(fine))[..., None]
     col = lerp(col, rgb(112, 104, 90), crack * .7)
-    save('stone', lerp(rgb(96, 88, 74), col, .25 + .75 * face), h, .32, 7, size=768)
+    save('stone', lerp(rgb(122, 114, 99), col, .25 + .75 * face), h, .32, 7, size=768)
 
 
 def plaster():
@@ -255,7 +255,7 @@ def wood():
     ring = spec(2, 40, 1.05, across=1, down=.045)
     line = spec(30, 420, .65, across=1, down=.03)
     knots = np.zeros((N, N))
-    for _ in range(7):
+    for _ in range(2):
         cx, cy, r = R.random(), R.random(), .012 + .016 * R.random()
         dx, dy = (XX - cx + .5) % 1 - .5, ((YY - cy + .5) % 1 - .5) * .55
         knots = np.maximum(knots, np.exp(-(np.hypot(dx, dy) / r) ** 2))

@@ -2,19 +2,21 @@
  *  地上哪里长草、哪里发湿、水边哪里浅，都照这张图。 */
 import * as THREE from 'three';
 import type { Point } from './city-model';
+import { eaveMap } from './walk-eaves';
 import { AIR } from './walk-skin';
 import type { Blocks } from './walk-space';
 
-type Land = { box: [x0: number, z0: number, x1: number, z1: number]; /** 踩秃的地：城里、坊里、院子、大街。 */ bare: Point[][]; /** 园子，长草。 */ green: Point[][]; hills: Point[][]; lakes: Point[][]; rivers: Array<{ line: Point[]; half: number }>; blocks: Blocks };
+type Land = { box: [x0: number, z0: number, x1: number, z1: number]; /** 踩秃的地：城里、坊里、院子、大街。 */ bare: Point[][]; /** 门洞和门前：绿画成九成，墙根的杂草认得出来，不在这里长。 */ lanes?: Point[][]; /** 园子，长草。 */ green: Point[][]; hills: Point[][]; lakes: Point[][]; rivers: Array<{ line: Point[]; half: number }>; blocks: Blocks };
 /** 离岸几米，蓝是多少：岸上 6 米开始发潮，岸边正好一半，水里 5 米以外算深。 */
 const SHORE: Array<[number, number]> = [[6, .1], [3.5, .22], [1.6, .36], [0, .52], [-1.2, .64], [-2.6, .78], [-5, 1]];
 
-export function landMap({ box: [x0, z0, x1, z1], bare, green, hills, lakes, rivers, blocks }: Land, small: boolean) {
+export function landMap({ box: [x0, z0, x1, z1], bare, lanes = [], green, hills, lakes, rivers, blocks }: Land, small: boolean) {
   const [wide, deep] = [x1 - x0, z1 - z0]; const k = (small ? 1024 : 2048) / Math.max(wide, deep); const canvas = document.createElement('canvas'); canvas.width = Math.ceil(wide * k); canvas.height = Math.ceil(deep * k);
   const pen = canvas.getContext('2d')!; pen.fillStyle = '#000'; pen.fillRect(0, 0, canvas.width, canvas.height); pen.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); pen.lineJoin = 'round'; pen.lineCap = 'round';
   const trace = (points: Point[], closed = true) => { pen.beginPath(); points.forEach(([x, z], i) => (i ? pen.lineTo(x, z) : pen.moveTo(x, z))); if (closed) pen.closePath(); };
   const tone = (r: number, g: number, b: number) => `rgb(${[r, g, b].map((v) => Math.round(v * 255)).join()})`;
   pen.fillStyle = tone(0, 1, 0); bare.forEach((ring) => { trace(ring); pen.fill(); });
+  pen.fillStyle = tone(0, .9, 0); lanes.forEach((ring) => { trace(ring); pen.fill(); });
   pen.fillStyle = tone(0, .16, 0); green.forEach((ring) => { trace(ring); pen.fill(); }); pen.fillStyle = tone(0, 1, 0); hills.forEach((ring) => { trace(ring); pen.fill(); }); // 山坡上不撒贴地的草
   // 水：一圈一圈往里加深。每个颜色取大的，几条河连着也不会叠过头。
   pen.globalCompositeOperation = 'lighten';
@@ -23,7 +25,8 @@ export function landMap({ box: [x0, z0, x1, z1], bare, green, hills, lakes, rive
   // 房子和墙：本身满格，往外晕两圈。
   pen.globalCompositeOperation = 'lighter';
   const solid = [...blocks.all()].filter((block) => block.low < 1 && block.top - block.low > 1.1 && !block.crowd && Math.max(block.hw, block.hd) > .7);
-  for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { pen.fillStyle = tone(red, 0, 0); solid.forEach(({ x, z, cos, sin, hw, hd }) => { pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
+  for (const [out, red] of [[1.7, .2], [.7, .3], [-.1, 1]] as const) { solid.forEach(({ x, z, cos, sin, hw, hd, low, top }) => { /* 牲口、摊子这些小东西晕得浅，脚边不长墙根草 */ pen.fillStyle = tone(out === .7 && top - low < 2.6 && Math.max(hw, hd) < 2 ? .08 : red, 0, 0); pen.setTransform(k * cos, -k * sin, k * sin, k * cos, (x - x0) * k, (z - z0) * k); pen.fillRect(-hw - out, -hd - out, (hw + out) * 2, (hd + out) * 2); }); }
   const texture = new THREE.CanvasTexture(canvas); texture.flipY = false; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
-  return { texture, use: () => { AIR.uLand.value = texture; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; texture.dispose(); } };
+  const eaves = eaveMap(blocks.all(), [x0, z0], k, canvas.width, canvas.height);
+  return { texture, use: () => { AIR.uLand.value = texture; AIR.uEaves.value = eaves; AIR.uLandBox.value.set(x0, z0, k / canvas.width, k / canvas.height); }, dispose: () => { if (AIR.uLand.value === texture) AIR.uLand.value = null; if (AIR.uEaves.value === eaves) AIR.uEaves.value = null; texture.dispose(); eaves.dispose(); } };
 }

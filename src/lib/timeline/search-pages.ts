@@ -58,7 +58,7 @@ export function matchPages(
   const systemHits = systems.flatMap((system): PageHit[] => {
     const kind = system.kind ?? '制度';
     const label = { 制度: '制度图解', 世系: '帝王世系', 都城: '都城布局', 皇家园林: '都城布局' }[kind];
-    if (system.name.includes(q)) return [{ kind, name: system.name, href: system.href, note: label }];
+    if (system.name.includes(q)) return [{ kind, name: system.name, href: system.start && system.start > 1 ? `${system.href}#${system.start}` : system.href, note: label }];
     // 先找同名的，再找包含检索词的（搜「庶吉士」也能到「选庶吉士」）。
     const found = system.words[q] ?? (q.length >= 2 ? Object.entries(system.words).find(([word]) => word.includes(q))?.[1] : undefined);
     return found ? [{ kind, name: system.name, href: `${system.href}#${found[0]}`, note: `${label} · ${found[1]}` }] : [];
