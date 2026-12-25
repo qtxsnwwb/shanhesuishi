@@ -645,8 +645,9 @@ def export(name):
         say('展开', sum(len(q.vertices) - 2 for q in low.data.polygons), '面')
     bpy.ops.wm.open_mainfile(filepath=str(room / 'done.blend'))
     how, f = json.loads((room / 'how.json').read_text())
-    d = np.load(room / 'bones.npz')
-    bone, load, which, low = d['bone'], d['load'], d['which'], bpy.data.objects['low']
+    with np.load(room / 'bones.npz') as d:
+        bone, load, which = d['bone'], d['load'], d['which']
+    low = bpy.data.objects['low']
     highs = [bpy.data.objects[f'high{i}'] for i in range(len(how))]
     for what in ('color', 'normal', 'mark'):
         if not (room / f'{what}.npy').exists():
