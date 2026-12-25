@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { BAKE, BAKE_AMBIENT, BAKE_PIXEL, BAKED } from './walk-bake';
 import { EAVE_PIXEL } from './walk-eaves';
 import { facadeSkin } from './walk-facade';
+import { FOLK, withFolk } from './walk-shade';
 import type { Era, Paint } from './walk-parts';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
@@ -14,6 +15,7 @@ export const AIR = {
   /** 整座城从上往下看的一张图：红是墙根屋角（挡住天光），绿是踩秃的地，蓝是离水多近。 */ uLand: { value: null as THREE.Texture | null }, uLandBox: { value: new THREE.Vector4(0, 0, 1, 1) }, /** 屋檐多高、往里多深（walk-eaves.ts）。 */ uEaves: { value: null as THREE.Texture | null },
   /** 天光：朝上、朝旁边、朝下的面各照到什么颜色，朝着太阳那边再添一点；最后一个数是多亮。比逐点查环境图省一半多的工夫。 */
   uAbove: { value: new THREE.Color() }, uBeside: { value: new THREE.Color() }, uBelow: { value: new THREE.Color() }, uToward: { value: new THREE.Color() }, uAmple: { value: 1 },
+  /** 黄土和草地另收一收颜色：晒到的、影子里的各乘一份。只有黄昏用，不然黄土染成红土。 */ uSoilLit: { value: new THREE.Color(1, 1, 1) }, uSoilDim: { value: new THREE.Color(1, 1, 1) },
   /** 天空的六面图，水面映的就是它。 */ uSky: { value: null as THREE.CubeTexture | null },
 };
 /** 色调：AgX 上加一点反差和饱和，不然发灰。只改「自定义」这一格，不影响页面上别的三维画面。 */
@@ -25,7 +27,7 @@ export const useTone = (renderer: THREE.WebGLRenderer) => {
     const mat3 outset = mat3(vec3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
     color *= toneMappingExposure; color = LINEAR_SRGB_TO_LINEAR_REC2020 * color; color = inset * color; color = max(color, 1e-10); color = log2(color); color = (color + 12.47393) / (4.026069 + 12.47393); color = clamp(color, 0.0, 1.0);
     vec3 x2 = color * color; vec3 x4 = x2 * x2; color = 15.5 * x4 * x2 - 40.14 * x4 * color + 31.96 * x4 - 6.868 * x2 * color + 0.4298 * x2 + 0.1191 * color - 0.00232;
-    color = pow(max(color, 0.0), vec3(1.38)); float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); float dark = step(2.2, toneMappingExposure); float k = (color.r - color.b) / max(l, .02); float warm = smoothstep(.10, .22, k); float blue = smoothstep(.15, .4, -k); color = mix(vec3(1.0), mix(vec3(.965, 1.0, 1.05), vec3(1.0), max(warm, blue)), dark) * l + (color - l) * mix(1.24, mix(mix(.5, 1.1, blue), 1.2, warm), dark); /* 夜里（曝光开得大）人眼在暗处分不清颜色，只剩青灰；灯火照亮的地方照旧是暖的 */
+    color = pow(max(color, 0.0), vec3(1.38)); float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); float dark = step(2.2, toneMappingExposure); float k = (color.r - color.b) / max(l, .02); float warm = smoothstep(.10, .22, k) * smoothstep(-.10, .0, (color.r - color.g) / max(l, .02)); float blue = smoothstep(.15, .4, -k); color = mix(vec3(1.0), mix(vec3(.965, 1.0, 1.05), vec3(1.0), max(warm, blue)), dark) * l + (color - l) * mix(1.24, mix(mix(.5, 1.1, blue), 1.2, warm), dark); /* 夜里（曝光开得大）人眼在暗处分不清颜色，只剩青灰；灯火照亮的地方照旧是暖的。灯火一定是红不低于绿，亮绿的苗、树叶不能算 */
     color = outset * color; color = pow(max(vec3(0.0), color), vec3(2.2)); color = LINEAR_REC2020_TO_LINEAR_SRGB * color; return clamp(color, 0.0, 1.0);
   }`);
   renderer.toneMapping = THREE.CustomToneMapping;
@@ -51,18 +53,18 @@ const AMBIENT = `
   #endif`;
 /** 影子边上的柔化：三乘三个点按落在哪一格加权，比自带的十六个点省将近一半。只换我们自己料子里的这一段。 */
 const softShade = () => {
-  const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return whole;
+  const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return withFolk(whole);
   const head = whole.slice(0, from).replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = eaveSun(vWp, normalize(vWn).y);\n\t\tif ( frustumTest ) {');
-  return `${head}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  return withFolk(`${head}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 cell = vec2(1.0) / shadowMapSize; vec2 at = shadowCoord.xy * shadowMapSize; vec2 f = fract(at); vec2 mid = (floor(at) + .5) * cell; vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y); shadow = 0.0;
       for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i] * wy[j] * texture2DCompare(shadowMap, mid + vec2(float(i) - 1.0, float(j) - 1.0) * cell, shadowCoord.z);
       shadow *= .25;
-    ${whole.slice(to)}`;
+    ${whole.slice(to)}`);
 };
 /** 给一种料子套上共用的雾和世界坐标，再加上它自己的画法。name 要各不相同，不然显卡程序会串。 */
 export function coat<T extends THREE.Material>(material: T, name: string, { head = '', vertex = [], pixel = '', paint = [], uniforms = {} }: Coat = {}): T {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, AIR, BAKE.on && BAKED, uniforms);
+    Object.assign(shader.uniforms, AIR, FOLK, BAKE.on && BAKED, uniforms);
     shader.vertexShader = `varying vec3 vWp; varying vec3 vWn; uniform float uTime;\n${head}\n${shader.vertexShader}`;
     for (const [from, to] of vertex) shader.vertexShader = shader.vertexShader.replace(from, to);
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -200,9 +202,11 @@ const grainy = (material: THREE.MeshStandardMaterial, name: string, skins: Skins
   ],
 });
 
+/** 晒到的、影子里的各乘一份颜色（AIR.uSoilLit、uSoilDim），车辙也跟着，不然灰地上留着橙印。 */
+const SOIL_TINT: Swap = ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uSoilLit; reflectedLight.indirectDiffuse *= uSoilDim;'];
 /** 土和草：哪里秃、哪里长草、哪里湿，看那张从上往下的图。base 是图外面算什么。 */
 const soil = (material: THREE.MeshStandardMaterial, name: string, skins: Skins, bare: string) => coat(material, `soil-${name}`, {
-  pixel: 'uniform sampler2D uEarthD, uEarthN, uGrassD, uGrassN;\nvec3 twice(sampler2D t, vec2 p, float k) { return mix(texture2D(t, p).rgb, texture2D(t, p.yx * .37 + .31).rgb, k); }',
+  pixel: 'uniform vec3 uSoilLit, uSoilDim; uniform sampler2D uEarthD, uEarthN, uGrassD, uGrassN;\nvec3 twice(sampler2D t, vec2 p, float k) { return mix(texture2D(t, p).rgb, texture2D(t, p.yx * .37 + .31).rgb, k); }',
   uniforms: { uEarthD: { value: skins.earth.d }, uEarthN: { value: skins.earth.n }, uGrassD: { value: skins.grass.d }, uGrassN: { value: skins.grass.n } },
   paint: [
     ['#include <color_fragment>', `#include <color_fragment>
@@ -211,6 +215,7 @@ const soil = (material: THREE.MeshStandardMaterial, name: string, skins: Skins, 
       vec3 e = twice(uEarthD, gp / 3.0, .4), gr = twice(uGrassD, gp / 2.5, .35) * vec3(.88, 1.10, .74); float wet = smoothstep(.12, .5, land.b + (tuft - .5) * .16);
       vec3 c = mix(e * 1.16, gr, g) * (.42 + .72 * big); c = mix(c, c * vec3(.55, .52, .48), wet * .75); c *= 1.0 - .46 * fake * land.r; diffuseColor.rgb *= mix(vec3(dot(c, vec3(.33))), c, .9);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(1.0, .62, wet);'],
+    SOIL_TINT,
     ['#include <normal_fragment_maps>', `{ vec2 k = mix(texture2D(uEarthN, gp / 3.0).xy, texture2D(uGrassN, gp / 2.5).xy, g) * 2.0 - 1.0; normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, -k.y, 0.0)).xyz * .75); }`],
   ],
 });
@@ -264,8 +269,8 @@ export function richPaints(era: Era, skins: Skins, small: boolean, foliage: Pick
     red: wall(true), shop: wall(false), tint: coat(mat(two), 'tint', { paint: [['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .8 + .2 * landAt(vWp.xz).g;']] }), pot: coat(mat({ roughness: .5 }), 'pot', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float ring = sin(vWp.y * 95.0) * .05; float drip = fract(sin(floor(atan(vWn.x, vWn.z) * 5.0) * 17.3) * 91.7); diffuseColor.rgb *= .7 + ring + .35 * smoothstep(-.4, .9, normalize(vWn).y) + drip * .08; }']] }),
     cloth: cloth(mat(two), 'still', ''), flag: cloth(mat(two), 'flag', 'float loose = clamp((.5 - position.y), 0.0, 1.0); vec3 pin = instanceMatrix[3].xyz; transformed.z += (sin(uTime * 2.1 + position.y * 5.0 + position.x * 3.0 + pin.x) * .13 + sin(uTime * 3.4 + position.x * 5.0 + pin.z) * .06) * loose; transformed.x += sin(uTime * 1.6 + position.y * 3.0 + pin.z) * .05 * loose;'),
     hill: soil(mat(), 'hill', skins, '(1.0 - smoothstep(.62, .86, up.y)) * .9'), ground: soil(mat(), 'ground', skins, 'max(land.g, step(land.r + land.g + land.b, .002) * .85)'), grass: soil(mat(), 'grass', skins, 'land.g'),
-    track: coat(mat({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, color: 0x4b3a26 }), 'track', { pixel: 'varying vec2 vRut;', head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], paint: [['#include <color_fragment>', `#include <color_fragment>
-      { float y = vRut.y * 6.2832; float bendA = sin(y) * .028 + sin(y * 3.0) * .008, bendB = sin(y + 2.0) * .028 + sin(y * 3.0 + 1.0) * .01; float a = 0.0; for (int i = 0; i < 4; i++) { float at = i == 0 ? .27 + bendA : i == 1 ? .73 + bendA : i == 2 ? .35 + bendB : .80 + bendB; float d = abs(vRut.x - at); a = max(a, smoothstep(.05, .012, d) * (i < 2 ? .62 : .32)); } float rough = fract(sin(dot(floor(vWp.xz * 9.0), vec2(12.9, 78.2))) * 43758.5); diffuseColor.a = a * (.72 + .28 * rough) * smoothstep(0.0, .1, vRut.x) * smoothstep(1.0, .9, vRut.x); }`]] }),
+    track: coat(mat({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, color: 0x4b3a26 }), 'track', { pixel: 'uniform vec3 uSoilLit, uSoilDim; varying vec2 vRut;', head: 'varying vec2 vRut;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRut = uv;']], paint: [['#include <color_fragment>', `#include <color_fragment>
+      { float y = vRut.y * 6.2832; float bendA = sin(y) * .028 + sin(y * 3.0) * .008, bendB = sin(y + 2.0) * .028 + sin(y * 3.0 + 1.0) * .01; float a = 0.0; for (int i = 0; i < 4; i++) { float at = i == 0 ? .27 + bendA : i == 1 ? .73 + bendA : i == 2 ? .35 + bendB : .80 + bendB; float d = abs(vRut.x - at); a = max(a, smoothstep(.05, .012, d) * (i < 2 ? .62 : .32)); } float rough = fract(sin(dot(floor(vWp.xz * 9.0), vec2(12.9, 78.2))) * 43758.5); diffuseColor.a = a * (.72 + .28 * rough) * smoothstep(0.0, .1, vRut.x) * smoothstep(1.0, .9, vRut.x); }`], SOIL_TINT] }),
     mat: lay(mat(two), 'mat', skins.mat, { unit: 1, bump: 1, dirt: .2, tint: 0xfff4e4 }), lamp: coat(mat({ ...two, emissive: 0xff8a2c, emissiveIntensity: 0 }), 'lamp'),
     hide: coat(mat(), 'hide', { head: 'varying vec2 vFur;', pixel: 'varying vec2 vFur; uniform sampler2D uFur;', uniforms: { uFur: { value: skins.hide } }, vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvFur = uv * 2.0;']], paint: [['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= texture2D(uFur, vFur).rgb * 1.15;']] }),
     water, lake, ...foliage,

@@ -13,13 +13,21 @@ const shelf: { now: Props | null; placed: Placed[]; built: boolean } = { now: nu
 
 /** 唐以前坐席、用矮家具；宋以后用高桌椅。 */
 export const sitsLow = (era: Era) => era !== 'song' && era !== 'ming';
+/** 汉代：简册成捆，凭几是直的；两晋到唐：架子上只有纸卷轴。书函到宋代才有。 */
+export const instead = (era: Era): Record<string, string> => (era === 'han' ? { 'rack-books': 'rack-slips', armrest: 'armrest-han' } : sitsLow(era) ? { 'rack-books': 'rack-scrolls' } : {});
+/** 汉晋用火把和油灯，不挂灯笼。 */
+export const usesFlames = (era: Era) => era === 'han' || era === 'jin';
 export async function loadProps(era: Era): Promise<Props | null> {
-  const low = sitsLow(era); const kits = await Promise.all(['trees', 'trees2', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))); if (kits.some((kit) => !kit)) return null;
+  const low = sitsLow(era); const kits = await Promise.all(['trees', 'trees2', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))); if (kits.some((kit) => !kit)) return null;
   const props: Props = { fine: new Map(), far: new Map(), kits: kits as Kit[], low };
   (kits as Kit[]).forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
+  if (low) Object.entries(instead(era)).forEach(([name, other]) => [props.fine, props.far].forEach((list) => { const own = list.get(other); if (own) list.set(name, own); }));
   return props;
 }
 /** 搭一座城之前先说用哪一套；传 null 就全按老样子。 */
+/** 街上的牲口各站在哪、头朝哪：肚子底下要有一团暗影。long 是身子多长。 */
+const HERD: Record<string, number> = { ox: 1.7, horse: 1.6, camel: 1.9, donkey: 1.25 };
+export const herd = () => shelf.placed.filter(({ name }) => HERD[name]).map(({ name, x, z, matrix }) => ({ x, y: matrix.elements[13], z, long: HERD[name], way: Math.atan2(matrix.elements[8], matrix.elements[10]) }));
 export const useProps = (props: Props | null) => { shelf.now = props; shelf.placed = []; shelf.built = false; };
 export const hasProps = () => Boolean(shelf.now);
 export const pieces = (name: string, rough = false) => (shelf.now && ((rough && shelf.now.far.get(name)) || shelf.now.fine.get(name))) || [];

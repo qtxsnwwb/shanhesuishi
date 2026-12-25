@@ -69,7 +69,7 @@ export type City = {
     /** 从首页、目录直接走进去时，先看哪一步；封面图也是这一步（public/cities/城名.jpg）。 */
     show: number;
     /** 从哪进城；每一步不一样就写数组。 */
-    start: Point | Point[];
+    start: Point | Point[]; /** 起点朝哪看（度，0 南、90 东、180 北、270 西），不写就朝北；可以每步一个。 */ look?: number | number[];
     steps: string[];
     /** 城门几个门洞，不写按 door（再不写按三个）。 */
     passes?: Record<string, number>;
@@ -138,8 +138,6 @@ export const ringCenter = (ring: Point[]): Point => {
 export const ringArea = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [nx, ny] = ring[(i + 1) % ring.length]; return sum + x * ny - nx * y; }, 0)) / 2;
 export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => grid.rows.flatMap(([y, h], r) => (grid.skip?.includes(`${c},${r}`) ? [] : [{ x, y, w, h }])));
 
-/** 直接走进城里的地址：打开城的页面就进街景。 */
-export const walkPath = (city: City) => `/c/${city.name}/#walk-${city.walk!.show + 1}`;
 /** 街景里站在哪、看着哪：x、z 是街景里的米，y 是脚多高，yaw、pitch 是度。 */
 export type WalkView = { x: number; z: number; y: number; yaw: number; pitch: number; hour: string };
 /** 带位置的街景链接：别人点开就站在同一处。 */
@@ -153,6 +151,8 @@ export const readHash = (hash: string): { step: number; walk: boolean; view: Wal
 export const walkCover = (city: City) => `/cities/${city.name}.jpg`;
 /** 走进城里时从哪开始。 */
 export const walkStart = (city: City, step: number): Point => { const start = city.walk!.start; return Array.isArray(start[0]) ? (start as Point[])[step] : (start as Point); };
+/** 起点朝哪看，弧度。 */
+export const walkLook = (city: City, step: number) => { const look = city.walk!.look ?? 180; return ((Array.isArray(look) ? look[step] : look) * Math.PI) / 180; };
 /** 数据检查：返回问题清单，空的才算过。 */
 export function checkCity(city: City, titles: Set<string>, places: Set<string>): string[] {
   const bad: string[] = [];

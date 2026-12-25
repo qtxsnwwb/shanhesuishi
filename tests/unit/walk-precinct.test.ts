@@ -29,6 +29,9 @@ async function around(world: WalkWorld, city: City, step: number, x: number, z: 
   for (let i = 0; i < seconds * 30; i += 1) {
     life.update(1 / 30, i / 30, { ...me, foot: 0 } as never, 1); if (i % 15) continue;
     const folks = life.folks(); last = folks.map((one) => ({ kind: one.kind, as: one.as, led: one.led, area: world.area(one.x, one.z) }));
+    // 站着不动的都得有缘由：看货的在铺子跟前，说话的有对家，歇脚的背后有墙有树。
+    folks.forEach((one) => { if (one.why === null || one.why === 'post') return; const at = `${city.name}${step} ${one.kind}@${one.x.toFixed(1)},${one.z.toFixed(1)}`; const beside = (gap: number) => folks.some((other) => other !== one && Math.hypot(other.x - one.x, other.z - one.z) < gap); const shop = world.fronts.some((front) => Math.hypot(front[0] - one.x, front[1] - one.z) < 3.6);
+      if (one.why === undefined) bad.push(`没来由站着 ${at}`); if (one.why === 'buy' && !shop) bad.push(`跟前没铺子 ${at}`); if (one.why === 'talk' && !shop && !beside(6)) bad.push(`没人跟他说话 ${at}`); if (one.why === 'rest' && world.blocks.free(one.x, one.z, 1.1)) bad.push(`空地里歇脚 ${at}`); });
     folks.forEach((one, k) => { const { area } = last[k]; const at = `${city.name}${step} ${one.led ? '跟着的' : ''}${one.kind}@${one.x.toFixed(1)},${one.z.toFixed(1)} ${area}`; if (!one.led && !mayEnter(one.kind, area)) bad.push(`走错地方 ${at}`); if (one.led && isClosed(area) !== COURT.includes(one.kind as never) && one.kind !== 'porter') bad.push(`跟错地方 ${at}`); if (!world.blocks.free(one.x, one.z, .15)) bad.push(`穿墙 ${at}`); });
   }
   life.dispose(); return last;

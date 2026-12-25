@@ -16,18 +16,18 @@ const HABIT: Record<Era, { pull: Beast[]; carry: Beast[]; barrow: boolean }> = {
 };
 type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean; /** 宫里、衙门里，不停车马，不摆摊。 */ closed: (x: number, z: number) => boolean };
 
-/** 返回新摆的摊子：站在哪、朝哪边，行人会往那里凑。 */
-export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, plot, level, closed }: Ask): Array<[number, number, number]> {
-  const stalls: Array<[number, number, number]> = []; if (!hasProps()) return stalls; const habit = HABIT[era]; const one = <T>(list: T[], luck: number) => list[Math.floor(luck * list.length)]; const ROOM = 1.15;
+/** 返回新摆的摊子（站在哪、朝哪边，行人会往那里凑），和车把式、牵牲口的人该站的地方。 */
+export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, plot, level, closed }: Ask): { stalls: Array<[number, number, number]>; drivers: Array<[number, number, number]> } {
+  const stalls: Array<[number, number, number]> = []; const drivers: Array<[number, number, number]> = []; if (!hasProps()) return { stalls, drivers }; const habit = HABIT[era]; const one = <T>(list: T[], luck: number) => list[Math.floor(luck * list.length)]; const ROOM = 1.15;
   /** 顺着大街摆的长东西：两边贴树近一点不要紧，大街正中总是空的。 */
   const along = (x: number, z: number, turn: number, back: number, front: number, r: number) => !closed(x, z) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 25) && Math.hypot(start[0] - x, start[1] - z) > 12 && Array.from({ length: 7 }, (_, i) => -back + ((back + front) * i) / 6).every((far) => { const [px, pz] = ahead(x, z, turn, far); return blocks.free(px, pz, r) && level(px, pz, r); });
   const clear = (x: number, z: number, r: number) => !closed(x, z) && blocks.free(x, z, r + ROOM) && level(x, z, r + ROOM) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 22 + r) && Math.hypot(start[0] - x, start[1] - z) > 9 + r;
   /** 从 (x, z) 朝 turn 方向往前 far 米。 */
   const ahead = (x: number, z: number, turn: number, far: number): Point => [x + Math.sin(turn) * far, z + Math.cos(turn) * far];
-  const beast = (kind: Beast, x: number, z: number, turn: number, geared = true) => { const at = place(x, 0, z, turn); const chunk = plot(x, z); setProp(chunk, kind, at); if (geared) setProp(chunk, GEAR[kind], at); const [cx, cz] = ahead(x, z, turn, .25); blocks.add(cx, cz, .8, 2.2, 1.45, turn); };
+  const beast = (kind: Beast, x: number, z: number, turn: number, geared = true) => { const at = place(x, 0, z, turn); const chunk = plot(x, z); setProp(chunk, kind, at); if (geared) setProp(chunk, GEAR[kind], at); const [cx, cz] = ahead(x, z, turn, .25); blocks.add(cx, cz, .8, 2.2, 1.45, turn); const [hx, hz] = ahead(x, z, turn, .75); drivers.push([hx + Math.cos(turn) * .95, hz - Math.sin(turn) * .95, turn]); };
   const wheels = (name: 'wagon' | 'barrow', x: number, z: number, turn: number, loaded: boolean) => {
     const at = place(x, 0, z, turn); const chunk = plot(x, z); setProp(chunk, name, at); if (loaded) setProp(chunk, `${name}-load`, at); (name === 'wagon' ? [[.66, .78, -.12], [-.66, .78, -.12]] : [[0, .46, .12]]).forEach(([a, b, c]) => setProp(chunk, `${name}-wheel`, new THREE.Matrix4().multiplyMatrices(at, place(a, b, c))));
-    blocks.add(x, z, name === 'wagon' ? 1.75 : 1.3, name === 'wagon' ? 3 : 2.4, 1.35, turn);
+    blocks.add(x, z, name === 'wagon' ? 1.75 : 1.3, name === 'wagon' ? 3 : 2.4, 1.35, turn); if (name === 'barrow') drivers.push([...ahead(x, z, turn, -1.65), turn]);
   };
   /** 一辆大车连拉车的：前后占 5 米半，车把式不另画。 */
   const team = (x: number, z: number, turn: number, luck: number, street = false) => { if (street ? !along(x, z, turn, 1.6, 4.4, 1.2) : !clear(...ahead(x, z, turn, 1.3), 2.7)) return false; wheels('wagon', x, z, turn, luck < .8); beast(one(habit.pull, (luck * 7) % 1), ...ahead(x, z, turn, 2.85), turn); return true; };
@@ -46,12 +46,12 @@ export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, mar
   });
   // 市里的空地：散摊、地摊、担子，四周都留出走道；大街正中不摆。
   markets.forEach((f) => { const GAP = 7.6; for (let lx = -f.w / 2 + 5; lx < f.w / 2 - 4; lx += GAP) for (let lz = -f.d / 2 + 5; lz < f.d / 2 - 4; lz += GAP) {
-    if (Math.hypot(lx, lz) < 10) continue; /* 正中是「直接到」的落脚点，摊棚会挡住视线 */ const luck = luckAt(...f.at(lx, lz), 1.7); if (luck > .66) continue; const [x, z] = f.at(lx + (luckAt(lx, lz, 2) - .5) * 2.4, lz + (luckAt(lx, lz, 3) - .5) * 2.4); if ((axis && lineGap(axis, x, z) < lane * .55) || !clear(x, z, 1.7)) continue;
-    const turn = f.turn + Math.floor(luckAt(x, z, 4) * 4) * (Math.PI / 2) + (luckAt(x, z, 5) - .5) * .24; const chunk = plot(x, z); const put = (name: string, side: number, out: number, y = 0, spin = 0) => { const [px, pz] = [x + Math.cos(turn) * side + Math.sin(turn) * out, z - Math.sin(turn) * side + Math.cos(turn) * out]; setProp(chunk, name, place(px, y, pz, turn + spin)); };
+    if (Math.hypot(lx, lz) < 10) continue; /* 正中是「直接到」的落脚点，摊棚会挡住视线 */ const luck = luckAt(...f.at(lx, lz), 1.7); if (luck > .84) continue; const [x, z] = f.at(lx + (luckAt(lx, lz, 2) - .5) * 2.4, lz + (luckAt(lx, lz, 3) - .5) * 2.4); if ((axis && lineGap(axis, x, z) < lane * .55) || !clear(x, z, 1.7)) continue;
+    const turn = f.turn + Math.floor(luckAt(x, z, 4) * 4) * (Math.PI / 2) + (luckAt(x, z, 5) - .5) * .24; if (luck > .72) { if (habit.barrow && luck > .79) wheels('barrow', x, z, turn, true); else beast(one(habit.carry, luckAt(x, z, 2)), x, z, turn); continue; } /* 刚赶到市里的牲口、小车 */ const chunk = plot(x, z); const put = (name: string, side: number, out: number, y = 0, spin = 0) => { const [px, pz] = [x + Math.cos(turn) * side + Math.sin(turn) * out, z - Math.sin(turn) * side + Math.cos(turn) * out]; setProp(chunk, name, place(px, y, pz, turn + spin)); };
     const wares = ['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(x, z, 6) * 3)];
-    if (luck < .34) { put('booth', 0, 0); put(wares, 0, 0, .757); if (luck < .2) put('basket', 1.7, .5); if (luck < .1) put('sack-pile', -1.9, -.2, 0, 1); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
-    else if (luck < .54) { ['basket-fruit', 'tray', 'basket-greens', 'cloth-bolts'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .75) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
+    if (luck < .40) { put('booth', 0, 0); put(wares, 0, 0, .757); if (luck < .2) put('basket', 1.7, .5); if (luck < .1) put('sack-pile', -1.9, -.2, 0, 1); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
+    else if (luck < .62) { ['basket-fruit', 'tray', 'basket-greens', 'cloth-bolts'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .75) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
     else { ['jar', 'vat', 'jar', 'pot', 'sack-open'].forEach((name, i) => { if (luckAt(x, z + i, 8) < .8) put(name, (i % 3 - 1) * .85, i > 2 ? .75 : 0, 0, i * 2); }); blocks.add(x, z + 0, 2.4, 1.5, .7, turn); }
   } });
-  return stalls;
+  return { stalls, drivers };
 }

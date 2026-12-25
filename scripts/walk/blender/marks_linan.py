@@ -88,7 +88,7 @@ def taimiao(S):
 
 def fengle(S):
     """丰乐楼：石台伸进湖里，三面临水。上岸的一面在东。正面朝湖（本件的南面转向西）。"""
-    podium(S, 17, 14, 1.6, y=-.6, paint='stone', rails='sew', gaps=())
+    podium(S, 17, 14, 3.2, y=-2.2, paint='stone', rails='sew', gaps=())
     with S.at(0, 1., 0):
         for x in (-5, 5):
             rail(S, (x - 3.3, -6.85), (x + 3.3, -6.85), 0)
@@ -99,9 +99,11 @@ def fengle(S):
             hall_open(S, 5., 2.6, 3., 'xie', nx=3, tile='tile', color=None, trim='ridge', tcolor=None)
     for x in (-7.6, 7.6):
         for z in (-4, 0, 4):
-            S.put('tint', Part().lathe([(.1, 0), (.24, .14), (.24, .42), (.1, .56)], 4 if S.far else 8), (x, 2.7, z), color=0xe05a35)
-            S.box('wood', .09, 2.7, .09, (x, 1., z), skip='b')
-            S.lamp(x, 3., z)
+            S.box('wood', .09, 2.9, .09, (x, 1., z), skip='b')  # 灯杆，挑出一根短枋，灯挂在枋头
+            s = 1 if x > 0 else -1
+            S.box('wood', .62, .07, .07, (x + s * .24, 3.72, z), skip='')
+            lantern(S, x + s * .46, 2.95, z, .26)
+            S.lamp(x + s * .46, 3.2, z)
 
 
 def deshou(S):

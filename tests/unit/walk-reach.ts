@@ -1,6 +1,7 @@
 // 把每座城的每个年代都搭起来，从起点用脚走一遍：每座门、每个坊、每处宫殿寺庙都得走得到。
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES, isLive, walkStart, zoneRing } from '../../src/lib/timeline/cities';
+import { walkLook } from '../../src/lib/timeline/city-model';
 import { gatePoint, inRing, SHRINK, toWalk, wards } from '../../src/lib/timeline/walk-space';
 import { buildWorld } from '../../src/lib/timeline/walk-world';
 
@@ -23,9 +24,9 @@ export const reach = (names: string[]) => describe.each(CITIES.filter((city) => 
     const [sx, sz] = toWalk(walkStart(city, step)); let begin = -1;
     for (let r = 0; r < 12 && begin < 0; r += 1) for (let a = -r; a <= r && begin < 0; a += 1) for (let b = -r; b <= r; b += 1) if (stand(Math.round(sx) + a, Math.round(sz) + b)) { begin = (Math.round(sz) + b - z0) * W + Math.round(sx) + a - x0; break; }
     expect(begin, '起点要在空地上').toBeGreaterThan(0);
-    // 进城第一眼要正对城门。
+    // 进城第一眼要看得见城门：起点可以站在大街一侧斜着看，但城门得在画面当中一片，离大街中线也别太远。
     const facing = runs.flatMap((run) => run.openings.filter((opening) => opening.kind === 'city').map((opening) => gatePoint(run, opening))).find(([x, z]) => sz - z > 5 && sz - z < 66 && Math.abs(x - sx) < 30);
-    if (facing) expect(Math.abs(facing[0] - sx), '起点没正对城门').toBeLessThan(3);
+    if (facing) { const off = Math.atan2(facing[0] - sx, facing[1] - sz) - walkLook(city, step); expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))), '头一眼看不见城门').toBeLessThan(.42); expect(Math.abs(facing[0] - sx), '起点离大街太远').toBeLessThan(20); }
     seen[begin] = 1; queue[top] = begin; top += 1;
     while (top) { top -= 1; const id = queue[top]; const [i, k] = [id % W, Math.floor(id / W)]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + b]; if (u < 0 || v < 0 || u >= W || v >= H || seen[v * W + u]) continue; /* 一步一米，身子宽 0.84：最薄的墙也漏不过去，每格查一次就够 */ if (shut[v * W + u]) continue; if (!world.climb(i + x0, k + z0, u + x0, v + z0)) continue; if (stand(u + x0, v + z0)) { seen[v * W + u] = 1; queue[top] = v * W + u; top += 1; } else shut[v * W + u] = 1; } }
     const near = (x: number, z: number, r: number) => { for (let a = -r; a <= r; a += 1) for (let b = -r; b <= r; b += 1) if (seen[(Math.round(z - z0) + b) * W + Math.round(x - x0) + a]) return true; return false; };

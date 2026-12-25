@@ -2,12 +2,12 @@
 import '../styles/global.css';
 import { SITE_VERIFICATION } from '../lib/timeline/seo';
 
-type Props = { title: string; description?: string; image?: string; type?: 'website' | 'article' | 'profile' };
-const { title, description = '可自由探索的中国历史时空柱', image = '/og/site.jpg', type = 'website' } = Astro.props;
+type Props = { title: string; description?: string; image?: string; type?: 'website' | 'article' | 'profile'; /** 正式网址不是这一页时写（如并走的旧网址）。 */ canonicalPath?: string; /** 不让搜索引擎收录。 */ hidden?: boolean };
+const { title, description = '可自由探索的中国历史时空柱', image = '/og/site.jpg', type = 'website', canonicalPath, hidden = false } = Astro.props;
 // 分享卡片图（见 src/pages/og/）：社交平台要求绝对地址，构建时有 SITE_URL 才用得上全称。
 const imageUrl = Astro.site ? new URL(image, Astro.site).href : image;
 // 规范地址：同一页带不同参数（如 ?embed=1、?person=）时，告诉搜索引擎正式网址是哪个。
-const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
+const canonical = Astro.site ? new URL(canonicalPath ? encodeURI(canonicalPath) : Astro.url.pathname, Astro.site).href : null;
 ---
 
 <!doctype html>
@@ -22,6 +22,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : nu
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>{title}</title>
+    {hidden && <meta name="robots" content="noindex, follow" />}
     {canonical && <link rel="canonical" href={canonical} />}
     {SITE_VERIFICATION.google && <meta name="google-site-verification" content={SITE_VERIFICATION.google} />}
     {SITE_VERIFICATION.baidu && <meta name="baidu-site-verification" content={SITE_VERIFICATION.baidu} />}

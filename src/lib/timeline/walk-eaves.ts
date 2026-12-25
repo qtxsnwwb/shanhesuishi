@@ -14,8 +14,8 @@ export const EAVE_PIXEL = `uniform sampler2D uEaves;
   float eaveSun(vec3 p, float up) { vec4 e = textureLod(uEaves, (p.xz - uLandBox.xy) * uLandBox.zw, 0.0) * vec4(${HIGH}.0, ${DEEP}.0, ${HIGH}.0, ${DEEP}.0); vec2 mine = eaveSky(e.xy, p, up) < 0.0 ? e.zw : e.xy; if (eaveSky(mine, p, up) < 0.0) return 1.0;
     vec4 q = textureLod(uEaves, (p.xz + uSun.xz / max(uSun.y, .12) * max(mine.x - p.y, 0.0) - uLandBox.xy) * uLandBox.zw, 0.0) * vec4(${HIGH}.0, ${DEEP}.0, ${HIGH}.0, ${DEEP}.0); float roof = abs(q.x - mine.x) < 1.3 ? q.y : abs(q.z - mine.x) < 1.3 ? q.w : 0.0; return 1.0 - smoothstep(.1, .7, roof); }
 `;
-/** 一座屋顶要不要记：平台、墙头瓦、太低的棚子不算。 */
-const counts = ({ pitch, top }: Block) => Boolean(pitch && !pitch.cap && pitch.eave > 1.8 && pitch.eave < HIGH && top - pitch.eave > .3);
+/** 一座屋顶要不要记：只管大殿、城楼、楼阁。平台、墙头瓦、太低的棚子不算；民房、铺面（空心屋面，带 thin）的檐下暗已经画在墙面贴图里（walk-facade.ts）。 */
+const counts = ({ pitch, top }: Block) => Boolean(pitch && !pitch.cap && !pitch.thin && pitch.eave > 1.8 && pitch.eave < HIGH && top - pitch.eave > .3);
 export function eaveMap(all: Iterable<Block>, [x0, z0]: readonly [number, number], k: number, wide: number, deep: number) {
   const data = new Uint8Array(wide * deep * 4);
   for (const block of all) {

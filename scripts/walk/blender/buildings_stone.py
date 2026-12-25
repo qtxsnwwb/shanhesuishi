@@ -51,7 +51,7 @@ def skirt(kind='stone'):
         return Part().sweep([(.18, 0), (.18, .28), (.155, .30), (.12, .30), (.12, .58), (.095, .60), (.05, .60), (.05, .88), (.02, .90), (0, .90), (0, 0)], ends=True)
     b, n = Part(), 4
     rng = np.random.default_rng(8)
-    row = lambda i: [(i / n - .5, y, z) for z, y in (((.55, 0), (.32, .10), (.14, .26), (0, .46)) if i in (0, n) else [(.55 + rng.uniform(-.1, .1), 0), (.32 + rng.uniform(-.05, .08), .10 + rng.uniform(-.02, .04)), (.14, .26 + rng.uniform(-.05, .05)), (0, .46 + rng.uniform(-.08, .08))])]
+    row = lambda i: [(i / n - .5, y, z) for z, y in (((.62, -.05), (.34, .05), (.13, .14), (0, .22)) if i in (0, n) else [(.62 + rng.uniform(-.16, .16), -.05), (.34 + rng.uniform(-.09, .10), .05 + rng.uniform(-.02, .02)), (.13 + rng.uniform(-.03, .05), .14 + rng.uniform(-.04, .04)), (0, .22 + rng.uniform(-.07, .09))])]
     rows = [row(i) for i in range(n + 1)]
     for a, c in zip(rows, rows[1:]):
         for k in range(3):
@@ -84,7 +84,7 @@ def wall():
             box.put(f'merlon-{k}{tail}', {'repeat': GAP[k], 'note': '垛口，底 y=0 放墙顶，厚沿 z'}, **{k: merlon(k, far)})
         box.put(f'course-{k}', {**st_, 'note': '墙顶拔檐，y=0 墙顶、z=0 墙面'}, angle=30, **{k: course(k)})
     box.put('skirt-stone', {**st_, 'note': '砖墙石脚，高 .9、出 .18'}, angle=30, stone=skirt())
-    box.put('skirt-earth', {**st_, 'repeat': 1, 'note': '土墙墙脚塌土，高约 .46、出约 .55，可一米一段接'}, angle=80, earth=skirt('earth'))
+    box.put('skirt-earth', {**st_, 'repeat': 1, 'note': '土墙墙脚塌下来的浮土，高约 .22、出约 .62，下沿埋进地里；和地面一个料子'}, angle=80, ground=skirt('earth'))
     box.put('quoin', {'repeat': 1.2, 'note': '墙角石，角在原点，朝 +x、+z；转 90 度换角'}, stone=quoin())
     for name, t in (('ward', 1.1), ('fence', .8)):
         box.put(f'cap-{name}-earth', {**st_, 'note': f'{t} 米厚的土墙墙帽'}, angle=50, earth=capping('earth', t))
@@ -152,7 +152,7 @@ def gateleaf(s, far=False):
             wood.box(W * .97, .17, .07, (0, y * H - .08, -.085), skip='f')
         for r in range(9):
             for c in range(7):
-                g = Part().lathe([(.058, 0), (.045, .035), (0, .052)], 6)
+                g = Part().lathe([(.056, 0), (.053, .018), (.036, .037), (0, .046)], 8)
                 metal.add(g, spin('x', math.pi / 2), ((c + .5) * W / 7 - W / 2, H * (.10 + r * .10), .055))
         for y in (.015, .965):
             metal.box(W * .99, .10, .03, (0, y * H, .065), skip='k')
@@ -182,7 +182,7 @@ def gate():
         box.put(f'beam-{name}', {'note': '过梁带斜撑，y=0 是洞顶梁底'}, dark=guoliang(half))
     for s, n in ((-1, 'l'), (1, 'r')):
         for tail, far in (('', False), ('~far', True)):
-            box.put(f'gateleaf-{n}{tail}', {'unit': True, 'note': '城门门扇，门轴 x=0，宽 1 高 1，厚按米；l 对 s=-1、r 对 s=1'}, angle=30, **gateleaf(s, far))
+            box.put(f'gateleaf-{n}{tail}', {'unit': True, 'note': '城门门扇，门轴 x=0，宽 1 高 1，厚按米；l 对 s=-1、r 对 s=1'}, angle=62, **gateleaf(s, far))
     box.put('plaque', {'note': '门额石匾，不写字；中心放券顶上方'}, stone=plaque())
     return box
 
@@ -267,6 +267,9 @@ def stone():
         box.put('balustrade' + tail, {'stretch': 'x', 'note': '石栏板，高 .92'}, angle=30, stone=balustrade(far))
         box.put('baluster-lotus' + tail, {'note': '莲花头望柱，高 1.3'}, angle=45, stone=baluster('lotus', far))
     box.put('slope', {'stretch': 'yz', 'note': '垂带石，左右各一'}, stone=slope())
+    cloud = baluster('lion')  # 云纹柱头：圆柱头上三圈鼓起来的卷云，宫里的殿台用；蹲狮是桥上用的
+    cloud.lathe([(.075, .98), (.088, 1.0), (.088, 1.03), (.072, 1.05), (.082, 1.09), (.088, 1.13), (.074, 1.165), (.084, 1.205), (.087, 1.245), (.070, 1.28), (.076, 1.31), (.070, 1.345), (.045, 1.37), (0, 1.38)], 12)
+    box.put('baluster-cloud', {'note': '云纹望柱，高约 1.38，云纹是示意'}, angle=50, stone=cloud)
     pole = baluster('lion').object('pole')
     box.put('baluster-lion', {'note': '蹲狮望柱，高约 1.36，示意'}, stone=fuse('lion-post', [pole, lion()]))
     return box
