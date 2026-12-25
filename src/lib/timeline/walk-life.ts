@@ -168,7 +168,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
       steer(one, true); if (reach(x, z, one.way, 9, kind) < 7) continue;
       if (shopper && (area === 'temple' || area === 'fair') && random() < .55) { one.way = Math.PI + world.lean * .5; one.pause = 7 + random() * 15; return [one]; } // 朝着大殿站一会儿
       if (TALKERS.includes(kind) && random() < (CHAT[area ?? 'street'] ?? 0)) { // 两个人面对面说话
-        const way = random() * Math.PI * 2; const [px, pz] = [x + Math.sin(way) * 1.05, z + Math.cos(way) * 1.05]; let other: Kind = kind; if (shopper) for (let q = 0; q < 6; q += 1) { const next = whoIn(area, random(), have); if (SHOPPERS.includes(next)) { other = next; break; } }
+        const way = random() * Math.PI * 2; const [px, pz] = [x + Math.sin(way) * 1.3, z + Math.cos(way) * 1.3]; let other: Kind = kind; if (shopper) for (let q = 0; q < 6; q += 1) { const next = whoIn(area, random(), have); if (SHOPPERS.includes(next)) { other = next; break; } }
         if (open(px, pz, .4) && may(other, px, pz)) { one.way = way; one.pause = 12 + random() * 26; const mate = make(other, px, pz, way + Math.PI, one.pause + random() * 3); mate.as = one.as; return [one, mate]; }
       }
       if (kind === 'farmer' && random() < .45) one.pause = 8 + random() * 24;
@@ -181,8 +181,9 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   /** 清静的地方人少些。 */
   const CALM: Partial<Record<Area, number>> = { country: .6, ward: .85, temple: .9, altar: .7, store: .8, sealed: .5, office: 1.1, front: 1.25, inner: 1.2, garden: 1.1, yard: 1.15 };
   const everyone = () => [...walkers, ...keepers, ...guards];
+  let was = [1e9, 0];
   const moveAll = (dt: number, me: { x: number; z: number }) => {
-    tick += 1;
+    tick += 1; if (Math.hypot(was[0] - me.x, was[1] - me.z) > 25) { filled = false; walkers.length = 0; } was = [me.x, me.z]; // 一下子到了别处，跟前的人重新安排
     // 门口的兵：离得近的门才站；宫门、衙门口的是侍卫。
     if (Math.hypot(guardAt[0] - me.x, guardAt[1] - me.z) > 20) { guardAt = [me.x, me.z]; guards = world.left < .35 ? [] : world.posts.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 95).slice(0, 14).map(([x, z, turn]) => ({ ...make(have('warden') && [9, -9].some((out) => isClosed(world.area(x + Math.sin(turn) * out, z + Math.cos(turn) * out))) ? 'warden' : 'guard', x, z, turn, 1e9), size: 1.03, color: 0, look: 0, fixed: true })); }
     // 附近的铺子，和守着铺子的人；夜禁关了门就没人守。
