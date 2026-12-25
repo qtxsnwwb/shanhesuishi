@@ -11,7 +11,7 @@ import { makeLitter, type Litter } from './walk-litter';
 import { luckAt, makeFine, setProp, setTree, useProps } from './walk-props';
 import { makeRooms } from './walk-rooms';
 import { rutShape, type Rut } from './walk-ruts';
-import { bridgeWood, DRY, edged, TIDELINE } from './walk-scan';
+import { bridgeWood, DRY, edged, rutPaint, TIDELINE } from './walk-scan';
 import { Blocks, inRing, SHRINK, STEP } from './walk-space';
 import { buildWorld, type Rich, type WalkWorld } from './walk-world';
 
@@ -98,8 +98,8 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
   solid(new THREE.Mesh(ground, paints.grass)); const river = new THREE.PlaneGeometry(30, 1800, 1, 60).rotateX(-Math.PI / 2); own.push(river); solid(new THREE.Mesh(river, paints.water), false).position.y = TIDE;
 
   // ---- 桥、桩、石阶、酒楼 ----
-  const oldWood = real ? hue(bridgeWood(rich!.skins.scan!, { half: HALF, wide: WIDE })) : null; if (oldWood) own.push(oldWood);
-  pieces('bridge-').forEach(({ paint, shape }) => { solid(new THREE.Mesh(shape, oldWood && paint === 'timber' ? oldWood : paintOf(paint, shape))).position.y = TIDE; }); [...pieces('piles'), ...pieces('steps')].forEach(({ paint, shape }) => { solid(new THREE.Mesh(shape, paintOf(paint, shape))).position.y = TIDE; });
+  const [plank, red] = real ? [true, false].map((deck1) => hue(bridgeWood(rich!.skins.scan!, { half: HALF, wide: WIDE, deck: deck1 }))) : []; if (real) own.push(plank, red);
+  pieces('bridge-').forEach(({ name, paint, shape }) => { solid(new THREE.Mesh(shape, real && paint === 'timber' ? (name === '桥板' ? plank : red) : paintOf(paint, shape))).position.y = TIDE; }); [...pieces('piles'), ...pieces('steps')].forEach(({ paint, shape }) => { solid(new THREE.Mesh(shape, paintOf(paint, shape))).position.y = TIDE; });
   const [sx, sy] = spots.shop; const sz = -sy; pieces('shop-').forEach(({ paint, shape }) => { solid(new THREE.Mesh(shape, paintOf(paint, shape))).position.set(sx, BANK, sz); });
   const slab = ([a, b, c, d]: number[], top: number) => blocks.add(sx + (a + b) / 2, sz - (c + d) / 2, b - a, d - c, top);
   [[-4.95, 4.95, 3, 3.2], [-5.05, -4.85, -3.1, 3.1], [4.85, 5.05, -3.1, 3.1], [-4.95, -1.65, -3.2, -3], [1.65, 4.95, -3.4, -2.7]].forEach((wall) => slab(wall, BANK + 3.5)); [[-3.8, -2.6, -2, -.4], [-.6, .6, -.3, 1.3], [-3.95, -2.75, -5.7, -4.8], [2.1, 3.4, -5.95, -4.95]].forEach((table) => slab(table, FLOOR + .8)); slab([1.9, 4.7, 2.5, 3.1], FLOOR + 1.9);
@@ -146,7 +146,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
     // 街上几趟车压出来的辙，屋后檐口滴出来的沟。
     const lines: Rut[] = [[14.5, 78, 1.5], [14.5, 78, -1.9], [-78, -14.5, 1.7], [-78, -14.5, -1.6]].flatMap(([x0, x1, z]) => [-.62, .62, -.30, .98].map((off, i): Rut => ({ line: Array.from({ length: 9 }, (_, k): [number, number] => [x0 + ((x1 - x0) * k) / 8, z + off + Math.sin(k * 1.3 + z + (i > 1 ? 2 : 0)) * .28]), kind: 0, deep: i < 2 ? .045 : .028, strong: i < 2 ? 1 : .6 })));
     houses.filter(({ x, z }) => Math.abs(x) < 72 && Math.abs(z) < 62).concat([{ x: sx, z: sz, turn: 0, at: new THREE.Matrix4(), size: 1 }]).forEach(({ x, z, turn, size }) => [-4.36, 4.74].forEach((b) => { const [c, s] = [Math.cos(turn), Math.sin(turn)]; lines.push({ line: [-5.7, 5.7].map((a): [number, number] => [x + (a * c + b * s) * size, z + (-a * s + b * c) * size]), kind: 1, deep: .012, strong: .9 }); }));
-    const ruts = rutShape(lines, (x, z) => Math.max(-.05, soil(x, z)), rich!.small ? 1 : .5); own.push(ruts); const marks = new THREE.Mesh(ruts, paints.track); marks.receiveShadow = true; group.add(marks);
+    const ruts = rutShape(lines, (x, z) => Math.max(-.05, soil(x, z)), rich!.small ? 1 : .5); own.push(ruts); const rutSkin = rutPaint(rich!.skins.scan!); own.push(rutSkin); const marks = new THREE.Mesh(ruts, rutSkin); marks.receiveShadow = true; group.add(marks);
     TIDELINE.value = TIDE;
     if (rich!.skins.scan!.tier === 'fine') { const beside = (z: number) => Math.min(1, Math.max(0, (Math.abs(z) - 1.6) / 3.4)); litter = makeLitter({ stone: massed(hue(paints.stone)), dry: massed(hue(paints.tint)) }, { height, much: (x, z) => (onDeck(x, z) || soil(x, z) < -1.9 || !blocks.free(x, z, .05) ? 0 : Math.abs(z) < 5.2 ? .10 + .34 * beside(z) : .42) }); own.push(litter); group.add(litter.group); }
   }

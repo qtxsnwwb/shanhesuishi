@@ -3,6 +3,7 @@
  *  汉（一斗二升，檐口平直）、南北朝和隋唐（柱间人字拱、直棂窗、斗拱大、屋顶平缓）、宋元（格子门、斗拱变小变密、屋顶变陡）、明清（隔扇门、檐下一排小斗拱、青绿彩画）。 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { markBlock } from './walk-whole';
 import type { CityZone, Dress } from './city-model';
 import { detailAll, hasBuild, houseDetail, parts as bits, roofDetail, upClose, type Draw } from './walk-build';
 import { hasProps, setProp, setTree } from './walk-props';
@@ -161,19 +162,19 @@ const BAY_AT: Record<Bay | 'plain', number> = { window: 0, door: 1, open: 2, pla
 
 export type Paint = 'earth' | 'brick' | 'redwall' | 'white' | 'glaze' | 'thatch' | 'gold' | 'hill' | 'tile' | 'stone' | 'red' | 'shop' | 'wood' | 'dark' | 'ridge' | 'under' | 'tint' | 'water' | 'ground' | 'grass' | 'dou' | 'track' | /** 湖塘：岸是土岸，水边曲曲弯弯；water 是有石岸的河。 */ 'lake'
   /** 下面几样在老料子里都按 tint 画，新质感里各有各的画法：上色的木头、陶器、布、旗、树皮、阔叶、松针、柳条、草叶。 */
-  | 'timber' | 'pot' | 'cloth' | 'flag' | 'bark' | 'leaf' | 'needle' | 'strand' | 'blade' | /** 席子、皮毛、灯笼纱。 */ 'mat' | 'hide' | 'lamp' | /** 塔上的黄砖、佛像砖、白灰。 */ 'tawny' | 'buddha' | 'lime';
+  | 'timber' | 'pot' | 'cloth' | 'flag' | 'bark' | 'leaf' | 'needle' | 'strand' | 'blade' | /** 席子、皮毛、灯笼纱。 */ 'mat' | 'hide' | 'lamp' | /** 塔上的黄砖、佛像砖、白灰。 */ 'tawny' | 'buddha' | 'lime' | /** 院子里墁的砖，当中的石头御道。 */ 'court' | 'way';
 /** 老料子：贴图现画，不用下载。没有显卡加速，或者新贴图没下载成时用。 */
 export function makePaints(era: Era): Record<Paint, THREE.Material> {
   const mat = (extra: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .95, ...extra }); const tint = mat({ color: 0xffffff, side: THREE.DoubleSide });
   const paints: Record<Paint, THREE.Material> = {
-    tint, timber: tint, pot: tint, cloth: tint, flag: tint, bark: tint, leaf: tint, needle: tint, strand: tint, blade: tint, mat: tint, hide: tint, lamp: tint, lime: tint,
+    tint, timber: tint, pot: tint, cloth: tint, flag: tint, bark: tint, leaf: tint, needle: tint, strand: tint, blade: tint, mat: tint, hide: tint, lamp: tint, lime: tint, court: tint, way: tint,
     earth: mat({ map: paint(512, 512, earth) }), tile: mat({ map: paint(256, 256, tile(['#363d40', '#4a5255', '#8b9596', '#4d5558', '#343b3e'])), side: THREE.DoubleSide }), gold: mat({ map: paint(256, 256, tile(['#8a5a12', '#b9801f', '#eebb4a', '#bd8420', '#865710'])), side: THREE.DoubleSide, roughness: .55 }),
     brick: mat({ map: paint(512, 512, brick) }), tawny: mat({ map: paint(512, 512, brick), color: 0xe2c79a }), buddha: mat({ map: paint(512, 512, brick), color: 0xc49a70 }), redwall: mat({ map: paint(256, 256, plaster('#a5412f', ['#7f2f22', '#c0604a', '#8e3a2b'])) }), white: mat({ map: paint(256, 256, plaster('#ece6d6', ['#cfc6b0', '#ffffff', '#b9ae94'])) }), glaze: mat({ map: paint(256, 256, plaster('#7b4a2a', ['#4f2d18', '#a06a3c', '#5f6f3c'])), roughness: .5, flatShading: true }), thatch: mat({ map: paint(256, 256, plaster('#b59a62', ['#8a7242', '#d6bd84', '#6f5a34'])), side: THREE.DoubleSide }), hill: mat({ map: paint(512, 512, (pen, w, h) => { pen.fillStyle = '#7f8a55'; pen.fillRect(0, 0, w, h); grain(pen, w, h, 16000, ['#5f6f3f', '#9aa06c', '#6d7a48', '#a3966a'], 4, .45); }) }), stone: mat({ map: paint(512, 256, stone(era)) }),
     red: mat({ map: facade(era, true), emissiveMap: glow(era, true), emissive: 0xffffff, emissiveIntensity: 0 }), shop: mat({ map: facade(era, false), emissiveMap: glow(era, false), emissive: 0xffffff, emissiveIntensity: 0 }), dou: mat({ color: era === 'ming' ? 0x3c7480 : ERAS[era].wood }),
     wood: mat({ color: ERAS[era].wood }), dark: mat({ color: 0x5b3b28 }), ridge: mat({ color: 0x4d5557 }), under: mat({ color: 0x6b3426, side: THREE.DoubleSide }),
     water: ripple(mat({ color: 0x5d8288, roughness: .2, metalness: .05, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), lake: tint, ground: mat({ map: paint(1024, 1024, ground) }), track: mat({ map: paint(256, 1024, track), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), grass: mat({ map: paint(512, 512, grass) }),
   };
-  paints.lake = paints.water; paints.lime = paints.white; return paints;
+  paints.lake = paints.water; paints.lime = paints.white; paints.court = paints.brick; paints.way = paints.stone; return paints;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -353,7 +354,7 @@ export class Chunk {
   weld(paintName: Paint, geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4) {
     if (geometry.userData.kit) { const [own, base] = [new THREE.BufferGeometry(), geometry]; own.setIndex(base.index!.clone()); Object.entries(base.attributes).forEach(([name, value]) => { if (['position', 'normal', 'uv', 'color', 'hold'].includes(name)) own.setAttribute(name, value.clone()); }); geometry = own; geometry.userData.grain = true; } // 零件别处还要用，焊的是一份抄本
     if (WOODY.has(paintName)) alongGrain(geometry); if (paintName === 'under') underEaves(geometry);
-    if (matrix) geometry.applyMatrix4(matrix);
+    if (paintName === 'stone') markBlock(geometry); if (matrix) geometry.applyMatrix4(matrix);
     if (!this.solid.has(paintName)) this.solid.set(paintName, []);
     this.solid.get(paintName)!.push(geometry);
   }

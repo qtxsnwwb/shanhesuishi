@@ -111,6 +111,31 @@ def stone():
     plain('stone', 'stone_pavers', (146, 141, 130), tint=.45, light=1.15, flat=.7, fine=(2048, 1024))
 
 
+def slab():
+    """整石：从石板贴图里剪没有缝的石面，一片压一片拼成一张。各城都用，放在 public/walk 底下。"""
+    d, n = grade(load('stone_pavers', 'Diffuse'), (150, 147, 140), tint=.35, light=1.1, flat=.8), load('stone_pavers', 'nor_gl')
+    r = np.random.default_rng(8); N, k = 512, d.shape[0] / 1000
+    spots = [(.29, .125), (.625, .125), (.45, .38), (.27, .63), (.605, .63), (.215, .88)]
+    w, h = int(250 * k), int(170 * k)
+    big = 1024
+    out, nor, best = np.zeros((big, big, 3)), np.zeros((big, big, 3)), np.full((big, big), -1.)
+    yy, xx = np.mgrid[:h, :w]
+    dome = 1 - np.maximum(np.abs(xx / w * 2 - 1), np.abs(yy / h * 2 - 1))
+    for i in range(130):
+        cx, cy = spots[i % 6]
+        x0, y0 = int(cx * 1000 * k - w / 2), int(cy * 1000 * k - h / 2)
+        p, q = d[y0:y0 + h, x0:x0 + w, :3], n[y0:y0 + h, x0:x0 + w, :3]
+        ay, ax = (np.arange(h) + r.integers(big)) % big, (np.arange(w) + r.integers(big)) % big
+        at = np.ix_(ay, ax)
+        rank = dome + blur(r.standard_normal((h, w, 1)), 9)[..., 0] * 2.2
+        mine = np.clip((rank - best[at]) / .10, 0, 1) * (dome > .02)
+        out[at], nor[at] = out[at] * (1 - mine[..., None]) + p * mine[..., None], nor[at] * (1 - mine[..., None]) + q * mine[..., None]
+        best[at] = np.where(mine > 0, np.maximum(best[at], rank), best[at])
+    up = OUT.parent
+    Image.fromarray(byte(out)).resize((N, N), Image.LANCZOS).save(up / 'slab_d.webp', quality=70, method=6)
+    Image.fromarray(byte(nor)).resize((N, N), Image.LANCZOS).save(up / 'slab_n.jpg', quality=74, subsampling=0, optimize=True)
+
+
 def lime():
     """白灰墙：取旧墙皮的水痕、斑驳和裂纹，颜色换成发黄的旧石灰。"""
     plain('lime', 'red_plaster_weathered', (214, 206, 189), tint=.16, light=1., flat=.6, wide=220, fine=(2048, 1024))
@@ -211,7 +236,7 @@ def tile():
     write('tile', col, n, np.clip(rough, 120, 235), None, None, small=(1024, 512))
 
 
-ALL = [earth, loose, grass, litter, silt, brick, stone, lime, clay, rammed, wood, thatch, bark, tile]
+ALL = [slab, earth, loose, grass, litter, silt, brick, stone, lime, clay, rammed, wood, thatch, bark, tile]
 want = sys.argv[2:]
 for one in ALL:
     if not want or one.__name__ in want:

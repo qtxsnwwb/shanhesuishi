@@ -1,4 +1,5 @@
 /** 走进城里：按城的数据把一整座城摆出来。每一片（一个坊、一座宫、一段墙）一块，走远了不画。 */
+import { courtsOf } from './walk-courts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isLive, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type Mark, type PalacePlan, type Point } from './city-model';
@@ -95,7 +96,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const lay = (geometry: THREE.BufferGeometry, y: number, name: Paint) => { const mesh = new THREE.Mesh(geometry, paints[name]); mesh.position.y = y; mesh.receiveShadow = true; own.push(geometry); group.add(mesh); };
   /** 贴地的一块，贴图按米铺。 */
   const trodden: Point[][] = []; const blade: Paint = rich ? 'blade' : 'tint';
-  const plate = (ring: Point[], y: number, name: Paint, unit = 22) => { if (name === 'ground' || name === 'stone') trodden.push(ring); const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / unit, uv.getY(i) / unit); lay(geometry, y, name); };
+  const plate = (ring: Point[], y: number, name: Paint, unit = 22) => { if (name === 'ground' || name === 'stone' || name === 'court' || name === 'way') trodden.push(ring); const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / unit, uv.getY(i) / unit); lay(geometry, y, name); };
   const strip = (x0: number, z0: number, x1: number, z1: number, y: number, name: Paint) => plate([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, name);
 
   // ---- 这一步有什么 ----
@@ -130,7 +131,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   city.grounds?.filter((item) => isLive(item, step)).forEach((item) => plate(item.points.map(toWalk), 0, 'ground'));
   const cells = wards(city, step).map((cell) => ({ ...cell, x: cell.x / SHRINK, y: cell.y / SHRINK, w: cell.w / SHRINK, h: cell.h / SHRINK }));
   cells.forEach(({ x, y, w, h }) => strip(x - 7, y - 7, x + w + 7, y + h + 7, .003, 'ground'));
-  zones.forEach(({ zone, ring }) => { if (['palace', 'court', 'market', 'temple', 'ward'].includes(zone.kind)) plate(ring, .012, 'ground'); });
+  const yards = courtsOf(zones, axis); zones.forEach(({ zone, ring }) => { if (['court', 'market', 'ward'].includes(zone.kind)) plate(ring, .012, 'ground'); }); yards.paved.forEach((ring) => plate(ring, .016, 'court')); yards.ways.forEach((ring) => plate(ring, .02, 'way'));
 
   // ---- 城外的路和水 ---- 先定下来，后面都绕开。
   const dug = other ? null : planSuburb(city, step, { box: [bx, by, bw, bh], doors: doors.filter(({ opening }) => opening.kind === 'city').map(({ run, at, opening }) => ({ run, at, name: opening.name })), rings: [...city.walls.filter((wall) => isLive(wall, step) && wall.closed && !wall.old), ...(city.grounds ?? []).filter((item) => isLive(item, step))].map((item) => item.points.map(toWalk)),
@@ -644,11 +645,11 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const paved = Boolean(walk.avenue?.paved);
   /** 沿一段路压两道车辙，过河、过台子、进房子的地方断开。 */
   const ruts = (a: Point, b: Point, off: number) => {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length]; const good = (s: number) => { const [x, z] = [a[0] + ux * s - uz * off, a[1] + uz * s + ux * off]; return blocks.free(x, z, 1) && !nearRiver(x, z, 3) && !inWater(x, z) && !decks.some((deck1) => x > deck1.x0 - 2 && x < deck1.x1 + 2 && z > deck1.z0 - 2 && z < deck1.z1 + 2); };
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length]; const good = (s: number) => { const [x, z] = [a[0] + ux * s - uz * off, a[1] + uz * s + ux * off]; return !yards.inside(x, z) && blocks.free(x, z, 1) && !nearRiver(x, z, 3) && !inWater(x, z) && !decks.some((deck1) => x > deck1.x0 - 2 && x < deck1.x1 + 2 && z > deck1.z0 - 2 && z < deck1.z1 + 2); };
     let from = -1; for (let s = 0; s <= length + 2; s += 2) { const ok = s <= length && good(s); if (ok && from < 0) from = s; if ((!ok || s - from >= 60) && from >= 0) { if (s - from > 6) { const mid = (from + s) / 2; const long = s - from; const geometry = new THREE.PlaneGeometry(2.5, long).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * long / 11); geometry.applyMatrix4(place(a[0] + ux * mid - uz * off, .02, a[1] + uz * mid + ux * off, Math.atan2(ux, uz))); lay(geometry, 0, 'track'); } from = ok ? s : -1; } }
   };
   if (axis && !paved) for (const off of lane > 9 ? [-lane * .42, lane * .3] : [0]) ruts(axis[0], axis[1], off);
-  doors.filter(({ opening }) => opening.kind === 'city').forEach(({ run, at }) => { const l = runLength(run); const [nx, nz] = [-(run.b[1] - run.a[1]) / l, (run.b[0] - run.a[0]) / l]; if (axis && lineGap(axis, ...at) < 12) return; for (const s of [1, -1]) ruts([at[0] + nx * s * 5, at[1] + nz * s * 5], [at[0] + nx * s * 46, at[1] + nz * s * 46], 0); });
+  doors.filter(({ opening }) => opening.kind === 'city').forEach(({ run, at }) => { const l = runLength(run); const [nx, nz] = [-(run.b[1] - run.a[1]) / l, (run.b[0] - run.a[0]) / l]; const main = axis && lineGap(axis, ...at) < 12; if (main && paved) return; const out = (d: number, side: number): Point => [at[0] + nx * d - nz * side, at[1] + nz * d + nx * side]; for (const s of [1, -1]) { if (!main) ruts(out(s * 5, 0), out(s * 46, 0), 0); /* 车都从门洞里挤过去，出了门往两边散开 */ ruts(out(s * 5, .5), out(s * 27, 3.4), 0); ruts(out(s * 5, -.4), out(s * 19, -2.7), 0); } });
   if (entry && entry.far > 8 && entry.far < 110) { const [dx, dz] = [(start[0] - entry.at[0]) / entry.far, (start[1] - entry.at[1]) / entry.far]; ruts([entry.at[0] + dx * 6, entry.at[1] + dz * 6], [entry.at[0] + dx * (entry.far + 150), entry.at[1] + dz * (entry.far + 150)], 1.2); }
   // 草：墙根、河岸、山脚、城外路边。
   const sprout = (x: number, z: number, size = 1) => { if (!blocks.free(x, z, .06) || nearRiver(x, z, .7) || /* 虹桥的河道比两岸低，草归它自己种 */ other?.rivers.some(({ line, half }) => lineGap(line, x, z) < half + 5) || inWater(x, z) || deckAt(x, z) || onBridge(x, z)) return; tuft(plot(x, z), x, z, size); };
