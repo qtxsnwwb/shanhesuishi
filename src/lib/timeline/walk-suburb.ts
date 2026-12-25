@@ -237,7 +237,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
       const name = south && random() < .4 ? 'bamboo' : 'mulberry'; for (let a = -2; a <= 2; a += 1) for (let b = -2; b <= 2; b += 1) { const p = at(x, z, tilt, a * 14 + random() * 3, b * 14 + random() * 3); if (random() < .85 && clear(...p, 2)) wood(`${name}${1 + (a + 2) % 2}`, ...p, name === 'bamboo' ? 1.1 + random() * .4 : 1.15 + random() * .35, name === 'bamboo' ? 1.6 : .5); } continue;
     }
     if (kind < .235) { // 坟地
-      for (let q = 0; q < 6; q += 1) { const p = at(x, z, tilt, (q % 3) * 13 - 13 + random() * 4, Math.floor(q / 3) * 15 - 8 + random() * 4); if (clear(...p, 4) && (far > 0 || spare(...p, 2.6))) { put('mound', ...p, random() * 6, .8 + random() * .5, [3, 3, 1.2], true); const s = at(...p, tilt, 0, 3.4); if (random() < .5) put('stele', ...s, tilt, 1, [.9, .5, 1.6]); stamp(...p, 4); } } for (let q = 0; q < 4; q += 1) { const p = at(x, z, tilt, random() * 50 - 25, random() * 50 - 25); if (clear(...p, 2)) wood('cypress1', ...p, .8); } continue;
+      for (let q = 0; q < 6; q += 1) { const p = at(x, z, tilt, (q % 3) * 13 - 13 + random() * 4, Math.floor(q / 3) * 15 - 8 + random() * 4); if (clear(...p, 4) && (far > 0 || spare(...p, 2.6))) { put('mound', ...p, random() * 6, .8 + random() * .5, [3, 3, 1.2], true); const s = at(...p, tilt, 0, 3.4); if (random() < .2 && steles(city.name, step)) put('stele', ...s, tilt, 1, [.9, .5, 1.6]); stamp(...p, 4); } } for (let q = 0; q < 4; q += 1) { const p = at(x, z, tilt, random() * 50 - 25, random() * 50 - 25); if (clear(...p, 2)) wood('cypress1', ...p, .8); } continue;
     }
     if (kind < .27) { for (let q = 0; q < 4; q += 1) { const p = at(x, z, tilt, random() * 46 - 23, random() * 46 - 23); if (far < 0 && clear(...p, 3) && spare(...p, 1.5)) put(q ? 'ox' : 'haystack', ...p, random() * 6, 1, q ? [.8, 2, 1.3] : [2.2, 2.2, 1.7]); } continue; } // 放牛的草地
     // 田：一格八十米，切成两到四块。
@@ -248,6 +248,8 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
 }
 
 // ---------- 各城的特色 ----------
+/** 坟前立不立碑：西汉还没有这个风气；东汉才兴起来，曹操、晋武帝又先后下令禁过（《宋书·礼志二》），所以汉长安、北魏以前的洛阳、后赵以前的邺城都不立。 */
+export const steles = (city: string, step: number) => !(city === '汉长安' || (city === '汉魏洛阳' && step < 4) || (city === '邺城' && step < 2));
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function specials(t: any): () => void {
   const { city, step, roads, roadOf, beside, find, clear, spare, put, wall, wood, stamp, tell, yard, at, plan, blocks, plot, wide, row, random, box1, drawn, inWater, nearRiver, tilt, shed, view } = t; type Way = (typeof roads)[number]; type Spot = { x: number; z: number; turn: number };
@@ -258,7 +260,7 @@ function specials(t: any): () => void {
   const feature = (one: Way | undefined, from: number, to: number, l: number, r: number, make: (p: Spot) => void, title: string, text: string, reach = 9, high = 4) => { if (!one) return; const p = find(one, from, to, l, r); if (!p) return; make(p); stamp(p.x, p.z, r); view(p.x, p.z, p.turn, l + 1); tell(title, '城外', text, p.x, p.z, p.turn, reach, high); };
   /** 从 (cx, cz) 往外一圈圈找：空地，旁边 8 到 20 米就是水。turn 朝着水，far 是离水多远。 */
   const wetAt = (x: number, z: number) => inWater(x, z) || nearRiver(x, z, 0); const quay = (cx: number, cz: number, most: number) => { for (let r = 0; r < most; r += 5) for (let q = 0; q < 12; q += 1) { const [x, z] = [cx + Math.cos(q * .5236) * r, cz + Math.sin(q * .5236) * r]; if (!clear(x, z, 4) || !spare(x, z, 3.2)) continue; for (let k = 0; k < 8; k += 1) { const turn = k * .7854; let far = 4; while (far < 20 && !wetAt(x + Math.sin(turn) * far, z + Math.cos(turn) * far)) far += 1; if (far > 7 && far < 20) return { x, z, turn, far }; } } return null; };
-  const graves = (p: Spot, n: number, size: number) => { for (let i = 0; i < n; i += 1) { const [a, b] = [(i % 4) * 9 - 13 + random() * 3, -Math.floor(i / 4) * 10 - 2 + random() * 3]; const q = at(p.x, p.z, p.turn, a, b); if (!clear(...q, 3) || !spare(...q, 2.6)) continue; put('mound', ...q, random() * 6, size * (.8 + random() * .5), [3.2 * size, 3.2 * size, 1.3 * size], true); const s = at(...q, p.turn, 0, 3.2 * size); if (blocks.free(...s, .8)) put('stele', ...s, p.turn, 1, [.9, .5, 1.6]); stamp(...q, 3); if (i % 2) { const c = at(...q, p.turn, 4.6, -2); if (blocks.free(...c, 1)) wood('cypress1', ...c, .8); } } };
+  const graves = (p: Spot, n: number, size: number) => { for (let i = 0; i < n; i += 1) { const [a, b] = [(i % 4) * 9 - 13 + random() * 3, -Math.floor(i / 4) * 10 - 2 + random() * 3]; const q = at(p.x, p.z, p.turn, a, b); if (!clear(...q, 3) || !spare(...q, 2.6)) continue; put('mound', ...q, random() * 6, size * (.8 + random() * .5), [3.2 * size, 3.2 * size, 1.3 * size], true); const s = at(...q, p.turn, 0, 3.2 * size); if (steles(city.name, step) && i % 4 === 1 && blocks.free(...s, .8)) put('stele', ...s, p.turn, 1, [.9, .5, 1.6]); stamp(...q, 3); if (i % 2) { const c = at(...q, p.turn, 4.6, -2); if (blocks.free(...c, 1)) wood('cypress1', ...c, .8); } } };
   const jetty = (one: Way) => { const p = one.spot(one.total); const turn = Math.atan2(p.dx, p.dz); let far = 0; while (far < 14 && !inWater(p.x + p.dx * far, p.z + p.dz * far) && !nearRiver(p.x + p.dx * far, p.z + p.dz * far, 0)) far += .5; if (far >= 14) return null; const q = { x: p.x + p.dx * (far - .4), z: p.z + p.dz * (far - .4), turn }; put('jetty', q.x, q.z, turn, 1, undefined, true); const boat = at(q.x, q.z, turn, 3.4, 5); if (drawn && inWater(...boat)) setProp(wide(...boat), 'ferry', place(boat[0], .02, boat[1], turn + .1)); return q; };
   return () => {
     const { name } = city;
@@ -267,7 +269,7 @@ function specials(t: any): () => void {
       bridgeSign('灞桥', '灞桥', '汉代人送客出长安，送到这座桥就折一枝柳条道别。桥真正的位置在城东，还要远得多，这里挪近了；桥的样子是示意。见《三辅黄图》。', roadOf('霸城门', '清明门'));
     }
     if (name === '隋唐长安') {
-      feature(roadOf('开远门'), 22, 90, 11, 3, (p) => put('milepost', p.x, p.z, p.turn, 1, [3.2, 3.2, 3.6], true), '开远门外的里程堆', '出开远门往西就是去西域的大路。唐代在门外立了记里程的土堆，写着往西去安西九千九百里，意思是出征的人走不到一万里。土堆的样子是示意。见钱易《南部新书》。', 8, 5);
+      if (step === 2) feature(roadOf('开远门'), 22, 90, 11, 3, (p) => put('milepost', p.x, p.z, p.turn, 1, [3.2, 3.2, 3.6], true), '开远门外的里程堆', '出开远门往西就是去西域的大路。唐代在门外立了记里程的土堆，写着往西去安西九千九百里，意思是出征的人走不到一万里。土堆的样子是示意。见钱易《南部新书》。', 8, 5);
       bridgeSign('灞桥', '灞桥', '唐代的灞桥在通化门东二十五里，隋开皇三年造（一说二年）。送人东去多在这里分手，折柳相赠的老规矩从汉代就有。这里把桥挪近了，样子是示意。见《三辅黄图》和《唐两京城坊考》。', roadOf('通化门', '春明门'));
     }
     if (name === '隋唐洛阳') {
@@ -276,7 +278,7 @@ function specials(t: any): () => void {
     }
     if (name === '汉魏洛阳') {
       const north = roadOf('北郭', '大夏门', '夏门', '谷门', '广莫门'); const late = step >= 4;
-      feature(north, 30, 120, 22, 6, (p) => { const q = at(p.x, p.z, p.turn, 0, -9); if (spare(...q, 5)) { put('mound', ...q, 0, 3.4, [11, 11, 4.4], true); stamp(...q, 9); const s = at(p.x, p.z, p.turn, 0, 2); put('stele-big', ...s, p.turn, 1, [1.7, 2.6, 3.2]); } graves({ ...p, ...{ x: at(p.x, p.z, p.turn, 22, 0)[0], z: at(p.x, p.z, p.turn, 22, 0)[1] } }, 6, 1); }, '北邙的坟', late ? '北魏迁都洛阳以后，孝文帝下令：迁来的人死后就葬在河南，不许运回北方。从此城北的邙山葬了许多鲜卑人。坟和碑的样子是示意，位置挪近了。见《魏书·高祖纪》。' : '洛阳城北就是邙山，历代都往那里葬人。坟和碑的样子是示意，位置挪近了。见《乐府诗集》卷九十四的几首《北邙行》。', 13, 6);
+      feature(north, 30, 120, 22, 6, (p) => { const q = at(p.x, p.z, p.turn, 0, -9); if (spare(...q, 5)) { put('mound', ...q, 0, 3.4, [11, 11, 4.4], true); stamp(...q, 9); const s = at(p.x, p.z, p.turn, 0, 2); if (steles(name, step)) put('stele-big', ...s, p.turn, 1, [1.7, 2.6, 3.2]); } graves({ ...p, ...{ x: at(p.x, p.z, p.turn, 22, 0)[0], z: at(p.x, p.z, p.turn, 22, 0)[1] } }, 6, 1); }, '北邙的坟', late ? '北魏迁都洛阳以后，孝文帝下令：迁来的人死后就葬在河南，不许运回北方。从此城北的邙山葬了许多鲜卑人。坟和碑的样子是示意，位置挪近了。见《魏书·高祖纪》。' : '洛阳城北就是邙山，历代都往那里葬人。坟的样子是示意，位置挪近了。见《乐府诗集》卷九十四的几首《北邙行》。', 13, 6);
     }
     if (name === '邺城') {
       const north = roadOf('广德门');
@@ -286,7 +288,7 @@ function specials(t: any): () => void {
       if (step >= 1) bridgeSign('紫陌桥', '紫陌浮桥', '后赵石虎在漳水的紫陌渡口造过浮桥。早先战国时西门豹治邺，也是在这一带的祭陌戳穿了给河伯娶妇的骗局。桥的样子是示意。见《水经注·浊漳水》。', north);
       else if (north?.road.shore) { const p = jetty(north); if (p) tell('祭陌渡口', '城外', '战国时邺县有给河伯娶妇的恶俗，县令西门豹把巫婆扔进河里，这事才断了。书上说地点就在漳水边的祭陌。渡口木栈是示意。见《水经注·浊漳水》。', p.x, p.z, p.turn + Math.PI, 9, 4); }
     }
-    if (name === '建康') {
+    if (name === '建康' && step >= 1 && step <= 4) { // 篱门是东晋初年才立的，石头津收税查货也是东晋到陈的事
       const gate = (one: Way | undefined, from: number) => { if (!one) return null; for (let s = from; s < Math.min(one.total, from + 60); s += 4) { const p = one.spot(s); if (inWater(p.x, p.z) || nearRiver(p.x, p.z, 6) || Math.hypot(p.x - t.start0[0], p.z - t.start0[1]) < 12) continue; const turn = Math.atan2(p.dx, p.dz); const legs = [-1.75, 1.75].map((a) => at(p.x, p.z, turn, a, 0)); if (!legs.every((q) => blocks.free(...q, .5))) continue; put('wicket', p.x, p.z, turn, 1.35, undefined, true); [-2.4, 2.4].forEach((a) => wall(p.x, p.z, turn, a, 0, .4, .4, 4)); [-1, 1].forEach((f) => { for (let k = 0; k < 9; k += 1) { const q = at(p.x, p.z, turn, f * (4.2 + k * 3), 0); if (inWater(...q) || nearRiver(...q, 1) || !blocks.free(...q, .8)) break; put('fence-bamboo', ...q, turn, 1.15, [3.4, .2, 1.4]); stamp(...q, 1); } }); return { x: p.x, z: p.z, turn }; } return null; };
       const main = gate(roadOf('南篱门') ?? roads[0], 6); roads.filter((one: Way) => one !== (roadOf('南篱门') ?? roads[0])).slice(0, 4).forEach((one: Way) => gate(one, 70)); if (main) tell('篱门', '城外', '建康最外面一圈起先没有城墙，用竹篱笆围着，南北两岸一共开了五十六座篱门，过了篱门才算出了京城。门的样子是示意。见《太平御览》卷一百九十七引《南朝宫苑记》。', main.x, main.z, main.turn, 8, 5);
       { const p = quay(-318, 232, 90); if (p) { shed(p.x, p.z, p.turn); put('sack-pile', ...at(p.x, p.z, p.turn, 4.6, 1), 0, 1, [1.8, 1.1, .5]); const boat = at(p.x, p.z, p.turn, 0, p.far + 5); if (drawn && wetAt(...(boat as Point))) setProp(wide(...boat), 'barge', place(boat[0], .02, boat[1], p.turn + Math.PI / 2)); tell('石头津', '城外', '秦淮河口的渡口关卡。南朝在石头津和方山津各派一名津主，带着五名水手检查过往船只，搜违禁的东西和逃犯，柴、炭、鱼、苇过关要抽一成税。棚子的样子是示意。见《隋书·食货志》。', p.x, p.z, p.turn, 9, 4); } }
