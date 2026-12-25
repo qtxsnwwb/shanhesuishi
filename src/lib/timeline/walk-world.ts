@@ -11,6 +11,7 @@ import { towerHouse, type Tower } from './walk-tower';
 import { areaTest, isClosed, leftOf, remember, type Area } from './walk-precinct';
 import { makeTraffic } from './walk-traffic';
 import { hasProps, luckAt, makeFine, pieces, setProp, useProps, type Fine, type Props } from './walk-props';
+import { verge } from './walk-verge';
 import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
 import { waterPaint } from './walk-water';
 import { markAt, marksOf, setMark } from './walk-marks';
@@ -76,7 +77,7 @@ const pick = <T>(value: T | T[] | undefined, step: number, or: T): T => (Array.i
 const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
 export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest): WalkWorld {
-  const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null); useBuild(rich?.build ?? null); const built = hasBuild(); const fresh = () => new Chunk(era); const open = openStreets(city, step);
+  const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null, era); useBuild(rich?.build ?? null); const built = hasBuild(); const fresh = () => new Chunk(era); const open = openStreets(city, step);
   const group = new THREE.Group(); const blocks = new Blocks(); const runs = wallRuns(city, step); const random = seeded(977);
   const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number; fades: Array<{ mesh: THREE.InstancedMesh; until: number }> }> = [];
   /** 成批的小件，远到在画面上只剩三四个点那么大就不画：一座城远处的垛口、窗格、斗拱有几十万面。 */
@@ -112,7 +113,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const inBox = (box: number[], x: number, z: number, pad = 0) => x > box[0] - pad && x < box[2] + pad && z > box[1] - pad && z < box[3] + pad;
   const nearRiver = (x: number, z: number, pad: number) => rivers.some(({ line, half, box }) => inBox(box, x, z) && lineGap(line, x, z) < half + pad);
   // 树种按地方大致分：水边柳树，山上松柏多，寺观、宫里松柏和槐榆间着来，别处都是阔叶树。
-  shapes.tree.sort = (x, z, y) => { const chance = Math.abs(Math.sin(x * 4.13 + z * 9.71) * 9371.3) % 1; if (y > 1) return chance < .62 ? 'pine' : 'broad'; if (chance < .8 && (nearRiver(x, z, 11) || waters.some((ring, i) => inBox(waterBox[i], x, z, 11) && lineGap(ring, x, z, true) < 11))) return 'willow'; return chance < .55 && zones.some(({ zone, ring, box }) => (zone.kind === 'temple' || zone.kind === 'palace') && inBox(box, x, z) && inRing(ring, x, z)) ? 'pine' : 'broad'; };
+  shapes.tree.sort = (x, z, y) => { const chance = Math.abs(Math.sin(x * 4.13 + z * 9.71) * 9371.3) % 1; if (y > 1) return chance < .62 ? 'pine' : 'broad'; if (chance < .8 && (nearRiver(x, z, 11) || waters.some((ring, i) => inBox(waterBox[i], x, z, 11) && lineGap(ring, x, z, true) < 11))) return 'willow'; const holy = zones.find(({ zone, ring, box }) => (zone.kind === 'temple' || zone.kind === 'palace') && inBox(box, x, z) && inRing(ring, x, z))?.zone.kind; return holy && chance < .55 ? 'pine' : holy === 'temple' && chance < .76 ? 'ginkgo' : 'broad'; };
   const axis = city.axis && isLive(city.axis, step) ? city.axis.points.map(toWalk) : null; const lane = avenueHalf(city);
   const doors = runs.flatMap((run) => run.openings.map((opening) => ({ run, opening, at: gatePoint(run, opening) })));
   const heavyDoors = doors.filter(({ opening }) => opening.kind === 'city' || opening.kind === 'palace');
@@ -710,6 +711,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     }
     if (dug) suburb({ city, step, era, small: rich?.small ?? true, blocks, runs, box: [bx, by, bw, bh], plan: dug, start, plot, wide: (x, z) => { const key = `${Math.floor(x / 420)},${Math.floor(z / 420)}`; if (!vast.has(key)) vast.set(key, fresh()); return vast.get(key)!; }, spare, rings: live, zones: zones.filter(({ zone }) => !zone.back && zone.kind !== 'bridge').map(({ ring }) => ring), waters, rivers, gates: heavyDoors.map(({ at }) => at), axis, lane, nearRiver, inWater, grow, cottage, bare: (ring) => trodden.push(ring), lay, signs: stood, fronts, box1: shapes.box });
   }
+  verge({ blocks, plot, start, axis, lane, trodden, gardens: zones.filter(({ zone }) => zone.kind === 'garden').map(({ ring }) => ring), hills: zones.filter(({ zone }) => zone.kind === 'hill').map(({ ring }) => ring), waters, rivers, inWater, nearRiver, slope });
   const stalls = other ? [] : makeTraffic({ era, closed: (x, z) => isClosed(zoned(x, z)) || zoned(x, z) === 'temple', markets: zones.filter(({ zone }) => zone.kind === 'market').map(({ frame }) => frame), axis, lane, fronts, gates: heavyDoors.map(({ at }) => at), start, blocks, plot, level: (x, z, r) => !nearRiver(x, z, r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => slope(x + a, z + b) < .05 && !inWater(x + a, z + b) && !deckAt(x + a, z + b)) });
   const signs = hangSigns((walk.signs ?? []).filter((item) => isLive(item, step)), fronts, blocks, plot); if (signs.mesh) group.add(signs.mesh); fronts.push(...stalls);
   // 灯笼白天也挂着；到夜里由 walk-life 点亮。
@@ -726,6 +728,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const height = (x: number, z: number) => { const bridge = onBridge(x, z); if (!bridge) return Math.max(slope(x, z), deckAt(x, z)); const l = (x - bridge.x) * Math.cos(bridge.turn) - (z - bridge.z) * Math.sin(bridge.turn); return deck(bridge, l); };
   const climb: WalkWorld['climb'] = (x0, z0, x1, z1, feet) => { if (!decks.length) return true; const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .25)); let last = deckAt(x0, z0); for (let i = 1; i <= n; i += 1) { const now = deckAt(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (Math.abs(now - last) > .45 && !(feet !== undefined && feet > Math.max(now, last) + .7)) return false; last = now; } return true; };
   const water = (x: number, z: number) => inWater(x, z) || rivers.some(({ line, half, box }) => inBox(box, x, z) && lineGap(line, x, z) < half);
+  fine?.shore(water);
   /** 河边那道石岸：高出地面一截，人踩在上面。 */
   const curb = (x: number, z: number) => (!onBridge(x, z) && !water(x, z) && nearRiver(x, z, .65) ? CURB : 0);
   /** 人在桥底下：脚比桥面低一截，下面又是水。 */

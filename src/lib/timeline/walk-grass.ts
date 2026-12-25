@@ -1,0 +1,50 @@
+/** 跟着人走的草：格子固定在地上，人往前走，身后的就挪到前头去。身边十来米密密一层，往外换成大丛的、稀一些，四十米外渐渐没有。
+ *  哪里长看那张从上往下的图（walk-land.ts）：踩秃的地、屋里、水里不长，墙根、水边长得高，岸边另有芦苇。 */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { AIR, coat, leafNow, lightSwaps, WIND, type Leaf } from './walk-leaf';
+
+const luck = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+type Sort = { name: string; count: number; /** 铺多大一片，米。 */ room: number; /** 几米内先不长（里圈已经有了）。 */ from: number; cell: string; kinds: number; planes: number; size: number; grow: string; tall: string };
+
+/** 一丛：两三张贴片交叉立着，顶上往外撇一点。 */
+function clump(leaf: Leaf, cell: string, planes: number) {
+  const [x0, y0, x1, y1, w, h] = leaf.cells[cell]; return mergeGeometries(Array.from({ length: planes }, (_, i) => {
+    const a = (i / planes) * Math.PI + .3; const [c, s] = [Math.cos(a), Math.sin(a)]; const off = (i - (planes - 1) / 2) * w * .16; const g = new THREE.BufferGeometry(); const at = (u: number, v: number) => [c * u * w - s * (off + v * v * .10 * w), v * h, s * u * w + c * (off + v * v * .10 * w)];
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...at(-.5, 0), ...at(.5, 0), ...at(.5, 1), ...at(-.5, 1)], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x0, y0, x1, y0, x1, y1, x0, y1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g;
+  }))!;
+}
+function patch(leaf: Leaf, { name, count, room, from, cell, kinds, planes, size, grow, tall }: Sort, uHere: { value: THREE.Vector2 }, sharp: boolean) {
+  const shape = clump(leaf, cell, planes); const r = luck(4177 + count); const side = Math.ceil(Math.sqrt(count)); const spots = new Float32Array(count * 4); /* 一格一丛，格里随便放：匀，又不成行 */
+  for (let i = 0; i < count; i += 1) spots.set([(((i % side) + r()) / side) * room, ((Math.floor(i / side) + r()) / side) * room, r() * 6.283, r()], i * 4);
+  const geometry = new THREE.InstancedBufferGeometry(); geometry.index = shape.index; Object.entries(shape.attributes).forEach(([key, value]) => geometry.setAttribute(key, value)); geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); geometry.instanceCount = count; const f = (value: number) => value.toFixed(2);
+  const material = coat(new THREE.MeshLambertMaterial({ map: leaf.map, alphaTest: .34, side: THREE.DoubleSide }), `turf-${name}`, {
+    uniforms: { uHere }, head: `attribute vec4 spot; uniform vec2 uHere; uniform sampler2D uLand; uniform vec4 uLandBox; varying vec4 vBlade; ${WIND}`, pixel: 'varying vec4 vBlade;',
+    vertex: [
+      ['#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.y -= floor(pow(fract(spot.w * 13.7), 1.6) * ${f(kinds)}) * .125;`],
+      ['#include <begin_vertex>', `vec3 transformed = vec3(0.0);
+      { vec2 at = spot.xy + floor((uHere - spot.xy) / ${f(room)} + .5) * ${f(room)}; vec2 q = (at - uLandBox.xy) * uLandBox.zw; vec3 land = q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec3(0.0) : texture2D(uLand, q).rgb; float gap = distance(at, uHere);
+      float patchy = sin(at.x * .31 + sin(at.y * .23) * 2.0) * sin(at.y * .37 + 1.7) * .5 + .5; float seed = fract(spot.w * 7.31 + spot.z); float key = fract(spot.w * 91.7); float open = 1.0 - smoothstep(.10, .55, land.g); float grow = 0.0; float tall = 1.0;
+      ${grow} grow *= (1.0 - smoothstep(${f(room * .36)}, ${f(room * .49)}, gap))${from ? ` * smoothstep(${f(from - 3)}, ${f(from + 3)}, gap)` : ''}; ${tall}
+      float big = smoothstep(0.0, .25, grow) * (.55 + .45 * min(1.0, grow)) * ${f(size)} * (.72 + .56 * key); if (big > .06) { float c = cos(spot.z), s = sin(spot.z); vec3 p = position * vec3(1.0, tall, 1.0) * big; p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+        vec3 go = windAt(vec3(at.x, p.y, at.y), at, 0.0, clamp(p.y * 1.3, 0.0, .8), key); transformed = p + vec3(at.x + go.x, -.02, at.y + go.z); } vBlade = vec4(key, patchy, uv.y, position.y * tall * big); }`]],
+    paint: [
+      ['#include <map_fragment>', '#include <map_fragment>\n{ vec2 td = vMapUv * vec2(3072.0, 2048.0); float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .28; }'],
+      ['#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(.80, .84, .74), vec3(1.10, .94, .74), vBlade.x) * mix(1.0, .82 + .30 * vBlade.y, .8);'],
+      ['#include <normal_fragment_begin>', 'float deep = .30 + .70 * smoothstep(0.0, .20, vBlade.w); float blend = 1.0; vec3 nw = normalize(vec3(.12 * sin(vBlade.x * 40.0), 1.0, .12 * cos(vBlade.x * 40.0)));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('.55'),
+    ],
+  }); material.alphaToCoverage = sharp; const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = name; mesh.renderOrder = 2; return { mesh, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); } };
+}
+/** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。 */
+export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0) {
+  const group = new THREE.Group(); scene.add(group); const uHere = { value: new THREE.Vector2() }; let made: Array<ReturnType<typeof patch>> | null = null; const keep = bare ? ` * step(${bare.toFixed(1)}, abs(at.x))` : '';
+  // 草地上成片；踩秃的地上只有墙根还有几丛。人走的地方（land.g 满格）不长。
+  const turf = `grow = open * step(seed, .60 + patchy * .55) + smoothstep(.20, .30, land.r) * step(.5, land.g) * step(seed, .16) * .5; grow *= step(land.r, .42) * step(land.b, .49)${keep};`; const height = 'tall = .72 + .55 * patchy * patchy + .75 * smoothstep(.16, .34, land.b) + .55 * smoothstep(.12, .28, land.r) * key;';
+  const sorts = (): Sort[] => small ? [{ name: 'near', count: 1500, room: 26, from: 0, cell: 'cao1', kinds: 4, planes: 2, size: 1, grow: turf, tall: height }, { name: 'reed', count: 220, room: 50, from: 0, cell: 'wei', kinds: 1, planes: 2, size: .95, grow: `grow = smoothstep(.20, .30, land.b) * step(land.b, .50) * open * step(seed, patchy * 1.1 - .20) * step(land.r, .1)${keep};`, tall: 'tall = .7 + .4 * key;' }]
+    : [{ name: 'near', count: 5200, room: 28, from: 0, cell: 'cao1', kinds: 4, planes: 2, size: .92, grow: turf, tall: height }, { name: 'wide', count: 5600, room: 86, from: 11, cell: 'cao1', kinds: 3, planes: 2, size: 1.55, grow: turf, tall: `${height} tall *= .74;` },
+      { name: 'reed', count: 1100, room: 90, from: 0, cell: 'wei', kinds: 1, planes: 2, size: 1, grow: `grow = smoothstep(.20, .30, land.b) * step(land.b, .50) * open * step(seed, patchy * 1.25 - .20) * step(land.r, .1)${keep};`, tall: 'tall = .7 + .45 * key;' }];
+  return {
+    mesh: group, follow: (x: number, z: number, on: boolean) => { if (!made && leafNow()) { made = sorts().map((sort) => patch(leafNow()!, sort, uHere, !small)); made.forEach(({ mesh }) => group.add(mesh)); } uHere.value.set(x, z); group.visible = on && Boolean(AIR.uLand.value); },
+    dispose: () => { made?.forEach((one) => one.dispose()); group.removeFromParent(); },
+  };
+}

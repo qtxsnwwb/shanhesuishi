@@ -649,7 +649,7 @@ function leafBall(detail: number) {
 /** 树：一根干、几团叶。小树的叶子画得粗些。 */
 type Grown = { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry; paint: Paint };
 /** grown 是新质感里的树（walk-trees.ts），sort 说这个地方长哪一种。 */
-export type TreeShapes = { trunk: THREE.BufferGeometry; leaf: THREE.BufferGeometry; bush: THREE.BufferGeometry; grown?: Record<'broad' | 'willow' | 'pine', Grown[]>; sort?: (x: number, z: number, y: number) => 'broad' | 'willow' | 'pine' };
+export type TreeShapes = { trunk: THREE.BufferGeometry; leaf: THREE.BufferGeometry; bush: THREE.BufferGeometry; grown?: Record<'broad' | 'willow' | 'pine', Grown[]>; sort?: (x: number, z: number, y: number) => 'broad' | 'willow' | 'pine' | 'ginkgo' };
 export const treeShapes = (): TreeShapes => ({ trunk: new THREE.CylinderGeometry(.16, .3, 4.8, 6).translate(0, 2.4, 0), leaf: leafBall(2), bush: leafBall(1) });
 const LEAF = [0x6d8a45, 0x5c7a3c, 0x7d9650, 0x52703a];
 export function tree(chunk: Chunk, shapes: TreeShapes, random: () => number, x: number, z: number, size = 1, y = 0) {
@@ -659,7 +659,7 @@ export function tree(chunk: Chunk, shapes: TreeShapes, random: () => number, x: 
   }
   if (shapes.grown) { // 随机数照样取那么多个，后面的房子、行人才和老样子一处不差
     const turn = random() * 6; for (let i = (size >= .9 ? 9 : 7) * 6; i; i -= 1) random();
-    const chance = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.5) % 1; const kind = shapes.sort?.(x, z, y) ?? 'broad'; const list = shapes.grown[kind]; const n = Math.floor(chance * list.length); const at = place(x, y, z, turn, size * (.92 + chance * .16), size * (.9 + ((chance * 7) % 1) * .25), size * (.92 + chance * .16));
+    const chance = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.5) % 1; const sort = shapes.sort?.(x, z, y) ?? 'broad'; const kind = sort === 'ginkgo' ? 'broad' : sort; const list = shapes.grown[kind]; const n = Math.floor(chance * list.length); const at = place(x, y, z, turn, size * (.92 + chance * .16), size * (.9 + ((chance * 7) % 1) * .25), size * (.92 + chance * .16));
     chunk.put(`trunk-${kind}${n}`, list[n].trunk, 'bark', at); chunk.put(`crown-${kind}${n}`, list[n].crown, list[n].paint, at); return;
   }
   chunk.put('trunk', shapes.trunk, 'tint', place(x, y, z, random() * 6, size, size, size), 0x6a5038);

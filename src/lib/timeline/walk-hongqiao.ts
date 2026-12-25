@@ -109,7 +109,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
 
   // ---- 树、草、摊子、车、牲口 ----
   const chunk = plot;
-  spots.tree.forEach(([x, y0, z, turn, size, kind]) => { const y = x < 0 && Math.abs(y0 + 18.6) < 1 ? -26 : y0; /* 挪开一棵，进来头一眼就能看见桥 */ setTree(chunk(x, -y), kind === 3 && luckAt(x, y) < .6 ? 'broad' : 'willow', luckAt(x, y, 2), x, z - DROP, -y, turn, size); if (Math.abs(x) < 75) blocks.add(x, -y, .7, .7, z - DROP + 3); });
+  spots.tree.forEach(([x, y0, z, turn, size, kind]) => { const y = x < 0 && Math.abs(y0 + 18.6) < 1 ? -26 : y0; /* 挪开一棵，进来头一眼就能看见桥 */ setTree(chunk(x, -y), kind === 3 && luckAt(x, y) < .6 ? 'broad' : 'willow', luckAt(x, y, 2), x, z - DROP, -y, turn, size, /* 岸边的朝河面歪 */ Math.abs(x) < 16.5 ? (x > 0 ? Math.PI : 0) : undefined); if (Math.abs(x) < 75) blocks.add(x, -y, .7, .7, z - DROP + 3); });
   /** 摆一件东西，脚下多高就摆多高。wide、deep、high 有数的会挡路。 */
   const put = (name: string, x: number, z: number, turn = 0, size = 1, solidBox?: [number, number, number], up = 0) => { const y = height(x, z); setProp(chunk(x, z), name, place(x, y + up, z, turn, size, size, size)); if (solidBox) blocks.add(x, z, solidBox[0], solidBox[1], y + solidBox[2], turn); };
   /** 离桥头远的草和芦苇隔一丛种一丛，种下的放大一点，省一半的面。 */
