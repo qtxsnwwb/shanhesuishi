@@ -344,9 +344,9 @@ def robe(under=False):
 
 def peep(c, over, fore):
     """罩在里头的那件：只留外衣下摆底下、袖口外头露出来的；挨着外衣下摆那一截往里收，褶子才不会戳出来。"""
-    k = 1 - .11 * st(c.z, SEW[over]['hem'] - .07, SEW[over]['hem'] + .01) * c.body
+    k = 1 - (.19 if over == 'jacket' else .11) * st(c.z, SEW[over]['hem'] - (.13 if over == 'jacket' else .07), SEW[over]['hem'] - .01) * c.body
     c.p = c.p * np.stack([k, k, np.ones(len(k))], 1)
-    return ~((c.z < SEW[over]['hem'] + .05) & c.body | (c.arm > .5) & (c.fore > fore))
+    return ~((c.z < SEW[over]['hem'] + .035) & c.body | (c.arm > .5) & (c.fore > fore))
 
 
 def gua():

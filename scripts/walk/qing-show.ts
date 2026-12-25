@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { City } from '../../src/lib/timeline/city-model';
 import { loadCast, makeCrowd, makeHero, type Folk, type HeroId } from '../../src/lib/timeline/walk-people';
-import { loadQing, makeQingCrowd, QING_NAMES, type QingRole } from '../../src/lib/timeline/walk-people-qing';
+import { loadQing, makeQingCrowd, post, QING_NAMES, type QingRole } from '../../src/lib/timeline/walk-people-qing';
 import { AIRS, LOOKS, makeSky, type Hour } from '../../src/lib/timeline/walk-sky';
 import { AIR, useTone } from '../../src/lib/timeline/walk-skin';
 
@@ -25,7 +25,7 @@ export async function show({ list, from, to, fov = 30, hour = 'day', far = false
   const { renderer, scene, camera, crowd, sky, sun, tags } = await open(roles); renderer.setSize(w, h); camera.fov = fov; camera.aspect = w / h; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   sky.set(hour); const air = AIRS[hour]; sun.color.setRGB(...air.sun); sun.intensity = air.power; sun.position.set(...LOOKS[hour].from); renderer.toneMappingExposure = air.bright; renderer.toneMapping = THREE.CustomToneMapping; scene.environmentIntensity = AIR.uAmple.value = air.env;
   const folks = list.map((one, i) => ({ kind: 'man' as Folk, role: one.role, x: one.x, y: 0, z: one.z ?? 0, way: ((one.way ?? 0) * Math.PI) / 180, size: ['maid', 'consort', 'dame', 'bannerwoman', 'hanwoman', 'girl', 'playerlady'].includes(one.role) ? .93 : 1, phase: one.phase ?? i * 1.7, moving: one.moving ?? false, robe: 0, color: one.color ?? i * 7, look: one.look ?? .5 }));
-  crowd.draw(folks, far ? { x: 9999, z: 0 } : { x: camera.position.x * 0, z: 0 }); renderer.render(scene, camera); await new Promise((done) => { setTimeout(done, 200); }); renderer.render(scene, camera);
+  post.bannerAt = (x) => Math.abs(Math.round(x * 1.7 + 40)) % 8; crowd.draw(folks, far ? { x: 9999, z: 0 } : { x: camera.position.x * 0, z: 0 }); renderer.render(scene, camera); await new Promise((done) => { setTimeout(done, 200); }); renderer.render(scene, camera);
   tags.innerHTML = ''; if (names) for (const one of folks) { const at = new THREE.Vector3(one.x, -.02, one.z + .32).project(camera); const tag = document.createElement('span'); tag.textContent = QING_NAMES[one.role]; tag.style.cssText = `position:fixed;transform:translateX(-50%);left:${(at.x * .5 + .5) * w}px;top:${(.5 - at.y * .5) * h}px;text-shadow:0 1px 3px #000;white-space:nowrap`; tags.append(tag); }
   const { triangles, calls } = renderer.info.render; return `面 ${triangles} 批 ${calls} 贴图 ${renderer.info.memory.textures}`;
 }

@@ -175,11 +175,10 @@ def kui():
     cut = lambda p: p[:, 2] + (p[:, 1] - .012) * .10
     low = lambda p: (cut(p) < 1.632) & (p[:, 1] > -.095)
     edge = lambda p: low(p) & ((cut(p) < 1.496 + np.where(p[:, 1] > .05, 0, .030)) | (p[:, 1] < -.022 - (1.64 - p[:, 2]) * .10))
-    dots = lambda p: low(p) & (np.hypot((np.arctan2(p[:, 0], p[:, 1]) * .12) % .036 - .018, p[:, 2] % .036 - .018) < .0056)
     tuft = lambda p: (p[:, 2] > 1.792) & (p[:, 2] < 1.897) & (np.hypot(p[:, 0], p[:, 1] - .012) > .0068)
     band = lambda p: (np.abs(cut(p) - 1.644) < .0095) & (np.hypot(p[:, 0], p[:, 1] - .012) > .09)
     rib = lambda p: (np.abs(np.cos(np.arctan2(p[:, 0], p[:, 1] - .012) * 4)) > .993) & (p[:, 2] < 1.78)
-    return P.sculpt(c, 'kui', pick((tuft, lambda p: np.outer(1 + .5 * noise(p * A(1, 1, .1), 300, 1), hexed(0x1c1614)), 0), (edge, WHITE * 1.08, Q.SECOND), (dots, GILT * 1.1, 0), (low, WHITE * 1.08, 1.),
+    return P.sculpt(c, 'kui', pick((tuft, lambda p: np.outer(1 + .5 * noise(p * A(1, 1, .1), 300, 1), hexed(0x1c1614)), 0), (edge, WHITE * 1.08, Q.SECOND), (low, WHITE * 1.08, 1.),
                                    (band, GILT, 0), (rib, GILT * .9, 0), (lambda p: p[:, 2] > 1.75, GILT * .9, 0), (None, A(.20, .20, .205), 0)), 1)
 
 

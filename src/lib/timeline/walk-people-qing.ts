@@ -41,7 +41,7 @@ const LOOKS: Record<QingRole, Look> = {
   eunuch: { body: 'pao', heads: ['scholar', 'noble'], gear: ['nuan'], scalp: 'shave', main: [0x3f5674, 0x5a6470, 0x54404e, 0x3f5674], second: [0xa87a34], swing: .25 },
   guard: { body: 'ma', heads: ['guard', 'ranger'], gear: ['nuan', 'ling', 'dao'], scalp: 'shave', main: [0x3a5478, 0x4a5a6a], second: [0x2a3450], swing: .3 },
   yellow: { body: 'ma', heads: ['ranger', 'guard'], gear: ['nuan', 'ling', 'dao'], scalp: 'shave', main: [0x33507e], second: [0xd9a628], swing: .3 },
-  banner: { body: 'jia', heads: ['guard'], gear: ['kui', 'mao'], scalp: 'shave', main: BANNERS.map((one) => one.main), second: BANNERS.map((one) => one.second), swing: .12, shin: .5 },
+  banner: { body: 'jia', heads: ['guard'], gear: ['kui', 'mao'], scalp: 'shave', main: BANNERS.map((one) => one.main), second: BANNERS.map((one) => one.second), swing: .12 },
   maid: { body: 'qi', female: true, heads: ['girl', 'lady', 'swords'], gear: ['erba', 'hua', 'longhua'], scalp: 'comb', main: [0x5f8a78, 0x7a92a4, 0x5f8a78], second: [0x33475a], swing: .4 },
   consort: { body: 'qi', female: true, heads: ['lady'], gear: ['guan', 'chaonv', 'longhua'], scalp: 'comb', main: [0xc9922c, 0xb8862c], second: [0x26304e], deco: [4, 4], swing: .2 },
   dame: { body: 'qi', female: true, heads: ['lady', 'girl'], gear: ['erba', 'zhu', 'longhua'], scalp: 'comb', main: [0xa8485a, 0x4a6f94, 0x7f5f8f, 0x3f7a70], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
@@ -118,7 +118,7 @@ const DYED = `uniform float uOld;
     main_ = mix(b, smoothstep(.68, .92, b), uOld); float second = clamp(a * 2.0 - 1.0, 0.0, 1.0) * (1.0 - uOld), hand = mix(clamp((.5 - a) * 2.5, 0.0, 1.0), 1.0 - smoothstep(.10, .22, abs(b - .5)), uOld);
     return c * (vec3(1.0) + main_ * (vDyeA * 1.25 - 1.0) + second * (vDyeB.rgb * 1.25 - 1.0) + hand * (vPalm - 1.0)); }`;
 /** 帽子道具的颜色存在点上，第四格：1 主色，0.25 第二种颜色。 */
-const TINT = 'vec3 dyed(vec3 c, float mark) { c *= mix(vec3(1.0), vDyeA * 1.25, smoothstep(.68, .92, mark)); return c * mix(vec3(1.0), vDyeB.rgb * 1.25, 1.0 - smoothstep(.07, .13, abs(mark - .25))); }';
+const TINT = 'vec3 dyed(vec3 c, float mark) { c *= mix(vec3(1.0), vDyeA * 1.25, smoothstep(.55, .70, mark)); return c * mix(vec3(1.0), vDyeB.rgb * 1.25, smoothstep(.10, .20, mark) * (1.0 - smoothstep(.55, .70, mark))); }';
 /** 补子贴前胸后背；团龙、团花贴胸、背、两肩、下摆，龙袍和蟒袍的下摆是海水江崖。前襟正中有一道缝。 */
 const DECO = `${DYED} uniform sampler2D uDeco;
   vec4 stamp(float cell, vec2 q) { vec2 k = clamp(q * .5 + .5, .012, .988); vec4 c = texture2D(uDeco, (vec2(mod(cell, 4.0), cell < 4.0 ? 1.0 : 0.0) + k) * vec2(.25, .5)); return max(abs(q.x), abs(q.y)) < 1.0 ? c : vec4(0.0); }
@@ -242,7 +242,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   const [turn, spot, spin, scale, up] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; const [a, b, hand] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const place = (pair: [Pool, Pool], near: boolean, one: Walker, look: Look, cell: number, tone: number) => {
     const row = near && pair[0].n < pair[0].room ? pair[0] : pair[1]; if (row.n >= row.room) return; const i = row.n; row.n += 1; row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn));
-    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? 1 : .42) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b);
+    row.gait.setXYZ(i, one.phase, one.moving ? look.stride ?? (look.shin ? .72 : .42) : 0, tone); row.ways.setXYZW(i, look.swing ?? .8, look.body.includes('/') ? 1 : 0, look.shin ?? .34, look.head ?? 1); row.dyeA.setXYZ(i, a.r, a.g, a.b); row.dyeB.setXYZW(i, b.r, b.g, b.b, cell); row.palm.setXYZ(i, hand.r, hand.g, hand.b);
   };
   /** 十三米以内用细的，远处用省面的。 */
   const draw = (folks: Walker[], me: { x: number; z: number }) => {
