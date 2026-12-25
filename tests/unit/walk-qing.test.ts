@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
 import { QING_SPOTS, QING_TALKS } from '../../src/lib/timeline/walk-qing';
-import { makeLife } from '../../src/lib/timeline/walk-life';
+import { CLEAR, makeLife } from '../../src/lib/timeline/walk-life';
 import { peopleOf } from '../../src/lib/timeline/walk-precinct';
 import { BANNERS, post, roleOf } from '../../src/lib/timeline/walk-people-qing';
 import { placesOf, qingFolk } from '../../src/lib/timeline/walk-qing-folk';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
+import { sightsOf } from '../../src/lib/timeline/walk-sights';
 import { SHRINK } from '../../src/lib/timeline/walk-space';
 import { TALKS } from '../../src/lib/timeline/walk-talk';
 import { buildWorld } from '../../src/lib/timeline/walk-world';
@@ -56,6 +57,16 @@ describe('清代北京的人', () => {
     for (const [x, y] of [[3463, 5950], [3463, 3600], [5535, 2795], [3150, 5842], [5312, 470]]) { const life = makeLife(world, 'qing', 120, false, peopleOf(city, 4), null, folk); const me = { x: x / SHRINK, z: y / SHRINK, foot: 0 }; let [close, all, brush] = [0, 0, 0];
       for (let i = 0; i < 360; i += 1) { life.update(1 / 30, i / 30, me as never, 1); if (i % 40) continue; const folks = life.folks(); all = folks.length; folks.forEach((a, k) => folks.forEach((b, q) => { if (q <= k) return; const gap = Math.hypot(a.x - b.x, a.z - b.z); if (gap < .7) { if (a.why && b.why) close += 1; else brush += 1; } })); }
       if (process.env.SEE) console.log(x, y, '人', all, '站着叠', close, '擦肩', brush); expect(close, `${x},${y} 叠着 ${close} 对`).toBeLessThan(3); expect(all, `${x},${y}`).toBeGreaterThan(10); life.dispose(); }
+    // 落脚点：头一眼跟前、身后镜头那里都没人站着；固定的站位也没有压在落脚点上的。
+    const stops = sightsOf(city, 4, world).filter(({ name }) => /太和殿|雍和宫|东四|午门|隆福寺|国子监|琉璃厂|前门|太庙/.test(name)); expect(stops.length).toBeGreaterThan(4);
+    const tight = stops.flatMap(({ name, stand }) => folk.standers.filter((one) => Math.hypot(one.x - stand[0], one.z - stand[1]) < CLEAR).map((one) => `${name} ${one.role} ${Math.round(one.x * SHRINK)},${Math.round(one.z * SHRINK)}`)); expect(tight).toEqual([]);
+    for (const { name, stand, face } of stops) { const life = makeLife(world, 'qing', 120, false, peopleOf(city, 4), null, folk); const look = Math.atan2(face[0] - stand[0], face[1] - stand[1]); life.update(1 / 30, 0, { x: stand[0], z: stand[1], face: look, foot: 0 } as never, 1); const eye = [stand[0] - Math.sin(look) * 5.6, stand[1] - Math.cos(look) * 5.6]; const close = life.folks().filter((one) => one.why && (Math.hypot(one.x - stand[0], one.z - stand[1]) < 2.8 || Math.hypot(one.x - eye[0], one.z - eye[1]) < 2.2)); expect(close, name).toEqual([]); life.dispose(); }
     world.dispose();
   }, 60_000);
+  it('太和殿官员按班次朝着殿，或者两两说话；喇嘛也不排成一排', () => {
+    const near = (role: string) => QING_SPOTS.filter((item) => item.role === role); const ranks = [...near('civil'), ...near('military')].filter(({ at }) => at[1] < 3870);
+    expect(ranks.filter(({ faces }) => Math.abs(faces - Math.PI) < .2).length).toBe(2); expect(ranks.some(({ many }) => many === 2)).toBe(true); const ways = (list: typeof ranks) => new Set(list.flatMap((item) => placesOf(item).map(({ way }) => Math.round(way * 20)))).size; expect(ways(ranks)).toBeGreaterThan(6);
+    expect(ranks.every(({ role, at }) => (role === 'civil' ? at[0] > 3463 : at[0] < 3463))).toBe(true); // 文东武西
+    expect(near('lama').flatMap((item) => placesOf(item)).filter(({ way }) => Math.cos(way) > .9).length).toBeLessThan(2); expect(ways(near('lama'))).toBeGreaterThan(3);
+  });
 });

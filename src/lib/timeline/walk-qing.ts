@@ -16,12 +16,14 @@ export type QingSpot = { role: QingRole; at: Point; faces: number; many: number;
 const spot = (role: QingRole, x: number, y: number, faces: number, many: number, why: string): QingSpot => ({ role, at: [x, y], faces, many, why });
 const [S, E, N, W] = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 export const QING_SPOTS: QingSpot[] = [
-  spot('guard', 3440, 3595, S, 4, '太和殿前的侍卫，《燕行纪》卷三'), spot('military', 3420, 3620, N, 6, '太和殿院里按品级山站班，《日下旧闻考》卷十一'), spot('civil', 3505, 3620, N, 6, '同上'),
+  // 太和殿：侍卫分站两边、脸朝当中；官员文东武西，按品级山排成几排朝着殿，后头还没入班的两两说话。左右让开正中的御路，也让开落脚的地方。
+  spot('guard', 3412, 3598, E, 2, '太和殿前的侍卫，《燕行纪》卷三；左右分站是示意'), spot('guard', 3514, 3598, W, 2, '同上'),
+  spot('military', 3398, 3772, N, 6, '太和殿院里按品级山站班，《日下旧闻考》卷十一；文东武西'), spot('civil', 3529, 3772, N, 6, '同上'), spot('military', 3408, 3842, E + .3, 2, '还没入班，说着话，示意'), spot('civil', 3522, 3836, W + .5, 2, '同上'),
   spot('bannerman', 5550, 2850, S, 2, '大市街的住户，内城住八旗，《日下旧闻考》卷三十七'), spot('bannerwoman', 5518, 2742, S, 2, '同上'),
   spot('banner', 3435, 3975, S, 4, '布甲是大阅合操时穿的，午门前只摆这一小队，示意；甲的样子见《皇朝礼器图式》卷十三'), spot('banner', 3491, 3975, S, 4, '同上'),
   spot('eunuch', 3440, 3215, S, 2, '内廷当差，《国朝宫史》'), spot('maid', 3490, 3215, S, 2, '示意'), spot('envoy', 3420, 4180, N, 4, '使臣在午门外行礼，《燕行纪》卷三'), spot('civil', 3505, 4180, N, 4, '午门外等候上朝，《燕行纪》卷二'),
   spot('bannerman', 5535, 1535, E, 3, '内城住八旗，《日下旧闻考》卷三十七'), spot('bannerwoman', 5535, 1575, E, 2, '同上'), spot('bannerman', 1790, 2900, W, 3, '同上'),
-  spot('lama', 5312, 460, S, 4, '雍和宫，《日下旧闻考》卷二十'), spot('monk', 5310, 2510, S, 3, '隆福寺，《日下旧闻考》卷四十五'), spot('scholar', 4968, 425, N, 4, '国子监，《日下旧闻考》卷六十六'), spot('missionary', 1540, 5245, S, 1, '宣武门内天主堂，《日下旧闻考》卷四十九'),
+  spot('lama', 5278, 468, E + .4, 2, '雍和宫，《日下旧闻考》卷二十；两人一起说话，示意'), spot('lama', 5348, 474, S + .6, 2, '同上'), spot('lama', 5260, 492, N, 1, '同上，朝着殿'), spot('monk', 5310, 2510, S, 3, '隆福寺，《日下旧闻考》卷四十五'), spot('scholar', 4968, 425, N, 4, '国子监，《日下旧闻考》卷六十六'), spot('missionary', 1540, 5245, S, 1, '宣武门内天主堂，《日下旧闻考》卷四十九'),
   spot('vendor', 3430, 5720, E, 2, '正阳门外棚房，《日下旧闻考》卷五十五'), spot('worker', 3480, 5780, W, 2, '同上'), spot('porter', 3463, 5830, N, 2, '同上'), spot('hanwoman', 3452, 6050, S, 2, '同上'),
   spot('hanwoman', 3445, 5905, W, 2, '前门大街铺子前，《日下旧闻考》卷五十五'), spot('scholar', 3482, 5935, E, 2, '同上'), spot('vendor', 3440, 5990, E, 1, '同上'), spot('bannerman', 3484, 6020, E, 2, '同上'), spot('porter', 3463, 6100, N, 2, '同上'), spot('hanwoman', 3484, 6260, E, 2, '同上'), spot('worker', 3442, 6300, W, 2, '同上'), spot('vendor', 3486, 6365, W, 1, '同上'),
   spot('player', 3585, 5690, W, 2, '查楼戏园，《藤阴杂记》卷五'), spot('scholar', 2400, 5882, W, 4, '琉璃厂，《琉璃厂书肆记》'), spot('vendor', 2300, 5882, E, 3, '同上'),
