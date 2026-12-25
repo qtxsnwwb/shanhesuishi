@@ -350,7 +350,7 @@ def daqing(S):
             stud = Part()
             for r in range(9):
                 for c in range(5):
-                    stud.add(Part().lathe([(.075, 0), (.05, .05), (0, .07)], 6), spin('z', s * math.pi / 2), (cx + s * (P / 2 - .19), .36 + r * .38, -1.2 + (c - 2) * .36))
+                    stud.add(Part().lathe([(.075, 0), (.066, .034), (.042, .058), (0, .07)], 12), spin('z', s * math.pi / 2), (cx + s * (P / 2 - .19), .36 + r * .38, -1.2 + (c - 2) * .36))
             S.put('q-gilt', stud)
     X = bays(wide, 7)
     Z = bays(deep, 2)

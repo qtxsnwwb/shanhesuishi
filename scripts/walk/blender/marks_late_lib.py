@@ -46,7 +46,7 @@ def part_of(ob):
     p, me = Part(), ob.data
     co = points(ob)
     p.v = [(x, z, -y) for x, y, z in co]
-    uv = me.uv_layers.active.data
+    uv = (me.uv_layers.active or me.uv_layers.new()).data  # 泥塑出来的（鹤、龟）没有贴图坐标，补一层空的
     for f in me.polygons:
         p.f.append(tuple(f.vertices))
         p.t += [tuple(uv[i].uv) for i in f.loop_indices]
@@ -889,7 +889,7 @@ def gatebody(S, passes, wide, kind='palace', paint='brick', arch=False, color=No
                     stud = Part()
                     for r in range(7):
                         for c in range(5):
-                            stud.add(Part().lathe([(.08, 0), (.068, .04), (.036, .068), (0, .076)], 8), spin('z', s * math.pi / 2), (0, .5 + r * (clear - 2.6) / 6.5, (c - 2) * .36))
+                            stud.add(Part().lathe([(.08, 0), (.068, .04), (.036, .068), (0, .076)], 14), spin('z', s * math.pi / 2), (0, .5 + r * (clear - 2.6) / 6.5, (c - 2) * .36))
                     S.put('gold', _plain(stud), (x - s * .06, 0, -D * .12))
         for f in (1, -1):
             S.lamp(cx, clear - .9, f * (D / 2 - 1))

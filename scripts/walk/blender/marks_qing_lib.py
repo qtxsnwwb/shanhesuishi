@@ -412,7 +412,8 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., carved_=None, color=MARBLE,
                 p.quad((a, h, z1), (b, h, z1), (b, h, z0), (a, h, z0)).quad((a, h - high / n, z1), (b, h - high / n, z1), (b, h, z1), (a, h, z1))
         if carved_:
             m = carved_ / 2
-            p.quad((-m, .06, run + .1), (m, .06, run + .1), (m, high + .06, 0), (-m, high + .06, 0))
+            o = .06 if S.far else .02  # 上头还要盖一块浮雕，垫底的压低一点
+            p.quad((-m, o, run + .1), (m, o, run + .1), (m, high + o, 0), (-m, high + o, 0))
         for s in (1, -1):  # 垂带
             e = s * (wide / 2 + .16)
             p.quad((e - .17, .02, run + .15), (e + .17, .02, run + .15), (e + .17, high + .08, 0), (e - .17, high + .08, 0))
@@ -421,9 +422,10 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., carved_=None, color=MARBLE,
             p.face(t if s > 0 else t[::-1], [(0, 0)] * 3)
         S.put('q-marble', p, color=color)
         if carved_ and not S.far:
-            r = once('q-yulu', yulu)
             lean = math.atan2(high, run)
             long = math.hypot(high, run)
+            thin_ = long / carved_ < 2.6  # 短的一块只刻一条龙，不把长的压扁
+            r = once('q-yulu' + ('-s' if thin_ else ''), lambda: yulu(1.9 if thin_ else 3.5))
             S.put('q-marble', r, (0, high / 2 + .06, run / 2 + .05), spin('x', lean), (carved_ * .92, 1, long * .96), color=color)
         S.block(0, run / 2, wide + .6, run, high, 0, 0, True)
         if rails:
@@ -445,37 +447,10 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., carved_=None, color=MARBLE,
                     S.block(e, run * t, .18, run / k, high * (1 - t) + 1., max(0., high * (1 - t) - .6))
 
 
-def yulu():
-    """御路石上的浮雕：云里两条龙戏珠，下头海水江崖。平放，1 米见方、面朝上，要自己拉长。"""
-    c = Clay((-.52, -.52, -.03), (.52, .52, .10), .011)
-    c.join(c.box((0, 0, -.01), (.5, .5, .016), .004))
-    for s in (1, -1):
-        P = [(s * (.16 + .16 * math.sin(i * .85)), -.30 + i * .072, .018) for i in range(10)]
-        c.join(c.path(P, [.018 + .024 * math.sin(min(1, i / 5) * 1.57) for i in range(10)], fine=4), .006)
-        h = P[-1]
-        c.join(c.egg((h[0] - s * .05, h[1] + .03, .025), (.055, .045, .032)), .01)
-        for i in (3, 6):
-            q = P[i]
-            c.join(c.path([q, (q[0] + s * .08, q[1] + .03, .02), (q[0] + s * .10, q[1] - .02, .02)], [.018, .013, .008], fine=3), .005)
-    c.join(c.ball((0, .36, .01), .042), .006)
-    rng = np.random.default_rng(4)
-    for i in range(26):
-        x, y = rng.random() * .9 - .45, rng.random() * .72 - .24
-        c.join(c.path([(x - .04, y, .012), (x, y + .018, .016), (x + .045, y + .002, .012)], [.010, .018, .009], fine=3), .005)
-    for i in range(7):  # 海水江崖
-        c.join(c.path([(-.45 + i * .15 - .06, -.47, .01), (-.45 + i * .15, -.38 - .02 * (i % 2), .02), (-.45 + i * .15 + .06, -.47, .01)], [.018, .026, .018], fine=3), .004)
-    c.join(c.box((0, .492, .012), (.5, .012, .016), .003)).join(c.box((0, -.492, .012), (.5, .012, .016), .003)).join(c.box((.488, 0, .012), (.012, .5, .016), .003)).join(c.box((-.488, 0, .012), (.012, .5, .016), .003))
-    ob = thin(c.mesh('yulu', 1), 2400)
-    p = part_of(ob)
-    p.v = [(x, y * .55, z) for x, y, z in p.v]
-    keep = Part()  # 底下看不见的面不要
-    i = 0
-    for f in p.f:
-        t = p.t[i:i + len(f)] if p.t else [(0, 0)] * len(f)
-        i += len(f)
-        if max(p.v[k][1] for k in f) > -.008:
-            keep.face([p.v[k] for k in f], t)
-    return keep
+def yulu(L=3.5):
+    """御路石上的浮雕：云里几条龙，下头海水江崖（relief.py）。平放，1 米见方、面朝上，要自己拉长。L 是拉长以后的长宽比。"""
+    from relief import mesh
+    return part_of(mesh('yulu', L, 6500 if L > 2.6 else 3600))
 
 
 def flags(S, w, d, y=.03, color=None, paint='q-pave', at=(0, 0)):

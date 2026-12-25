@@ -265,7 +265,7 @@ def pine(name, seed, high=8.2, wide=2.9, old=.5):
     for i in pick:
         p = P[i] - (P[i] - P[up[i]]) * r.random() * .9; w = unit(P[i] - P[up[i]]); c = min(blobs, key=lambda q: float((((p - q[0]) / q[1]) ** 2).sum())); o = unit((p - c[0]) / c[1] * (1, 1, .6)); way = unit(w * .4 + o * .45 + r.normal(0, .38, 3) + A(0, 0, .62)); face = unit(r.normal(0, 1, 3) + o * .4)
         high_ = float((p - c[0])[2] / c[1][2]); tone = float(np.clip(.60 + .24 * high_ + .14 * min(1, np.linalg.norm((p - t.heart) / t.reach)) + r.normal(0, .06), .26, 1)); heart, reach = t.heart, t.reach; t.heart, t.reach = heart * .45 + c[0] * .55, reach * .3 + c[1] * .9
-        t.sprig(p, way, face, f'song{1 + int(r.integers(2))}', r.uniform(.58, .92), tone, (.05, .22), 0, .32, 1.05, .45); t.heart, t.reach = heart, reach
+        t.sprig(p, way, face, f'song{1 + int(r.integers(2))}', r.uniform(.74, 1.12), tone, (.05, .22), 0, .32, 1.05, .45); t.heart, t.reach = heart, reach
     return t, (P, up, R, kids, col)
 
 
@@ -276,10 +276,10 @@ def cypress(name, seed, high=8.8, wide=1.45, bare=1.2, rough=.2):
         k = i / (n - 1); z = bare + .5 + (high - bare - .9) * k; a = i * 2.39996 + r.uniform(-.4, .4); shape = math.sin(math.pi * min(1, (.20 + .80 * k) ** .75)) ** .7 if rough > .5 else (1 - k) ** .62 * .9 + .12; d = wide * shape * .62 * r.uniform(1 - rough * .6, 1 + rough * .5); q = wide * (.26 + .22 * shape) * r.uniform(.85, 1.15); blobs.append((line(z) * (1, 1, 0) + A(math.cos(a) * d, math.sin(a) * d, z), A(q, q, q * 1.75)))
     trunk = [line(z) if z > 0 else A(0, 0, -.12) for z in (-.1, .5, high * .25, high * .5, high * .72, high * .9)]
     P, up, first = t.grow(trunk, inside(r, 620, blobs), .24, 1.3, .36, .55); R, kids = t.radii(up, .007, .25, 2.2); t.size_up(P[first:]); col = A(.92, .86, .80); t.limbs(P, up, R, kids, col, flare=.8, bump=.09)
-    ids = [i for i in range(first, len(P)) if R[i] < .02]; tips = [i for i in ids if not kids[i]]; pick = (tips + list(r.choice(ids, max(0, 860 - len(tips)), True)))[:860]
+    ids = [i for i in range(first, len(P)) if R[i] < .02]; tips = [i for i in ids if not kids[i]]; pick = (tips + list(r.choice(ids, max(0, 1500 - len(tips)), True)))[:1500]
     for i in pick:
-        p = P[i] - (P[i] - P[up[i]]) * r.random(); axis = line(p[2]); o = unit((p - axis) * (1, 1, 0) + r.normal(0, .1, 3)); way = unit(A(0, 0, 1.0) + o * r.uniform(.12, .75) + r.normal(0, .20, 3)); face = unit(o * .7 + r.normal(0, .7, 3)); d = min(1, float(np.linalg.norm((p - axis)[:2])) / (wide * .8)); c = t.heart.copy(); reach = t.reach; t.heart = axis + (0, 0, -.6); t.reach = A(wide, wide, 1.6)
-        t.sprig(p - way * .1, way, face, f'bai{1 + int(r.integers(2))}', r.uniform(.95, 1.45), float(np.clip(.42 + .46 * d + .10 * p[2] / high + r.normal(0, .07), .24, 1)), (.03, .20), 0, .35, .95, .25); t.heart, t.reach = c, reach
+        p = P[i] - (P[i] - P[up[i]]) * r.random(); axis = line(p[2]); o = unit((p - axis) * (1, 1, 0) + r.normal(0, .1, 3)); way = unit(A(0, 0, 1.0) + o * r.uniform(.12, .75) + r.normal(0, .20, 3)); face = unit(o * .5 + r.normal(0, .9, 3)); d = min(1, float(np.linalg.norm((p - axis)[:2])) / (wide * .8)); c = t.heart.copy(); reach = t.reach; t.heart = axis + (0, 0, -.6); t.reach = A(wide, wide, 1.6)
+        t.sprig(p - way * .1, way, face, f'bai{1 + int(r.integers(2))}', r.uniform(.72, 1.12), float(np.clip(.42 + .46 * d + .10 * p[2] / high + r.normal(0, .07), .24, 1)), (.03, .20), 0, .35, .95, .25); t.heart, t.reach = c, reach
     for k in range(7):
         a = k * .9; t.sprig(line(high * .88) + A(math.cos(a), math.sin(a), 0) * .06, (math.cos(a) * .25, math.sin(a) * .25, 1), (math.sin(a), -math.cos(a), .2), 'bai1', 1.25, .95, (.05, .25))
     return t, (P, up, R, kids, col)

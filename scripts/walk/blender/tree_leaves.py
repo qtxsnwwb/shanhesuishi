@@ -185,26 +185,26 @@ def ginkgo(seed):
 
 
 def pine(seed):
-    """油松的枝头：两针一束，一束束朝前斜着长，去年的老针在后头，稀一些。"""
+    """油松的枝头：两针一束，一束束朝前斜着长。几根小枝叉开，枝和枝之间要漏天光——画满了远看就成一片鱼鳞。"""
     s = Sprig(seed); r = s.r
-    stem = s.line((0, 0, .005), (r.normal(0, .15), 0, 1), .27, (r.normal(0, .3), 0, .1), 8, .3); s.twig(stem, .0070, .0040, (.12, .075, .045)); lines = [(stem, .30)]
-    for i in range(6):
-        t = .22 + .62 * i / 5; p, _ = along(stem, t); f = 1 if i % 2 else -1; pts = s.line(p, (f * r.uniform(.7, 1.15), r.uniform(-.7, .5), .75), r.uniform(.09, .15), (0, 0, .75), 6, .25); s.twig(pts, .0045, .003, (.13, .085, .05), 4); lines.append((pts, .12))
+    stem = s.line((0, 0, .005), (r.normal(0, .15), 0, 1), .31, (r.normal(0, .3), 0, .1), 8, .3); s.twig(stem, .0060, .0034, (.12, .075, .045)); lines = [(stem, .62)]
+    for i in range(7):
+        t = .16 + .66 * i / 6; p, _ = along(stem, t); f = 1 if i % 2 else -1; pts = s.line(p, (f * r.uniform(1.0, 1.7), r.uniform(-.7, .5), .62), r.uniform(.11, .19) * (1.1 - .45 * t), (0, 0, .55), 6, .25); s.twig(pts, .0045, .003, (.13, .085, .05), 4); lines.append((pts, .42))
     for pts, t0 in lines:
-        total = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum(); n = int(total * 1250)
+        total = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum(); n = int(total * (1 - t0) * 720)
         for k in range(n):
             t = t0 + (1 - t0) * (k + r.random()) / n; p, w = along(pts, t); a = r.uniform(0, TAU); s1 = unit(np.cross(w, (.3, 1, .1))); o = np.cross(w, s1); out = s1 * math.cos(a) + o * math.sin(a)
-            open_ = r.uniform(.45, 1.05) * (1.15 - .55 * t); way = unit(w + out * open_); L = r.uniform(.075, .115) * (1 - .25 * (t > .95)); old = r.random() < .06
+            open_ = r.uniform(.45, 1.05) * (1.15 - .55 * t); way = unit(w + out * open_); L = r.uniform(.058, .092) * (1 - .25 * (t > .95)); old = r.random() < .06
             col = np.array((.20, .15, .05) if old else (.040, .078, .026)) * r.uniform(.75, 1.35); bend = np.array((0, 0, -.10)) * L
             for q in (-1, 1):
-                e = p + (way + s1 * q * .035) * L + bend; side = unit(np.cross(way, (r.normal(0, .3), -1, r.normal(0, .3)))) * .00095
+                e = p + (way + s1 * q * .035) * L + bend; side = unit(np.cross(way, (r.normal(0, .3), -1, r.normal(0, .3)))) * .00120
                 m = (p + e) / 2 - bend * .3
                 s.add(np.array([p - side, p + side, m + side, m - side, e]), [(0, 1, 2, 3), (3, 2, 4, 4)], np.array([col * .8, col * .8, col, col, col * 1.25]))
     return s
 
 
 def cypress(seed):
-    """柏的一片枝叶：压扁的鳞枝，一分再分，像一把立着的扇子。"""
+    """柏的一片枝叶：压扁的鳞枝，一分再分，像一把立着、指头张开的扇子；指头之间留空，远看才不是一片鱼鳞。"""
     s = Sprig(seed); r = s.r
 
     def grow(p, a, long, wide, depth, y):
@@ -215,10 +215,10 @@ def cypress(seed):
             s.add(c, [(0, 1, 2, 3), (1, 4, 5, 2)], np.tile(col, (6, 1)))
             if depth and i:
                 f = 1 if i % 2 else -1; k = (1 - i / n) ** .55
-                grow(nxt + (0, r.normal(0, .003), 0), ang + f * r.uniform(.50, .75), long * (.52 if depth == 3 else .46) * (.35 + .75 * k) * r.uniform(.8, 1.15), wide * .82, depth - 1, y)
+                grow(nxt + (0, r.normal(0, .003), 0), ang + f * r.uniform(.50, .75), long * (.34 if depth == 2 else .42) * (.35 + .75 * k) * r.uniform(.8, 1.15), wide * .82, depth - 1, y)
             q = nxt; ang += r.normal(0, .07) - ang * .03
-    for k, (x, a) in enumerate(((0, .0), (-.01, -.42), (.012, .45), (0, -.80), (0, .82), (0, .15))):
-        grow((x, k * .012 - .03, .004), a + r.normal(0, .06), (.33, .29, .28, .21, .20, .30)[k], .0031, 3 if k < 3 else 2, 0)
+    for k, (x, a) in enumerate(((0, .02), (-.01, -.46), (.012, .50), (0, -.98), (0, 1.02))):
+        grow((x, k * .012 - .03, .004), a + r.normal(0, .06), (.37, .31, .29, .23, .21)[k], .0036, 2, 0)
     return s
 
 
