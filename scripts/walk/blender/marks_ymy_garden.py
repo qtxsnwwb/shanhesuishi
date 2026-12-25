@@ -460,7 +460,7 @@ def fangwai(S):
             t = s * (math.pi / 2 - a0 - .12)
             stairs(S, x, z, 2.0, h0 - h1, 1.70, h1, t, cheeks=False, n=6)
             if h1 > .1:
-                S.box('lime', 2.0, h1, 1.70, A(x, 0, z) + Y(t) @ A(0, 0, .85), t, MARBLE2, skip='bt')
+                S.box('lime', 2.0, h1, 1.70, A(x, 0, z) + Y(t) @ A(0, 0, .85), t, PALE, skip='bt')
             for e in (1, -1):
                 p, q = A(x, 0, z) + Y(t) @ A(e * 1.02, 0, 0), A(x, 0, z) + Y(t) @ A(e * 1.02, 0, 1.72)
                 vases(S, (p[0], p[2]), (q[0], q[2]), h0 - .04, h1 - .04, post=2.0, caps=i in (0, 3))
@@ -678,30 +678,86 @@ def mazepavilion(S):
 
 
 def painted(S):
-    """线法画：几层立墙，墙上画着西洋街景，一层层往里收，中间留一条路（示意）。正面朝 +z（朝西摆）。"""
+    """线法画：几层立墙，墙上挂着画，画的是西洋街景，近大远小，一层层往里收，中间留一条路。正面朝 +z（朝西摆）。
+    墙宽照记载里的一丈一尺，画的内容没有查到，是示意；颜色照旧油画压暗。"""
     rng = np.random.default_rng(7)
-    tones = [0xd8c39a, 0xc9b08a, 0xb99c86, 0xcfc0a8, 0xbfa77c, 0xd2b8a0]
+    walls = [0xb39c74, 0xa58b66, 0x9a8470, 0xad9f82, 0x9f8a62, 0xa89078]
+    roofs = [0x6e4a38, 0x5a5650, 0x74533c]
+
+    def mix(a, b, t):
+        return a + (b - a) * t
+
     for row in range(5):
-        z = -row * 7.0
-        inner = 7.0 - row * 1.1
+        z, wide, n = -row * 7.0, 3.5 - row * .25, 3 if row < 4 else 2
+        inner, tall = 7.0 - row * 1.1, 7.0 - row * .5
         for s in (1, -1):
-            x = s * inner
-            for k in range(3 if row < 4 else 2):
-                w, h = 3.4 - row * .2, 7.2 - row * .5 + rng.random() * 1.2 - k * .3
-                cx = x + s * (w * (k + .5))
-                S.box('tint', w, h, .5, (cx, 0, z), color=tones[int(rng.integers(6))], skip='b')
-                S.block(cx, z, w, .5, h)
-                S.box('tint', w + .3, .22, .8, (cx, h, z), color=0xe2d6be, skip='')
-                S.put('tint', Part().slab([(-w / 2, 0), (w / 2, 0), (0, 1.1)], .5), (cx, h + .22, z), color=[0x9a5a40, 0x6f6a62][k % 2])
-                if not S.far:
-                    for i in range(2):
-                        for j in range(int(h / 2.2)):
-                            S.box('tint', .72, 1.25, .04, (cx + (i - .5) * w * .5, .8 + j * 2.1, z + .26), color=0x4a5560, skip='kb')
-                            S.box('tint', .96, .12, .10, (cx + (i - .5) * w * .5, 2.1 + j * 2.1, z + .27), color=0xe9dfca, skip='k')
-    S.box('tint', 9.5, 5.6, .5, (0, 0, -35.0), color=0xa9bccb, skip='b')
-    S.block(0, -35.0, 9.5, .5, 5.6)
-    S.box('tint', 3.2, 4.4, .06, (0, 0, -34.7), color=0xc9b795, skip='kb')
-    S.put('tint', Part().slab([(-2.0, 0), (2.0, 0), (0, 1.0)], .1), (0, 4.4, -34.68), color=0x9a5a40)
+            for k in range(n):
+                x0, x1, h = inner + k * (wide + .06), inner + k * (wide + .06) + wide, tall
+                cx = s * (x0 + x1) / 2
+                S.box('lime', wide, h, 1.1, (cx, 0, z), color=PALE, skip='b')
+                S.block(cx, z, wide, 1.1, h)
+                S.box('lime', wide + .04, .45, 1.24, (cx, 0, z), color=MARBLE2, skip='b')
+                S.box('lime', wide + .04, .24, 1.34, (cx, h, z), color=MARBLE2, skip='')
+                front = z + .55
+                lo, hi, l, r = .62, h - .22, .16, wide - .16
+                for w_, h_, a, b in () if S.far else ((wide - .2, .1, 0, lo - .08), (wide - .2, .1, 0, hi - .02), (.1, hi - lo + .1, -wide / 2 + .13, lo - .04), (.1, hi - lo + .1, wide / 2 - .13, lo - .04)):
+                    S.box('dark', w_, h_, .1, (cx + a, b, front + .04), skip='k')
+                room = hi - lo
+
+                def poly(pts, color, up):  # pts：四个点，横着从里往外量（米），竖着从画底量，都按画幅算
+                    q = [(s * (x0 + a), lo + b, front + .012 + up * .02) for a, b in pts]
+                    S.put('tint', Part().quad(*(q if s > 0 else q[::-1])), color=color)
+
+                far0, far1 = (x0 - inner) / (n * wide), (x1 - inner) / (n * wide)
+                at = lambda a: mix(far0, far1, a / wide)
+                eave = lambda a: room * mix(.52, .86, at(a))      # 檐口：越靠外（近处）越高
+                foot = lambda a: room * mix(.20, .06, at(a))
+                for t0, t1, c in ((0, .42, 0xd0c6a8), (.42, .74, 0xb2bbb2), (.74, 1, 0x98adb3)):
+                    poly([(l, room * t0), (r, room * t0), (r, room * t1), (l, room * t1)], c, 0)
+                poly([(l, 0), (r, 0), (r, foot(r)), (l, foot(l))], 0x8f8168, 1)
+                tone = walls[int(rng.integers(6))]
+                Y = lambda a, v: mix(foot(a), eave(a), v)
+                band = lambda a0, a1, v0, v1, c, up: poly([(a0, Y(a0, v0)), (a1, Y(a1, v0)), (a1, Y(a1, v1)), (a0, Y(a0, v1))], c, up)
+                band(l, r, 0, 1, tone, 2)
+                poly([(l, eave(l)), (r, eave(r)), (r, eave(r) * 1.10), (l, eave(l) * 1.13)], roofs[int(rng.integers(3))], 2)
+                band(l, r, .96, 1.02, 0xc9bb98, 4)
+                band(l, r, .37, .41, 0xc2b38f, 4)
+                bays = 3
+                for i in range(bays):
+                    a, b = mix(l, r, (i + .24) / bays), mix(l, r, (i + .76) / bays)
+                    band(a, b, .02, .24, 0x3f352b, 5)
+                    m = (b - a) * .22
+                    poly([(a, Y(a, .24)), (b, Y(b, .24)), (b - m, Y(b, .32)), (a + m, Y(a, .32))], 0x3f352b, 5)
+                    for v0, v1 in ((.47, .66), (.74, .89)):
+                        if not S.far:
+                            band(a - .04, b + .04, v0 - .02, v1 + .025, 0xc4b591, 5)
+                        band(a + .05, b - .05, v0, v1, 0x47494a, 6)
+                        if not S.far:
+                            band((a + b) / 2 - .015, (a + b) / 2 + .015, v0, v1, 0x9c8f73, 7)
+                            band(a - .10, b + .10, v1 + .025, v1 + .05, 0x7a6a50, 6)
+                    if not S.far:  # 壁柱和它的影子
+                        c = mix(l, r, i / bays)
+                        band(c + .02, c + .16, 0, .96, 0xc0b08b, 4)
+                        band(c + .16, c + .23, 0, .96, 0x7f6d50, 4)
+    # 尽头一面墙：远山、钟楼
+    z = -35.0
+    S.box('lime', 9.5, 5.4, 1.1, (0, 0, z), color=PALE, skip='b')
+    S.block(0, z, 9.5, 1.1, 5.4)
+    S.box('lime', 9.6, .22, 1.3, (0, 5.4, z), color=MARBLE2, skip='')
+    f = z + .56
+
+    def flat(pts, color, up):
+        S.put('tint', Part().quad(*[(a, b, f + .01 + up * .02) for a, b in pts]), color=color)
+    for y0, y1, c in ((.5, 2.0, 0xd0c6a8), (2.0, 3.4, 0xb2bbb2), (3.4, 5.1, 0x98adb3)):
+        flat([(-4.5, y0), (4.5, y0), (4.5, y1), (-4.5, y1)], c, 0)
+    flat([(-4.5, .5), (4.5, .5), (4.5, 1.5), (-4.5, 1.7)], 0x7f8468, 1)
+    flat([(-4.5, 1.7), (0, 1.5), (-1.4, 2.3), (-3.2, 2.5)], 0x7d8a86, 1)
+    flat([(.2, 1.5), (4.5, 1.5), (3.4, 2.4), (1.8, 2.2)], 0x7d8a86, 1)
+    flat([(-1.3, .5), (1.3, .5), (.35, 1.55), (-.35, 1.55)], 0x9c8f73, 2)
+    flat([(-.45, 1.5), (.45, 1.5), (.45, 3.2), (-.45, 3.2)], 0xa8946e, 3)
+    flat([(-.55, 3.2), (.55, 3.2), (.06, 4.2), (-.06, 4.2)], 0x5f5a54, 3)
+    flat([(-.17, 1.5), (.17, 1.5), (.17, 2.1), (-.17, 2.1)], 0x3f352b, 4)
+    flat([(-.14, 2.5), (.14, 2.5), (.14, 2.95), (-.14, 2.95)], 0x47494a, 4)
 
 
 def cedars(S, tiers=3, h=3.6, r=1.0, pot=False):
@@ -786,7 +842,7 @@ def mazewall(S):
         for k in (1, -1):
             for x in (-.5, .5):
                 with S.at(x, .62, k * .25, 0 if k > 0 else math.pi):
-                    for w, h, a, b in ((.52, .06, 0, -.03), (.06, .52, 0, -.26), (.26, .06, .13, .20), (.26, .06, -.13, -.26), (.06, .26, .23, -.26), (.06, .26, -.23, 0)):
+                    for w, h, a, b in ((.52, .06, 0, -.03), (.06, .52, 0, -.26), (.26, .06, -.13, .20), (.26, .06, .13, -.26), (.06, .26, -.23, -.26), (.06, .26, .23, 0)):
                         S.box('lime', w, h, .05, (a, b, .012), color=MARBLE2, skip='')
 
 
