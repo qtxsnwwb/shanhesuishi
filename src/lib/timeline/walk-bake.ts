@@ -1,0 +1,74 @@
+/** 提前算好的柔光：天光照得到多少、太阳晒亮的地面和墙反回来多少、灯笼照亮多大一圈。
+ *  scripts/walk/light/ 里的脚本用 Blender 算好，存在 public/walk/light/，这里读进来交给各种料子。太阳直射的影子仍是当场画的。
+ *  三份东西：
+ *  一、立体的一格格（约一米一格）：每格记四面八方多亮。墙、货、人都按自己站的位置去查，人走进屋檐下、桥洞里会跟着暗；
+ *  二、走路那一层的细图（一格十几厘米）：墙脚、摊子底下、桥头的暗影；
+ *  三、每个零件自己的缝隙：存在顶点颜色本来就空着的第四个数里，显存不增加。
+ *  地址里加 ?light=old 就全不用，画面和以前一样，好对比。 */
+import * as THREE from 'three';
+import { loadKit, unpack } from './walk-kit';
+import type { Hour } from './walk-sky';
+
+/** on 要在料子第一次画出来以前定好：着色程序按它编两种。 */
+export const BAKE = { on: false };
+export const BAKED = {
+  /** 天光：第一个数是平均，后三个是朝东、朝上、朝南各多亮。1 是空旷的地方。 */ uBakeSky: { value: null as THREE.Data3DTexture | null }, /** 早、中、晚太阳反光各一份，第四份是灯笼。 */ uBakeWarm: { value: null as THREE.Data3DTexture | null }, /** 细图：天光、这一层多高、灯笼。 */ uBakeFloor: { value: null as THREE.Texture | null },
+  uBakeLow: { value: new THREE.Vector3() }, uBakeStep: { value: new THREE.Vector3(1, 1, 1) }, uBakeAt: { value: new THREE.Vector4(0, 0, 1, 1) }, uBakeHigh: { value: new THREE.Vector2(0, 1) },
+  uBakePick: { value: new THREE.Vector3() }, uBakeSun: { value: new THREE.Color() }, uBakeLamp: { value: new THREE.Color() }, uBakeLeast: { value: .05 },
+};
+/** 像素里的几段。layer 是「这一点就在走路那一层上」。 */
+export const BAKE_PIXEL = `uniform sampler3D uBakeSky, uBakeWarm; uniform sampler2D uBakeFloor; uniform vec3 uBakeLow, uBakeStep, uBakePick, uBakeSun, uBakeLamp; uniform vec4 uBakeAt; uniform vec2 uBakeHigh; uniform float uBakeLeast; vec4 bakeA; vec3 bakeW, bakeF; float bakeLayer;
+  void bakeLook() { vec3 n = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 q = (vWp + n * .55 - uBakeLow) * uBakeStep; bakeA = texture(uBakeSky, q.xzy) * vec4(1.3333, 2.0, 2.0, 2.0) - vec4(0.0, 1.0, 1.0, 1.0);
+    vec4 w = texture(uBakeWarm, q.xzy); bakeF = texture2D(uBakeFloor, (vWp.xz - uBakeAt.xy) * uBakeAt.zw).rgb; bakeLayer = smoothstep(.55, .85, n.y) * smoothstep(.42, .16, abs(vWp.y - uBakeHigh.x - bakeF.g * uBakeHigh.y));
+    float lamp = mix(w.a * w.a, bakeF.b * bakeF.b, bakeLayer); bakeW = uBakeSun * dot(w.rgb, uBakePick) + uBakeLamp * lamp; }
+  float bakeOpen(vec3 n) { return clamp(mix(bakeA.x + dot(bakeA.yzw, n), bakeF.r * 1.3333, bakeLayer), uBakeLeast, 1.3); }
+`;
+/** 换掉 walk-skin.ts 里那段均匀的天光。零件自己的缝隙只压散光，不压太阳。 */
+export const BAKE_AMBIENT = `
+  bakeLook(); float bakeSelf = 1.0;
+  #if defined( USE_COLOR_ALPHA )
+    bakeSelf = vColor.a;
+  #endif
+  #if defined( RE_IndirectDiffuse )
+    { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); iblIrradiance += PI * bakeSelf * (skyLight(wn) * bakeOpen(wn) + bakeW); }
+  #endif
+  #if defined( RE_IndirectSpecular )
+    { vec3 wr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); radiance += bakeSelf * (skyLight(wr) * bakeOpen(wr) + bakeW); }
+  #endif`;
+
+type Head = { grid: [x: number, y: number, z: number]; low: [number, number, number]; step: [number, number, number]; floor: { w: number; h: number; x: number; z: number; step: number; low: number; high: number }; at: Record<'sky' | 'warm' | 'floor', number>; /** 零件库 → 零件 → 从哪开始、几个点。 */ parts?: Record<string, Record<string, [at: number, n: number]>> };
+export type Light = { head: Head; sky: Uint8Array<ArrayBuffer>; warm: Uint8Array<ArrayBuffer>; floor: Uint8Array<ArrayBuffer>; parts: Uint8Array };
+/** 各时辰反光有多强：和 walk-sky.ts 的太阳对得上。lamp 是灯笼点没点。 */
+const PICK: Record<Hour, { pick: [number, number, number]; lamp: number }> = { dawn: { pick: [1, 0, 0], lamp: 0 }, day: { pick: [0, 1, 0], lamp: 0 }, dusk: { pick: [0, 0, 1], lamp: .55 }, night: { pick: [0, .4, 0], lamp: 1 } };
+
+const wanted = () => typeof location === 'undefined' || new URLSearchParams(location.search).get('light') !== 'old';
+/** 按行、按格存的是和前一个的差，压得小；读进来累加回去。 */
+const undo = (raw: Uint8Array, wide: number, many: number) => { const out = new Uint8Array(raw.length); for (let at = 0; at < raw.length; at += wide * many) for (let k = 0; k < many; k += 1) { let last = 0; for (let i = 0; i < wide; i += 1) { last = (last + raw[at + k * wide + i]) & 255; out[at + i * many + k] = last; } } return out; };
+const shelf = new Map<string, Promise<Light | null>>();
+/** 没算过光的城、没下载成的、地址里说不要的，都返回 null，照老样子画。 */
+export function loadLight(name: string): Promise<Light | null> {
+  if (!wanted()) return Promise.resolve(null);
+  if (!shelf.has(name)) shelf.set(name, (async () => {
+    const answer = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/light/${name}.bin`); if (!answer.ok) throw new Error(String(answer.status)); const raw = await unpack(await answer.arrayBuffer()); const long = new DataView(raw).getUint32(0, true); const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as Head; const base = 4 + long; const [x, y, z] = head.grid; const cells = x * y * z;
+    const cut = (at: number, n: number) => new Uint8Array(raw, base + at, n); const { w, h } = head.floor; const flat = undo(cut(head.at.floor, w * h * 3), w, 3); const floor = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i += 1) { floor[i * 4] = flat[i * 3]; floor[i * 4 + 1] = flat[i * 3 + 1]; floor[i * 4 + 2] = flat[i * 3 + 2]; floor[i * 4 + 3] = 255; }
+    return { head, sky: undo(cut(head.at.sky, cells * 4), x, 4), warm: undo(cut(head.at.warm, cells * 4), x, 4), floor, parts: new Uint8Array(raw, base) };
+  })().catch(() => { shelf.delete(name); return null; }));
+  return shelf.get(name)!;
+}
+let live: Array<{ dispose: () => void }> = [];
+/** 换上这一份；传 null 就关掉。要在搭城以前叫。 */
+export function useLight(light: Light | null) {
+  live.forEach((one) => one.dispose()); live = []; BAKE.on = Boolean(light); if (!light) return; const { head } = light; const [x, y, z] = head.grid;
+  const cube = (data: Uint8Array<ArrayBuffer>) => { const t = new THREE.Data3DTexture(data, x, z, y); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; live.push(t); return t; }; BAKED.uBakeSky.value = cube(light.sky); BAKED.uBakeWarm.value = cube(light.warm);
+  const { w, h, x: fx, z: fz, step, low, high } = head.floor; const flat = new THREE.DataTexture(light.floor, w, h); flat.minFilter = flat.magFilter = THREE.LinearFilter; flat.needsUpdate = true; live.push(flat); BAKED.uBakeFloor.value = flat;
+  BAKED.uBakeStep.value.set(1 / (x * head.step[0]), 1 / (y * head.step[1]), 1 / (z * head.step[2])); BAKED.uBakeLow.value.set(head.low[0] - head.step[0] / 2, head.low[1] - head.step[1] / 2, head.low[2] - head.step[2] / 2); BAKED.uBakeAt.value.set(fx - step / 2, fz - step / 2, 1 / (w * step), 1 / (h * step)); BAKED.uBakeHigh.value.set(low, high - low);
+}
+/** 把零件自己的缝隙写进顶点颜色的第四个数。同一份零件只写一次；零件库本来就只下载一次。 */
+export async function shadeParts(light: Light | null) {
+  await Promise.all(Object.entries(light?.head.parts ?? {}).map(async ([name, spots]) => { const kit = await loadKit(name); for (const [part, [at, n]] of Object.entries(spots)) { const color = kit?.parts[part]?.attributes.color; if (!color || color.itemSize !== 4 || color.count !== n) continue; const to = color.array as Uint8Array; for (let i = 0; i < n; i += 1) to[i * 4 + 3] = light!.parts[at + i]; color.needsUpdate = true; } }));
+}
+/** 换天色时叫。sun 是太阳的颜色乘亮度。 */
+export function lightHour(hour: Hour, sun: THREE.Color) { const { pick, lamp } = PICK[hour]; BAKED.uBakePick.value.set(...pick); BAKED.uBakeSun.value.copy(sun).multiply(new THREE.Color().setRGB(1, .84, .64)); BAKED.uBakeLamp.value.setRGB(1, .50, .19).multiplyScalar(lamp * 2.2); }
+/** 算过光的范围里，灯笼的光已经算好，真的灯就熄掉（一盏真灯每个像素都要算一遍）；走出去再点上。 */
+export const dimBulbs = (group: THREE.Object3D | undefined, x: number, z: number, light: Light | null) => { if (!light || !group) return; const off = inLight(x, z, light); for (const one of group.children) if ((one as THREE.PointLight).isPointLight) one.visible = !off; };
+const inLight = (x: number, z: number, light: Light) => { const { x: fx, z: fz, w, h, step } = light.head.floor; return x > fx + 12 && z > fz + 6 && x < fx + w * step - 6 && z < fz + h * step - 6; };
