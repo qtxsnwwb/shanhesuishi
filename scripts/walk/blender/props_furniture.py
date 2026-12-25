@@ -603,17 +603,27 @@ def firewood():
     for one in (streak, ridge, hem):
         one[-1] = one[0]
     lane = lambda u, a: np.interp(u, np.linspace(0, 1, len(a)), a)
-    lump = lambda u, v: 1 + .04 * np.sin(u * 12.566 + v * 3) + .03 * np.sin(u * 31.416 + 1.3 + v * 5)
+    lump = lambda u, v: 1 + .03 * np.sin(u * 12.566 + v * 3) + .012 * np.sin(u * 31.416 + 1.3 + v * 5)
     side = lambda v: np.interp(v, [0, .1, .3, .48, .6, .72, .86, 1], [1.26, 1.22, 1.2, 1.17, 1.04, .78, .40, .04])
     body = lambda u, v: side(v) * lump(u, v) * (1 + lane(u, ridge))
     turn = lambda u: u * 6.2832
     gold = np.array([1.32, 1.14, .80])
-    h.sheet('thatch', lambda u, v: (np.cos(turn(u)) * body(u, v), np.sin(turn(u)) * body(u, v), v * 2.6), N, 9,
-            lambda P, u, v: np.outer((.62 + .3 * np.clip(v * 2.2, 0, 1) + .2 * noise(P, 2.6, 1)) * lane(u, streak), gold), (9, .4), angle=24)  # 贴图是一层层铺的屋顶草，竖着拉长，只取一层，就没有横圈
+    def strips(fn, n, m, col, wide, tall):
+        """一绺一条，各条的草纹上下错开：草梢参差，不会连成一道横圈。"""
+        if Thing.plain:
+            n, m = 14, 4
+        for i in range(n):
+            u, v = np.repeat([i / n, (i + 1) / n], m + 1), np.tile(np.linspace(0, 1, m + 1), 2)
+            Q = np.stack(fn(u, v), 1)
+            up_ = r_.uniform(0, 2)
+            h.raw('thatch', Q, [f for j in range(m) for f in ((j, m + 1 + j, m + 2 + j), (j, m + 2 + j, j + 1))], np.stack([u * wide + r_.uniform(0, .4), v * tall + up_], 1), col(Q, u, v), 50)
+
+    strips(lambda u, v: (np.cos(turn(u)) * body(u, v), np.sin(turn(u)) * body(u, v), v * 2.6), N, 8,
+           lambda P, u, v: np.outer((.62 + .3 * np.clip(v * 2.2, 0, 1) + .2 * noise(P, 2.6, 1)) * lane(u, streak), gold), 9, 2.3)
     up = lambda u, v: lane(u, hem) + (1.03 - lane(u, hem)) * v
     hat = lambda u, v: side(up(u, v)) * lump(u, up(u, v)) + .12 * (1 - v) ** 2 + .035
-    h.sheet('thatch', lambda u, v: (np.cos(turn(u)) * hat(u, v), np.sin(turn(u)) * hat(u, v), up(u, v) * 2.6 + .06), M, 5,
-            lambda P, u, v: np.outer((.86 + .2 * v + .15 * noise(P, 3, 2)) * (.78 + (lane(u, hem) - .55) * 1.9), gold * [1.05, 1.05, .95]), (6, .3), angle=24)
+    strips(lambda u, v: (np.cos(turn(u)) * hat(u, v), np.sin(turn(u)) * hat(u, v), up(u, v) * 2.6 + .06), M, 4,
+           lambda P, u, v: np.outer((.86 + .2 * v + .15 * noise(P, 3, 2)) * (.78 + (lane(u, hem) - .55) * 1.9), gold * [1.05, 1.05, .95]), 7, 1.1)
     if not Thing.plain:
         for f in (.77, .9):  # 勒顶的草绳
             q = [(math.cos(a) * (side(f) * lump(a / 6.2832, f) + .075), math.sin(a) * (side(f) * lump(a / 6.2832, f) + .075), f * 2.6 + .06 + .03 * math.sin(a * 3)) for a in np.linspace(0, 6.2832, 17)]

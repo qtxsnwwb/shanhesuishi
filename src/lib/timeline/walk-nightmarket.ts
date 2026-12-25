@@ -30,13 +30,13 @@ export function nightMarket({ markets, axis, lane, blocks, paints, plot, lamps, 
   const [a, b] = axis; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
   markets.filter(({ name }) => name.includes('夜市')).forEach(({ frame: f }) => {
     const mid = (f.x - a[0]) * ux + (f.z - a[1]) * uz; const reach = Math.max(f.w * Math.abs(ux), f.d * Math.abs(uz)) / 2 + 26; // 夜市不止桥头那一块，往两头再摆一段
-    for (const s of [1, -1]) for (let at = Math.max(6, mid - reach), i = 0; at < Math.min(long - 6, mid + reach); at += 4.3, i += 1) {
+    for (const s of [1, -1]) for (let at = Math.max(6, mid - reach), i = 0; at < Math.min(long - 6, mid + reach); at += 5, i += 1) {
       if (i % 6 === 5) continue; // 留个口子走人
       const off = s * (lane - 6.6); const [x, z] = [a[0] + ux * at - uz * off, a[1] + uz * at + ux * off]; if (!blocks.free(x, z, 1.5) || !level(x, z, 1.8)) continue;
       const turn = Math.atan2(uz * s, -ux * s); const luck = luckAt(x, z, 11); const [c, n] = [Math.cos(turn), Math.sin(turn)]; const chunk = plot(x, z);
       const put = (name: string, side: number, out: number, y = 0, spin = 0) => setProp(chunk, name, place(x + c * side + n * out, y, z - n * side + c * out, turn + spin));
       if (luck < .62) { put('booth', 0, 0); put(luck < .4 ? 'wares-food' : 'wares-pottery', 0, 0, .757); } else { put('umbrella', 0, 0); put('table', 0, .1); put('dishes', 0, .1, .8, luck * 6); }
-      put('jar', 1.55, -.5); if (luck > .3) put('basket-greens', -1.6, -.3, 0, luck * 5); if (i % 2) { put('stool', -.7, 1.35, 0, luck); put('stool', .6, 1.4, 0, luck * 3); }
+      put('jar', 1.55, -.5); if (luck > .3 && i % 2) put('basket-greens', -1.6, -.3, 0, luck * 5); if (i % 3 === 1) { put('stool', -.7, 1.35, 0, luck); put('stool', .6, 1.4, 0, luck * 3); }
       blocks.add(x, z, 2.7, 1.1, .8, turn); lamps.push([x + c * 1.05 + n * .72, 1.86, z - n * 1.05 + c * .72, 1]); spots.push([x + n * 1.1, z + c * 1.1]); fronts.push([x + n * .6, z + c * .6, turn]);
     }
   });
