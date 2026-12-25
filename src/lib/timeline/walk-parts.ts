@@ -586,9 +586,9 @@ export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: 
   roofBlock(blocks, chunk.era, x, h + deep, z, 0, w + over * 2, d + over * 2, high, true);
 }
 
-export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean };
+export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上头不嵌空石匾（宫里的匾另挂在城楼上）。 */ plain?: boolean };
 /** 城门、宫门：城台开几个真能穿过去的门洞，台上起楼。早期是木柱木梁撑的方洞，砖城是拱洞。 */
-export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
+export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, plain: blank }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
   const at = place(x, 0, z, turn); const pass = PASS[kind];
   const spot = (lx: number, lz: number) => [x + lx * Math.cos(turn) + lz * Math.sin(turn), z - lx * Math.sin(turn) + lz * Math.cos(turn)] as const;
   if (kind === 'ward' || kind === 'market') { // 坊门、市门：两根柱子一个顶，门扇敞着
@@ -615,7 +615,7 @@ export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, tu
     if (arch) {
       const [half, spring] = [pass / 2, clear - pass / 2]; const shape = new THREE.Shape(); shape.moveTo(-half, spring); shape.absarc(0, spring, half, Math.PI, 0, true); shape.lineTo(half, clear + .02); shape.lineTo(-half, clear + .02); shape.closePath();
       const vault = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -deep / 2); const uv = vault.attributes.uv; for (let k = 0; k < uv.count; k += 1) uv.setXY(k, uv.getX(k) / 6, uv.getY(k) / 6);
-      chunk.weld(wall, bare(vault).translate(cx, 0, 0), at); for (const f of [1, -1]) { kit(`arch-${kin}`, cx, 0, (f * deep) / 2, f > 0 ? 0 : Math.PI); if (i === (passes - 1) / 2) kit('plaque', cx, clear + 1.55, (f * deep) / 2, f > 0 ? 0 : Math.PI); }
+      chunk.weld(wall, bare(vault).translate(cx, 0, 0), at); for (const f of [1, -1]) { kit(`arch-${kin}`, cx, 0, (f * deep) / 2, f > 0 ? 0 : Math.PI); if (i === (passes - 1) / 2 && !blank) kit('plaque', cx, clear + 1.55, (f * deep) / 2, f > 0 ? 0 : Math.PI); }
       continue;
     }
     for (let k = 0; k < 7; k += 1) { const lz = -deep / 2 + .3 + (k * (deep - .6)) / 6; for (const s of [1, -1]) chunk.weld('dark', boxOf(.28, clear, .32).translate(cx + s * (pass / 2 - .14), 0, lz), at); chunk.weld('dark', boxOf(pass, .34, .32).translate(cx, clear - .34, lz), at); for (const s of [1, -1]) kit(`post-${kin}`, cx + s * (pass / 2 - .2), 0, lz, s > 0 ? Math.PI : 0); kit(`beam-${kin}`, cx, clear - .34, lz); }

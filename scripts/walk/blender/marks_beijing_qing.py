@@ -220,7 +220,6 @@ def throne(S, w, d, h, tall, recess):
                 S.block(s * x, z, .5, .5, h)
         S.put('q-bronze', stamp('ding', ding), (s * 1.9, 0, z0 + 4.0), scale=(.45, .55, .45))
         S.block(s * 1.9, z0 + 4., .4, .4, 1.1)
-    S.lamp(0, 3.2, z0 + 3.4)
     for s in (1, -1):
         S.lamp(s * 9, 3.2, 0)
 
@@ -423,6 +422,127 @@ def qianbu(S):
         road(S, 1.3, 62., at=(s * 5.4, -1.), side=False)
 
 
+def carved_post():
+    """望柱：柱身起线，柱头是火焰纹的（二十四气头），一圈圈往上旋。"""
+    p = Part().box(.21, .86, .21, skip='bt').box(.25, .07, .25, (0, .78, 0), skip='b').box(.13, .5, .225, (0, .2, 0), skip='tb')
+    return p.lathe([(.085, .86), (.135, .92), (.10, .98), (.14, 1.08), (.12, 1.26), (0, 1.42)], 7)
+
+
+def carved_panel():
+    """栏板：扶手起圆，下面荷叶净瓶三个，面枋上两块海棠池子。宽 1，要自己拉长。"""
+    p = Part().box(1, .07, .17, (0, .755, 0), skip='lr').box(1, .06, .13, (0, .695, 0), skip='lr').box(1, .42, .10, (0, .02, 0), skip='lrb')
+    for x in (-.30, 0, .30):
+        p.box(.06, .10, .07, (x, .44, 0), None, 'tb', bottom=(1.9, 1.1), top=(.8, 1)).box(.05, .155, .07, (x, .54, 0), None, 'tb', bottom=(.8, 1), top=(3.2, 1.25))
+    for f in (1, -1):
+        for a, b, w, h in ((0, .07, .84, .032), (0, .36, .84, .032), (-.41, .07, .024, .32), (.41, .07, .024, .32), (0, .17, .42, .13)):
+            p.box(w, h, .035, (a, b, f * .055), skip='klr' if f > 0 else 'flr')
+    return p
+
+
+def bent(part, rise):
+    """顺着桥面的弧抬起来。"""
+    q = Part()
+    q.v, q.f, q.t = [(x, y + rise(z), z) for x, y, z in part.v], part.f, part.t
+    return q
+
+
+def moved(part, at, turn=0., wide=1.):
+    m = Y(turn)
+    q = Part()
+    q.v, q.f, q.t = [tuple(m @ np.array((x * wide, y, z)) + np.array(at)) for x, y, z in part.v], part.f, part.t
+    return q
+
+
+def jinshui(S):
+    """外金水桥：天安门前并排五座，外侧太庙、社稷坛门前各一座。三孔的拱桥，这里各画一孔。桥面是大块石板，栏杆雕火焰纹望柱、荷叶净瓶（样子照今存，尺寸缩小）。"""
+    half, high, run = 2.6, 1.25, 4.2
+    end = half + run
+    L = 25.4
+    rise = lambda z: high * max(0., 1 - (abs(z) / end) ** 1.9)
+    S.box('water', 2 * L, .06, 2 * half, (0, .03, 0))
+    row = [(0, 4.8), (7.3, 4.0), (-7.3, 4.0), (13.9, 3.4), (-13.9, 3.4), (21.2, 3.0), (-21.2, 3.0)]
+    edges = sorted((x - w / 2, x + w / 2) for x, w in row)
+    for s in (1, -1):
+        S.box('q-marble', 2 * L + .6, .34, .5, (0, 0, s * (half + .22)), color=0xcfcabd)
+        S.box('q-marble', .5, .34, 2 * half, (s * (L + .05), 0, 0), color=0xcfcabd)
+        S.block(s * L, 0, .5, 2 * half, 1.1)
+        at = -L
+        for a, b in [*edges, (L, None)]:
+            if a - at > .5:
+                fence(S, (at, s * (half + .22)), (a - .1, s * (half + .22)), .34, 1.3, color=0xdcd8cc)
+            at = (b or 0) + .1
+    rng = np.random.default_rng(1690)
+    tones = [0xc3beb0, 0xb3ada0, 0xcfcabc, 0xa8a296]
+    n = 6 if S.far else 14
+    zs = np.linspace(-end, end, n + 1)
+    for x, w in row:
+        with S.at(x, 0, 0):
+            arch = [(math.cos(t) * 1.75, .03 + math.sin(t) * .92) for t in np.linspace(0, math.pi, 5 if S.far else 13)]
+            for s in (1, -1):  # 桥身两面，留出拱洞；拱圈一道凸边
+                p, ring = Part(), Part()
+                for (a0, b0), (a1, b1) in zip(arch, arch[1:]):
+                    q = [(a0, b0), (a0, rise(a0)), (a1, rise(a1)), (a1, b1)]
+                    p.face([(s * w / 2, b, a) for a, b in (q if s < 0 else q[::-1])], [(0, 0)] * 4)
+                    k = 1.17
+                    q = [(a0, b0), (a0 * k, .03 + (b0 - .03) * k), (a1 * k, .03 + (b1 - .03) * k), (a1, b1)]
+                    ring.face([(s * (w / 2 + .05), min(b, rise(a) - .02), a) for a, b in (q if s < 0 else q[::-1])], [(0, 0)] * 4)
+                for a, b in zip(zs, zs[1:]):
+                    for lo, hi in ((max(a, 1.75), b), (a, min(b, -1.75))):
+                        if hi - lo > .02:
+                            q = [(lo, 0), (lo, rise(lo)), (hi, rise(hi)), (hi, 0)]
+                            p.face([(s * w / 2, b1, a1) for a1, b1 in (q if s < 0 else q[::-1])], [(0, 0)] * 4)
+                S.put('q-marble', p, color=0xd2cdc0)
+                if not S.far:
+                    S.put('q-marble', ring, color=0xb9b3a5)
+            v = Part()
+            for (a0, b0), (a1, b1) in zip(arch, arch[1:]):
+                v.quad((-w / 2, b0, a0), (w / 2, b0, a0), (w / 2, b1, a1), (-w / 2, b1, a1))
+            S.put('q-marble', v, color=0x9c968a)
+            # 桥面：一排排大石板，当中一溜宽，两边窄，错开缝
+            bags = [Part() for _ in tones]
+            for i, (a, b) in enumerate(zip(zs, zs[1:])):
+                cuts = [-w / 2, w / 2] if S.far else [-w / 2, -w * .21, w * .21, w / 2] if i % 2 else [-w / 2, -w * .30, w * .16, w / 2]
+                for c, d in zip(cuts, cuts[1:]):
+                    g = 0 if S.far else .009
+                    bags[rng.integers(4)].quad((c + g, rise(b - g) + .012, b - g), (d - g, rise(b - g) + .012, b - g), (d - g, rise(a + g) + .012, a + g), (c + g, rise(a + g) + .012, a + g))
+            for b, c in zip(bags, tones):
+                if b.f:
+                    S.put('q-marble', b, color=c)
+            under = Part()
+            for a, b in zip(zs, zs[1:]):
+                under.quad((-w / 2, rise(b), b), (w / 2, rise(b), b), (w / 2, rise(a), a), (-w / 2, rise(a), a))
+            S.put('q-marble', under, color=0x6a655a)
+            for s in (1, -1):
+                X = s * (w / 2 - .14)
+                if S.far:
+                    r = Part()
+                    for a, b in zip(zs, zs[1:]):
+                        r.quad((X, rise(a), a), (X, rise(b), b), (X, rise(b) + .8, b), (X, rise(a) + .8, a)).quad((X, rise(b), b), (X, rise(a), a), (X, rise(a) + .8, a), (X, rise(b) + .8, b))
+                    S.put('q-marble', r, color=0xdcd8cc)
+                    continue
+                m = 8
+                qs = np.linspace(-end + .15, end - .15, m + 1)
+                for a in qs:
+                    S.put('q-marble', stamp('cpost', carved_post), (X, rise(a), a), color=0xe2ded2)
+                for i, (a, b) in enumerate(zip(qs, qs[1:])):
+                    S.put('q-marble', stamp(f'cpanel{i}', lambda: bent(moved(carved_panel(), (0, 0, (a + b) / 2), math.pi / 2, b - a - .2), rise)), (X, 0, 0), color=0xe2ded2)
+                for f in (1, -1):  # 抱鼓石
+                    z0, z1 = f * (end - .05), f * (end + .55)
+                    side = [(z0, 0), (z1, 0), (z1, .16), (f * (end + .38), .22), (f * (end + .22), .50), (z0, .62)]
+                    drum = Part()
+                    for g in (1, -1):
+                        q = [(X + g * .08, b1, a1) for a1, b1 in side]
+                        drum.face(q if g * f < 0 else q[::-1], [(0, 0)] * 6)
+                    for (a0, b0), (a1, b1) in zip(side[1:], side[2:]):
+                        q = [(X - .08, b0, a0), (X + .08, b0, a0), (X + .08, b1, a1), (X - .08, b1, a1)]
+                        drum.face(q if f > 0 else q[::-1], [(0, 0)] * 4)
+                    S.put('q-marble', drum, color=0xe2ded2)
+            for a, b in zip(*(lambda k: (k, k[1:]))(np.linspace(-end, end, 29))):  # 走得上去：一段段平台，够细
+                S.block(0, (a + b) / 2, w, b - a, rise((a + b) / 2))
+            for s in (1, -1):
+                S.block(s * (w / 2 - .14), 0, .2, 2 * end, high + .9)
+
+
 M.add('三台', santai)
 M.add('太和殿', taihe)
 M.add('中和殿', zhonghe)
@@ -431,6 +551,7 @@ M.add('太和门', taihemen)
 M.add('体仁阁', tiren)
 M.add('九间楼', lou9)
 M.add('天安门台', tianan)
+M.add('金水桥清', jinshui)
 M.add('端门台', duanmen)
 M.add('大清门', daqing)
 M.add('午门楼', wumen)

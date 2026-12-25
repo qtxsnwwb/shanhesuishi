@@ -6,7 +6,7 @@ import type { Kit } from './walk-kit';
 type Stamp = [shape: string, paint: string, color: [number, number, number] | null, at: number[]];
 type Chunk = { shape: THREE.BufferGeometry; color: [number, number, number] | null; at?: number[] };
 
-function merge(chunks: Chunk[]): THREE.BufferGeometry {
+export function merge(chunks: Chunk[]): THREE.BufferGeometry {
   const times = ({ at }: Chunk) => (at ? at.length / 7 : 1); const n = chunks.reduce((sum, one) => sum + one.shape.attributes.position.count * times(one), 0); const m = chunks.reduce((sum, one) => sum + one.shape.index!.count * times(one), 0);
   const hued = chunks.some(({ shape, color }) => color || shape.attributes.color); const position = new Float32Array(n * 3); const normal = new Int8Array(n * 4); const uv = new Float32Array(n * 2); const color = hued ? new Uint8Array(n * 4).fill(255) : null; const index = n < 65536 ? new Uint16Array(m) : new Uint32Array(m);
   let [v, k] = [0, 0];

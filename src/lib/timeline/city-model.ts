@@ -20,6 +20,10 @@ export type CityZone = Span & {
   back?: boolean;
   /** 位置或形状只是示意。 */
   rough?: boolean;
+  /** 早就有的地方，这一步只是换了说法或改了里面：不描「新建」的红边。 */
+  keep?: boolean;
+  /** 平面图上挤，不写名字，点了照样出说明。 */
+  quiet?: boolean;
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
   tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang'; /** 塔身用什么：黄砖、佛像砖、白墙，不写按 look 来。 */ skin?: 'tawny' | 'buddha' | 'white'; /** 每层每面几间，写几层算几层，后面的照最后一个。 */ bays?: number[]; /** 木塔每面几个门，默认一个。 */ doors?: number; /** 塔刹拉四条铁链到顶层檐角。 */ chains?: boolean; /** 底层外面有一圈副阶（回廊）。 */ skirt?: boolean };
   /** 山：立体模型里堆多高（示意，1 约等于一座城墙的一半多一点），不写按大小算。 */
@@ -83,6 +87,12 @@ export type City = {
     court?: WallLook | WallLook[];
     /** 大街：半宽（缩小后的米），种不种树、挖不挖沟、铺不铺砖石。 */
     avenue?: { half?: number; trees?: boolean; ditch?: boolean; paved?: boolean };
+    /** 宫禁里的地方：不走大车，不压车辙，门洞不踩成土路，门口不挑灯笼。rect 和地块一样写。 */
+    clean?: Array<Span & { rect: [number, number, number, number] }>;
+    /** 大街两边一间挨一间的铺面：x 是街心，span 是从南到北哪一段（见 walk-qianmen.ts）。 */
+    rows?: Array<Span & { x: number; span: [number, number]; /** 只排一边：1 是西边，-1 是东边。 */ side?: 1 | -1 }>;
+    /** 从哪一步起院子里、街边的树多起来（清代内城）。 */
+    leafy?: Span;
     /** 小人穿哪个时代的衣服。 */
     dress?: Dress | Dress[];
     /** 有名字的桥，保证在这里架一座。 */

@@ -57,7 +57,9 @@ V = lambda name: (1 - ROWS[name][1] / 1024 + .001, 1 - ROWS[name][0] / 1024 - .0
 GOLD = dict(tile='gold', trim='gold')
 MARBLE = 0xf4f1e8
 # 匾额上的字，网页里现写；几份文件共用一张，次序不能动
-NAMES = ['太和殿', '中和殿', '保和殿', '太和门', '天安门', '端门', '大清门', '午门', '神武门', '万春亭', '祈年殿', '皇穹宇', '雍和宫', '万福阁', '辟雍', '寿皇殿', '正阳桥', '履仁', '行义', '大市街', '就日', '瞻云', '成贤街', '圜桥教泽', '学海节观', '钟楼', '查楼', '法轮殿', '永佑殿']
+NAMES = ['太和殿', '中和殿', '保和殿', '太和门', '天安门', '端门', '大清门', '午门', '神武门', '万春亭', '祈年殿', '皇穹宇', '雍和宫', '万福阁', '辟雍', '寿皇殿', '正阳桥', '履仁', '行义', '大市街', '就日', '瞻云', '成贤街', '圜桥教泽', '学海节观', '钟楼', '查楼', '法轮殿', '永佑殿',
+         # 前门大街铺子的行业招牌：只写做什么买卖，不写字号
+         '绸缎布匹', '参茸药材', '香茶', '老酒', '京靴', '官帽', '兑换银钱', '南酒海味']
 
 
 def cell(part, name):
@@ -200,29 +202,37 @@ def screen(S, a, b, y, h, z, kind, turn=0.):
             S.box('q-lacquer', .14, h, .14, Y(turn) @ A(x, y, z), turn, skip='tbk')
 
 
+MANCHU = {'太和殿': 0, '中和殿': 1, '保和殿': 2, '太和门': 3, '午门': 4, '天安门': 5, '端门': 6, '神武门': 6}
+
+
 def plaque(S, words, y, z, high=1.3, flat=False):
-    """匾：蓝地金字，金边。flat 是横的（牌楼），字从右往左。"""
-    i = NAMES.index(words)
-    n = len(words)
-    w, h = (high * n * .92, high) if flat else (high * 1.18 / n * 1.35, high)
+    """匾：蓝地金字，金边。flat 是横的，字从右往左。
+    宫里从太和殿到天安门的匾，1913 年以前是满汉两种字并排：对着看汉文在左、满文在右（《紫禁城》杂志谈太和殿三次换匾；城门匾见《燕京风土录》）。
+    满文只写查得到的六块，端门、神武门没查实，那一格是认不出的淡痕。字由网页里的 nameSheet 现写，一共十二行：上十行汉字，下两行满文。"""
+    i, n, k = NAMES.index(words), len(words), 1 / 12
+    two = not flat and words in MANCHU
+    one = high * 1.18 / n * 1.35
+    w, h = (high * n * .92, high) if flat else (one * (1.8 if two else 1), high)
     S.box('q-gilt', w + .24, h + .24, .12, (0, y - .12, z), skip='k')
-    u, v = i % 4 / 4, 1 - i // 4 / 8
-    k = 1 / 8
-    if not flat:  # 竖匾：字从上往下，各贴一格
-        p = Part()
+    u, v = i % 4 / 4, 1 - i // 4 * k
+    p, f = Part(), z + .125
+    if flat:  # 从右往左
         for j in range(n):
-            a, b = u + j / 16, u + (j + 1) / 16
-            t, c = y + h - h * j / n, y + h - h * (j + 1) / n
-            p.quad((-w / 2, c, z + .125), (w / 2, c, z + .125), (w / 2, t, z + .125), (-w / 2, t, z + .125), [(a, v - k), (b, v - k), (b, v), (a, v)])
-        S.put('q-name', p)
-    else:
-        p = Part()
-        for j in range(n):  # 从右往左
             a, b = u + j / 16, u + (j + 1) / 16
             x1 = w / 2 - w * j / n
             x0 = x1 - w / n
-            p.quad((x0, y, z + .125), (x1, y, z + .125), (x1, y + h, z + .125), (x0, y + h, z + .125), [(a, v - k), (b, v - k), (b, v), (a, v)])
-        S.put('q-name', p)
+            p.quad((x0, y, f), (x1, y, f), (x1, y + h, f), (x0, y + h, f), [(a, v - k), (b, v - k), (b, v), (a, v)])
+    else:  # 竖匾：字从上往下，各贴一格
+        x1 = 0 if two else w / 2
+        for j in range(n):
+            a, b = u + j / 16, u + (j + 1) / 16
+            t, c = y + h - h * j / n, y + h - h * (j + 1) / n
+            p.quad((-w / 2, c, f), (x1, c, f), (x1, t, f), (-w / 2, t, f), [(a, v - k), (b, v - k), (b, v), (a, v)])
+        if two:
+            m = MANCHU[words]
+            u0, u1, vt = m % 4 / 4, m % 4 / 4 + .25, 1 - (10 + m // 4) * k
+            p.quad((0, y, f), (w / 2, y, f), (w / 2, y + h, f), (0, y + h, f), [(u1, vt - k), (u1, vt), (u0, vt), (u0, vt - k)])
+    S.put('q-name', p)
 
 
 def qhall(S, w, d, h, nx, nz, kind='hip', eaves=2, over=2., front='wd', back='r', side='r', recess=0., rise=None, k=1., inn=1.9, band=.55, gable=.44, skin=None, mid=1.3, dh=.75, step=.72, name=None, open_=0, inside=None, solid=True, low=None, lite=False, pin=.26, finial=True, side_recess=0.):

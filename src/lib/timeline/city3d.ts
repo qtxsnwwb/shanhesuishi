@@ -436,7 +436,7 @@ export function createCity3D(host: HTMLElement, city: City, { onPick }: { onPick
       if (zone.kind === 'hill') { group.add(mound(hills.find((hill) => hill.zone === zone)!, seeded(5000 + i), kit)); return; }
       group.add(plate(ring, zone.kind === 'bridge' ? .3 : zone.kind === 'water' ? .1 : zone.back ? .06 : .08, KIND_GROUND[zone.kind], zone.kind === 'water' ? water : {}));
       buildZone(kit, zone, ring, seeded(5000 + i));
-    });
+    }, !zone.keep);
     const rank = zone.kind === 'palace' ? 0 : zone.back ? 4 : zone.kind === 'temple' || zone.kind === 'court' ? 1 : 2;
     tag(item, zone.name, zone.kind === 'water' || zone.back ? zone.label ?? ringCenter(ring) : ringCenter(ring), zone.kind === 'water' || zone.back ? .6 : 3.4, rank, id);
   });

@@ -64,9 +64,9 @@ def wall():
     g = grey(c)
     g = (g - g.mean()) / g.std()
     streak = soft(n, 1, 90, .9, tall=7)
-    old = st(g * .5 + streak * .6 + soft(n, 1, 8) * .5, -.7, 1.3)[..., None]
-    deep, pale = np.array([.44, .130, .090]), np.array([.60, .27, .195])
-    out = deep + (pale - deep) * old * .85
+    old = st(g * .55 + streak * .55 + soft(n, 3, 24) * .3, -.9, 1.5)[..., None]
+    deep, pale = np.array([.405, .150, .112]), np.array([.545, .285, .222])
+    out = deep + (pale - deep) * old * .7
     out *= (1 + g * .055)[..., None]
     out *= (.80 + .20 * arm[..., 0])[..., None]
     save('wall', out, nor[..., 0], nor[..., 1], arm[..., 1], size=768)
@@ -116,11 +116,11 @@ def marble():
     fine = (fine - fine.mean()) / fine.std()
     del c, arm
     cloud, vein = soft(n, 1, 12, 1.1), 1 - np.abs(soft(n, 2, 30, 1.5))
-    streak = soft(n, 2, 120, .8, tall=8)
-    dirt = st(streak * .7 + cloud * .6, .15, 1.25)
+    streak = soft(n, 1, 60, 1.1, tall=14)
+    dirt = st(streak * .55 + cloud * .8, -.1, 2.1)
     out = np.array([.80, .785, .74]) * (1 + cloud * .045 + fine * .012)[..., None]
-    out = out * (1 - st(vein, .86, 1)[..., None] * np.array([.07, .06, .045]))
-    out = out * (1 - dirt[..., None] * np.array([.30, .32, .36]))
+    out = out * (1 - st(vein, .86, 1)[..., None] * np.array([.028, .025, .018]))
+    out = out * (1 - dirt[..., None] * np.array([.21, .22, .25]))
     ax, ay = slope(fine * .25 + soft(n, 20, 160, .6) * .5, 1.1)
     del nor
     save('marble', out, ax, ay, np.clip(.62 + dirt * .3 + cloud * .06, 0, 1), q=(72, 45), size=512)
