@@ -599,6 +599,49 @@ def neckline(ob):
     return foot
 
 
+def lift_nape(ob):
+    """交领的后颈：布往下坠，领子底下会露出豁口。把后面那一段领口提到领子里头，后背跟着抹平。"""
+    from mathutils.kdtree import KDTree
+    p = points(ob).copy()
+    mine = [r for r in open_edges(ob) if len(r) > 20 and p[r][:, 2].mean() > 1.30 and abs(p[r][:, 0].mean()) < .05 and (p[r][:, 1] > .03).any()]
+    if not mine:
+        say('没找到后领口')
+        return ob
+    ids = np.array(max(mine, key=len))
+    a = np.abs(np.arctan2(p[ids][:, 0], p[ids][:, 1] - .026))  # 从后颈正中往两边数
+    k = 1 - st(a, 1.30, 1.75)
+    ids, a, k = ids[k > .01], a[k > .01], k[k > .01]
+    c = np.cos(a)
+    goal = np.stack([np.sign(p[ids][:, 0]) * np.sin(a) * .0675, .026 + c * .0675 * (.66 + .42 * np.maximum(0, c)), 1.466 - (1 - c) * .006], 1)
+    pull, tree = (goal - p[ids]) * k[:, None], KDTree(len(ids))
+    for i, q in enumerate(p[ids]):
+        tree.insert(q, i)
+    tree.balance()
+    back = nape(p)
+    near = np.nonzero((back > 0) | ((p[:, 2] > 1.34) & (p[:, 1] > -.01) & (np.abs(p[:, 0]) < .13)))[0]
+    for i in near:
+        got = tree.find_n(p[i], 8)
+        w = 1 - float(st(A(got[0][2]), .0, .070)[0])
+        if w > 0:
+            p[i] += np.mean([pull[g[1]] for g in got], 0) * w
+    hold = p[ids] * (1 - k[:, None]) + goal * k[:, None]
+    e = np.empty(len(ob.data.edges) * 2, 'i4')
+    ob.data.edges.foreach_get('vertices', e)
+    e = e.reshape(-1, 2)
+    p[ids] = hold
+    for _ in range(40):
+        total, many = np.zeros_like(p), np.zeros(len(p))
+        for m, o in ((0, 1), (1, 0)):
+            np.add.at(total, e[:, m], p[e[:, o]])
+            np.add.at(many, e[:, m], 1)
+        p[near] += (total[near] / np.maximum(many[near], 1)[:, None] - p[near]) * (.5 * back[near])[:, None]
+        p[ids] = hold
+    p[near, 1] += .009 * back[near] * st(p[near, 2], 1.36, 1.42)  # 离脖子根远一点，皮肉不从布里戳出来
+    p[ids] = hold
+    say('后领口', len(ids), '个点，提了', round(float(np.linalg.norm(pull, axis=1).max()), 3))
+    return place(ob, p)
+
+
 def round_collar(look, ob):
     """圆领：绕颈一圈立着的滚边，右肩斜下来一道细滚边。都是一圈圈排好的，不贴着毛边走。"""
     from mathutils import Vector
@@ -658,7 +701,7 @@ def collar(look, ob, female):
 
 def neckband(s, mids, on, r, w, ink, coat, lift, sink=0.):
     """半条领子：从后颈绕到肩前，再沿 mids 往下。"""
-    back = [(s * math.sin(a) * r, .026 + math.cos(a) * r * (.66 + .42 * max(0, math.cos(a))), 1.476 - (1 - math.cos(a)) * .006) for a in np.linspace(0, 1.75, 9)]
+    back = [(s * math.sin(a) * r, .026 + math.cos(a) * r * (.66 + .42 * max(0, math.cos(a))), 1.476 - (1 - math.cos(a)) * .006) for a in np.linspace(-.13, 1.75, 9)]
     chest = [(x, on(x, z) + sink, z) for x, z in mids]
     e, f = np.array(back[-1]), np.array(chest[0])
     bridge_ = [tuple(e + (f - e) * t + A(s * .004, -.004, .012) * math.sin(t * math.pi)) for t in (.25, .5, .75)]
@@ -696,9 +739,24 @@ def edges(look, ob):
         k = max(best, np.hypot(r[0], r[1] - pc) * .98) + .003
         d = r - A(0, pc)
         d /= np.linalg.norm(d)
-        pts.append((d[0] * k, pc + d[1] * k, belt + .004 * math.sin(q + 1)))
-    pts = np.array(pts)
+        pts.append((d[0], d[1], k))
+    way, wide = np.array(pts)[:, :2], np.array(pts)[:, 2]
+    wide = np.append(soft_ring(wide[:-1], 3), 0)
+    wide[-1] = wide[0]
+    pts = np.stack([way[:, 0] * wide, pc + way[:, 1] * wide, belt + .004 * np.sin(a + 1)], 1)
     pts[-1] = pts[0]
+    # 布在带子底下收紧，带子上沿、下沿再慢慢鼓出来，两样东西不互相穿插
+    p = points(ob).copy()
+    turn, reach = np.arctan2(p[:, 0], -(p[:, 1] - pc)), np.hypot(p[:, 0], p[:, 1] - pc)
+    out_a = np.arctan2(way[:-1, 0], -way[:-1, 1])
+    order = np.argsort(out_a)
+    most = np.interp(turn, out_a[order], wide[:-1][order], period=2 * math.pi) - .0055 + np.maximum(0, np.abs(p[:, 2] - belt) - sash - .003) * 1.1
+    on = np.empty(len(p), 'f4')
+    ob.data.attributes['sleeve'].data.foreach_get('value', on)
+    tight = (np.abs(p[:, 2] - belt) < sash + .050) & (on < .3) & (reach > most)
+    p[tight, 0] *= (most / reach)[tight]
+    p[tight, 1] = pc + (p[tight, 1] - pc) * (most / reach)[tight]
+    place(ob, p)
     out = pts - A(0, pc, belt)
     out[:, 2] = 0
     parts = [strip('belt', pts, np.tile(A(0, 0, 1), (65, 1)), out, sash * 2, weave(col, .66, .10), None, .0016 if sash > .02 else 0, 2.5, m=12 if sash > .02 else 5, thick=.004, fine=96)]
@@ -1132,6 +1190,13 @@ def shrink(ob, female=False):
     return place(ob, (points(ob) - HEAD) * HAT + HEAD + A(0, .004, .006))
 
 
+def woven(ob):
+    """是布、又不跟着染色的地方，做个记号。"""
+    c = colours(ob).copy()
+    c[:, 3] = np.maximum(c[:, 3], .22)
+    return colour(ob, c)
+
+
 def build(name):
     """返回一组零件：(细网格, 主要跟哪根骨头, 减到多少面, 哪一份)。身子和头分开，头由 heads.py 另做。"""
     kind, _, dress = name.partition('-')
@@ -1149,6 +1214,7 @@ def build(name):
     away = np.hypot(p_[:, 0], p_[:, 1] - .02)
     if look['collar'] != 'round':
         prune(coat, (p_[:, 2] > 1.432) & (away < .088))
+        lift_nape(coat)
     else:  # 圆领也一样，沿着领圈剪齐
         prune(coat, (p_[:, 2] > 1.436 + (p_[:, 1] - .018) * .30) & (away < .098))
         look['foot'] = neckline(coat)
@@ -1159,6 +1225,8 @@ def build(name):
     if look.get('armor'):
         parts.append((armor(look), 'robe', 900))
     parts = [q for q in parts if q[0]]
+    for ob in [coat] + [q[0] for q in parts if q[0].name.startswith(('collar', 'cuffs'))] + ([q[0] for q in parts if q[0].name.startswith('sash')] if look.get('tails') else []):
+        woven(ob)
     outer = surface(coat)
 
     def tuck(ob, under, low_=0., top=1.445):
@@ -1172,11 +1240,6 @@ def build(name):
             if hit[0] and hit[3] - under < way_.length:
                 q[i] = np.array(mid + way_.normalized() * max(.02, hit[3] - under))
         return place(ob, q)
-    if look['collar'] != 'round':
-        c = Clay((-.13, -.02, 1.35), (.13, .14, 1.50), .003)  # 后领往下坠出来的豁口，里头垫一块同色的布
-        a, b, yc = profile(c.z, CUTS[look['cut']])
-        c.join(np.maximum(np.maximum((np.sqrt((c.x / a) ** 2 + ((c.y - yc) / b) ** 2) - 1.05 - .17 * st(c.z, 1.395, 1.435)) * np.minimum(a, b), c.z - 1.462 + np.abs(c.x) * .28), np.maximum(1.36 - c.z, .040 - c.y)))
-        parts.append((tuck(sculpt(c, 'yoke', plain(A(.74, .74, .74), 1., vary=.08, scale=30), 1), .004, 0., 1.415), 1, 160))
     if look['collar'] != 'round':  # 领口里露出的中衣
         c = Clay((-.12, -.12, 1.30), (.12, .13, 1.50), .003)
         a, b, yc = profile(c.z, CUTS[look['cut']])
@@ -1213,9 +1276,9 @@ def build(name):
         place(g, p)
     parts += [(g, 'legL', 330), (mirror(g), 'legR', 330)]
     if look.get('shawl'):
-        parts.append((shawl(hexed(look['shawl'])), 1, 320))
+        parts.append((woven(shawl(hexed(look['shawl']))), 1, 320))
     if look.get('kasaya'):
-        parts.append((kasaya(), 'drape', 420))  # 袈裟搭在身上，不跟着手甩
+        parts.append((woven(kasaya()), 'drape', 420))  # 袈裟搭在身上，不跟着手甩
     parts += props(look)
     for item in parts:  # 肩身收窄些，和真人的头配得上；胳膊、手跟着往里
         if item[1] != 2:
