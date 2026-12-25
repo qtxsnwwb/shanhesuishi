@@ -35,7 +35,7 @@ export const smallLamps = (group: THREE.Object3D | undefined) => { for (const on
 export const AIRS: Record<Hour, Air> = {
   dawn: { high: [.20, .33, .56], mid: [.52, .60, .72], haze: [.66, .63, .62], glow: [1.30, .86, .48], sun: [1, .70, .42], power: 4.3, lit: [1.25, .92, .68], shade: [.50, .49, .56], cover: .5, env: .56, fog: .0028, bright: 1.55, hill: [.16, .19, .24] },
   day: { high: [.13, .33, .78], mid: [.40, .66, 1.02], haze: [.60, .70, .82], glow: [.92, .90, .82], sun: [1, .87, .70], power: 6.5, lit: [1.12, 1.04, .94], shade: [.56, .60, .67], cover: .5, env: .64, fog: .0012, bright: 1.6, hill: [.12, .17, .18] },
-  dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.9, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .66, fog: .0022, bright: 1.42, hill: [.10, .09, .14], soil: [[.90, 1.04, 1.16], [.76, 1.04, 1.70]] },
+  dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.9, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .66, fog: .0022, bright: 1.42, hill: [.10, .09, .14], soil: [[.88, 1.07, 1.02], [.76, 1.06, 1.48]] },
   night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.46, .64, 1], power: .8, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 1.7, fog: .0026, bright: 2.6, hill: [.004, .006, .011] },
 };
 const HEAVEN = `varying vec3 vWay; uniform vec3 uSun, uHaze, uGlow, uHigh, uMid, uDisc, uLit, uShade; uniform float uCover, uPlain;
