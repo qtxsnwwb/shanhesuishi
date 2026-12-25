@@ -14,7 +14,7 @@ export const BAKE = { on: false };
 export const BAKED = {
   /** 天光：第一个数是平均，后三个是朝东、朝上、朝南各多亮。1 是空旷的地方。 */ uBakeSky: { value: null as THREE.Data3DTexture | null }, /** 早、中、晚太阳反光各一份，第四份是灯笼。 */ uBakeWarm: { value: null as THREE.Data3DTexture | null }, /** 细图：天光、这一层多高、灯笼。 */ uBakeFloor: { value: null as THREE.Texture | null },
   uBakeLow: { value: new THREE.Vector3() }, uBakeStep: { value: new THREE.Vector3(1, 1, 1) }, uBakeAt: { value: new THREE.Vector4(0, 0, 1, 1) }, uBakeHigh: { value: new THREE.Vector2(0, 1) },
-  uBakePick: { value: new THREE.Vector3() }, uBakeSun: { value: new THREE.Color() }, uBakeLamp: { value: new THREE.Color() }, uBakeLeast: { value: .1 },
+  uBakePick: { value: new THREE.Vector3() }, uBakeSun: { value: new THREE.Color() }, uBakeLamp: { value: new THREE.Color() }, uBakeLeast: { value: .24 },
 };
 /** 像素里的几段。layer 是「这一点就在走路那一层上」。 */
 export const BAKE_PIXEL = `uniform sampler3D uBakeSky, uBakeWarm; uniform sampler2D uBakeFloor; uniform vec3 uBakeLow, uBakeStep, uBakePick, uBakeSun, uBakeLamp; uniform vec4 uBakeAt; uniform vec2 uBakeHigh; uniform float uBakeLeast; vec4 bakeA; vec3 bakeW, bakeF; float bakeLayer;
