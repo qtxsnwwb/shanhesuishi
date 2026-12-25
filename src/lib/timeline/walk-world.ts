@@ -8,6 +8,7 @@ import { detail, hasBuild, makeDetails, parts as bits, useBuild, type Build } fr
 import { landMap } from './walk-land';
 import { richPaints, type Skins } from './walk-skin';
 import { towerHouse, type Tower } from './walk-tower';
+import { areaTest, isClosed, leftOf, remember, type Area } from './walk-precinct';
 import { makeTraffic } from './walk-traffic';
 import { hasProps, luckAt, makeFine, pieces, setProp, useProps, type Fine, type Props } from './walk-props';
 import { growTrees, leafPaints, tuftShape as grownTuft } from './walk-trees';
@@ -48,6 +49,8 @@ export type WalkWorld = { /** 有名字的店。 */ signs?: Signed[];
   streams: Array<{ line: Point[]; half: number }>; lakes: Point[][];
   /** 是不是在城里。 */
   inside: (x: number, z: number) => boolean;
+  /** 这一点是什么地方：宫里、寺庙、集市、坊里……街上是 null。 */
+  area: (x: number, z: number) => Area | null; /** 荒废的年代，街上剩几成人。 */ left: number; /** fronts 里哪些是摊子。 */ stalls: WalkWorld['fronts'];
   /** 街道比正南正北斜多少。 */
   lean: number;
   paints: Record<Paint, THREE.Material>;
@@ -101,6 +104,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const zones = city.zones.filter((zone) => isLive(zone, step)).map((zone) => { const ring = zoneRing(zone).map(toWalk).map((p) => (zone.kind === 'water' ? spill(p, 16, 700) : p)); const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); return { zone, ring, frame: frameOf(ring), box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
   type Live = (typeof zones)[number];
   const waters: Point[][] = []; const waterBox: number[][] = [];
+  const zoned = areaTest(city, step);
   const waterTest: Array<(x: number, z: number) => boolean> = []; const pool = (ring: Point[]) => { const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); waters.push(ring); waterTest.push(ringTest(ring)); waterBox.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]); };
   zones.filter(({ zone }) => zone.kind === 'water').forEach(({ ring }) => pool(ring));
   const inWater = (x: number, z: number) => waters.some((_ring, i) => x > waterBox[i][0] && x < waterBox[i][2] && z > waterBox[i][1] && z < waterBox[i][3] && waterTest[i](x, z));
@@ -706,7 +710,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     }
     if (dug) suburb({ city, step, era, small: rich?.small ?? true, blocks, runs, box: [bx, by, bw, bh], plan: dug, start, plot, wide: (x, z) => { const key = `${Math.floor(x / 420)},${Math.floor(z / 420)}`; if (!vast.has(key)) vast.set(key, fresh()); return vast.get(key)!; }, spare, rings: live, zones: zones.filter(({ zone }) => !zone.back && zone.kind !== 'bridge').map(({ ring }) => ring), waters, rivers, gates: heavyDoors.map(({ at }) => at), axis, lane, nearRiver, inWater, grow, cottage, bare: (ring) => trodden.push(ring), lay, signs: stood, fronts, box1: shapes.box });
   }
-  const stalls = other ? [] : makeTraffic({ era, markets: zones.filter(({ zone }) => zone.kind === 'market').map(({ frame }) => frame), axis, lane, fronts, gates: heavyDoors.map(({ at }) => at), start, blocks, plot, level: (x, z, r) => !nearRiver(x, z, r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => slope(x + a, z + b) < .05 && !inWater(x + a, z + b) && !deckAt(x + a, z + b)) });
+  const stalls = other ? [] : makeTraffic({ era, closed: (x, z) => isClosed(zoned(x, z)) || zoned(x, z) === 'temple', markets: zones.filter(({ zone }) => zone.kind === 'market').map(({ frame }) => frame), axis, lane, fronts, gates: heavyDoors.map(({ at }) => at), start, blocks, plot, level: (x, z, r) => !nearRiver(x, z, r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => slope(x + a, z + b) < .05 && !inWater(x + a, z + b) && !deckAt(x + a, z + b)) });
   const signs = hangSigns((walk.signs ?? []).filter((item) => isLive(item, step)), fronts, blocks, plot); if (signs.mesh) group.add(signs.mesh); fronts.push(...stalls);
   // 灯笼白天也挂着；到夜里由 walk-life 点亮。
   if (hasProps() && lamps.length) { const chunk = fresh(); lamps.forEach(([x, y, z]) => setProp(chunk, 'lantern', place(x, y, z))); }
@@ -728,7 +732,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const beneath = (x: number, z: number, feet: number) => Boolean(onBridge(x, z)) && feet < height(x, z) - STEP && water(x, z);
   return {
     group, blocks, signs: [...signs.list, ...stood], runs, bridges, rooms, towers, fronts, lamps, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
-    streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
+    stalls, left: leftOf(city, step), area: remember((x, z) => zoned(x, z) ?? (other ? null : !floors.some((ring) => inRing(ring, x, z)) ? 'country' : rivers.some(({ line, half, box }) => half > 2 && inBox(box, x, z, 12) && lineGap(line, x, z) < half + 10) ? 'dock' : null)), streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
     wet: (x, z) => !onBridge(x, z) && water(x, z), water, height, climb,
     ground: (x, z, feet) => (beneath(x, z, feet) ? 0 : Math.max(height(x, z), curb(x, z))),
     ways: climbs, above: (x, z, feet) => (beneath(x, z, feet) ? height(x, z) - .35 : Infinity),

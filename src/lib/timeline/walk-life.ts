@@ -6,14 +6,33 @@ import { waterAt, type Dress, type Point } from './city-model';
 import { bare, hue, makePerson, massed, seeded } from './walk-parts';
 import type { WalkWorld } from './walk-world';
 import { hasProps, luckAt, pieces } from './walk-props';
-import { makeCrowd, type Cast } from './walk-people';
+import { makeCrowd, type Cast, type Folk } from './walk-people';
+import { isClosed, mayEnter, whoIn, type Area, type Court } from './walk-precinct';
 
-type Kind = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder';
+type Kind = Folk;
 /** 平民多穿素色、褐色、青蓝；守门的一色。 */
-const ROBES: Record<Kind, number[]> = {
+const ROBES: Record<Exclude<Kind, Court>, number[]> = {
   man: [0x8d7350, 0x6b6658, 0x5f7079, 0xa08a62, 0x7c5a44, 0x55604c, 0xb3a68a],
   woman: [0xa8584a, 0x7f8f6a, 0xb98a4c, 0x6d7f92, 0xc3a58c, 0x8a5a6a],
-  porter: [0x9a8258, 0x75694f, 0x86745a], guard: [0x4b3a34], monk: [0xa8742f, 0x8c6a3c, 0x6f6a5e], elder: [0x7d7766, 0x6e5f4c, 0x8a8f86],
+  porter: [0x9a8258, 0x75694f, 0x86745a], guard: [0x4b3a34], farmer: [0x8a7a58, 0x6f7a6a, 0x7a6a50, 0x9a8c6c], monk: [0xa8742f, 0x8c6a3c, 0x6f6a5e], elder: [0x7d7766, 0x6e5f4c, 0x8a8f86],
+};
+/** 宫里人：百官按品级分色（唐宋紫、绯、绿、青，明绯、青、绿，汉魏多穿黑和深红）；唐朝内侍多穿黄衣。同一朝的宫女穿一样的。 */
+type Shades = Record<Dress, number[]>;
+const COURT_ROBES: Record<Court, Shades> = {
+  official: { han: [0x2f2a28, 0x6b2a26, 0x2f2a28], jin: [0x2f2a28, 0x6b2a26, 0x4a5a52], tang: [0x5a3460, 0x9a3a2a, 0x4a6a44, 0x3f6478], song: [0x5a3460, 0x9a3a2a, 0x4a6a44], yuan: [0x4f3560, 0x8c3a2c, 0x4a6a44], ming: [0x9c2f26, 0x33507a, 0x3f6a48] },
+  eunuch: { han: [0x5a4a3a, 0x3f3a36], jin: [0x4f5a50, 0x3f3a36], tang: [0xb58f3f, 0xa9853c, 0x5f7050], song: [0x6a5a78, 0x5c6a58], yuan: [0x5c6a58, 0x6a4a3a], ming: [0x34507a, 0x7c2f2a, 0x34507a] },
+  maid: { han: [0x9a5a48], jin: [0x8f8a5c], tang: [0x7f9c74], song: [0xb98f8a], yuan: [0x8f7a9a], ming: [0x7a94a8] },
+  consort: { han: [0x7a2f3a, 0x5a4a78], jin: [0x7a2f3a, 0x3f6a62], tang: [0xc4682f, 0x4f7a5a, 0x7a4a80], song: [0xb0525a, 0x4a7a7a, 0x7a5a8a], yuan: [0x9c2f2a, 0x2f5a78], ming: [0x9c2f34, 0x2f5a70, 0x6a3f78] },
+  warden: { han: [0x7a2a22], jin: [0x7a2a22], tang: [0x8a2f22], song: [0x2f4a68], yuan: [0x2f4a68], ming: [0x9a2a20] }, student: { han: [0x4f6f78], jin: [0x4f6f78], tang: [0xb8b4a4], song: [0xc2bdae], yuan: [0xa8a898], ming: [0x5a7f98] },
+};
+const robesOf = (kind: Kind, dress: Dress) => (kind in COURT_ROBES ? COURT_ROBES[kind as Court][dress] : ROBES[kind as Exclude<Kind, Court>]);
+/** 没有 Blender 模型时，方块人照谁的样子画。 */
+const PLAIN: Partial<Record<Kind, Kind>> = { warden: 'guard', maid: 'woman', consort: 'woman', farmer: 'man' };
+const PACE: Partial<Record<Kind, number>> = { porter: 1.5, elder: .7, consort: .62, official: .95, warden: 1.05, eunuch: 1.1, maid: .95 };
+/** 后头跟几个人：巡逻的侍卫四人一队，妃嫔带着宫女、内侍。 */
+const TRAIN: Partial<Record<Kind, (luck: number) => Kind[]>> = {
+  monk: (luck) => (luck < .4 ? ['monk', 'monk'] : luck < .55 ? ['monk'] : []),
+  warden: (luck) => (luck < .7 ? ['warden', 'warden', 'warden'] : []), consort: (luck) => (luck < .5 ? ['maid', 'maid', 'eunuch'] : ['maid', 'maid', 'maid', 'eunuch']), maid: (luck) => (luck < .3 ? ['maid', 'maid', 'maid'] : luck < .55 ? ['maid'] : []), eunuch: (luck) => (luck < .25 ? ['eunuch'] : []), official: (luck) => (luck < .2 ? ['official'] : []),
 };
 const SKIN = 0xe0b48c;
 const colored = (geometry: THREE.BufferGeometry, hex: number, swing = 0, pivot = 0) => {
@@ -23,7 +42,7 @@ const colored = (geometry: THREE.BufferGeometry, hex: number, swing = 0, pivot =
   return g;
 };
 /** 一种人拆成两块：袍子（每人一个颜色）和其余（肤色、头发、鞋、担子）。 */
-function shapeOf(kind: Kind, dress: Dress) {
+function shapeOf(real: Kind, dress: Dress) { const kind = PLAIN[real] ?? real;
   const model = makePerson(dress, .5); model.group.updateMatrixWorld(true); const robe: THREE.BufferGeometry[] = []; const rest: THREE.BufferGeometry[] = [];
   model.body.traverse((part) => {
     if (!(part instanceof THREE.Mesh)) return; const color = (part.material as THREE.MeshStandardMaterial).color.getHex(); let up: THREE.Object3D | null = part; while (up && up.userData.swing === undefined) up = up.parent;
@@ -70,12 +89,12 @@ function boatShapes() {
   return mergeGeometries([colored(hull, 0x6b4a2e), colored(deck, 0x8f6c44), colored(cover, 0xa58a55), colored(pole, 0x7a5a36)].map((g) => { g.deleteAttribute('swing'); return g; }))!;
 }
 
-type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number };
+type Walker = { kind: Kind; x: number; z: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; y: number; /** 跟着谁走、排第几。 */ lead?: Walker; rank?: number; /** 要去哪家铺子跟前，到了脸朝哪。 */ goal?: { x: number; z: number; way: number }; /** 在这儿算什么人：守店的、香客、买东西的；不写就按样子算。 */ as?: 'shop' | 'pilgrim' | 'buyer'; /** 领头的走过的路，每半米记一处。 */ trail?: Point[]; moving?: boolean };
 type Boat = { x: number; z: number; turn: number; phase: number; size: number; /** 新零件里的哪一种船。 */ model?: 'skiff' | 'ferry' | 'barge'; path?: { line: Point[]; from: number; to: number; at: number; way: 1 | -1 } };
-export type Met = { kind: Kind; /** 是哪一个人：同一个人走开再回来还是他。 */ who: object; shop: boolean; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
-export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
+export type Met = { kind: Kind; /** 是哪一个人：同一个人走开再回来还是他。 */ who: object; as: Kind | 'shop' | 'pilgrim' | 'buyer'; x: number; z: number; y: number; /** 停下来，转过脸说一会儿话。 */ stay: (me: { x: number; z: number }) => void };
+export type Life = { group: THREE.Group; /** 街上有谁、站在哪、脸朝哪（测试用）。 */ folks: () => Array<{ kind: Kind; x: number; z: number; way: number; as?: string; led: boolean }>; /** 面前三米以内的人。 */ meet: (x: number, z: number, face: number, foot: number) => Met | null; /** 游到船边会被船身挡开：返回该站的地方。 */ fend: (x: number, z: number) => [number, number]; /** 镜头是不是撞进了船里。 */ hull: (x: number, y: number, z: number) => boolean; /** 身边二十来米有几个人，声音用。 */ crowd: () => number; update: (dt: number, now: number, me: { x: number; z: number }, busy: number) => void; /** 点灯：gates 城门的，homes 店铺人家的。 */ night: (gates: boolean, homes: boolean) => void; dispose: () => void };
 
-export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Array<'monk' | 'elder'> = [], /** Blender 做的人；没下载成就用原来的方块人。 */ people: Cast | null = null): Life {
+export function makeLife(world: WalkWorld, dress: Dress, most: number, still: boolean, also: Kind[] = [], /** Blender 做的人；没下载成就用原来的方块人。 */ people: Cast | null = null): Life {
   const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard', ...also];
   const group = new THREE.Group(); const random = seeded(3511); const { blocks } = world; const own: Array<{ dispose: () => void }> = [];
   const [robeMat, restMat, boatMat] = [gaitMaterial(true), gaitMaterial(false), new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, side: THREE.DoubleSide })]; own.push(robeMat, restMat, boatMat);
@@ -89,54 +108,113 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   // ---- 人 ----
   const walkers: Walker[] = []; const DIRS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
   const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z);
+  /** 老百姓不进宫，宫里人不上街。 */
+  const may = (kind: Kind, x: number, z: number) => mayEnter(kind, world.area(x, z));
   /** 往一个方向能走多远。 */
-  const reach = (x: number, z: number, way: number, most1 = 14) => { let d = 1; while (d < most1 && open(x + Math.sin(way) * d, z + Math.cos(way) * d) && world.climb(x + Math.sin(way) * (d - 1), z + Math.cos(way) * (d - 1), x + Math.sin(way) * d, z + Math.cos(way) * d)) d += 1; return d - 1; };
+  const reach = (x: number, z: number, way: number, most1 = 14, kind?: Kind) => { let d = 1; while (d < most1 && (!kind || may(kind, x + Math.sin(way) * d, z + Math.cos(way) * d)) && open(x + Math.sin(way) * d, z + Math.cos(way) * d) && world.climb(x + Math.sin(way) * (d - 1), z + Math.cos(way) * (d - 1), x + Math.sin(way) * d, z + Math.cos(way) * d)) d += 1; return d - 1; };
   const steer = (one: Walker, back = false) => {
     let [best, score] = [one.way + Math.PI, back ? 2 : 0];
-    for (const dir of DIRS) { const way = dir + world.lean; const same = Math.cos(way - one.way); if (!back && same < -.8) continue; const far = reach(one.x, one.z, way) + random() * 5 + same * 2 - (Math.round(dir / (Math.PI / 4)) % 2 ? 4 : 0); if (far > score) { score = far; best = way; } }
+    for (const dir of DIRS) { const way = dir + world.lean; const same = Math.cos(way - one.way); if (!back && same < -.8) continue; const far = reach(one.x, one.z, way, 14, one.kind) + random() * 5 + same * 2 - (Math.round(dir / (Math.PI / 4)) % 2 ? 4 : 0); if (far > score) { score = far; best = way; } }
     one.way = best;
   };
-  const drop = (me: { x: number; z: number }, near: number): Walker | null => {
-    for (let k = 0; k < 14; k += 1) {
-      const extra = also.find(() => random() < .11); const kind: Kind = extra ?? (random() < .42 ? 'man' : random() < .62 ? 'woman' : 'porter'); let [x, z] = [0, 0]; const close = fronts.filter(([sx, sz]) => { const d = Math.hypot(sx - me.x, sz - me.z); return d > near && d < 72; });
-      if (close.length > 3 && random() < .72) { const [sx, sz, turn] = close[Math.floor(random() * close.length)]; const out = 2.6 + random() * 3; x = sx + Math.sin(turn) * out + (random() - .5) * 4; z = sz + Math.cos(turn) * out + (random() - .5) * 4; }
-      else if (random() < .75) { const way = Math.floor(random() * 4) * (Math.PI / 2) + world.lean; const long = reach(me.x, me.z, way, 72); if (long < near + 4) continue; const r = near + random() * (long - near); const off = (random() - .5) * 16; x = me.x + Math.sin(way) * r + Math.cos(way) * off; z = me.z + Math.cos(way) * r - Math.sin(way) * off; }
-      else { const a = random() * Math.PI * 2; const r = near + random() * (72 - near); x = me.x + Math.cos(a) * r; z = me.z + Math.sin(a) * r; if (!world.inside(x, z)) continue; }
-      if (!open(x, z, .7)) continue;
-      const one: Walker = { kind, x, z, way: 0, speed: kind === 'porter' ? 1.5 : kind === 'elder' ? .7 : 1 + random() * .5, phase: random() * 6, pause: random() < .25 && kind !== 'porter' ? 3 + random() * 9 : 0, look: random(), color: Math.floor(random() * 99), size: (kind === 'woman' ? .93 : 1) * (.95 + random() * .09), fixed: false, y: 0 };
-      one.way = DIRS[Math.floor(random() * 8)] + world.lean; steer(one, true); if (reach(x, z, one.way, 9) < 7) continue; one.y = world.height(x, z); return one;
-    }
-    return null;
+  const WOMEN: Kind[] = ['woman', 'maid', 'consort']; const have = (kind: Kind) => KINDS.includes(kind); const GAP = 1.15; const pickOne = <T>(list: T[]) => list[Math.floor(random() * list.length)];
+  const make = (kind: Kind, x: number, z: number, way: number, pause = 0): Walker => ({ kind, x, z, way, speed: PACE[kind] ?? 1 + random() * .4, phase: random() * 6, pause, look: random(), color: Math.floor(random() * 99), size: (WOMEN.includes(kind) ? .93 : 1) * (.95 + random() * .08), fixed: false, y: world.height(x, z) });
+  /** 给领头的配上后头跟着的人，一开始就在身后排好；后头地方不够就少跟几个。 */
+  const follow = (lead: Walker, area: Area | null): Walker[] => {
+    const behind = lead.kind === 'monk' && area === null ? [] : TRAIN[lead.kind]?.(random()) ?? []; if (!behind.length) return []; const room = reach(lead.x, lead.z, lead.way + Math.PI, 7, lead.kind); const back = (d: number): Point => [lead.x - Math.sin(lead.way) * d, lead.z - Math.cos(lead.way) * d];
+    const line = behind.filter((kind, i) => have(kind) && (i + 1) * GAP < room); if (!line.length) return []; lead.pause = 0; lead.trail = Array.from({ length: Math.ceil((line.length * GAP) / .5) + 2 }, (_, i) => back(i * .5));
+    return line.map((kind, i) => { const [x, z] = back((i + 1) * GAP); return { ...make(kind, x, z, lead.way), ...(kind === 'warden' ? { phase: lead.phase } : {}), lead, rank: i + 1, moving: true }; });
   };
-  const fronts = world.fronts; let guards: Walker[] = []; let guardAt = [1e9, 0]; let tick = 0; let busyNow = 1; let nearby = 0; let filled = false;
+  /** 跟着的人走领头人走过的路，不会穿墙。 */
+  const trailing = (one: Walker, dt: number) => {
+    const lead = one.lead!; const path = lead.trail!; const at = one.rank! * GAP; const first = Math.hypot(lead.x - path[0][0], lead.z - path[0][1]); const k = Math.max(0, (at - first) / .5); const i = Math.min(path.length - 2, Math.floor(k)); const [a, b] = [path[i], path[i + 1]]; const t = Math.min(1, k - i); let [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const near = Math.hypot(x - lead.x, z - lead.z); if (near < .8) { const [sx, sz] = [Math.cos(lead.way), -Math.sin(lead.way)]; const out = .8 - near; if (open(x + sx * out, z + sz * out, .3)) { x += sx * out; z += sz * out; } } // 领头的掉头往回走，让到一边
+    const [dx, dz] = [x - one.x, z - one.z]; const gone = Math.hypot(dx, dz); const most1 = 2.2 * dt; const go = gone > most1 && gone < 4 ? most1 / gone : 1; one.x += dx * go; one.z += dz * go; one.moving = lead.pause <= 0 && gone > .002; if (one.moving) { one.phase += Math.min(gone, most1) * 2.5; const want = Math.atan2(dx, dz); one.way += Math.atan2(Math.sin(want - one.way), Math.cos(want - one.way)) * Math.min(1, dt * 6); }
+    one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
+  };
+
+  // ---- 店家和买家 ----
+  const fronts = world.fronts; const stalls = new Set(world.stalls); type Front = (typeof fronts)[number]; let shops: Front[] = []; let keepers: Walker[] = []; const kept = new Map<Front, Walker | null>();
+  const tooClose = (x: number, z: number, gap: number, self?: Walker) => [...walkers, ...keepers].some((one) => one !== self && (Math.abs(one.x - x) < gap && Math.hypot(one.x - x, one.z - z) < gap || Boolean(one.goal && Math.hypot(one.goal.x - x, one.goal.z - z) < gap)));
+  /** 谁家的铺子有人守着：站在门边朝外，门口有柜台的站在柜台后头，摆摊的站在摊子后头。 */
+  const keeperOf = (front: Front): Walker | null => {
+    if (!kept.has(front)) { const [x, z, turn] = front; const luck = luckAt(x, z, 9.3); let found: Walker | null = null;
+      if (luck < .64) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop' }; break; }
+      kept.set(front, found); }
+    return kept.get(front)!;
+  };
+  const SHOPPERS: Kind[] = ['man', 'woman', 'elder'];
+  /** 站在这家跟前看货，脸朝里。 */
+  const before = ([x, z, turn]: Front) => { const out = 1.9 + random() * .7; const side = (random() - .5) * 2; return { x: x + Math.sin(turn) * out + Math.cos(turn) * side, z: z + Math.cos(turn) * out - Math.sin(turn) * side, way: turn + Math.PI + (random() - .5) * .5 }; };
+  const straight = (one: Walker, x: number, z: number) => { const far = Math.hypot(x - one.x, z - one.z); const [ux, uz] = [(x - one.x) / far, (z - one.z) / far]; return reach(one.x, one.z, Math.atan2(ux, uz), Math.ceil(far) + 1, one.kind) >= Math.floor(far) && open(x, z, .4); };
+  /** 去附近另一家看看；路不通就算了。 */
+  const visit = (one: Walker) => { if (!shops.length) return false; for (let k = 0; k < 5; k += 1) { const front = pickOne(shops); const far = Math.hypot(front[0] - one.x, front[1] - one.z); if (far < 3 || far > 20) continue; const goal = before(front); if (tooClose(goal.x, goal.z, .8, one) || !straight(one, goal.x, goal.z)) continue; one.goal = goal; one.way = Math.atan2(goal.x - one.x, goal.z - one.z); return true; } return false; };
+  /** 歇够了，接着干什么。 */
+  const goOn = (one: Walker) => { if (SHOPPERS.includes(one.kind) && random() < .8 && visit(one)) return; steer(one, !one.trail); };
+
+  // ---- 按地方安排人 ----
+  /** 站着说话的有多少。 */
+  const CHAT: Partial<Record<Area | 'street', number>> = { ward: .5, street: .16, office: .4, front: .3, school: .55, yard: .2, temple: .16, park: .35, inner: .22, garden: .25, altar: .4, country: .12 };
+  const TALKERS: Kind[] = ['man', 'woman', 'elder', 'official', 'student', 'maid', 'eunuch', 'monk', 'farmer'];
+  const drop = (me: { x: number; z: number }, near: number): Walker[] => {
+    for (let k = 0; k < 14; k += 1) {
+      let [x, z] = [0, 0]; let front: Front | null = null; const close = shops.filter(([sx, sz]) => { const d = Math.hypot(sx - me.x, sz - me.z); return d > near && d < 72; });
+      if (close.length > 3 && random() < .62) { front = pickOne(close); ({ x, z } = before(front)); }
+      else if (random() < .75) { const way = Math.floor(random() * 4) * (Math.PI / 2) + world.lean; const long = reach(me.x, me.z, way, 72); if (long < near + 4) continue; const r = near + random() * (long - near); const off = (random() - .5) * 16; x = me.x + Math.sin(way) * r + Math.cos(way) * off; z = me.z + Math.cos(way) * r - Math.sin(way) * off; }
+      else { const a = random() * Math.PI * 2; const r = near + random() * (72 - near); x = me.x + Math.cos(a) * r; z = me.z + Math.sin(a) * r; }
+      if (!open(x, z, front ? .4 : .7) || tooClose(x, z, 1)) continue; const area = world.area(x, z); const kind = whoIn(area, random(), have); const shopper = SHOPPERS.includes(kind);
+      const one = make(kind, x, z, pickOne(DIRS) + world.lean, kind === 'porter' ? 0 : random() < .2 ? 3 + random() * 9 : 0); if (shopper && kind !== 'elder') one.as = area === 'temple' || (area === 'fair' && random() < .5) ? 'pilgrim' : front || area === 'market' || area === 'fair' ? 'buyer' : undefined;
+      if (front && shopper) { one.way = front[2] + Math.PI; one.pause = 3 + random() * 14; return [one]; }
+      steer(one, true); if (reach(x, z, one.way, 9, kind) < 7) continue;
+      if (shopper && (area === 'temple' || area === 'fair') && random() < .55) { one.way = Math.PI + world.lean * .5; one.pause = 7 + random() * 15; return [one]; } // 朝着大殿站一会儿
+      if (TALKERS.includes(kind) && random() < (CHAT[area ?? 'street'] ?? 0)) { // 两个人面对面说话
+        const way = random() * Math.PI * 2; const [px, pz] = [x + Math.sin(way) * 1.05, z + Math.cos(way) * 1.05]; let other: Kind = kind; if (shopper) for (let q = 0; q < 6; q += 1) { const next = whoIn(area, random(), have); if (SHOPPERS.includes(next)) { other = next; break; } }
+        if (open(px, pz, .4) && may(other, px, pz)) { one.way = way; one.pause = 12 + random() * 26; const mate = make(other, px, pz, way + Math.PI, one.pause + random() * 3); mate.as = one.as; return [one, mate]; }
+      }
+      if (kind === 'farmer' && random() < .45) one.pause = 8 + random() * 24;
+      return [one, ...follow(one, area)];
+    }
+    return [];
+  };
+  let guards: Walker[] = []; let guardAt = [1e9, 0]; let shopAt = [1e9, 0]; let tick = 0; let busyNow = 1; let nearby = 0; let filled = false;
   const matrix = new THREE.Matrix4(); const spin = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const color = new THREE.Color(); const [pos, scale] = [new THREE.Vector3(), new THREE.Vector3()];
+  /** 清静的地方人少些。 */
+  const CALM: Partial<Record<Area, number>> = { country: .6, ward: .85, temple: .9, altar: .7, store: .8, sealed: .5, office: 1.1, front: 1.25, inner: 1.2, garden: 1.1, yard: 1.15 };
+  const everyone = () => [...walkers, ...keepers, ...guards];
   const moveAll = (dt: number, me: { x: number; z: number }) => {
     tick += 1;
-    // 门口的兵：离得近的门才站。
-    if (Math.hypot(guardAt[0] - me.x, guardAt[1] - me.z) > 20) { guardAt = [me.x, me.z]; guards = world.posts.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 95).slice(0, 14).map(([x, z, turn]) => ({ kind: 'guard', x, z, way: turn, speed: 0, phase: 0, pause: 1e9, look: 0, color: 0, size: 1.03, fixed: true, y: world.height(x, z) })); }
-    const crowded = fronts.reduce((sum, [x, z]) => sum + Number(Math.hypot(x - me.x, z - me.z) < 60), 0); const want = Math.round(Math.min(most - 14, (22 + crowded * 1.5) * busyNow));
-    for (let i = walkers.length - 1; i >= 0; i -= 1) if (Math.hypot(walkers[i].x - me.x, walkers[i].z - me.z) > 88) walkers.splice(i, 1);
-    if (walkers.length > want) walkers.splice(want); let tries = filled ? 2 : 200; while (walkers.length < want && tries > 0) { tries -= 1; const one = drop(me, filled ? 42 : 7); if (one) walkers.push(one); } filled = true;
-    nearby = 0;
+    // 门口的兵：离得近的门才站；宫门、衙门口的是侍卫。
+    if (Math.hypot(guardAt[0] - me.x, guardAt[1] - me.z) > 20) { guardAt = [me.x, me.z]; guards = world.left < .35 ? [] : world.posts.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 95).slice(0, 14).map(([x, z, turn]) => ({ ...make(have('warden') && [9, -9].some((out) => isClosed(world.area(x + Math.sin(turn) * out, z + Math.cos(turn) * out))) ? 'warden' : 'guard', x, z, turn, 1e9), size: 1.03, color: 0, look: 0, fixed: true })); }
+    // 附近的铺子，和守着铺子的人；夜禁关了门就没人守。
+    if (Math.hypot(shopAt[0] - me.x, shopAt[1] - me.z) > 10) { shopAt = [me.x, me.z]; const far = (front: Front) => Math.hypot(front[0] - me.x, front[1] - me.z); shops = fronts.filter((front) => far(front) < 80 && !isClosed(world.area(front[0], front[1]))); keepers = busyNow < .3 ? [] : [...shops].sort((a, b) => far(a) - far(b)).slice(0, Math.min(60, most)).map(keeperOf).filter((one): one is Walker => Boolean(one)).slice(0, Math.min(20, Math.round(most * .2 * Math.sqrt(world.left)))); }
+    const crowded = shops.reduce((sum, [x, z]) => sum + Number(Math.hypot(x - me.x, z - me.z) < 60), 0); const here = world.area(me.x, me.z); const want = Math.round(Math.min(most - 14, (22 * (here ? CALM[here] ?? 1 : 1) + crowded * 1.15) * world.left * (isClosed(here) ? Math.max(.75, busyNow) : busyNow))); /* 宫里夜里也有人当值 */
+    for (let i = walkers.length - 1; i >= 0; i -= 1) if (Math.hypot(walkers[i].x - me.x, walkers[i].z - me.z) > (walkers[i].lead ? 999 : 88)) walkers.splice(i, 1);
+    if (walkers.length > want + 5) walkers.splice(want); for (let i = walkers.length - 1; i >= 0; i -= 1) if (walkers[i].lead && !walkers.includes(walkers[i].lead!)) walkers.splice(i, 1); let tries = filled ? 2 : 200; while (walkers.length < want && tries > 0) { tries -= 1; walkers.push(...drop(me, filled ? 42 : 7)); } filled = true;
+    nearby = 0; const all = everyone();
     walkers.forEach((one, i) => {
-      const gap = Math.hypot(one.x - me.x, one.z - me.z); if (gap < 22) nearby += 1;
-      if (one.pause > 0) { one.pause -= dt; if (one.pause <= 0) steer(one, true); return; }
+      const gap = Math.hypot(one.x - me.x, one.z - me.z); if (gap < 22) nearby += 1; if (one.lead) { trailing(one, dt); return; }
+      if (one.pause > 0) { one.pause -= dt; if (one.pause <= 0) goOn(one); return; }
+      if (one.goal) { const [gx, gz] = [one.goal.x - one.x, one.goal.z - one.z]; if (Math.hypot(gx, gz) < .3) { one.way = one.goal.way; one.goal = undefined; one.pause = 5 + random() * 14; return; } one.way = Math.atan2(gx, gz); }
       const [dx, dz] = [Math.sin(one.way), Math.cos(one.way)];
-      if ((tick + i) % 5 === 0) { // 隔几帧看一次前面
-        if (reach(one.x, one.z, one.way, 3) < 2) steer(one);
-        else if (random() < .006) steer(one, true); else if (random() < .004 && one.kind !== 'porter') { one.pause = 2 + random() * 7; return; }
+      if (!one.goal && (tick + i) % 5 === 0) { // 隔几帧看一次前面
+        if (reach(one.x, one.z, one.way, 3, one.kind) < 2) steer(one);
+        else if (one.kind === 'porter') { if (random() < .001) steer(one); }
+        else if (one.as === 'buyer' && random() < .03 && visit(one)) return;
+        else if (random() < .006) steer(one, !one.trail); else if (random() < .004) { one.pause = 2 + random() * 7; return; }
       }
-      let side = 0; if (gap < 1.5) side = Math.sign((one.x - me.x) * dz - (one.z - me.z) * dx) || 1; // 碰到小人就侧身让开
+      // 迎面碰到小人或别的行人，侧身让开。
+      let side = 0; const dodge = (x: number, z: number, room: number) => { const [ox, oz] = [x - one.x, z - one.z]; if (Math.abs(ox) > room || Math.abs(oz) > room || ox * dx + oz * dz < 0 || Math.hypot(ox, oz) > room) return; side = Math.sign(oz * dx - ox * dz) || 1; }; for (const other of all) if (other !== one && other.lead !== one) dodge(other.x, other.z, .95); dodge(me.x, me.z, 1.5); if (gap < 1.5 && !side) side = Math.sign((one.x - me.x) * dz - (one.z - me.z) * dx) || 1;
       const [nx, nz] = [one.x + (dx + dz * side * 1.2) * one.speed * dt, one.z + (dz - dx * side * 1.2) * one.speed * dt];
-      if (open(nx, nz, .35) && world.climb(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; one.phase += one.speed * dt * 2.5; } else steer(one);
+      if (open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; steer(one); }
       one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
     });
   };
+  const robeFor = (one: Walker) => { const robes = robesOf(one.kind, dress); return robes[one.color % robes.length]; };
   const draw = (me: { x: number; z: number }) => {
-    let n = 0; [...walkers, ...guards].forEach((one) => { shadow.setMatrixAt(n, matrix.makeTranslation(one.x, one.y + .03, one.z)); n += 1; }); shadow.count = n; shadow.instanceMatrix.needsUpdate = true;
-    if (folk) { folk.draw([...walkers, ...guards].map((one) => ({ ...one, moving: one.pause <= 0, robe: ROBES[one.kind][one.color % ROBES[one.kind].length] })), me); return; } if (!cast) return;
-    const count: Record<Kind, number> = { man: 0, woman: 0, porter: 0, guard: 0, monk: 0, elder: 0 };
-    [...walkers, ...guards].forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); const robes = ROBES[one.kind]; pair[0].setColorAt(i, color.setHex(robes[one.color % robes.length])); gait.setXY(i, one.phase, one.pause > 0 ? 0 : 1); });
+    let n = 0; everyone().forEach((one) => { shadow.setMatrixAt(n, matrix.makeTranslation(one.x, one.y + .03, one.z)); n += 1; }); shadow.count = n; shadow.instanceMatrix.needsUpdate = true;
+    if (folk) { folk.draw(everyone().map((one) => ({ ...one, moving: one.lead ? Boolean(one.moving) : one.pause <= 0, robe: robeFor(one) })), me); return; } if (!cast) return;
+    const count = Object.fromEntries(KINDS.map((kind) => [kind, 0])) as Record<Kind, number>;
+    everyone().forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); pair[0].setColorAt(i, color.setHex(robeFor(one))); gait.setXY(i, one.phase, (one.lead ? one.moving : one.pause <= 0) ? 1 : 0); });
     KINDS.forEach((kind) => { const { gait, pair } = cast[kind]; gait.needsUpdate = true; pair.forEach((mesh) => { mesh.count = count[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); });
   };
 
@@ -174,17 +252,17 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   const bulbs = Array.from({ length: most > 80 ? 5 : 3 }, () => new THREE.PointLight(0xff9f4a, 0, 15, 1.5)); let lit: typeof world.lamps = []; let dark = false; let lampAt = [1e9, 0];
   const place = (me: { x: number; z: number }) => { if (!dark || Math.hypot(lampAt[0] - me.x, lampAt[1] - me.z) < 3) return; lampAt = [me.x, me.z]; const far = (lamp: number[]) => Math.hypot(lamp[0] - me.x, lamp[2] - me.z); const close = lit.filter((lamp) => far(lamp) < 40).sort((p, q) => far(p) - far(q)); const picked: number[][] = []; for (const lamp of close) if (picked.length < bulbs.length && !picked.some((other) => Math.hypot(other[0] - lamp[0], other[2] - lamp[2]) < 7)) picked.push(lamp); bulbs.forEach((bulb, i) => { const lamp = picked[i]; bulb.intensity = lamp ? 34 : 0; if (lamp) bulb.position.set(lamp[0], lamp[1] - .1, lamp[2]); }); };
   // 人脚下的一团影子。
-  const shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.4, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false }), most + 14); shadow.count = 0; shadow.frustumCulled = false; group.add(shadow); own.push(shadow, shadow.geometry, shadow.material as THREE.Material);
+  const shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.4, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: .3, depthWrite: false }), most + 44); shadow.count = 0; shadow.frustumCulled = false; group.add(shadow); own.push(shadow, shadow.geometry, shadow.material as THREE.Material);
 
   return {
-    group, crowd: () => nearby, folks: () => walkers.map(({ kind, x, z, way }) => ({ kind, x, z, way })),
+    group, crowd: () => nearby, folks: () => [...walkers, ...keepers].map(({ kind, x, z, way, as, lead }) => ({ kind, x, z, way, as, led: Boolean(lead) })),
     meet: (x, z, face, foot) => {
-      let best: { one: Walker; d: number } | null = null; for (const one of [...walkers, ...guards]) { const [dx, dz] = [one.x - x, one.z - z]; const d = Math.hypot(dx, dz); if (d > 3.2 || Math.abs(one.y - foot) > 1.2 || d >= (best?.d ?? 9) || (d > .7 && (dx * Math.sin(face) + dz * Math.cos(face)) / d < .35)) continue; best = { one, d }; }
-      if (!best) return null; const { one } = best; return { kind: one.kind, who: one, shop: one.kind !== 'guard' && one.kind !== 'porter' && fronts.some(([fx, fz]) => Math.hypot(fx - one.x, fz - one.z) < 4.2), x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) one.pause = 9; } };
+      let best: { one: Walker; d: number } | null = null; for (const one of everyone()) { const [dx, dz] = [one.x - x, one.z - z]; const d = Math.hypot(dx, dz); if (d > 3.2 || Math.abs(one.y - foot) > 1.2 || d >= (best?.d ?? 9) || (d > .7 && (dx * Math.sin(face) + dz * Math.cos(face)) / d < .35)) continue; best = { one, d }; }
+      if (!best) return null; const { one } = best; return { kind: one.kind, who: one, as: one.as ?? one.kind, x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); if (!one.fixed) (one.lead ?? one).pause = 9; } };
     },
     hull: (x, y, z) => boats.some((boat) => { const [dx, dz] = [x - boat.x, z - boat.z]; if (y > 1.6 * boat.size || Math.abs(dx) + Math.abs(dz) > 5 * boat.size) return false; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; return Math.abs(dx * c - dz * s) < 2.7 * boat.size && Math.abs(dx * s + dz * c) < boat.size; }),
     fend: (x, z) => { for (const boat of boats) { const [dx, dz] = [x - boat.x, z - boat.z]; const long = 2.5 * boat.size; const wide = .8 * boat.size + .4; if (Math.abs(dx) + Math.abs(dz) > (long + wide) * 1.5) continue; const [c, s] = [Math.cos(boat.turn), Math.sin(boat.turn)]; const [l, m] = [dx * c - dz * s, dx * s + dz * c]; const at = Math.max(-long + wide * .6, Math.min(long - wide * .6, l)); const gap = Math.hypot(l - at, m) || .01; if (gap >= wide) continue; const [pl, pm] = [at + ((l - at) / gap) * wide, (m / gap || (l === at ? 1 : 0)) * wide]; x = boat.x + pl * c + pm * s; z = boat.z - pl * s + pm * c; } return [x, z]; },
-    update: (dt, now, me, busy) => { if (busy !== busyNow) { busyNow = busy; filled = false; walkers.length = 0; } const first = !filled; if (!still || first) { moveAll(still ? .001 : dt, me); draw(me); } if (!still || first) sail(still ? 0 : dt, now, me); place(me); },
+    update: (dt, now, me, busy) => { if (busy !== busyNow) { busyNow = busy; filled = false; walkers.length = 0; shopAt = [1e9, 0]; } const first = !filled; if (!still || first) { moveAll(still ? .001 : dt, me); draw(me); } if (!still || first) sail(still ? 0 : dt, now, me); place(me); },
     night: (gates, homes) => {
       // 有灯笼零件的，灯笼纱自己发亮，原来的光球缩进笼里当灯芯；夜禁时人家的灯笼不点，城门的光球就把纱罩住。
       if (hasProps()) { (world.paints.lamp as THREE.MeshStandardMaterial).emissiveIntensity = gates && homes ? 1.5 : 0; strings.forEach(({ size }) => size(homes ? .8 : 1.08)); }

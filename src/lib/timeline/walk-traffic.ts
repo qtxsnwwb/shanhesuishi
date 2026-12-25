@@ -14,14 +14,14 @@ const HABIT: Record<Era, { pull: Beast[]; carry: Beast[]; barrow: boolean }> = {
   han: { pull: ['ox'], carry: ['horse', 'horse', 'ox'], barrow: false }, jin: { pull: ['ox'], carry: ['ox', 'horse', 'donkey'], barrow: true },
   tang: { pull: ['ox'], carry: ['horse', 'horse', 'donkey', 'camel'], barrow: true }, song: { pull: ['ox', 'donkey'], carry: ['donkey'], barrow: true }, ming: { pull: ['donkey', 'ox'], carry: ['donkey', 'donkey', 'horse'], barrow: true },
 };
-type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean };
+type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean; /** 宫里、衙门里，不停车马，不摆摊。 */ closed: (x: number, z: number) => boolean };
 
 /** 返回新摆的摊子：站在哪、朝哪边，行人会往那里凑。 */
-export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, plot, level }: Ask): Array<[number, number, number]> {
+export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, plot, level, closed }: Ask): Array<[number, number, number]> {
   const stalls: Array<[number, number, number]> = []; if (!hasProps()) return stalls; const habit = HABIT[era]; const one = <T>(list: T[], luck: number) => list[Math.floor(luck * list.length)]; const ROOM = 1.15;
   /** 顺着大街摆的长东西：两边贴树近一点不要紧，大街正中总是空的。 */
-  const along = (x: number, z: number, turn: number, back: number, front: number, r: number) => gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 25) && Math.hypot(start[0] - x, start[1] - z) > 12 && Array.from({ length: 7 }, (_, i) => -back + ((back + front) * i) / 6).every((far) => { const [px, pz] = ahead(x, z, turn, far); return blocks.free(px, pz, r) && level(px, pz, r); });
-  const clear = (x: number, z: number, r: number) => blocks.free(x, z, r + ROOM) && level(x, z, r + ROOM) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 22 + r) && Math.hypot(start[0] - x, start[1] - z) > 9 + r;
+  const along = (x: number, z: number, turn: number, back: number, front: number, r: number) => !closed(x, z) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 25) && Math.hypot(start[0] - x, start[1] - z) > 12 && Array.from({ length: 7 }, (_, i) => -back + ((back + front) * i) / 6).every((far) => { const [px, pz] = ahead(x, z, turn, far); return blocks.free(px, pz, r) && level(px, pz, r); });
+  const clear = (x: number, z: number, r: number) => !closed(x, z) && blocks.free(x, z, r + ROOM) && level(x, z, r + ROOM) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 22 + r) && Math.hypot(start[0] - x, start[1] - z) > 9 + r;
   /** 从 (x, z) 朝 turn 方向往前 far 米。 */
   const ahead = (x: number, z: number, turn: number, far: number): Point => [x + Math.sin(turn) * far, z + Math.cos(turn) * far];
   const beast = (kind: Beast, x: number, z: number, turn: number, geared = true) => { const at = place(x, 0, z, turn); const chunk = plot(x, z); setProp(chunk, kind, at); if (geared) setProp(chunk, GEAR[kind], at); const [cx, cz] = ahead(x, z, turn, .25); blocks.add(cx, cz, .8, 2.2, 1.45, turn); };

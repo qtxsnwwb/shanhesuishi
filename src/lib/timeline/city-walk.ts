@@ -19,6 +19,7 @@ import { AIRS, HOURS, LOOKS, makeSky, NIGHTS, type Hour } from './walk-sky';
 import { makeSound } from './walk-sound';
 import { makeWake } from './walk-swim';
 import { looksAt, makeTalk, type Look } from './walk-talk';
+import { peopleOf } from './walk-precinct';
 import { gatePoint, pushDoors, SHRINK, spotAt, STEP, TALL, toWalk, type Run } from './walk-space';
 import { makeGrass } from './walk-trees';
 import { makeMirror, MIRROR } from './walk-water';
@@ -139,7 +140,8 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   const sun = new THREE.DirectionalLight(0xffe3b4, 3.3); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1536 : 3072); sun.shadow.normalBias = .09; sun.shadow.bias = -.0002; scene.add(sun, sun.target);
   const dressOf = (at: number) => (Array.isArray(walk.dress) ? walk.dress[at] : walk.dress) ?? 'tang'; let dress = dressOf(step); let person: ReturnType<typeof makeHero> = makePerson(dress); scene.add(person.group); let folks: Cast | null = null; let props: Props | null = null; let build: Build | null = null; /** 虹桥不是一座城，单独有一套模型。 */ let sample: Awaited<ReturnType<typeof loadHongqiao>> = null;
   cast.hidden = weak;
-  const looksHere = (at: number) => (['monk', 'elder'] as const).filter((look) => looksAt(city.name, at, look));
+  /** 除了街上常见的几种人，这一步还要请谁来：宫里人、僧人、老人、农人。 */
+  const looksHere = (at: number) => { const kinds = peopleOf(city, at); return looksAt(city.name, at, 'monk') && !kinds.includes('monk') ? [...kinds, 'monk' as const] : kinds; };
   /** 按朝代和选的人换上一身；新人物没下载成就还是原来的小人。 */
   const dressUp = () => { person.dispose(); dress = dressOf(step); person = folks ? makeHero(folks) : makePerson(dress); scene.add(person.group); if (skins && !folks) fade(person.group); dirty = true; };
   const recast = async () => { const at = step; const got = await loadCast(dressOf(at), chooser.id, looksHere(at)); if (closed || at !== step || !got || !folks) return; folks = { ...folks, hero: heroOf(chooser.id), body: got.body, head: got.head }; dressUp(); };
@@ -191,8 +193,8 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
 
   // ---- 说话 ----
   let near: ReturnType<Life['meet']> = null; let speaking: { x: number; z: number; until: number } | null = null; let chat = makeTalk(city.name, step);
-  /** 铺子跟前的男子、妇人当店家；其余按样子来。身份头一回照面时定下，走开再回来还是他。 */
-  const lookOf = (one: NonNullable<typeof near>): Look => (one.shop && (one.kind === 'man' || one.kind === 'woman') ? 'shop' : one.kind);
+  /** 守着铺子的是店家，寺里拜佛的是香客；其余按样子来。身份头一回照面时定下，走开再回来还是他。 */
+  const lookOf = (one: NonNullable<typeof near>): Look => one.as;
   function hushTalk() { speaking = null; speech.hidden = true; dialog.classList.remove('is-talking'); }
   const talk = () => {
     if (!near || mode === 'fly') return; const one = chat.pick(near.who, lookOf(near)); if (!one) return;
@@ -202,7 +204,7 @@ export function openCityWalk(city: City, startStep: number, onClose: (step: numb
   /** 隔一小会儿看一次：跟前有没有能说话的人，话说完了没有。 */
   const listen = (now: number) => {
     if (speaking && (now > speaking.until || Math.hypot(speaking.x - me.x, speaking.z - me.z) > 7)) hushTalk();
-    near = mode === 'fly' || me.air || me.afloat || !life ? null : life.meet(me.x, me.z, view.yaw, me.foot); if (!chat.any) near = null;
+    near = mode === 'fly' || me.air || me.afloat || !life ? null : life.meet(me.x, me.z, view.yaw, me.foot); if (near && !chat.has(lookOf(near))) near = null;
     const show = Boolean(near) && !(speaking && now < speaking.until - 2500); if (show) { const text = chat.roleOf(near!.who, lookOf(near!)).called; if (call.dataset.who !== text) { call.dataset.who = text; call.replaceChildren(...(touch ? [] : [node('kbd', '', 'E')]), `和${text}说话`); } } call.hidden = !show; dialog.classList.toggle('is-near', show);
   };
   const mouth = new THREE.Vector3();
