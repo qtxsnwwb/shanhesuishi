@@ -100,7 +100,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
   const KINDS: Kind[] = ['man', 'woman', 'porter', 'guard', ...also];
   const group = new THREE.Group(); const random = seeded(3511); const { blocks } = world; const own: Array<{ dispose: () => void }> = [];
   const [robeMat, restMat, boatMat] = [gaitMaterial(true), gaitMaterial(false), new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, side: THREE.DoubleSide })]; own.push(robeMat, restMat, boatMat);
-  const folk = people && KINDS.every((kind) => people.folk[kind]) ? makeCrowd(people, most) : null; if (folk) { group.add(folk.group); own.push(folk); }
+  const folk = people && KINDS.every((kind) => people.folk[kind]) ? makeCrowd(people, most) : null; if (folk) { folk.group.name = 'folk'; group.add(folk.group); own.push(folk); }
   const cast = folk ? null : Object.fromEntries(KINDS.map((kind) => {
     const { robe, rest } = shapeOf(kind, dress); const gait = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2); gait.setUsage(THREE.DynamicDrawUsage); robe.setAttribute('gait', gait); rest.setAttribute('gait', gait);
     const pair: THREE.InstancedMesh[] = [new THREE.InstancedMesh(robe, robeMat, most), new THREE.InstancedMesh(rest, restMat, most)]; pair.forEach((mesh) => { mesh.count = 0; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); own.push(mesh, mesh.geometry); });
