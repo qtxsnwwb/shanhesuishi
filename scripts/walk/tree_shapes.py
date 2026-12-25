@@ -344,7 +344,7 @@ def middle(name, t, grown):
             far.tube(pts[[0, 3, 6]], [.034, .024, .008], 3, col)
     else:
         far.bark = t.bark if name.startswith('guan') else t.bark[:6]
-    kind = name[:-1]; thin = {'liu': (.38, 1.75), 'song': (.34, 1.62), 'bai': (.34, 1.62), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.34, 1.62))
+    kind = name[:-1]; thin = {'liu': (.55, 1.28), 'song': (.34, 1.62), 'bai': (.34, 1.62), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.34, 1.62))
     return far.pack(thin)
 
 

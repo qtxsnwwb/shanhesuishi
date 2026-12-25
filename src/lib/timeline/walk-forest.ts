@@ -2,7 +2,7 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
-import { barkPaint, coat, DULL, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, TINT, WIND, AIR, type Leaf } from './walk-leaf';
+import { barkPaint, coat, DULL, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
@@ -13,7 +13,7 @@ export const clearWood = (era: Era) => { wood.list = []; wood.era = era; };
 const luckAt = (x: number, z: number, k = 1) => Math.abs(Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453) % 1;
 export const TREE = /^(broad|willow|pine|cypress|ginkgo|mulberry|bamboo|bush|orchard)/;
 /** 各处叫的名字 → 真种哪一种。街上、坊里的阔叶树是槐和榆，两百来米一片换一种，一条街上不混；松和柏掺着种，明清的宫观坛庙多半是柏。
- *  银杏原产江南，北宋时才移到开封（欧阳修《和圣俞李侯家鸭脚子》：「鸭脚生江南……因令江上根，结实夷门秋」），所以只有宋以后的城种，而且只在寺观里。 */
+ *  银杏只给宋以后的城种，而且只在寺观里：一般说法是它原产南方，北宋时才移到开封。据说欧阳修、梅尧臣唱和鸭脚子（银杏）的诗讲过这事，没查到原文核对，别当史料引。 */
 export const kindOf = (name: string, x: number, z: number, luck: number, era: Era = wood.era) => {
   if (name.startsWith('broad')) return luckAt(Math.floor(x / 210) + .37, Math.floor(z / 210) + .71) < .62 ? 'huai' : 'yu';
   if (name.startsWith('willow')) return 'liu'; if (name.startsWith('cypress')) return 'bai'; if (name.startsWith('pine')) return luck < ({ ming: .8, song: .4, tang: .4, jin: .45, han: .5 }[era]) ? 'bai' : 'song';
@@ -34,8 +34,8 @@ const COLS = RING + TOP;
 /** 从十二个方向拍：平看八张，俯看四张。一棵一行。颜色开了方存，暗处才不断层。 */
 function shoot(renderer: THREE.WebGLRenderer, leaf: Leaf, names: string[], sheet: THREE.WebGLRenderTarget, [w, h]: [number, number]) {
   const strip = new THREE.WebGLRenderTarget(w * COLS, h, { samples: 4, minFilter: THREE.LinearFilter }); const eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 80); const scene = new THREE.Scene();
-  const bare = (vertex: string, pixel: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `attribute vec4 color; varying vec4 vC; varying vec2 vU; void main() { vC = color; vU = uv; ${vertex} gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec4 vC; varying vec2 vU; ${pixel}` });
-  const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r)), 1.0); }`, { uMap: { value: leaf.map } });
+  const bare = (vertex: string, pixel: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `attribute vec4 color; varying vec4 vC; varying vec2 vU; varying float vN; void main() { vC = color; vU = uv; vN = normal.y; ${vertex} gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec4 vC; varying vec2 vU; varying float vN; ${pixel}` });
+  const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); /* 朝上的亮些、朝下的暗些，远看一团团的才分得出来 */ gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r) * (.56 + .62 * smoothstep(-.6, .9, vN))), 1.0); }`, { uMap: { value: leaf.map } });
   const bough = bare('', 'uniform sampler2D uA, uB; void main() { vec3 c = (vC.a > .5 ? texture2D(uA, vU) : texture2D(uB, vU)).rgb * vC.rgb; gl_FragColor = vec4(sqrt(c), 1.0); }', { uA: { value: leaf.bark[0] }, uB: { value: leaf.bark[1] } });
   const flat = new THREE.PlaneGeometry(2, 2); const copy = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uFrom: { value: strip.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vU; uniform sampler2D uFrom; void main() { gl_FragColor = texture2D(uFrom, vU); }' }); const board = new THREE.Scene(); board.add(new THREE.Mesh(flat, copy));
   const [target, auto, colour, alpha] = [renderer.getRenderTarget(), renderer.autoClear, renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()]; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
@@ -58,7 +58,7 @@ const CARD = `attribute vec4 spot, form, body; uniform vec2 uGate, uEye; varying
     float n = above ? ${TOP}.0 : ${RING}.0; float t = fract(turn) * n; float i = floor(t); vCell = vec4(i, mod(i + 1.0, n), t - i, above ? 1.0 : 0.0); vSpread = vec3(k * .5 + .5, above ? up : 1.0 - up);
     vec3 lift = above ? cross(way, side) : vec3(0.0, 1.0, 0.0); float half1 = above ? ((high - low) * ${Math.cos(HIGH).toFixed(4)} + 2.0 * wide * ${Math.sin(HIGH).toFixed(4)}) * .5 : (high - low) * .5; at = mid + side * k.x * wide + lift * k.y * half1; vSide = side; vLift = lift; vSee = above ? way : vec3(to.x, 0.0, to.z) / flat1; if (vSpread.z <= 0.0) at = mid; }`;
 /** 贴片：全城的树并成一次画。 */
-function farPaint(sheet: { value: THREE.Texture | null }, rows: { value: number }, band: { value: THREE.Vector4 }, gate: { value: THREE.Vector2 }, eye: { value: THREE.Vector2 }) {
+function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: { value: number }, band: { value: THREE.Vector4 }, gate: { value: THREE.Vector2 }, eye: { value: THREE.Vector2 }) {
   const LOOK = `vec4 peek(vec2 uv) { float row = vRow; vec2 cell = vec2(1.0 / ${COLS}.0, 1.0 / uRows); float from = vCell.w > .5 ? ${RING}.0 : 0.0; vec2 q = clamp(uv, .012, .988); vec4 a = texture2D(uSheet, vec2(from + vCell.x + q.x, row + q.y) * cell), b = texture2D(uSheet, vec2(from + vCell.y + q.x, row + q.y) * cell); return mix(a, b, smoothstep(.25, .75, vCell.z)); }`;
   const uniforms = { uSheet: sheet, uRows: rows, uBand: band, uGate: gate, uEye: eye };
   const material = coat(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .4 }), 'treecard', {
@@ -69,7 +69,7 @@ function farPaint(sheet: { value: THREE.Texture | null }, rows: { value: number 
       ['#include <normal_fragment_begin>', 'vec2 q = vSpread.xy * 2.0 - 1.0; float deep = .84; float blend = 0.0; vec3 nw = normalize(vSide * q.x * .95 + vLift * (q.y * .85 + .10) + vSee * sqrt(max(.05, 1.0 - dot(q, q) * .8)) * .85 + vec3(0.0, .22, 0.0));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
   });
-  const shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); shade.onBeforeCompile = (shader) => {
+  if (sharp) feather(material); const shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); shade.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { uSun: AIR.uSun, uTime: AIR.uTime }); shader.vertexShader = `uniform float uTime; uniform vec3 uSun; varying float vRow;\n${CARD}\n${shader.vertexShader}`.replace('#include <begin_vertex>', 'vec3 transformed; { float far = distance(spot.xz, uEye); vRow = body.w; vHue = vec3(1.0); if (far < uGate.y) { transformed = spot.xyz; vCell = vec4(0.0); vSpread = vec3(0.0); } else stand(uSun * 400.0, transformed); }');
     shader.fragmentShader = `varying vec4 vCell; varying vec3 vSpread; varying float vRow; uniform sampler2D uSheet; uniform float uRows; ${LOOK}\n${shader.fragmentShader}`.replace('#include <map_fragment>', 'if (vSpread.z < .5 || peek(vSpread.xy).a < .4) discard;');
   }; shade.customProgramCacheKey = () => 'treecard-shade'; return { material, shade };
@@ -83,7 +83,7 @@ export function makeForest(small: boolean) {
   const sharp = !small; const paints = { fine: { leaf: leafPaint(leaf, nearBand, reach, sharp), bark: barkPaint(leaf, nearBand, reach) }, mid: { leaf: leafPaint(leaf, midBand, reach, sharp), bark: barkPaint(leaf, midBand, reach) } }; const shades = { fine: { leaf: shadeOf(leaf, nearGate, eye), bark: shadeOf(null, nearGate, eye) }, mid: { leaf: shadeOf(leaf, midGate, eye), bark: shadeOf(null, midGate, eye) } };
   // 贴片
   const quad = new THREE.InstancedBufferGeometry(); /* 平看的一张、俯看的一张：俯看那张横坐标多加十，好认 */ quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 9, -1, 0, 11, -1, 0, 11, 1, 0, 9, 1, 0], 3)); quad.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3)); quad.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(16).fill(0), 2)); quad.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const pixels: [number, number] = small ? [96, 120] : [160, 192]; const sheet = { value: null as THREE.Texture | null }; const rows = { value: 1 }; const cardPaint = farPaint(sheet, rows, farBand, midGate, eye); const cards = new THREE.Mesh(quad, cardPaint.material); cards.customDepthMaterial = cardPaint.shade; cards.frustumCulled = false; cards.castShadow = cards.receiveShadow = true; group.add(cards);
+  const pixels: [number, number] = small ? [96, 120] : [160, 192]; const sheet = { value: null as THREE.Texture | null }; const rows = { value: 1 }; const cardPaint = farPaint(sharp, sheet, rows, farBand, midGate, eye); const cards = new THREE.Mesh(quad, cardPaint.material); cards.customDepthMaterial = cardPaint.shade; cards.frustumCulled = false; cards.castShadow = cards.receiveShadow = true; group.add(cards);
   let plate: THREE.WebGLRenderTarget | null = null; let kinds: string[] = []; let known = -1; let stale = false; const cells = new Map<string, One[]>();
   /** 树多了（又开了一座院子）就重排一遍。 */
   const settle = () => {

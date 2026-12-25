@@ -65,10 +65,10 @@ export const lightSwaps = (thin: string): Array<[string, string]> => [
   ['#include <bumpmap_pars_fragment>', `${LEAF_LIGHT}\n#include <bumpmap_pars_fragment>`],
 ];
 /** 缩小看时透明边会把叶子吃掉，补回来。 */
-const FULL = (size: string) => `{ vec2 td = vMapUv * ${size}; float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .20; }`;
+const FULL = (size: string) => `{ vec2 td = vMapUv * ${size}; float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); /* 柳条细长，补多了会糊成一根带子 */ diffuseColor.a *= 1.0 + mip * (vMapUv.x > .667 ? .05 : .20); }`;
 /** 每棵树颜色略有深浅：按树根的位置定。 */
 /** 贴图是照着新叶拍的，偏艳：压暗一点、往灰绿靠。 */
-export const DULL = 'vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .88, .94); }';
+export const DULL = 'vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .87, .84); }';
 export const TINT = 'vec3 treeTint(vec2 root) { float a = fract(sin(dot(floor(root * 4.0), vec2(12.9898, 78.233))) * 43758.5453), b = fract(a * 57.31); return vec3(.90 + .26 * b, .92 + .16 * a, .82 + .30 * (1.0 - b)); }';
 
 /** 按离镜头多远渐隐。band 是（从几米起出现、几米出全、几米起消失、几米没了）。 */
@@ -80,6 +80,8 @@ const fadeVertex = (sway: string): Array<[string, string]> => [['#include <begin
 /** 交接带：这一种画 [1-出来的, 1-消失的] 之间的点，另一种画剩下的。 */
 const PART = 'if (vPart.x < 1.0 || vPart.y > 0.0) { float g = sieve(); if (g < 1.0 - vPart.x || g > 1.0 - vPart.y) discard; }';
 
+/** 透明边按多点采样化开，边上不起锯齿。画布自己的透明度不能跟着改，不然边上会透出网页的底色，发白。 */
+export const feather = (material: THREE.Material) => { material.alphaToCoverage = true; material.blending = THREE.CustomBlending; material.blendSrc = THREE.OneFactor; material.blendDst = THREE.ZeroFactor; material.blendSrcAlpha = THREE.ZeroFactor; material.blendDstAlpha = THREE.OneFactor; };
 /** 一片片枝叶。thin 透光多少。 */
 export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, sharp: boolean) {
   const material = coat(new THREE.MeshLambertMaterial({ map: leaf.map, alphaTest: .38, side: THREE.DoubleSide, vertexColors: true }), `spray${sharp ? '-soft' : ''}`, {
@@ -88,9 +90,9 @@ export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, shar
     paint: [
       ['#include <map_fragment>', `${PART} { /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
       ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
-      ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = 1.0 - smoothstep(uShadeReach * .45, uShadeReach * .92, vPart.z);'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
+      ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = .85 * (1.0 - smoothstep(uShadeReach * .22, uShadeReach * .70, vPart.z));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
-  }); material.alphaToCoverage = sharp; return material;
+  }); if (sharp) feather(material); return material;
 }
 /** 树皮：阔叶树一种，松柏一种，看顶点颜色的第四位。 */
 export function barkPaint(leaf: Leaf, band: Band, reach: { value: number }) {

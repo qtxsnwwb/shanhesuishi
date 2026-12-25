@@ -2,7 +2,7 @@
  *  哪里长看那张从上往下的图（walk-land.ts）：踩秃的地、屋里、水里不长，墙根、水边长得高，岸边另有芦苇。 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { AIR, coat, leafNow, lightSwaps, WIND, type Leaf } from './walk-leaf';
+import { AIR, coat, DULL, feather, leafNow, lightSwaps, WIND, type Leaf } from './walk-leaf';
 
 const luck = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 type Sort = { name: string; count: number; /** 铺多大一片，米。 */ room: number; /** 几米内先不长（里圈已经有了）。 */ from: number; cell: string; kinds: number; planes: number; size: number; grow: string; tall: string };
@@ -19,7 +19,7 @@ function patch(leaf: Leaf, { name, count, room, from, cell, kinds, planes, size,
   for (let i = 0; i < count; i += 1) spots.set([(((i % side) + r()) / side) * room, ((Math.floor(i / side) + r()) / side) * room, r() * 6.283, r()], i * 4);
   const geometry = new THREE.InstancedBufferGeometry(); geometry.index = shape.index; Object.entries(shape.attributes).forEach(([key, value]) => geometry.setAttribute(key, value)); geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); geometry.instanceCount = count; const f = (value: number) => value.toFixed(2);
   const material = coat(new THREE.MeshLambertMaterial({ map: leaf.map, alphaTest: .34, side: THREE.DoubleSide }), `turf-${name}`, {
-    uniforms: { uHere }, head: `attribute vec4 spot; uniform vec2 uHere; uniform sampler2D uLand; uniform vec4 uLandBox; varying vec4 vBlade; ${WIND}`, pixel: 'varying vec4 vBlade;',
+    uniforms: { uHere }, head: `attribute vec4 spot; uniform vec2 uHere; uniform sampler2D uLand; uniform vec4 uLandBox; varying vec4 vBlade; ${WIND}`, pixel: `varying vec4 vBlade; ${DULL}`,
     vertex: [
       ['#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.y -= floor(pow(fract(spot.w * 13.7), 1.6) * ${f(kinds)}) * .125;`],
       ['#include <begin_vertex>', `vec3 transformed = vec3(0.0);
@@ -30,10 +30,10 @@ function patch(leaf: Leaf, { name, count, room, from, cell, kinds, planes, size,
         vec3 go = windAt(vec3(at.x, p.y, at.y), at, 0.0, clamp(p.y * 1.3, 0.0, .8), key); transformed = p + vec3(at.x + go.x, -.02, at.y + go.z); } vBlade = vec4(key, patchy, uv.y, position.y * tall * big); }`]],
     paint: [
       ['#include <map_fragment>', '#include <map_fragment>\n{ vec2 td = vMapUv * vec2(3072.0, 2048.0); float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .28; }'],
-      ['#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(.80, .84, .74), vec3(1.10, .94, .74), vBlade.x) * mix(1.0, .82 + .30 * vBlade.y, .8);'],
+      ['#include <color_fragment>', 'diffuseColor.rgb = dull(diffuseColor.rgb) * mix(vec3(.80, .84, .74), vec3(1.10, .94, .74), vBlade.x) * mix(1.0, .82 + .30 * vBlade.y, .8);'],
       ['#include <normal_fragment_begin>', 'float deep = .30 + .70 * smoothstep(0.0, .20, vBlade.w); float blend = 1.0; vec3 nw = normalize(vec3(.12 * sin(vBlade.x * 40.0), 1.0, .12 * cos(vBlade.x * 40.0)));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('.55'),
     ],
-  }); material.alphaToCoverage = sharp; const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = name; mesh.renderOrder = 2; return { mesh, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); } };
+  }); if (sharp) feather(material); const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = name; mesh.renderOrder = 2; return { mesh, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); } };
 }
 /** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。 */
 export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0) {
