@@ -600,7 +600,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     if (built) for (const s of [1, -1]) { // 桥底下：木桥是一排排木桩加横木，石桥是桥墩，迎水背水两头做成尖的
       const l = s * Math.max(1.8, (bridge.length - 7) * .2); const top = deck(bridge, l) - (wood === 'dark' ? .42 : .38); if (top < .7) continue; const kit = (name: string, matrix: THREE.Matrix4) => bits(name).forEach(({ paint, shape }) => chunk.weld(paint, shape, new THREE.Matrix4().multiplyMatrices(at, matrix)));
       if (wood === 'dark') { kit('pile-cap', place(l, top, 0, 0, 1, 1, bridge.wide + .5)); const m = Math.max(3, Math.round(bridge.wide / 1.6)); for (let q = 0; q < m; q += 1) kit('pile', place(l, top - .1, (q / (m - 1) - .5) * (bridge.wide - .4), 0, 1, top + .5, 1)); }
-      else { chunk.weld('stone', boxOf(1.1, top + .6, bridge.wide, 4), new THREE.Matrix4().multiplyMatrices(at, place(l, -.5, 0))); for (const f of [1, -1]) kit('cutwater', place(l, top, (f * bridge.wide) / 2 - f * .05, f > 0 ? 0 : Math.PI, 1, top + .5, .75)); }
+      else { chunk.weld('stone', boxOf(1.1, top + 2.1, bridge.wide, 4), new THREE.Matrix4().multiplyMatrices(at, place(l, -2, 0) /* 立到河底，不停在水面下一点点 */)); for (const f of [1, -1]) kit('cutwater', place(l, top, (f * bridge.wide) / 2 - f * .05, f > 0 ? 0 : Math.PI, 1, top + 2, .75)); }
     }
     if (built) detail(bridge.x, bridge.z, bridge.length / 2, (bake) => { // 桥面一段段错切着接，竖的还是竖的
       const m = n; const each = bridge.length / m; const kin = wood === 'dark' ? 'wood' : 'stone';
