@@ -5,7 +5,7 @@ import { LOOKS, type Hour } from '../../src/lib/timeline/walk-sky';
 
 const lay = (hour: Hour, more: Partial<ShadeNow> = {}) => {
   const scene = new THREE.Scene(); const shade = makeShade({} as THREE.WebGLRenderer, scene, new THREE.DirectionalLight(), { value: new THREE.Vector2(.002, 400) }, { most: 8, small: false, real: false });
-  shade.draw({ hero: { x: 0, y: 0, z: 0, air: 0 }, me: { x: 0, z: 0 }, people: [], from: LOOKS[hour].from, night: hour === 'night', bulbs: [], heroBody: null, crowd: null, height: () => 0, inside: () => false, ...more });
+  shade.draw({ hero: { x: 0, y: 0, z: 0, air: 0 }, me: { x: 0, z: 0 }, people: [], beasts: [], from: LOOKS[hour].from, night: hour === 'night', bulbs: [], heroBody: null, crowd: null, height: () => 0, inside: () => false, ...more });
   const shape = shade.mesh.geometry as THREE.InstancedBufferGeometry; const read = (name: string, i = 0) => [...(shape.getAttribute(name).array as Float32Array)].slice(i * 4, i * 4 + 4); return { n: shape.instanceCount, foot: read('foot'), cast: read('fall'), rise: read('rise'), other: read('fall', 1) };
 };
 describe('人的影子', () => {

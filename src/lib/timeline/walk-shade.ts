@@ -21,9 +21,11 @@ export const ghost = () => new THREE.MeshBasicMaterial({ colorWrite: false, side
 
 /** 一双脚：站在哪；real 是已经进了影子图的。 */
 export type Foot = { x: number; y: number; z: number; size?: number; real?: boolean };
+/** 牲口：太阳的影子已经在大图里，这里只补肚子底下那团暗影。 */
+export type Beast = { x: number; y: number; z: number; long: number; way: number };
 type Sampled = { x: number; z: number; key: string; mid: number; tip: number; side: number; inside: boolean };
 export type ShadeNow = {
-  /** 主角的脚；离地多高；不画就给 null（飞在天上、游在水里）。 */ hero: (Foot & { air: number }) | null; me: { x: number; z: number }; people: Foot[];
+  /** 主角的脚；离地多高；不画就给 null（飞在天上、游在水里）。 */ hero: (Foot & { air: number }) | null; me: { x: number; z: number }; people: Foot[]; beasts: Beast[];
   /** 太阳（夜里是月亮）在哪边。 */ from: readonly [number, number, number]; night: boolean; /** 夜里照着地的灯。 */ bulbs: Array<[number, number, number]>;
   /** 要画进影子图的主角、行人；null 就只用软影。 */ heroBody: { group: THREE.Object3D; casters?: THREE.Group } | null; crowd: THREE.Group | null;
   height: (x: number, z: number) => number; inside: (x: number, z: number, y: number) => boolean;
@@ -44,7 +46,7 @@ const PIXEL = `#include <packing>
     float far = distance(vPos, cameraPosition); a *= exp(-far * uFog.x) * (1.0 - smoothstep(uFog.y * .5, uFog.y * .8, far)); if (a < .004) discard; gl_FragColor = vec4(.045, .037, .040, a); }`;
 
 /** 影子有多浓：太阳直照的和背阴的差多少。 */
-const DARK = { sun: .5, moon: .2, lamp: .34, touch: .42 };
+const DARK = { sun: .5, moon: .2, lamp: .34, touch: .42, belly: .34 };
 /** 真影子管到几米；再远慢慢换成软影。 */
 const NEAR = 13;
 export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun: THREE.DirectionalLight, fog: { value: THREE.Vector2 }, { most, small, real }: { most: number; small: boolean; /** 机器画得动真影子。 */ real: boolean }) {
@@ -77,7 +79,7 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
       if (!at || at.key !== key || Math.abs(at.x - one.x) + Math.abs(at.z - one.z) > .12) { const base = now.height(one.x, one.z); const h = (s: number, t: number) => { const v = now.height(one.x + dx * s - dz * t, one.z + dz * s + dx * t) - base; return Math.abs(v) > 1.1 ? 0 : v; /* 旁边是高台、墙头，不往上爬 */ }; const near = off < 45; at = { x: one.x, z: one.z, key, mid: near ? h(len / 2, 0) : 0, tip: near ? h(len, 0) : 0, side: near ? (h(0, .3) - h(0, -.3)) / .6 : 0, inside: now.inside(one.x, one.z, one.y) }; known.set(one, at); }
       const slip = (air * flatLong) / fy; foot.setXYZW(n, one.x + dx * slip * sunny, one.y, one.z + dz * slip * sunny, DARK.touch * Math.max(0, 1 - air) * (now.night ? .7 : 1)); rise.setXYZW(n, at.mid, at.tip, at.side, sunny); cast.setXYZW(n, dx, dz, len, at.inside && sunny ? 0 : dark); n += 1;
     };
-    if (now.hero) put(now.hero, now.hero.air); now.people.forEach((one) => put(one, 0)); shape.instanceCount = n; soft.visible = n > 0; buffers.forEach((one) => { one.needsUpdate = true; });
+    if (now.hero) put(now.hero, now.hero.air); now.people.forEach((one) => put(one, 0)); now.beasts.forEach((one) => { if (n >= most || Math.hypot(one.x - now.me.x, one.z - now.me.z) > 50) return; const [dx, dz] = [Math.sin(one.way), Math.cos(one.way)]; foot.setXYZW(n, one.x - dx * one.long * .5, one.y, one.z - dz * one.long * .5, 0); rise.setXYZW(n, 0, 0, 0, 0); cast.setXYZW(n, dx, dz, one.long, now.night ? .22 : DARK.belly); n += 1; }); shape.instanceCount = n; soft.visible = n > 0; buffers.forEach((one) => { one.needsUpdate = true; });
     const big = sun.shadow.map?.texture ?? null; uniforms.uSunMap.value = big; uniforms.uSunOn.value.set(big ? 1 : 0, 1.2 / sun.shadow.mapSize.x, 0);
   };
   return { /** 软影那一层；画倒影时要藏起来。 */ mesh: soft, /** 每帧画正图之前调一次。 */ draw: (now: ShadeNow) => lay(now, film(now)), /** 只用软影（量快慢时对比用）。 */ simple: (on: boolean) => { plain = on; }, real: () => FOLK.uFolkOn.value.w > 0, dispose: () => { FOLK.uFolkOn.value.w = 0; FOLK.uFolkMap.value = null; stage.clear(); map?.depthTexture?.dispose(); map?.dispose(); shape.dispose(); flat.dispose(); paint.dispose(); soft.removeFromParent(); } };
