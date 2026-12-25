@@ -294,7 +294,7 @@ export function makeLife(world: WalkWorld, dress: Dress, most: number, still: bo
     update: (dt, now, me, busy) => { if (busy !== busyNow) { busyNow = busy; filled = false; walkers.length = 0; shopAt = [1e9, 0]; } const first = !filled; if (!still || first) { moveAll(still ? .001 : dt, me); draw(me); } if (!still || first) sail(still ? 0 : dt, now, me); place(me); },
     night: (gates, homes) => {
       // 有灯笼零件的，灯笼纱自己发亮，原来的光球缩进笼里当灯芯；夜禁时人家的灯笼不点，城门的光球就把纱罩住。
-      if (hasProps()) { (world.paints.lamp as THREE.MeshStandardMaterial).emissiveIntensity = gates && homes ? 1.5 : 0; strings.forEach(({ size }) => size(homes ? .8 : 1.08)); }
+      if (hasProps()) { (world.paints.lamp as THREE.MeshStandardMaterial).emissiveIntensity = gates && homes ? 1.5 : 0; strings.forEach(({ size }) => size(world.flames ? .5 : homes ? .8 : 1.08)); /* 火把、油灯：小一点的火苗 */ }
       strings[0].lights.visible = gates; strings[1].lights.visible = homes; lit = [...(gates ? strings[0].list : []), ...(homes ? strings[1].list : [])]; lampAt = [1e9, 0]; if (gates !== dark) { dark = gates; bulbs.forEach((bulb) => { if (dark) group.add(bulb); else bulb.removeFromParent(); }); } },
     dispose: () => { own.forEach((item) => item.dispose()); group.removeFromParent(); },
   };

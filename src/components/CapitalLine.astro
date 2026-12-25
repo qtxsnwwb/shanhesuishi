@@ -1,0 +1,21 @@
+---
+/* 都城的时间轴：几处城址接成一条，中间标出搬家。窄屏只排开现在这一段，另一段点段名过去。 */
+import { partSpan, stepsBefore, stopYear, type Capital } from '../lib/timeline/capital-model';
+
+const { capital } = Astro.props as { capital: Capital };
+const several = capital.parts.length > 1;
+---
+
+<nav class:list={['cp-line', { 'is-joined': several }]} aria-label="年代" style={`--n:${capital.parts.map(({ city }) => `${city.steps.length}fr`).join(' auto ')}`}>
+  {capital.parts.map(({ city, tag }, part) => (
+    <>
+      {part > 0 && <p class="cp-moved"><b>迁到新址</b><span>往{capital.move!.way}约 {capital.move!.far} 公里</span></p>}
+      <div class="cp-seg" data-seg={part}>
+        {several && <button type="button" class="cp-seg-name" data-go={stepsBefore(capital, part)}><b>{tag}</b><span>{partSpan(city)}</span></button>}
+        <ol>
+          {city.steps.map((step, i) => <li><button type="button" class="cp-stop" data-go={stepsBefore(capital, part) + i} aria-label={`${step.time}，${step.title}`}><b>{stopYear(step.time)}</b><span>{city.walk!.steps[i]}</span></button></li>)}
+        </ol>
+      </div>
+    </>
+  ))}
+</nav>

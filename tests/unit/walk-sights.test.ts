@@ -34,7 +34,7 @@ describe('和城里人说话', () => {
     TALKS.forEach((talk) => { const city = [...CITIES, HONGQIAO].find((item) => item.name === talk.city)!; expect(city, talk.city).toBeTruthy(); expect(talk.steps[0]).toBeLessThanOrEqual(talk.steps[1]); expect(talk.steps[1]).toBeLessThan(city.steps.length); if (talk.look !== 'all') expect(talk.called).not.toBe('');
       talk.says.forEach((say) => { expect(say.from, say.text).toMatch(/^《.+》/); expect(say.text.length, say.text).toBeLessThan(63); expect(say.text, '古人不说公元').not.toMatch(/\d{3,4} ?年/); const key = `${talk.city}${say.text}`; expect(seen.has(key), key).toBe(false); seen.add(key); }); });
   });
-  it('九座城默认进去的年代，至少三十句、八种身份，样样人都有话说', () => {
+  it('九处城址最有看头的年代，至少三十句、八种身份，样样人都有话说', () => {
     const table = CITIES.map((city) => { const step = city.walk!.show; const roles = LOOKS.filter((look) => looksAt(city.name, step, look)).flatMap((look) => rolesOf(city.name, step, look)); return { city: city.name, step, roles: roles.length, says: roles.reduce((sum, role) => sum + role.says.length, 0) + commonSays(city.name, step).length }; });
     console.table(table); table.forEach((row) => { expect(row.says, row.city).toBeGreaterThanOrEqual(30); expect(row.roles, row.city).toBeGreaterThanOrEqual(8); });
     CITIES.forEach((city) => LOOKS.filter((look) => look !== 'monk' && look !== 'elder').forEach((look) => expect(looksAt(city.name, city.walk!.show, look), `${city.name} ${look}`).toBe(true)));

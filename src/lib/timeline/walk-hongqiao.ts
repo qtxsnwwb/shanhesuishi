@@ -1,4 +1,4 @@
-/** 汴京东水门外七里的虹桥一带：按真实大小做的一小段汴河，和九座城共用走路、行人、天色那一套。
+/** 汴京东水门外七里的虹桥一带：按真实大小做的一小段汴河，和七座都城共用走路、行人、天色那一套。
  *  桥、酒楼、河岸由 scripts/walk/blender/hongqiao_pack.py 从 Blender 样板压出来，放在 public/walk/build/hongqiao.bin。
  *  桥长约 21 米、宽约 7.8 米是今人按画推算的；岸上的房屋、摊子、车船是示意。 */
 import * as THREE from 'three';
