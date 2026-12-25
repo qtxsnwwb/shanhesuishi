@@ -1149,7 +1149,7 @@ def build(name):
     if look.get('shawl'):
         parts.append((shawl(hexed(look['shawl'])), 1, 320))
     if look.get('kasaya'):
-        parts.append((kasaya(), 'robe', 420))
+        parts.append((kasaya(), 'drape', 420))  # 袈裟搭在身上，不跟着手甩
     parts += props(look)
     for item in parts:  # 肩身收窄些，和真人的头配得上；胳膊、手跟着往里
         if item[1] != 2:
@@ -1202,6 +1202,9 @@ def weigh(ob, how, look):
             if how == 'cuff':  # 袖口的滚边是单独一件，整个跟着手臂
                 arm = np.maximum(arm, .99)
             maybe = arm > .5
+            if how == 'robe' and look['sleeve'] <= .1:  # 窄袖贴着胳膊，离胳膊远的、比手腕还低的都是袍身
+                gap = [np.linalg.norm(q - (a + np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)[:, None] * (b - a)), axis=1) for a, b in ((s, e), (e, w))]
+                maybe &= (np.minimum(*gap) < .105) & (q[:, 2] > w[2] - .07)
             real = maybe & ((p[:, 2] > 1.17) | (how == 'cuff'))
             edge = np.empty(len(ob.data.edges) * 2, 'i4')
             ob.data.edges.foreach_get('vertices', edge)
