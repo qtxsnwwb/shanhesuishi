@@ -33,10 +33,10 @@ export function streetView(world: Look & Pick<WalkWorld, 'fronts'>, ring: Point[
   for (let i = 0; i < n; i += 1) for (let k = 0; k < n; k += 1) {
     const [x, z] = [x0 + ((i + .5) * (x1 - x0)) / n, z0 + ((k + .5) * (z1 - z0)) / n]; if (!inRing(ring, x, z) || !world.blocks.free(x, z, 1.6) || world.wet(x, z)) continue;
     for (let q = 0; q < 8; q += 1) {
-      const a = (q * Math.PI) / 4; const [s, c] = [Math.sin(a), Math.cos(a)]; const open = clear(x, z, a, 30); if (open < 8) continue;
+      const a = (q * Math.PI) / 4; const [s, c] = [Math.sin(a), Math.cos(a)]; const open = clear(x, z, a, 30); if (open < 14) continue; const beside = Math.min(clear(x, z, a - .32, 12), clear(x, z, a + .32, 12)); if (beside < 6) continue; // 斜着看过去也不能一鼻子撞墙
       // 朝着自己这一面、在眼前三十度以内的铺面才看得见门脸
       let shops = 0; for (const [fx, fz, turn] of fronts) { const [dx, dz] = [fx - x, fz - z]; const d = Math.hypot(dx, dz); if (d < 3.5 || d > 30 || (dx * s + dz * c) / d < .78) continue; const toward = -(Math.sin(turn) * dx + Math.cos(turn) * dz) / d; if (toward > .1) shops += (1.4 - d / 30) * Math.min(1, toward * 1.6); }
-      const now = Math.min(6, shops) * 1.6 + Math.min(open, 24) / 8 + Math.min(4, clear(x, z, a + Math.PI, 5)) * .3 - Math.hypot(x - base[0], z - base[1]) / 60; if (now > top) { top = now; best = { stand: [x, z], face: [x + s * 12, z + c * 12] }; }
+      const now = Math.min(6, shops) * 1.6 + Math.min(open, 24) / 8 + beside / 8 + Math.min(4, clear(x, z, a + Math.PI, 5)) * .3 - Math.hypot(x - base[0], z - base[1]) / 60; if (now > top) { top = now; best = { stand: [x, z], face: [x + s * 12, z + c * 12] }; }
     }
   }
   return best;

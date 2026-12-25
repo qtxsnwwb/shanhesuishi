@@ -18,6 +18,7 @@ import { markAt, marksOf, setMark } from './walk-marks';
 import { planSuburb, ringTest, sow, suburb } from './walk-suburb';
 import { hangSigns, type Signed } from './walk-signs';
 import { nightMarket } from './walk-nightmarket';
+import { jinmingBank } from './walk-jinming';
 import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
 
 export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string };
@@ -517,8 +518,8 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const mine = marks.filter((mark) => mark.zone === zone.name); if (mine.length) { mine.forEach((mark) => { if (!mark.at) stand(mark, ...f.at(0, 0), f.turn); }); grove(chunk, ring, box, mine.reduce((sum, mark) => sum + (mark.trees ?? 0), 0)); finish(chunk); return; }
     const sacred: Paint = zone.kind === 'temple' && royal === 'gold' ? 'gold' : 'tile';
     if (zone.kind === 'water') {
-      plate(ring, .06, 'lake');
-      ring.filter((_, i) => i % Math.max(2, Math.round(ring.length / 60)) === 0).forEach(([x, z]) => { const [cx, cz] = ringCenter(ring); const [dx, dz] = [x - cx, z - cz]; const r = Math.hypot(dx, dz); const [tx, tz] = [x + (dx / r) * (4 + random() * 5), z + (dz / r) * (4 + random() * 5)]; if (blocks.free(tx, tz, 3) && !busy(tx, tz, 2, 2, 0, zone) && !inWater(tx, tz)) tree(chunk, shapes.tree, random, tx, tz, .8 + random() * .4); });
+      plate(ring, .06, 'lake'); if (zone.name === '金明池') jinmingBank({ ring, step, blocks, trees: shapes.tree, plot, signs: stood, busy: (x, z, r) => busy(x, z, r * 2, r * 2, 0, zone) || inWater(x, z) });
+      ring.filter((_, i) => i % Math.max(2, Math.round(ring.length / 60)) === 0).forEach(([x, z]) => { const [cx, cz] = ringCenter(ring); const [dx, dz] = [x - cx, z - cz]; const r = Math.hypot(dx, dz); const shy = zone.name === '金明池' && dx > 0 && dz > 0 ? 11 : 0; /* 看池子就站在东南角，这棵让开些 */ const [tx, tz] = [x + (dx / r) * (4 + random() * 5) + shy, z + (dz / r) * (4 + random() * 5)]; if (blocks.free(tx, tz, 3) && !busy(tx, tz, 2, 2, 0, zone) && !inWater(tx, tz)) tree(chunk, shapes.tree, random, tx, tz, .8 + random() * .4); });
     } else if (zone.kind === 'hill' || zone.kind === 'bridge') return;
     else if (build === 'tower' && zone.kind === 'court' && f.w * f.d > 3000) courts(live, 0, .5);
     else if (build === 'tower') { const twin = zone.kind === 'temple' && f.d > f.w * 1.4; const high = zone.kind === 'palace' ? 12 : 7.5; for (const s of twin ? [1, -1] : [0]) platform(chunk, ...f.at(0, (s * f.d) / 3), Math.max(9, f.w * .82), Math.max(8, twin ? f.d * .32 : f.d * .82), high, f.turn, royal); }
