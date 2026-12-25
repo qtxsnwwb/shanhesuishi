@@ -60,7 +60,7 @@ const LOOKS: Record<QingRole, Look> = {
   monk: { body: 'people/monk', heads: ['monk'], scalp: 'bald', main: [0x8a7a5c, 0x6f6a5e, 0x7d6a4c], second: [0x5f4526], swing: .2 },
   // 戏装本来就从明朝衣冠变来，借明朝官员、女子的衣服穿
   player: { body: 'people/official-ming', heads: ['noble', 'scholar'], scalp: 'bald', main: [0xa3302a, 0x2f4f8a], second: [0], swing: 0 },
-  playerlady: { body: 'people/consort-ming', female: true, heads: ['lady'], scalp: 'comb', main: [0xc27a86, 0x6f9aae], second: [0], swing: 0 },
+  playerlady: { body: 'people/woman-ming', female: true, heads: ['lady'], scalp: 'comb', main: [0xc27a86, 0x6f9aae], second: [0], swing: 0 },
 };
 /** 走来走去的每一种人，在清朝是哪几种，各占多少。 */
 const CROWD: Partial<Record<Folk, Array<[QingRole, number]>>> & { man: Array<[QingRole, number]> } = {
@@ -79,11 +79,14 @@ export type QingSet = { bodies: Record<string, Figure>; heads: Record<string, Fi
 let deco: Promise<THREE.Texture | null> | null = null;
 const file = (body: string) => (body.includes('/') ? body : `qing/${body}`);
 /** 这一步用得着的衣服、脸和箱子里的东西；缺一样就返回 null，街上退回方块人。戏班的人另要。 */
+/** 所有要用到的衣服和脸，单测拿来查文件在不在。 */
+export const QING_FILES = [...new Set(Object.values(LOOKS).flatMap(({ body, heads }) => [file(body), ...heads.map((name) => `heads/${name}`)]))];
 export async function loadQing(kinds: Folk[], more: QingRole[] = []): Promise<QingSet | null> {
   const roles = [...new Set([...kinds.flatMap((kind) => (CROWD[kind] ?? CROWD.man).map(([role]) => role)), ...more])]; const looks = roles.map((role) => LOOKS[role]);
   deco ??= new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/qing/deco.webp`).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { deco = null; return null; });
-  const all = async (names: string[], path: (name: string) => string) => { const list = [...new Set(names)]; const got = await Promise.all(list.map((name) => figure(path(name)))); return got.every(Boolean) ? (Object.fromEntries(list.map((name, i) => [name, got[i]!])) as Record<string, Figure>) : null; };
-  const [bodies, heads, gear, map] = await Promise.all([all(looks.map(({ body }) => body), file), all(looks.flatMap(({ heads: faces }) => faces), (name) => `heads/${name}`), loadKit('qing/gear'), deco]);
+  // 缺一两件就拿样子最近的顶上，不能因为少一张脸，满街的人都不见了
+  const all = async (names: string[], path: (name: string) => string, like: (name: string) => string[]) => { const list = [...new Set(names)]; const got = new Map(await Promise.all(list.map(async (name) => [name, await figure(path(name))] as const))); const stand = (name: string) => got.get(name) ?? like(name).map((one) => got.get(one)).find(Boolean) ?? [...got.values()].find(Boolean); return list.every(stand) ? (Object.fromEntries(list.map((name) => [name, stand(name)!])) as Record<string, Figure>) : null; }; const ladies = new Set(looks.filter(({ female }) => female).flatMap(({ body, heads: faces }) => [body, ...faces])); const near = (name: string) => (ladies.has(name) ? ['qi', 'ao', 'lady', 'girl'] : ['pao', 'duan', 'scholar', 'guard']);
+  const [bodies, heads, gear, map] = await Promise.all([all(looks.map(({ body }) => body), file, near), all(looks.flatMap(({ heads: faces }) => faces), (name) => `heads/${name}`, near), loadKit('qing/gear'), deco]);
   return bodies && heads && gear && map ? { bodies, heads, gear, deco: map } : null;
 }
 /** 收走显卡里的，内存里留着。 */
