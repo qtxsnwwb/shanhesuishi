@@ -5,8 +5,8 @@ const TALL = 30; const LIFT = 22; const ROW = 32;
 
 export function layNames(names: Name[], top: number, wide: number): Array<Placed | null> {
   const out: Array<Placed | null> = names.map(() => null); const over = (a: Placed, i: number, b: Placed, k: number) => Math.abs(a.x - b.x) < names[i].half + names[k].half + 8 && Math.abs(a.y - b.y) < TALL;
-  const home = names.map(({ x, y }): Placed => ({ x, y: y - LIFT, from: 0 })); const root = names.map((_, i) => i); const find = (i: number): number => (root[i] === i ? i : find(root[i]));
-  names.forEach((_, i) => names.forEach((_other, k) => { if (k > i && over(home[i], i, home[k], k)) root[find(k)] = find(i); }));
+  const home = names.map(({ x, y }): Placed => ({ x, y: y - LIFT, from: 0 })); /** 自己的牌子盖住了别人的屋顶，也算挤。 */ const covers = (i: number, k: number) => Math.abs(names[k].x - home[i].x) < names[i].half && Math.abs(names[k].y - home[i].y) < 17; const root = names.map((_, i) => i); const find = (i: number): number => (root[i] === i ? i : find(root[i]));
+  names.forEach((_, i) => names.forEach((_other, k) => { if (k > i && (over(home[i], i, home[k], k) || covers(i, k) || covers(k, i))) root[find(k)] = find(i); }));
   const groups = new Map<number, number[]>(); names.forEach((_, i) => { const key = find(i); if (!groups.has(key)) groups.set(key, []); groups.get(key)!.push(i); });
   const crowds = [...groups.values()].filter((list) => list.length > 1); [...groups.values()].forEach((list) => { if (list.length === 1 && home[list[0]].y > top) out[list[0]] = home[list[0]]; });
   crowds.forEach((list) => {

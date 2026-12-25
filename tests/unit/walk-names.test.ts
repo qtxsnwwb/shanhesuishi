@@ -11,5 +11,6 @@ describe('登高时的名字牌', () => {
       lines.forEach((line, i) => { if (!line) return; for (let t = .04; t < .97; t += .04) { const [x, y] = [line[0] + (line[2] - line[0]) * t, line[1] + (line[3] - line[1]) * t]; spots.forEach((b, k) => { if (k !== i) expect(Math.abs(x - b!.x) > list[k].half || Math.abs(y - b!.y) > 14).toBe(true); }); } });
     }
   });
+  it('牌子会盖住别人屋顶的，也分开排（嘉靖那一步的午门和奉天殿）', () => { const spots = layNames([{ x: 640, y: 350, half: 41 }, { x: 640, y: 333, half: 32 }], 90, 1280); expect(spots.every((spot) => spot && spot.from !== 0)).toBe(true); });
   it('不挤的挂在自己屋顶上头', () => { expect(layNames([{ x: 200, y: 300, half: 40 }, { x: 600, y: 300, half: 40 }], 90, 1280).map((spot) => [spot!.x, spot!.from])).toEqual([[200, 0], [600, 0]]); });
 });

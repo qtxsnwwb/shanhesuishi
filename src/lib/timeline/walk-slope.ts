@@ -10,7 +10,7 @@ export const slopePaint = (skins: Skins) => coat(new THREE.MeshStandardMaterial(
     ['#include <color_fragment>', `#include <color_fragment>
       vec3 up = normalize(vWn); vec3 w = pow(abs(up), vec3(3.0)); w /= w.x + w.y + w.z; vec3 at = vWp;
       float big = three(uEarthD, at * .021, w).g * 1.1 + three(uEarthD, at.zxy * .083, w).g * .7; float tuft = three(uGrassN, at / 2.1, w).b; float clod = three(uEarthD, at / 1.1, w).g;
-      float g = smoothstep(.30, .72, .88 + (big - .82) * 1.2 + (tuft - .5) * .6 - (1.0 - smoothstep(.26, .55, up.y)) * .12);
+      float g = smoothstep(.30, .72, .96 + (big - .82) * 1.2 + (tuft - .5) * .6 - (1.0 - smoothstep(.26, .55, up.y)) * .12);
       vec3 e = mix(three(uEarthD, at / 2.6, w), three(uEarthD, at.yzx / 6.7, w), .4), gr = mix(three(uGrassD, at / 2.2, w), three(uGrassD, at.yzx / 5.3, w), .4) * vec3(.86, 1.06, .70);
       vec3 c = mix(e * vec3(1.06, .98, .86), gr, g) * (.46 + .66 * big);
       float rock = smoothstep(.80, .90, three(uEarthD, at.yzx * .37 + .23, w).g * .9 + big * .28) * (1.0 - g * .6); c = mix(c, three(uStoneD, at / 1.7, w) * vec3(.56, .54, .48) * (.55 + clod * .8), rock * .8);
