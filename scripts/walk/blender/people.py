@@ -307,6 +307,37 @@ def band(x, z, a, b):
     return np.hypot(x - a[0] - ab[0] * np.clip(t, 0, 1), z - a[1] - ab[1] * np.clip(t, 0, 1)), t
 
 
+def crest(x, z):
+    """补子的花样：一上一下两只展翅的鸟，四角云头，下边水浪。x、z 是离中心多少米。返回（鸟，云，浪）各有多实。"""
+    st = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1)
+    def stroke(u, v, pts, wide):
+        d = np.full(np.shape(u), 9.)
+        for (ax, ay, aw), (bx, by, bw) in zip([(*p, w) for p, w in zip(pts, wide)][:-1], [(*p, w) for p, w in zip(pts, wide)][1:]):
+            t = np.clip(((u - ax) * (bx - ax) + (v - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+            d = np.minimum(d, np.hypot(u - ax - (bx - ax) * t, v - ay - (by - ay) * t) - (aw + (bw - aw) * t))
+        return d
+    def bird(u, v):  # 朝右飞：长颈、两翅上扬、尾羽散开
+        d = stroke(u, v, [(-.016, -.004), (.004, .000), (.016, .004)], [.0050, .0085, .0050])
+        d = np.minimum(d, stroke(u, v, [(.012, .003), (.024, .012), (.034, .012), (.043, .010)], [.0048, .0034, .0042, .0008]))
+        d = np.minimum(d, stroke(u, v, [(.006, .002), (.002, .022), (-.012, .036), (-.024, .040)], [.0075, .0085, .0060, .0012]))
+        d = np.minimum(d, stroke(u, v, [(-.002, -.002), (-.016, -.020), (-.032, -.026)], [.0070, .0060, .0012]))
+        for a in (-.012, .000, .011):
+            d = np.minimum(d, stroke(u, v, [(-.016, -.003), (-.044, -.004 + a)], [.0034, .0022]))
+        return d
+    birds = np.minimum(bird(x + .012, z - .040), bird(-(x - .012), z + .026))
+    cloud = np.full(np.shape(x), 9.)
+    for cx, cz, m in ((.060, .068, -1), (-.066, .066, 1), (-.064, -.030, 1), (.066, .000, -1)):
+        u, v = (x - cx) * m, z - cz
+        cloud = np.minimum(cloud, np.abs(np.hypot(u, v) - .0085) - .0024)
+        cloud = np.minimum(cloud, np.abs(np.hypot(u - .015, v + .003) - .0060) - .0022)
+        cloud = np.minimum(cloud, stroke(u, v, [(-.004, -.0125), (.018, -.0125), (.036, -.0100)], [.0026, .0026, .0010]))
+    wave = np.abs((z + .070) - .0065 * np.abs(np.sin(x * 105))) - .0022
+    wave = np.minimum(wave, np.abs((z + .083) - .0065 * np.abs(np.sin(x * 105 + 1.57))) - .0022)
+    clear = birds < .0035
+    solid = lambda d: st(-d, -.0011, .0011)
+    return solid(birds), solid(cloud) * ~clear, solid(wave) * ~clear
+
+
 def robe(look, female=False):
     """袍、襦裙、短衣：布料模拟出来的一整件，连袖。collar：cross 交领，round 圆领，open 对襟。"""
     final = WIDE if look['sleeve'] > .1 else NARROW
@@ -330,10 +361,10 @@ def robe(look, female=False):
     front = (y < .012) & (arm < .3)
     wide = look.get('band', .021)
     if collar != 'round':
-        ends = [((-.060, 1.482), (.006, 1.372)), ((.060, 1.482), (-.118, belt + .02))] if collar == 'cross' else [((s * .060, 1.482), (s * .004, 1.352)) for s in (-1, 1)]
+        ends = [((-.050, 1.418), (.004, 1.366)), ((.050, 1.418), (-.118, belt + .012))] if collar == 'cross' else [((s * .060, 1.482), (s * .004, 1.352)) for s in (-1, 1)]
         for i, (a, b) in enumerate(ends):
             q, _ = band(x, z, a, b)
-            put(st(wide * .55 - q, -.0015, .0015) * front, trim, .002)  # 上头压着领子，窄一点免得露出毛边
+            put(st(wide * (.35 if collar == 'cross' else .55) - q, -.0015, .0015) * front, trim, .002)  # 上头压着领边，和它走同一条线，窄一点免得露出来
         if collar == 'open':
             put(st(wide * .8 - np.abs(np.abs(x) - .014), -.0015, .0015) * front * (z < 1.37), trim, .003)
             up[front & (np.abs(x) < .0035) & (z < 1.36)] = -.004
@@ -351,17 +382,18 @@ def robe(look, female=False):
         put(st(bones[2][1] + .020 - y, -.002, .002) * (arm > .5), trim)
     if look.get('badge'):  # 明：胸前背后各一块补子
         square = st(.092 - np.abs(x), -.0015, .0015) * st(.096 - np.abs(z - 1.205), -.0015, .0015) * (arm < .3)
-        curl = .5 + .5 * np.sin(x * 150 + np.sin(z * 95) * 2.2) * np.sin(z * 170 + np.sin(x * 80) * 1.6)
         put(square, hexed(0x2c3f5c), .002)
-        put(square * (curl > .60), GOLD * .9, .003)
+        birds, cloud, wave = crest(np.where(y < .012, x, -x), z - 1.205)
+        for on, ink in ((wave, hexed(0x78a5aa)), (cloud, GOLD * .9), (birds, hexed(0xf0e8d6))):
+            put(square * on, ink, .003)
         put(square * ((np.abs(x) > .084) | (np.abs(z - 1.205) > .088)), GOLD, .003)
     if look.get('gilt'):  # 妃嫔衣上散着的团花
-        cell, around = .074, np.arctan2(x, -y) * .19
+        cell, around = .092, np.where(arm > .3, np.abs(x) - y, np.arctan2(x, -y) * .19)  # 袖子顺着胳膊排，绕身一圈算会拉成碎片
         row = np.floor(z / cell)
         u, v = ((around / cell + row * .5) % 1 - .5) * cell, (z / cell - row - .5) * cell
         r, way = np.hypot(u, v), np.arctan2(v, u)
-        petal = .0092 * (.72 + .28 * np.cos(way * 5 + row))
-        put(st(petal - r, -.0008, .0012) * (r > .0024) * .72, GOLD * 1.05)
+        petal = .0135 * (.72 + .28 * np.cos(way * 5 + row))
+        put(st(petal - r, -.0004, .0008) * (r > .0026) * (np.abs(n[:, 2]) < .62) * (np.abs(arm - .3) > .14), GOLD * 1.05)
     dusty = st(-z, -(hem + .24), -hem) * (.55 + .45 * noise(p, 22, 8)) * (arm < .3)
     rgb *= 1 - .45 * np.clip(dusty, 0, 1)[:, None] * np.array([.55, .75, 1.])
     place(ob, p + n * up[:, None])
@@ -1246,7 +1278,16 @@ def build(name):
         c.join(np.maximum(np.maximum((np.sqrt((c.x / a) ** 2 + ((c.y - yc) / b) ** 2) - .93) * np.minimum(a, b), c.z - 1.468), 1.31 - c.z))
         inner = sculpt(c, 'inner', plain(WHITE, vary=.1), 1)
         from mathutils import Vector
-        tuck(inner, .014)
+
+        def under(ob):
+            """前胸也一样：外衣盖着的地方，中衣退到布后头，别从襟边露出一条白。"""
+            q = points(ob).copy()
+            for i in np.nonzero(q[:, 1] < .0)[0]:
+                hit = outer.ray_cast(Vector((q[i, 0], -.6, q[i, 2])), Vector((0, 1, 0)))
+                if hit[0] and hit[0][1] < -.02 and q[i, 1] < hit[0][1] + .006:
+                    q[i, 1] = hit[0][1] + .006
+            return place(ob, q)
+        under(tuck(inner, .014))
         skin_ = surface(inner)
 
         def on_in(x, z):
@@ -1254,7 +1295,7 @@ def build(name):
             return hit[0][1] if hit[0] else -.07
         for s in (-1, 1):  # 中衣的领子，露出窄窄一道白边
             mids = [(s * .046 + (-s * .012 - s * .046) * t, 1.420 + (1.352 - 1.420) * t) for t in np.linspace(.15, 1, 8)]
-            parts.append((neckband(s, mids, on_in, .060, .026, weave(WHITE * 1.08, .80), skin_, .0025 if s < 0 else .0045), 1, 160))
+            parts.append((under(neckband(s, mids, on_in, .060, .026, weave(WHITE * 1.08, .80), skin_, .0025 if s < 0 else .0045)), 1, 160))
         parts.append((inner, 1, 120))
     say('衣服')
     bones = WIDE if look['sleeve'] > .1 else NARROW
