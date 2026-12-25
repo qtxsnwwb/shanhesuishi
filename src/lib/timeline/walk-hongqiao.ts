@@ -6,6 +6,7 @@ import type { City, Point, Sign, WalkView } from './city-model';
 import { roofGrass, stockClutter, strew } from './walk-clutter';
 import { loadKit, type Kit } from './walk-kit';
 import { landMap } from './walk-land';
+import { coatHongqiao, fillShop, splitFront } from './walk-hongqiao-coat';
 import { massed, Chunk, hideSlot, hue, place, type Paint } from './walk-parts';
 import { makeLitter, type Litter } from './walk-litter';
 import { luckAt, makeFine, setProp, setTree, useProps } from './walk-props';
@@ -76,6 +77,7 @@ const deck = (x: number) => .03 + 2.97 * (.5 + .5 * Math.cos(Math.PI * Math.min(
 
 export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
   /** 换了扫描材质：石头、木头的棱算出磨损，再摆上过日子的零碎。 */ const real = Boolean(rich?.skins.scan); if (real) stockClutter(rich!.props);
+  coatHongqiao(kit, real);
   let near = (_x: number, _z: number) => false; let litter: Litter | null = null;
   const { soil: grid, place: spots } = kit.extra as unknown as Extra; const own: Array<{ dispose: () => void }> = [];
   const levels = kit.parts.soil.attributes.position; const raw = (i: number, k: number) => levels.getY(Math.max(0, Math.min(grid.h - 1, k)) * grid.w + Math.max(0, Math.min(grid.w - 1, i)));
@@ -106,21 +108,27 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld {
   const floor = blocks.add(sx, sz, 11, 7.6, FLOOR); floor.lip = true; [[-1.65, 0], [1.65, 0], [-4.85, -6.25], [-1.65, -6.25], [1.55, -6.25]].forEach(([x, y]) => blocks.add(sx + x, sz - y, .3, .3, BANK + 3.4));
   blocks.roof(sx, sz, 11.7, 8.6, 0, BANK + 3.4, BANK + 6.4, { eave: BANK + 3.75, half: 5.8, thin: .35 });
 
+  // ---- 水边一排护岸的木桩：样子和疏密都是示意 ----
+  const stakes: THREE.Matrix4[] = []; for (const s of [1, -1]) for (let z = -72; z < 72; z += .42) { if (Math.abs(z) < 6.5 || luckAt(z, s, 5) < .16) continue; let x = 6; while (x < 15 && soil(s * x, z) < TIDE + .12) x += .15; if (x >= 15 || x < 7) continue; const luck = luckAt(z, s, 3); const lean = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((luckAt(z, s, 7) - .5) * .16, luck * 6, (luckAt(z, s, 9) - .5) * .16)); stakes.push(new THREE.Matrix4().makeTranslation(s * (x - .1 + luck * .12), TIDE - .5, z).multiply(lean).scale(new THREE.Vector3(.8 + luck * .5, .82 + luckAt(z, s, 4) * .5, .8 + luck * .5))); }
+  if (stakes.length) { const post = new THREE.CylinderGeometry(.07, .085, 1, 7).translate(0, .5, 0); own.push(post); const row = new THREE.InstancedMesh(post, massed(paints.timber), stakes.length); stakes.forEach((at, i) => { row.setMatrixAt(i, at); row.setColorAt(i, new THREE.Color(0x6b5a48).multiplyScalar(.7 + luckAt(i, 1, 2) * .5)); }); row.frustumCulled = false; own.push(row); solid(row); }
+
   // ---- 两岸的铺子和人家：走近了才画全部的梁架 ----
   const houses = spots.house.map(([x, y, , turn, size]) => ({ x, z: -y, turn, at: place(x, BANK, -y, turn, size, size, size), size })); fronts.push([sx, sz + 3.8, 0], [-5, 0, 0], [0, .6, 0], [5, 0, Math.PI], [15.6, 0, 0], [-16, 0, 0], [16.5, 13, 0], ...[88, 104, 122, 140].map((x): [number, number, number] => [x, 0, 0]), [-88, 0, 0], [-100, 0, 0]);
   houses.forEach(({ x, z, turn, size }) => { blocks.add(x, z, 10.2 * size, 6.4 * size, BANK + 3.6, turn); blocks.roof(x, z, 11.7 * size, 8.6 * size, turn, BANK + 3.4 * size, BANK + 6.4 * size, { eave: BANK + 3.75 * size, half: 5.8 * size, thin: .35 }); if (Math.abs(z) < 62 && Math.abs(x) < 62) fronts.push([x + Math.sin(turn) * 3.8, z + Math.cos(turn) * 3.8, turn]); });
-  const row = (shape: THREE.BufferGeometry, paint: Paint, fine: boolean) => { const mesh = new THREE.InstancedMesh(shape, massed(paintOf(paint, shape)), houses.length); mesh.frustumCulled = false; own.push(mesh); solid(mesh); if (!fine) houses.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); else mesh.count = 0; return mesh; };
-  const detail = pieces('house-').flatMap(({ name, paint, shape }) => { const fine = name === '木' || name === '石'; const mesh = row(shape, paint, fine); return fine ? [mesh] : []; });
-  const NEAR = rich?.small ? 18 : 30; let [hx, hz] = [1e9, 1e9]; const showNear = (x: number, z: number) => { if (Math.hypot(x - hx, z - hz) < 2.5) return false; [hx, hz] = [x, z]; const close = houses.filter((one) => Math.hypot(one.x - x, one.z - z) < NEAR); detail.forEach((mesh) => { mesh.count = close.length; close.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); mesh.instanceMatrix.needsUpdate = true; }); return true; };
+  const sells = ({ z }: { z: number }) => Math.abs(z) < 12; const homes = houses.filter((one) => !sells(one)); type Home = (typeof houses)[number]; // 沿街的开着铺子
+  const row = (shape: THREE.BufferGeometry, paint: Paint, fine: boolean, who: Home[]) => { const mesh = new THREE.InstancedMesh(shape, massed(paintOf(paint, shape)), who.length); mesh.frustumCulled = false; own.push(mesh); solid(mesh); if (!fine) who.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); else mesh.count = 0; return mesh; };
+  const detail = pieces('house-').flatMap(({ name, paint, shape }) => { const fine = name === '木' || name === '石'; const [body, front] = name === '木' || name === '板' ? splitFront(shape, () => { const one = new THREE.BufferGeometry(); own.push(one); return one; }) : [shape, null]; const rows = [{ mesh: row(body, paint, fine, houses), who: houses }, ...(front ? [{ mesh: row(front, paint, fine, homes), who: homes }] : [])]; return fine ? rows : []; });
+  const NEAR = rich?.small ? 18 : 30; let [hx, hz] = [1e9, 1e9]; const showNear = (x: number, z: number) => { if (Math.hypot(x - hx, z - hz) < 2.5) return false; [hx, hz] = [x, z]; detail.forEach(({ mesh, who }) => { const close = who.filter((one) => Math.hypot(one.x - x, one.z - z) < NEAR); mesh.count = close.length; close.forEach(({ at }, i) => mesh.setMatrixAt(i, at)); mesh.instanceMatrix.needsUpdate = true; }); return true; };
 
   // ---- 树、草、摊子、车、牲口 ----
   const chunk = plot;
-  spots.tree.forEach(([x, y0, z, turn, size, kind]) => { const y = x < 0 && Math.abs(y0 + 18.6) < 1 ? -26 : y0; /* 挪开一棵，进来头一眼就能看见桥 */ setTree(chunk(x, -y), kind === 3 && luckAt(x, y) < .6 ? 'broad' : 'willow', luckAt(x, y, 2), x, z - DROP, -y, turn, size); if (Math.abs(x) < 75) blocks.add(x, -y, .7, .7, z - DROP + 3); });
+  spots.tree.forEach(([x0, y0, z, turn, size, kind]) => { /* 挪开两棵：一棵进来头一眼挡着桥，一棵紧贴着岸上的路，回头就挡半个画面 */ const aside = Math.abs(x0 + 16.67) < .1 && Math.abs(y0 + 37.3) < .1; const x = aside ? -22 : x0; const y = aside ? -41 : x < 0 && Math.abs(y0 + 18.6) < 1 ? -26 : y0; setTree(chunk(x, -y), kind === 3 && luckAt(x, y) < .6 ? 'broad' : 'willow', luckAt(x, y, 2), x, z - DROP, -y, turn, size, /* 岸边的朝河面歪 */ Math.abs(x) < 16.5 ? (x > 0 ? Math.PI : 0) : undefined); if (Math.abs(x) < 75) blocks.add(x, -y, .7, .7, z - DROP + 3); });
   /** 摆一件东西，脚下多高就摆多高。wide、deep、high 有数的会挡路。 */
   const put = (name: string, x: number, z: number, turn = 0, size = 1, solidBox?: [number, number, number], up = 0) => { const y = height(x, z); setProp(chunk(x, z), name, place(x, y + up, z, turn, size, size, size)); if (solidBox) blocks.add(x, z, solidBox[0], solidBox[1], y + solidBox[2], turn); };
   /** 离桥头远的草和芦苇隔一丛种一丛，种下的放大一点，省一半的面。 */
   const sparse = (x: number, y: number, i: number) => (Math.hypot(x, y) < 24 ? 1 : i % 2 ? 0 : 1.35);
-  if (rich) { spots.reed.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size) setProp(chunk(x, -y), 'reed', place(x, z - DROP, -y, turn, size, size, size)); }); spots.tuft.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (!size || (Math.abs(x) > 15.5 && Math.abs(y) < 5)) return; setProp(chunk(x, -y), 'tuft', place(x, z - DROP, -y, turn, size, size, size)); }); }
+  if (rich) { spots.reed.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size) setProp(chunk(x, -y), 'reed', place(x, z - DROP, -y, turn, size, size, size)); }); /* 岸上的草 walk-grass.ts 会长，这里只管斜坡上的 */ spots.tuft.forEach(([x, y, z, turn, raw], i) => { const size = raw * sparse(x, y, i); if (size && Math.abs(x) < 14 && z < DROP - .2) setProp(chunk(x, -y), 'tuft', place(x, z - DROP, -y, turn, size, size, size)); }); }
+  if (rich) houses.filter(sells).forEach(({ x, z, turn }, k) => { const [c, n] = [Math.cos(turn), Math.sin(turn)]; fillShop(k, (name, side, out, y, spin = 0) => { setProp(chunk(x, z), name, place(x + c * side + n * out, BANK + y, z - n * side + c * out, turn + spin)); }); });
   const WARES = ['wares-pottery', 'wares-food', 'wares-sundry']; const stall = (x: number, z: number, turn: number, k: number) => { put('booth', x, z, turn, 1, [2.7, 1.1, .8]); put(WARES[k % 3], x, z, turn, 1, undefined, .757); };
   // 桥上两边摆摊，中间留路；坡上只铺席子、放筐。
   [[-2.1, 2.5, Math.PI, 0], [1.6, 2.5, Math.PI, 1], [-.6, -2.5, 0, 2]].forEach(([x, z, turn, k]) => stall(x, z, turn, k)); [[-7.6, 2.75, 'basket-fruit'], [-6.7, 2.75, 'basket-greens'], [6.4, -2.75, 'jar'], [7, -2.7, 'jar'], [7.7, -2.75, 'basket-fruit'], [-5.4, -2.75, 'tray'], [4.6, 2.7, 'cloth-bolts']].forEach(([x, z, name]) => put(name as string, x as number, z as number));

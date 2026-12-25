@@ -29,7 +29,7 @@ def zhuque_gate(S):
             bronze_bird(S, s * 4.6, top - .15, 0, 1.15, s * .3)
     for s in (1, -1):
         r = clay_part(('relief', s > 0), 90 if S.far else 1300, lambda s=s: relief_clay(s > 0))
-        S.put('timber', r, (s * 1.7, 6.35, 5.62), None, (-1.5 if s > 0 else 1.5, 1.5, 1.2), 0xb0603a)
+        S.put('timber', r, (s * 1.7, 6.35, 5.62), None, (-1.5 if s > 0 else 1.5, 1.5, 1.2), 0x7d4a30)
 
 
 def beacon(S):
