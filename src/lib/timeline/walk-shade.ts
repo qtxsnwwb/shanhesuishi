@@ -4,8 +4,10 @@
  *  房子的影子另有一张大图，走远了才重画，不归这里管。 */
 import * as THREE from 'three';
 
+/** 还没有真影子图时顶替的一格空图。料子里认的是能比远近的深度图，留空的话 three 会绑一张普通彩色图上去，显卡嫌对不上，整件东西就不画了。 */
+const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.needsUpdate = true;
 /** 真影子图，和怎么从世界位置找到图上的位置。uFolkOn：图的中心、管多远、多浓。 */
-export const FOLK = { uFolkMap: { value: null as THREE.Texture | null }, uFolkAt: { value: new THREE.Matrix4() }, uFolkOn: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const FOLK = { uFolkMap: { value: BLANK as THREE.Texture }, uFolkAt: { value: new THREE.Matrix4() }, uFolkOn: { value: new THREE.Vector4(0, 0, 0, 0) } };
 /** 接在各种料子算影子的那一步后面：离主角太远就不查，靠近边上慢慢淡掉。要用到料子里的世界位置 vWp。 */
 const FOLK_PIXEL = `uniform mediump sampler2DShadow uFolkMap; uniform mat4 uFolkAt; uniform vec4 uFolkOn;
   float folkShade() { if (uFolkOn.w <= 0.0) return 1.0; float off = distance(vWp.xz, uFolkOn.xy); if (off >= uFolkOn.z) return 1.0;
@@ -82,5 +84,5 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
     if (now.hero) put(now.hero, now.hero.air); now.people.forEach((one) => put(one, 0)); now.beasts.forEach((one) => { if (n >= most || Math.hypot(one.x - now.me.x, one.z - now.me.z) > 50) return; const [dx, dz] = [Math.sin(one.way), Math.cos(one.way)]; foot.setXYZW(n, one.x - dx * one.long * .5, one.y, one.z - dz * one.long * .5, 0); rise.setXYZW(n, 0, 0, 0, 0); cast.setXYZW(n, dx, dz, one.long, now.night ? .22 : DARK.belly); n += 1; }); shape.instanceCount = n; soft.visible = n > 0; buffers.forEach((one) => { one.needsUpdate = true; });
     const big = sun.shadow.map?.texture ?? null; uniforms.uSunMap.value = big; uniforms.uSunOn.value.set(big ? 1 : 0, 1.2 / sun.shadow.mapSize.x, 0);
   };
-  return { /** 软影那一层；画倒影时要藏起来。 */ mesh: soft, /** 每帧画正图之前调一次。 */ draw: (now: ShadeNow) => lay(now, film(now)), /** 只用软影（量快慢时对比用）。 */ simple: (on: boolean) => { plain = on; }, real: () => FOLK.uFolkOn.value.w > 0, dispose: () => { FOLK.uFolkOn.value.w = 0; FOLK.uFolkMap.value = null; stage.clear(); map?.depthTexture?.dispose(); map?.dispose(); shape.dispose(); flat.dispose(); paint.dispose(); soft.removeFromParent(); } };
+  return { /** 软影那一层；画倒影时要藏起来。 */ mesh: soft, /** 每帧画正图之前调一次。 */ draw: (now: ShadeNow) => lay(now, film(now)), /** 只用软影（量快慢时对比用）。 */ simple: (on: boolean) => { plain = on; }, real: () => FOLK.uFolkOn.value.w > 0, dispose: () => { FOLK.uFolkOn.value.w = 0; FOLK.uFolkMap.value = BLANK; stage.clear(); map?.depthTexture?.dispose(); map?.dispose(); shape.dispose(); flat.dispose(); paint.dispose(); soft.removeFromParent(); } };
 }
