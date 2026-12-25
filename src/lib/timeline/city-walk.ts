@@ -17,7 +17,7 @@ import { makePlaces } from './walk-places';
 import { makeShade } from './walk-shade';
 import type { Sight } from './walk-sights';
 import { AIR, loadSkins, mist, restSkins, useTone, type Skins } from './walk-skin';
-import { AIRS, HOURS, LOOKS, makeSky, NIGHTS, type Hour } from './walk-sky';
+import { AIRS, HOURS, LOOKS, makeSky, NIGHTS, smallLamps, type Hour } from './walk-sky';
 import { makeSound } from './walk-sound';
 import { makeWake } from './walk-swim';
 import { looksAt, makeTalk, type Look } from './walk-talk';
@@ -415,7 +415,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     { // 屋里比外面亮一点；入夜以后换成灯火的暖色。
       const look = LOOKS[hour]; const inside = mode === 'fly' ? 0 : indoors; air.intensity = look.fill * (1 + inside * (look.lamps ? 1.9 : .85));
       air.color.setHex(look.air); air.groundColor.setHex(look.soil); if (look.lamps) { air.color.lerp(LAMP, inside); air.groundColor.lerp(LAMP, inside * .5); }
-      if (skins) { scene.environmentIntensity = AIR.uAmple.value = AIRS[hour].env * (1 + inside * .5); air.intensity = look.lamps ? inside * (hour === 'night' ? .35 : .8) : 0; }
+      if (skins) { scene.environmentIntensity = AIR.uAmple.value = AIRS[hour].env * (1 + inside * .5); air.intensity = look.lamps ? inside * (hour === 'night' ? .35 : .8) : 0; } if (skins) smallLamps(life?.group);
     }
     camera.lookAt(target); sky.group.position.copy(camera.position);
     const sight = mode === 'fly' ? Math.max(farFly, view.height * 9) : far; fog.near = sight * .28; fog.far = sight; AIR.uFog.value.set(AIRS[hour].fog * Math.min(1, 460 / sight), sight); grass?.follow(me.x, me.z, mode !== 'fly'); world.cull(camera.position.x, camera.position.z, sight);
