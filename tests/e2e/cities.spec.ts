@@ -269,7 +269,7 @@ test.describe('都城布局', () => {
     await page.evaluate(() => (window as any).cityWalk.goTo(100, 100));
     // 往后：不管刚才走到哪，都从新城起点开始。
     await walk.getByRole('button', { name: '隋唐城，迁到西边的新址' }).click(); await expect(trip).toContainText('城搬到了西边，约 16 公里外'); await ready(); await trip.getByRole('button', { name: '走进隋唐城' }).click();
-    const now = await state(); expect(now).toMatchObject({ city: '隋唐洛阳', step: 0 }); expect(Math.hypot(now.x - 315, now.z - 1036)).toBeLessThan(6);
+    const now = await state(); expect(now).toMatchObject({ city: '隋唐洛阳', step: 0 }); expect(Math.hypot(now.x - 2279 / 7, now.z - 7362 / 7)).toBeLessThan(6); // 起点见 隋唐洛阳.json 的 start
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page).toHaveURL(/#7$/);
   });
 
