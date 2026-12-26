@@ -141,9 +141,9 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const heavyDoors = doors.filter(({ opening }) => opening.kind === 'city' || opening.kind === 'palace');
   const spread = (x: number, z: number, w: number, d: number, turn: number, test: (px: number, pz: number) => boolean) => { const [nx, nz] = [Math.max(1, Math.ceil(w / 5)), Math.max(1, Math.ceil(d / 5))]; const [c, s] = [Math.cos(turn), Math.sin(turn)]; for (let i = 0; i <= nx; i += 1) for (let k = 0; k <= nz; k += 1) { const [lx, lz] = [(i / nx - .5) * w, (k / nz - .5) * d]; if (test(x + lx * c + lz * s, z - lx * s + lz * c)) return true; } return false; };
   /** 这块地方是不是已经有别的东西：宫殿、寺庙、水面、山、河、大街、城门口。 */
-  const busy = (x: number, z: number, w: number, d: number, turn = 0, except?: CityZone) => spread(x, z, w, d, turn, (px, pz) =>
+  const busy = (x: number, z: number, w: number, d: number, turn = 0, except?: CityZone, /** 离城门、宫门多远才能盖。 */ clear = 17) => spread(x, z, w, d, turn, (px, pz) =>
     zones.some(({ zone, ring, box }) => zone !== except && !zone.back && zone.kind !== 'bridge' && inBox(box, px, pz, 2) && (inRing(ring, px, pz) || lineGap(ring, px, pz, true) < 1.8))
-    || nearRiver(px, pz, 4.4) || (!except && axis !== null && lineGap(axis, px, pz) < lane) || heavyDoors.some(({ at }) => Math.hypot(at[0] - px, at[1] - pz) < 17));
+    || nearRiver(px, pz, 4.4) || (!except && axis !== null && lineGap(axis, px, pz) < lane) || heavyDoors.some(({ at }) => Math.hypot(at[0] - px, at[1] - pz) < clear));
   const taken = (x: number, z: number, w: number, d: number, turn = 0, room = 2.2) => spread(x, z, w, d, turn, (px, pz) => !blocks.free(px, pz, room));
 
   // ---- 地面 ----
@@ -460,9 +460,10 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const deckAt = (x: number, z: number) => { let best = 0; for (const deck of decks) { if (x < deck.x0 || x > deck.x1 || z < deck.z0 || z > deck.z1) continue; best = Math.max(best, deck.ramp ? deck.y * (deck.ramp === 's' ? (deck.z1 - z) / (deck.z1 - deck.z0) : (z - deck.z0) / (deck.z1 - deck.z0)) : deck.y); } return best; };
   const decks: Deck[] = [];
   /** 小衙署：地方窄，摆不下几进院子，就一座正堂，两边各一排厢房。 */
-  const office = ({ ring, zone, frame: f }: Live) => {
-    const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone) || taken(x, z, w + 1, d + 1, f.turn + turn)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: royal, columns: grand }); return true; };
-    const chunk = fresh(); for (const k of [.62, .5, .38, .28]) if (put(chunk, 0, -f.d * .14, Math.min(26, f.w * k), Math.min(8, Math.max(4.6, f.w * k * .4)), 4, 0, true)) break;
+  const office = ({ ring, zone, frame: f }: Live, /** 细长的院子，中间隔着城墙：前后各一座。 */ twin = false) => {
+    const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean, clear = 17) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone, clear) || taken(x, z, w + 1, d + 1, f.turn + turn)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: royal, columns: grand }); return true; };
+    const chunk = fresh(); let set = false; /* 四面开门、院子又小的，照常留空就一座也摆不下：挪到正中，离门近一点再试 */
+    for (const [lz, clear] of twin ? [[-f.d * .26, 17], [f.d * .26, 17]] : [[-f.d * .14, 17], [0, 12.5]]) { if (twin) set = false; for (const k of [.62, .5, .38, .28]) if (!set && put(chunk, 0, lz, Math.min(26, f.w * k), Math.min(8, Math.max(4.6, f.w * k * .4)), 4, 0, true, clear)) set = true; }
     for (const s of [1, -1]) for (const lz of f.d > 44 ? [.1, .34] : [.22]) put(chunk, s * (f.w / 2 - 5), f.d * lz, Math.min(11, f.d * .24), 3.6, 3, Math.PI / 2, false);
     finish(chunk);
   };
@@ -480,17 +481,20 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const middle = door?.lx ?? 0; const road = f.w < 100 ? f.w - 12 : Math.min(96, f.w * .34);
     // 中轴：前面最大的一座重檐大殿，后面几座依次小一些，前头都是空场。
     const count = Math.max(1, Math.min(4, Math.round(f.d / 68))); const main = Math.min(plain ? 30 : 58, road * .66);
-    for (let i = 0; i < count; i += 1) {
-      const chunk = fresh(); const k = [1, .8, .66, .56][i]; const lz = f.d / 2 - f.d * ((i + .62) / (count + .12));
-      for (const scale of [1, .7, .5]) {
-        const w = main * k * scale; const d = w * .4; const [x, z] = f.at(middle, lz); if (w < 9 || !fitsIn(ring, f, middle, lz, w + 14, d + 16) || busy(x, z, w + 6, d + 8, f.turn, zone) || taken(x, z, w + 6, d + 10, f.turn)) continue;
+    let set = false; /** 摆一座：从大到小试，摆得下就停。 */
+    const raise = (i: number, lz: number, scales: number[], clear = 17) => {
+      const chunk = fresh(); const k = [1, .8, .66, .56][i];
+      for (const scale of scales) {
+        const w = main * k * scale; const d = w * .4; const [x, z] = f.at(middle, lz); if (w < 9 || !fitsIn(ring, f, middle, lz, w + 14, d + 16) || busy(x, z, w + 6, d + 8, f.turn, zone, clear) || taken(x, z, w + 6, d + 10, f.turn)) continue;
         const base = plain ? 1 : 2.6 * k;
         hall(chunk, blocks, x, 0, z, w, d, plain ? 4.2 : 6.2 * (.6 + k * .4), f.turn, { tiers: i < 2 && !plain ? 2 : 1, base, over: plain ? 2 : 3, tiles: royal, room: plain ? 'temple' : i < 2 ? 'throne' : 'office' }); if (!plain) stairs(chunk, f, middle, lz, w, d, base);
-        const wing = Math.min(16, w * .34); for (const s of [1, -1]) { const lx = middle + s * (w / 2 + 9 + wing / 2); const [wx, wz] = f.at(lx, lz + 2); if (wing > 6 && fitsIn(ring, f, lx, lz + 2, wing + 8, 14) && !busy(wx, wz, wing + 4, 12, f.turn, zone)) hall(chunk, blocks, wx, 0, wz, wing, 8, 4, f.turn, { base: 1.4 * k, over: 1.6, tiles: royal }); }
-        break;
+        const wing = Math.min(16, w * .34); for (const s of [1, -1]) { const lx = middle + s * (w / 2 + 9 + wing / 2); const [wx, wz] = f.at(lx, lz + 2); if (wing > 6 && fitsIn(ring, f, lx, lz + 2, wing + 8, 14) && !busy(wx, wz, wing + 4, 12, f.turn, zone, clear)) hall(chunk, blocks, wx, 0, wz, wing, 8, 4, f.turn, { base: 1.4 * k, over: 1.6, tiles: royal }); }
+        set = true; break;
       }
       finish(chunk);
-    }
+    };
+    for (let i = 0; i < count; i += 1) raise(i, f.d / 2 - f.d * ((i + .62) / (count + .12)), [1, .7, .5]);
+    if (!set) raise(0, 0, [1, .85, .7, .5], 12.5); // 前后两座门离得近，照常留空就一座也摆不下：挪到正中，离门近一点再试
     if (f.w >= 100) courts(live, road, .8, middle);
   };
 
@@ -545,7 +549,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
       plate(ring, .06, 'lake'); if (zone.name === '金明池') jinmingBank({ ring, step, blocks, trees: shapes.tree, plot, signs: stood, busy: (x, z, r) => busy(x, z, r * 2, r * 2, 0, zone) || inWater(x, z) });
       ring.filter((_, i) => i % Math.max(2, Math.round(ring.length / 60)) === 0).forEach(([x, z]) => { const [cx, cz] = ringCenter(ring); const [dx, dz] = [x - cx, z - cz]; const r = Math.hypot(dx, dz); const shy = zone.name === '金明池' && dx > 0 && dz > 0 ? 11 : 0; /* 看池子就站在东南角，这棵让开些 */ const [tx, tz] = [x + (dx / r) * (4 + random() * 5) + shy, z + (dz / r) * (4 + random() * 5)]; if (blocks.free(tx, tz, 3) && !busy(tx, tz, 2, 2, 0, zone) && !inWater(tx, tz)) tree(chunk, shapes.tree, random, tx, tz, .8 + random() * .4); });
     } else if (zone.kind === 'hill' || zone.kind === 'bridge') return;
-    else if (build === 'tower' && zone.kind === 'court' && f.w * f.d > 3000) courts(live, 0, .5);
+    else if (build === 'tower' && zone.kind === 'court' && f.w * f.d > 3000) { const before = blocks.count; courts(live, 0, .5); if (blocks.count === before) office(live, f.d > f.w * 2); }
     else if (build === 'tower') { const twin = zone.kind === 'temple' && f.d > f.w * 1.4; const high = zone.kind === 'palace' ? 12 : 7.5; for (const s of twin ? [1, -1] : [0]) platform(chunk, ...f.at(0, (s * f.d) / 3), Math.max(9, f.w * .82), Math.max(8, twin ? f.d * .32 : f.d * .82), high, f.turn, royal); }
     else if (zone.tower || build === 'pagoda') {
       const tower = zone.tower ?? { floors: 7, look: 'brick' as const }; const side = tower.side ?? Math.max(11, Math.min(25, f.w * .42, f.d * .56)); const small = wide < 26; const [x, z] = f.at(0, small ? 0 : f.d > 52 ? f.d * .1 : -f.d * .06); // 塔在前，佛殿在后

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
-import { walkLook, walkStart, type City, type Point } from '../../src/lib/timeline/city-model';
+import { isLive, ringCenter, walkLook, walkStart, zoneRing, type City, type Point } from '../../src/lib/timeline/city-model';
 import { loadBuild } from '../../src/lib/timeline/walk-build';
 import { buildHongqiao, FIRST, HONGQIAO, loadHongqiao } from '../../src/lib/timeline/walk-hongqiao';
 import { loadMarks, useMarks } from '../../src/lib/timeline/walk-marks';
@@ -10,7 +10,7 @@ import { eraOf } from '../../src/lib/timeline/walk-parts';
 import { loadProps } from '../../src/lib/timeline/walk-props';
 import { sightsOf } from '../../src/lib/timeline/walk-sights';
 import { loadSkins } from '../../src/lib/timeline/walk-skin';
-import { toWalk } from '../../src/lib/timeline/walk-space';
+import { inRing, lineGap, toWalk } from '../../src/lib/timeline/walk-space';
 import { faults, nearby, onPath, polesOf, POOR, roadNear } from '../../src/lib/timeline/walk-spot';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
 import { buildYmy, isYmy, loadYmy, realSize } from '../../src/lib/timeline/walk-ymy';
@@ -18,10 +18,14 @@ import KNOWN from './walk-spots-known.json';
 
 /** 每座城每一步，起点和每处名胜的落脚点都站进去看一眼：搭的是和网页上一样的城，树、庄稼、栏杆都在。加城、加景自动查到。
  *  查的是：人有没有扎在墙、树、栏杆、庄稼、水里；人身后几米的镜头有没有扎进树里；镜头前头近处有没有东西挡着；起点在不在路上。
+ *  顺带查宫院、衙署、寺庙是不是空院子。
  *  不合格就改 walk.views（写死落脚点）或 walk.start。实在改不了的写进 walk-spots-known.json：「城+步 名字」→ 为什么留着。
+ *  平时每座城只查头尾两步；合并前要全查：FULL=1 npx vitest run tests/unit/walk-spots.test.ts
  *  看清楚各处差多少：SPOTS=文件名 CITY=建康 npx vitest run tests/unit/walk-spots.test.ts */
 const only = (process.env.CITY ?? '').split(',').filter(Boolean); const lines: string[] = [];
 const known = KNOWN as Record<string, string>;
+/** 平时只查头尾两步，快；合并前 FULL=1 每一步都查，点名查一座城（CITY=…）时也每一步都查。 */
+const stepsOf = (city: City) => city.steps.map((_, i) => i).filter((i) => process.env.FULL || only.length || i === 0 || i === city.steps.length - 1);
 
 beforeAll(() => {
   const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : key === 'measureText' ? () => ({ width: 10 }) : key === 'getImageData' || key === 'createImageData' ? (...all: number[]) => { const [w, h] = all.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; } : () => {}), set: () => true });
@@ -39,16 +43,26 @@ async function build(city: City, step: number): Promise<WalkWorld> {
   const rich = { skins: skins!, small: false, props, build: trims }; useMarks(marks); return own ? buildHongqiao(kit!, rich) : isYmy(city) ? buildYmy(city, step, rich) : buildWorld(city, step, rich);
 }
 
+/** 宫院、衙署里一座房子也没有的：门开得近，殿摆不下，就会剩一个空院子。塔、坛、地标另有做法，太小的院子不查。 */
+function emptyYards(city: City, step: number, world: WalkWorld): string[] {
+  const all = [...world.blocks.all()].filter((one) => !one.crowd && one.low < 3 && one.top > .25 && Math.min(one.hw, one.hd) > .1);
+  return city.zones.filter((zone) => isLive(zone, step) && !zone.back && !zone.build && !zone.tower && ['palace', 'court', 'temple'].includes(zone.kind) && !(city.walk?.marks ?? []).some((mark) => mark.zone === zone.name && isLive(mark, step))).filter((zone) => {
+    const ring = zoneRing(zone).map(toWalk); const [cx, cz] = ringCenter(ring); const wide = Math.min(...ring.map(([x, z], i) => { const [p, q] = ring[(i + 1) % ring.length]; return lineGap([[x, z], [p, q]], cx, cz); })) * 2; if (wide < 30) return false;
+    return !all.some((one) => one.hw * one.hd * 4 > 40 && Math.min(one.hw, one.hd) > 1.8 && inRing(ring, one.x, one.z) && lineGap(ring, one.x, one.z, true) > 6);
+  }).map(({ name }) => name);
+}
+
 describe('名胜和起点的落脚点', () => {
   it.each(cities.map((city) => [city.name, city] as const))('%s', async (name, city) => {
     const wrong: string[] = [];
-    for (let step = 0; step < city.steps.length; step += 1) {
+    for (const step of stepsOf(city)) {
       const world = await build(city, step); const poles = polesOf(world); const first = name === HONGQIAO.name; const start: Point = first ? [FIRST.x, FIRST.z] : toWalk(walkStart(city, step)); const look = first ? (FIRST.yaw * Math.PI) / 180 : walkLook(city, step);
       const spots = [{ name: '起点', stand: start, face: [start[0] + Math.sin(look) * 20, start[1] + Math.cos(look) * 20] as Point, high: 6, tip: undefined as number | undefined }, ...sightsOf(city, step, world)];
       for (const spot of spots) {
         const list = faults(world, nearby(world, poles, spot.stand), spot); if (spot.name === '起点' && !onPath(world, spot.stand)) list.push({ what: `起点不在路上，最近的路在 ${roadNear(world, spot.stand)}`, bad: 1 }); const sum = list.reduce((all, { bad }) => all + bad, 0);
         const key = `${name}${step} ${spot.name}`; const text = `${key} 站 ${spot.stand.map((v) => v.toFixed(1))} 看 ${spot.face.map((v) => v.toFixed(1))} 差 ${sum.toFixed(2)}${list.length ? `：${list.map(({ what, bad }) => `${what} ${bad.toFixed(2)}`).join('、')}` : ''}`; lines.push(`${sum < POOR ? '  ' : known[key] ? '留' : '!!'} ${text}`); if (sum >= POOR && !known[key]) wrong.push(text);
       }
+      emptyYards(city, step, world).forEach((yard) => { const key = `${name}${step} ${yard} 空院`; lines.push(`${known[key] ? '留' : '!!'} ${key}`); if (!known[key]) wrong.push(`${key}：院里一座房子也没有`); });
       world.dispose();
     }
     if (process.env.SPOTS) writeFileSync(process.env.SPOTS, lines.join('\n')); expect(wrong).toEqual([]);
