@@ -1064,3 +1064,8 @@ class Marks:
         folder = OUT / 'marks'
         folder.mkdir(parents=True, exist_ok=True)
         write(folder / f'{self.file}.bin', self.parts, {'title': self.title, 'solid': self.solid, 'lamps': self.lamps, **getattr(self, 'more', {})})
+        # 贴在同一平面上的面错开，免得一闪一闪。要用 shapely，Blender 自带的 Python 里没有，叫外面的来做
+        import os
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON')} | {'PYTHONIOENCODING': 'utf-8'}
+        subprocess.run(['python', str(Path(__file__).with_name('unflicker.py')), str(folder / f'{self.file}.bin')], check=True, env=env)

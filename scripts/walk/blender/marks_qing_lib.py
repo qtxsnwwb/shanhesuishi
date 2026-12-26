@@ -119,8 +119,8 @@ def foot():
     return stamp('foot', lambda: Part().box(2.9, .05, 2.9, skip='b').lathe([(1.36, .05), (1.30, .16), (1.05, .22)], 12))
 
 
-def beams(S, xs, off, y, turn, k=1., small=True, over=.17):
-    """一面的梁枋：小额枋、垫板、大额枋、平板枋，一间一幅彩画。y 是平板枋顶面，返回一共多高。"""
+def beams(S, xs, off, y, turn, k=1., small=True, over=.17, bare=()):
+    """一面的梁枋：小额枋、垫板、大额枋、平板枋，一间一幅彩画。y 是平板枋顶面，返回一共多高。bare 是哪几间底下是实墙，不挂雀替。"""
     rows = [('flat', .15, over + .10), ('big', .46, over)] + ([('board', .16, over - .06), ('small', .34, over - .01)] if small else [])
     n = len(xs) - 1
     top = y
@@ -143,9 +143,10 @@ def beams(S, xs, off, y, turn, k=1., small=True, over=.17):
     if not S.far and small:  # 雀替
         w = once('q-que', lambda: Part().slab([(0, 0), (0, -.42), (.10, -.44), (.22, -.30), (.42, -.26), (.60, -.12), (.86, -.08), (.86, 0)], .09))
         q = Part()
-        for i in range(n):
+        for i in (i for i in range(n) if i not in bare):
             q.add(w, None, (xs[i] + .2, top, off + .02), (k, k, 1)).add(w, None, (xs[i + 1] - .2, top, off + .02), (-k, k, 1))
-        S.put('q-paint', cell(q, 'green'), turn=turn)
+        if q.f:
+            S.put('q-paint', cell(q, 'green'), turn=turn)
     return y - top
 
 
@@ -235,6 +236,11 @@ def plaque(S, words, y, z, high=1.3, flat=False):
     S.put('q-name', p)
 
 
+def bay(code, i, n):
+    """n 间里的第 i 间照 code 该做什么：靠边的用前一个字母，当中的用后一个。"""
+    return code[0] if len(code) == 1 or abs(i - (n - 1) / 2) >= (n - 1) / 2 - (1.2 if n > 7 else .6 if n > 3 else -.1) else code[1]
+
+
 def qhall(S, w, d, h, nx, nz, kind='hip', eaves=2, over=2., front='wd', back='r', side='r', recess=0., rise=None, k=1., inn=1.9, band=.55, gable=.44, skin=None, mid=1.3, dh=.75, step=.72, name=None, open_=0, inside=None, solid=True, low=None, lite=False, pin=.26, finial=True, side_recess=0.):
     """清代官式殿：w、d 是外圈柱子的宽深，h 是柱高。front、back、side 每面的做法：
     两个字母前一个是两边、后一个是当中（d 隔扇、w 槛窗、r 红墙、o 敞着）；recess 是前檐廊子多深。open_ 是当中几间门开着，inside(S) 往里摆东西。返回屋脊多高。"""
@@ -253,14 +259,15 @@ def qhall(S, w, d, h, nx, nz, kind='hip', eaves=2, over=2., front='wd', back='r'
             S.block(x, z, pin * 1.9, pin * 1.9, h)
     tall = 0
     for xs, off, turn, code, rec in faces:
-        tall = beams(S, xs, off, h, turn, k)
+        n = len(xs) - 1
+        tall = beams(S, xs, off, h, turn, k, bare=[i for i in range(n) if not rec and bay(code, i, n) == 'r'])
     # 墙和门窗，做在柱子里头一点
     for xs, off, turn, code, rec in faces:
         n, z = len(xs) - 1, off - rec
         run = []
         for i in range(n):
             far = abs(i - (n - 1) / 2)
-            c = code[0] if len(code) == 1 else code[1] if far < (n - 1) / 2 - (1.2 if n > 7 else .6 if n > 3 else -.1) else code[0]
+            c = bay(code, i, n)
             a, b = xs[i], xs[i + 1]
             hh = h - tall - (0 if not rec else -tall * .75)
             opened = code is front and turn == 0 and open_ and far < open_ / 2

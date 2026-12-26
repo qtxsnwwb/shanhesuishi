@@ -97,6 +97,29 @@ def yuanqiu(S):
                     lingxing(S, 2.4 if k else 3.0, 3.3 if k else 3.8)
 
 
+def glazed(S):
+    """青琉璃砖和白石：换成上釉的砖面和汉白玉，砖缝照实际大小排（一块约 30 厘米），不再像刷了漆的木板。"""
+    for key in [k for k in S.bag if k[0] in ('pot', 'tint')]:
+        old, blue = S.bag.pop(key), key[0] == 'pot'
+        new = S.bag.setdefault(('q-glaze' if blue else 'q-marble', *key[1:]), Part())
+        for f in old.f:
+            q = np.array([old.v[i] for i in f], float)
+            n = np.cross(q[1] - q[0], q[-1] - q[0])
+            n /= max(1e-9, np.linalg.norm(n))
+            if abs(n[1]) > .7:
+                uv = q[:, [0, 2]]
+            else:
+                t = np.array([n[2], 0, -n[0]]) / max(1e-9, math.hypot(n[0], n[2]))
+                a, r = math.atan2(n[0], n[2]), float(np.mean(np.hypot(q[:, 0], q[:, 2])))
+                uv = np.c_[(q - q.mean(0)) @ t + a * r, q[:, 1]]
+            new.face([tuple(v) for v in q], [tuple(v) for v in uv / 2.4])
+
+
+def yuanqiu_glazed(S):
+    yuanqiu(S)
+    glazed(S)
+
+
 def round_hall(S, r, h, n, doors, y):
     ring_walls(S, r, n, h, doors=doors, r_col=1.25, y=y)
     ring_block(S, r, y + h, y, 8)
@@ -499,7 +522,7 @@ def huabiao(S):
         rail(S, *[tuple((Y(q * math.pi / 2) @ A(s * 1.9, 0, 1.9))[i] for i in (0, 2)) for s in (-1, 1)], 0, 'tint', 1.9, color=WHITE)
 
 
-M.add('圜丘', yuanqiu, ((22, 18, 40), (0, 2, 0)))
+M.add('圜丘', yuanqiu_glazed, ((22, 18, 40), (0, 2, 0)))
 M.add('大享殿', daxiang, ((26, 20, 52), (0, 13, 0)))
 M.add('皇穹宇', huangqiong)
 M.add('丹陛桥', danbi)
