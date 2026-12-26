@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { coat } from './walk-skin';
 
-const FLAT: Record<string, number> = { 'q-wall': 0x8a3324, 'q-pave': 0x75726a, 'q-marble': 0xcfcbbf, 'q-paint': 0x3f6a72, 'q-door': 0x84301f, 'q-glaze': 0xffffff, 'q-lacquer': 0x8c2a1c, 'q-gilt': 0xd2a044, 'q-bronze': 0x5a4a32 };
+const FLAT: Record<string, number> = { 'q-wall': 0x8a3324, 'q-pave': 0x75726a, 'q-marble': 0xcfcbbf, 'q-paint': 0x3f6a72, 'q-door': 0x84301f, 'q-lattice': 0xa8957a, 'q-fence': 0x84713f, 'q-glaze': 0xffffff, 'q-lacquer': 0x8c2a1c, 'q-gilt': 0xd2a044, 'q-bronze': 0x5a4a32 };
 const files = new Map<string, { value: THREE.Texture }>(); const made = new Map<string, THREE.MeshStandardMaterial>();
 const plain = (rgb: [number, number, number], colour: boolean) => { const one = new THREE.DataTexture(new Uint8Array([...rgb, 255]), 1, 1); if (colour) one.colorSpace = THREE.SRGBColorSpace; one.needsUpdate = true; return one; };
 /** 一张贴图：先放一个平均色，下载完换上。 */
@@ -41,6 +41,8 @@ const drawn = (name: string, file: string, bump: number) => coat(new THREE.MeshS
     ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 du = dFdx(qUv), dv = dFdy(qUv); vec3 r1 = cross(py, normal), r2 = cross(normal, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); normal = normalize(normal + (T * (qk.x - .5) + B * (qk.y - .5)) * k * ${bump.toFixed(1)}); }`],
   ],
 });
+/** 镂空的贴图（竹篱）：有竹子的地方才画。图没到以前什么也不画。 */
+const cutout = (file: string) => { const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/${file}.webp`).then((texture) => { map.image = texture.image; map.needsUpdate = true; }).catch(() => {}); return new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide, alphaTest: .3 }); };
 /** 各色琉璃瓦：颜色写在零件的顶点上。贴图坐标 1 是 2.4 米；一片瓦长约 32 厘米，釉面深浅不匀，接缝处发暗、落灰。 */
 const glaze = () => coat(new THREE.MeshStandardMaterial({ roughness: .34, side: THREE.DoubleSide }), 'q-glaze', {
   head: 'varying vec2 qUv;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nqUv = uv;']], uniforms: { qD: sheet('marble_d', true, [200, 198, 188]) },
@@ -70,7 +72,7 @@ const MAKE: Record<string, () => THREE.MeshStandardMaterial> = {
   'q-pave': () => laid('q-pave', 'pave', { unit: 3.84, bump: 1.1, dirt: 0, even: .6, extra: PAVE }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   'q-marble': () => laid('q-marble', 'marble', { unit: 3.4, bump: .9, dirt: .6, even: .5, rough: '1.05', extra: STONE }),
   'q-lacquer': () => laid('q-lacquer', 'wall', { unit: 2.2, bump: .3, dirt: .4, even: .3, rough: '.52', tint: 0xf2e0da }),
-  'q-paint': () => drawn('q-paint', 'paint', 1.6), 'q-door': () => drawn('q-door', 'door', 2.2), 'q-glaze': glaze,
+  'q-paint': () => drawn('q-paint', 'paint', 1.6), 'q-door': () => drawn('q-door', 'door', 2.2), /* 圆明园里糊纸的木格窗，scripts/walk/ymy_lattice.py */ 'q-lattice': () => drawn('q-lattice', 'lattice', 1.6), 'q-glaze': glaze, /* 远处的竹篱，scripts/walk/ymy_fence.py */ 'q-fence': () => coat(cutout('fence_d'), 'q-fence'),
   'q-gilt': () => coat(new THREE.MeshStandardMaterial({ color: 0xe0a93f, metalness: .72, roughness: .33 }), 'q-gilt'),
   'q-bronze': () => coat(new THREE.MeshStandardMaterial({ color: 0x6b5636, metalness: .55, roughness: .5 }), 'q-bronze'),
 };
@@ -94,7 +96,7 @@ export function nameSheet(names: string[], rich: boolean): THREE.MeshStandardMat
 export const isOwn = (paint: string) => paint in FLAT;
 /** rich：是不是用细料子那一套。 */
 export function ownPaint(paint: string, rich: boolean): THREE.MeshStandardMaterial {
-  const key = `${paint}${rich ? '' : '-flat'}`; if (!made.has(key)) made.set(key, rich ? MAKE[paint]() : new THREE.MeshStandardMaterial({ color: FLAT[paint], roughness: .9, side: THREE.DoubleSide })); return made.get(key)!;
+  const key = `${paint}${rich ? '' : '-flat'}`; if (!made.has(key)) made.set(key, rich ? MAKE[paint]() : paint === 'q-fence' ? cutout('fence_d') : new THREE.MeshStandardMaterial({ color: FLAT[paint], roughness: .9, side: THREE.DoubleSide })); return made.get(key)!;
 }
 /** 收走显卡里的，图片留着，下次进城不用再下载。 */
 export const restOwn = () => { files.forEach((slot) => slot.value.dispose()); made.forEach((one) => one.dispose()); };

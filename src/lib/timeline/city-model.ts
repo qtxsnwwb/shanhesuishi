@@ -180,7 +180,8 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   const last = city.steps.length - 1;
   const [bx, by, bw, bh] = city.box;
   const inside = ([x, y]: Point) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
-  if (city.steps.length < 3 || city.steps.length > 6) bad.push('步数要 3 到 6 步');
+  const garden = Boolean(city.walk?.real); // 按真实大小做的园子：可以只有一步，也没有城墙
+  if ((city.steps.length < 3 && !garden) || city.steps.length > 6) bad.push('步数要 3 到 6 步');
   if (!city.sizes.length || !city.source || !city.note) bad.push('缺尺寸、出处或说明');
   city.places.filter((name) => !places.has(name)).forEach((name) => bad.push(`地点不在站内：${name}`));
   city.steps.forEach((step, i) => {
@@ -200,7 +201,7 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   city.steps.forEach((_, i) => {
     const names = city.zones.filter((zone) => isLive(zone, i)).map((zone) => zone.name);
     if (new Set(names).size !== names.length) bad.push(`第 ${i + 1} 步有重名的地方`);
-    if (!city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
+    if (!garden && !city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
   });
   if (city.walk) {
     const { steps, notes, gates = [], bridges = [], outer, palace, court, dress, streets } = city.walk;

@@ -12,6 +12,7 @@ import sys
 import time
 
 import kit
+import overlap
 from pack import pack
 import buildings_lib
 from mathutils import Vector
@@ -101,6 +102,85 @@ def _put_soft(self, paint, part, at=(0, 0, 0), turn=None, scale=(1, 1, 1), color
 late.Site.put = _put_soft
 
 
+def uncover(S, name):
+    """出网格以前，把同平面叠在一起的面裁掉（见 overlap.py）。竹竿、雕花这些碎面自己不会叠，点都一样地收一收就行。"""
+    fine = lambda key: getattr(S, 'fine', {}).get(key[0]) or (125 if key[0] in ('pot', 'lime', 'stone', 'gold', 'white', 'brick') else 64)
+    for key, p in S.bag.items():  # 正好落在两格当中的点，先统一往一边收，免得同一面墙有的收上去、有的收下来，查不出重叠
+        if p.f:
+            g = fine(key)
+            p.v = [A(*q) for q in np.round(np.array(p.v, float).reshape(-1, 3) * g + 1e-4) / g]
+    new, gone = overlap.cover({k: p for k, p in S.bag.items() if p.f}, fine)
+    for key, list_ in new.items():
+        p = Part()
+        for q, uv in list_:
+            p.face(q, uv)
+        S.bag[key] = p
+    if gone > .001:
+        say(name, f'裁掉叠着的面 {gone:.2f} 平方米')
+
+
+FLAT = [False]  # 四十景的零件打开：平墙切格、按面给朝向（西洋楼有圆的白墙，不开）
+
+
+def grid_walls(S, cell=.55):
+    """平墙（粉墙、砖墙）的大面切成半米一格：明暗是按角点算的，一大块只有几个角，正好又有几个角压在线脚底下，就会花成一片片三角。同一面墙的格线对齐，不会裂。"""
+    for (paint, color), part in list(S.bag.items()):
+        if paint not in ('white', 'brick'):
+            continue
+        new, i = Part(), 0
+        for f in part.f:
+            uv, i = part.t[i:i + len(f)], i + len(f)
+            q = np.array([part.v[k] for k in f], float)
+            n = sum(np.cross(q[k] - q[0], q[k + 1] - q[0]) for k in range(1, len(q) - 1))
+            area = np.linalg.norm(n) / 2
+            if area < .2 or abs(n[1]) / (2 * area) > .05:
+                new.face(q, uv)
+                continue
+            n /= 2 * area
+            u = A(n[2], 0, -n[0]) / math.hypot(n[0], n[2])
+            flat = np.stack([q @ u, q[:, 1]], 1)
+            e = np.roll(flat, -1, 0) - flat
+            turn = (e[:, 0] * np.roll(e, -1, 0)[:, 1] - e[:, 1] * np.roll(e, -1, 0)[:, 0]).tolist()
+            if min(turn) < -1e-6 < 1e-6 < max(turn):  # 凹的不切
+                new.face(q, uv)
+                continue
+            hold = [q]
+            for along in (u, A(0, 1, 0)):
+                for line in np.arange(math.ceil((q @ along).min() / cell + .05), math.floor((q @ along).max() / cell - .05) + 1) * cell:
+                    cut = []
+                    for g in hold:
+                        d = g @ along - line
+                        if d.min() > -1e-6 or d.max() < 1e-6:
+                            cut.append(g)
+                            continue
+                        for sign in (1, -1):
+                            keep = []
+                            for k in range(len(g)):
+                                a, b, da, db = g[k], g[(k + 1) % len(g)], d[k] * sign, d[(k + 1) % len(g)] * sign
+                                if da >= -1e-9:
+                                    keep.append(a)
+                                if da * db < -1e-14:
+                                    keep.append(a + (b - a) * da / (da - db))
+                            if len(keep) > 2:
+                                cut.append(np.array(keep))
+                    hold = cut
+            for g in hold:
+                new.face(g, [(0, 0)] * len(g))
+        S.bag[(paint, color)] = new
+
+
+def flat_walls(parts):
+    """平墙的朝向按面给：剔碎面、收坐标都可能把它带歪几度，一歪就看得出三角。"""
+    for key, (attrs, _) in parts.items():
+        if key.split('|')[1] in ('white', 'brick'):
+            n = attrs['normal']
+            k = np.abs(n).argmax(1)
+            near = np.abs(n).max(1) > .9 * np.maximum(1e-6, np.linalg.norm(n, axis=1))
+            snap = np.zeros_like(n)
+            snap[np.arange(len(n)), k] = np.sign(n[np.arange(len(n)), k])
+            n[near] = snap[near]
+
+
 def smooth_out(out):
     """把记下的朝向换上去，再把因此变得一样的点并掉。"""
     if not SOFT:
@@ -150,6 +230,31 @@ def clay_part(name, faces, build, src=None):
 
 
 # ---------- 凹处的暗、旧痕 ----------
+LEVEL = [0]  # 一段接一段拼的墙：1 不上斑驳，2 再把同一高度的明暗拉平，拼起来看不出接头
+
+
+def even_walls(ao, p, nn, index):
+    """平墙的明暗：压在线脚、墙裙、博风板底下看不见的角点本来是黑的，会把黑往看得见的墙面上带，改成跟着旁边看得见的角点；再给个下限，平墙上不会有黑块。"""
+    wall = np.abs(nn[:, 1]) < .3
+    tri = np.asarray(index).reshape(-1, 3)
+    for _ in range(3):
+        good = ao > .45
+        total, many = np.zeros(len(ao)), np.zeros(len(ao))
+        for i, j in ((0, 1), (1, 2), (2, 0)):
+            for a, b in ((i, j), (j, i)):
+                np.add.at(total, tri[:, a], np.where(good[tri[:, b]], ao[tri[:, b]], 0))
+                np.add.at(many, tri[:, a], good[tri[:, b]])
+        fix = wall & ~good & (many > 0)
+        ao = np.where(fix, total / np.maximum(1, many) * .92, ao)
+    ao = np.where(wall, np.maximum(ao, .58), ao)
+    if LEVEL[0] > 1:
+        row = np.round(p[:, 1] * 50).astype(int) * 2 + (nn[:, 2] > 0)
+        for r in np.unique(row[wall]):
+            ids = wall & (row == r)
+            ao[ids] = np.median(ao[ids])
+    return ao
+
+
 def weather(out, far):
     """每个点往外看有多少被挡住：缝里、檐下、雕花的底子暗；朝上的面落灰，竖面有一道道水痕。"""
     smooth_out(out)
@@ -159,6 +264,11 @@ def weather(out, far):
         F.append(np.asarray(index).reshape(-1, 3) + n)
         n += len(attrs['position'])
     P, F = np.concatenate(P), np.concatenate(F)
+    mid, many = np.zeros_like(P, 'f8'), np.zeros(len(P))  # 每个点周围那几个面的正中：角点常藏在隔壁料子里头，往里挪一点再量
+    for c in range(3):
+        np.add.at(mid, F[:, c], P[F].mean(1))
+        np.add.at(many, F[:, c], 1)
+    mid /= np.maximum(1, many)[:, None]
     tree = BVHTree.FromPolygons(P.tolist(), F.tolist())
     rng = np.random.default_rng(4)
     m = 6 if far else 14
@@ -166,21 +276,38 @@ def weather(out, far):
     a = np.arange(m) * 2.39996
     fan = np.stack([np.sqrt(1 - z * z) * np.cos(a), np.sqrt(1 - z * z) * np.sin(a), z], 1)
     reach = REACH['now']
-    for key, (attrs, _) in out.items():
+    start = 0
+    for key, (attrs, index) in out.items():
         paint = key.split('|')[1]
         p, nn = attrs['position'], attrs['normal'] / np.maximum(1e-6, np.linalg.norm(attrs['normal'], axis=1))[:, None]
         t = np.cross(nn, np.where(np.abs(nn[:, 1:2]) < .9, [[0., 1, 0]], [[1., 0, 0]]))
         t /= np.linalg.norm(t, axis=1)[:, None]
         b = np.cross(nn, t)
-        shut = np.zeros(len(p))
-        for x, y, w in fan:
-            d = t * x + b * y + nn * w
-            o = p + nn * .012 + d * .004
-            for i in range(len(p)):
-                hit = tree.ray_cast(Vector(o[i]), Vector(d[i]), reach)[3]
-                if hit is not None:
-                    shut[i] += 1 - (hit / reach) ** 1.4
-        ao = 1 - shut / m
+        pull = mid[start:start + len(p)] - p
+        start += len(p)
+        pull -= nn * (pull * nn).sum(1)[:, None]
+        long = np.linalg.norm(pull, axis=1)
+        pull /= np.maximum(1e-6, long)[:, None]
+
+        def open_(ids, far_in):
+            """这些点往面里挪 far_in 米以后，四周敞开几成。"""
+            shut = np.zeros(len(ids))
+            for x, y, w in fan:
+                d = t[ids] * x + b[ids] * y + nn[ids] * w
+                o = p[ids] + pull[ids] * far_in[:, None] + nn[ids] * .012 + d * .004
+                for i in range(len(ids)):
+                    hit = tree.ray_cast(Vector(o[i]), Vector(d[i]), reach)[3]
+                    if hit is not None:
+                        shut[i] += 1 - (hit / reach) ** 1.4
+            return 1 - shut / m
+        ao = open_(np.arange(len(p)), np.minimum(.05, long * .3))
+        # 大块的平面只有几个角点，角点常常正好藏在柱脚、线脚底下：往里再量两处，取敞亮的两个平均，免得一整块跟着发黑
+        big = np.where(long > .5)[0]
+        if len(big):
+            more_ = np.sort(np.stack([ao[big], open_(big, np.minimum(.26, long[big] * .35)), open_(big, np.minimum(.75, long[big] * .5))]), 0)
+            ao[big] = np.maximum(more_[1:].mean(0), .8 * open_(big, long[big]))  # 整块的正中是敞亮的，四角就不许压得太黑
+        if FLAT[0] and paint in ('white', 'brick'):
+            ao = even_walls(ao, p, nn, index)
         col = attrs.get('color')
         if col is None:
             col = np.ones((len(p), 4), 'f4')
@@ -190,6 +317,8 @@ def weather(out, far):
             q = p.astype('f4')
             streak = noise(q * A(5.2, .42, 5.2), 1., 5).ravel()
             blot = noise(q, .8, 2).ravel()
+            if LEVEL[0]:
+                streak, blot = streak * 0, blot * 0
             side = 1 - np.abs(nn[:, 1])
             stain = np.clip(.10 + .34 * (1 - k) + .16 * np.clip(streak, 0, 1) * side + .07 * blot + .10 * np.clip(nn[:, 1], 0, 1), 0, .75)[:, None]
             grime = hexed(0x7d7260)
@@ -202,6 +331,10 @@ def weather(out, far):
             col[:, :3] *= (.42 + .58 * k)[:, None]
         col[:, :3] = np.round(np.clip(col[:, :3], 0, 1) * 85) / 85
         attrs['color'] = col
+        if not far and paint in ('lime', 'white', 'stone', 'brick'):
+            bad, where = overlap.exposed(p, nn, index, k, lambda o, d: tree.ray_cast(Vector(o), Vector(d).normalized(), 1.)[3] is not None)
+            if bad > .05:
+                say(key, f'!!! 露在外面却接近全黑 {bad:.3f} 平方米', where[:4])
         if paint in PLAIN and 'uv' in attrs:
             attrs['uv'] = attrs['uv'] * 0
     return out
@@ -221,6 +354,9 @@ def _preview(out):
             pass
         if len(ob.data.vertices) == len(p):
             colour(ob, attrs['color'][:, :3])
+        if 'uv' in attrs:
+            ids = np.asarray(index).ravel()
+            ob.data.uv_layers.new(name='uv').data.foreach_set('uv', attrs['uv'][ids].astype('f4').ravel())
         m = bpy.data.materials.get('vc-' + paint)
         if not m:
             m = bpy.data.materials.new('vc-' + paint)
@@ -228,7 +364,20 @@ def _preview(out):
             t, b = m.node_tree, m.node_tree.nodes['Principled BSDF']
             c = t.nodes.new('ShaderNodeVertexColor')
             c.layer_name = 'Col'
-            t.links.new(c.outputs[0], b.inputs['Base Color'])
+            pic = {'q-paint': 'paint', 'q-door': 'door', 'q-lattice': 'lattice', 'q-fence': 'fence'}.get(paint)
+            flat = {'q-gilt': 0xe0a93f, 'thatch': 0x8f7a4e, 'mat': 0x9a855a, 'earth': 0x6b5540, 'tile': 0x74777a, 'ridge': 0x7c7f82, 'brick': 0x9a9a95, 'dark': 0x3a2c22, 'q-wall': 0x8a3324, 'q-marble': 0xcfcbbf, 'q-lacquer': 0x8c2a1c}.get(paint)
+            mix = t.nodes.new('ShaderNodeMix')  # 顶点颜色乘上网页里真用的贴图（或大致的底色）
+            mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'
+            mix.inputs[0].default_value = 1
+            t.links.new(c.outputs[0], mix.inputs[6])
+            mix.inputs[7].default_value = (*(hexed(flat) if flat else (1, 1, 1)), 1)
+            if pic:
+                im = t.nodes.new('ShaderNodeTexImage')
+                im.image = bpy.data.images.load(str(late.OUT / 'beijing' / f'{pic}_d.webp'), check_existing=True)
+                t.links.new(im.outputs[0], mix.inputs[7])
+                if pic == 'fence':  # 镂空的
+                    t.links.new(im.outputs[1], b.inputs['Alpha'])
+            t.links.new(mix.outputs[2], b.inputs['Base Color'])
             b.inputs['Roughness'].default_value = {'pot': .28}.get(paint, .8)
         dress(ob, m)
         obs.append(ob)
@@ -244,6 +393,9 @@ class Marks(late.Marks):
             if (self.only and name not in self.only.split(',')) or not kept.exists():
                 return  # 还没做的先空着，网页上照样能走
             got = pickle.loads(kept.read_bytes())
+            for attrs, _ in got['parts'].values():  # 明暗分三十二档就够，再细眼睛看不出，文件却大一成
+                if 'color' in attrs:
+                    attrs['color'] = np.round(attrs['color'] * 32) / 32
             self.parts.update(got['parts'])
             self.solid[name] = got['solid']
             if got['lamps']:
@@ -276,13 +428,19 @@ class Marks(late.Marks):
                 say(name, sorted(((v, k) for k, v in tally.items()), reverse=True)[:14])
             if 'fast' in args():
                 continue
+            uncover(S, name)
+            if FLAT[0] and not rough:
+                grid_walls(S)
             parts, shows = finish(S, name + ('~far' if rough else ''))
             for ob, *_ in shows:
                 bpy.data.objects.remove(ob)
+            if FLAT[0]:
+                flat_walls(parts)
             count = sum(len(i) for _, i in parts.values()) // 3
             say(name, '粗' if rough else '细', count, '面', '!!! 面数超了' if count > (2900 if rough else 41500) else '')
             if 'stat' in args():
                 say(sorted(((len(v[1]) // 3, k.split('|')[1]) for k, v in parts.items()), reverse=True))
+            LEVEL[0] = getattr(S, 'level', 0)
             weather(parts, rough)
             self.parts.update(parts)
             mine.update(parts)
@@ -878,7 +1036,8 @@ def niche(S, x, y, z, w, h, rise, top, deep=1.1, color=WALL):
 
 
 def treads(p, wide, rise, run, n):
-    """踏步的面：边上磨圆，中间踩凹一点。从 (0, rise) 往 +z 下到 0。"""
+    """踏步的面：边上磨圆，中间踩凹一点。从 (0, rise) 往 +z 下到 0。
+    凹角里另留窄窄一条：积灰的暗只落在这一条里，踏面和立面都是平的，不会糊成一根根圆筒。"""
     m, r, t = 6, rise / n, run / n
     dip = lambda i: .016 * math.exp(-((i / m - .5) / .24) ** 2)
     X = [-wide / 2 + wide * i / m for i in range(m + 1)]
@@ -886,18 +1045,42 @@ def treads(p, wide, rise, run, n):
         y, z = rise - r * k, t * k
         for i in range(m):
             a, b, da, db = X[i], X[i + 1], dip(i), dip(i + 1)
-            e = .035 + .012 * math.sin(k * 2.3 + i * 1.7)
-            back = [(a, y, z), (b, y, z)]
-            front = [(a, y - da, z + t - e), (b, y - db, z + t - e)]
-            nose = [(a, y - da - .03, z + t), (b, y - db - .03, z + t)]
-            foot = [(a, y - r, z + t), (b, y - r, z + t)]
-            for (l0, r0), (l1, r1) in ((back, front), (front, nose), (nose, foot)):
+            e = .030 + .010 * math.sin(k * 2.3 + i * 1.7)
+            rows = [[(a, y, z), (b, y, z)], [(a, y - da * .6, z + .045), (b, y - db * .6, z + .045)],
+                    [(a, y - da, z + t - e), (b, y - db, z + t - e)], [(a, y - da - .025, z + t), (b, y - db - .025, z + t)],
+                    [(a, y - r + .035, z + t), (b, y - r + .035, z + t)], [(a, y - r, z + t), (b, y - r, z + t)]]
+            for (l0, r0), (l1, r1) in zip(rows, rows[1:]):
                 p.quad(l1, r1, r0, l0)
     return p
 
+
+_stairs = stairs
+
+
+def stairs(S, x, z, wide, high, run, low=0., turn=0., cheeks=True, paint='stone', color=None, n=None, cut=None):  # noqa: F811
+    """直踏步，用法同各城的 stairs；近处换成带磨边的石级，两边是斜的垂带石。"""
+    if S.far:
+        return _stairs(S, x, z, wide, high, run, low, turn, cheeks, paint, color, n)
+    n = n or max(2, min(46, round(high / .165)))
+    with S.at(x, low, z, turn):
+        S.put(paint, (cut or treads)(Part(), wide, high, run, n), color=color)
+        for s in (1, -1):
+            i, o = s * (wide / 2 - .02), s * (wide / 2 + (.40 if cheeks else 0))
+            P = Part()
+            for e, k in ((o, s), (i, -s)) if cheeks else ((o, s),):
+                f = [(e, 0, run + .16), (e, 0, 0), (e, high + .08, 0), (e, high + .08, .10)]
+                P.face(f if k > 0 else f[::-1], [(0, 0)] * 4)
+            if cheeks:
+                l, r = min(i, o), max(i, o)
+                P.quad((l, 0, run + .16), (r, 0, run + .16), (r, high + .08, .10), (l, high + .08, .10))
+                P.quad((l, high + .08, .10), (r, high + .08, .10), (r, high + .08, 0), (l, high + .08, 0))
+            S.put('lime', P, color=MARBLE2)
+        S.block(0, run / 2, wide + (.8 if cheeks else 0), run, high, 0, 0, True)
+
+
 def baluster(kind=0):
-    """石瓶。高 .62。"""
-    prof = [(.085, .02), (.05, .08), (.108, .22), (.045, .44), (.085, .58)]
+    """石瓶。高 .62，上下各多出一点，插进扶手和底石里，不留缝。"""
+    prof = [(.085, -.01), (.05, .08), (.108, .22), (.045, .47), (.085, .64)]
     return crease(Part().lathe(prof, 7), 70)
 
 
@@ -1177,7 +1360,7 @@ def cedar(S, tiers=3, h=3.6, r=1.0, pot=False, seed=1):
         y0 = .5
     S.put('bark', Part().lathe([(.10 * r + .04, y0), (.07 * r + .02, h * .9)], 5 if S.far else 8), (0, 0, 0))
     rng = np.random.default_rng(seed)
-    n = 9 if S.far else 15
+    n = 9 if S.far else 20
     for i in range(tiers):
         t = i / max(1, tiers - 1) if tiers > 1 else 0
         R = r * (1 - .66 * t ** .9) if tiers > 1 else r
@@ -1187,3 +1370,45 @@ def cedar(S, tiers=3, h=3.6, r=1.0, pot=False, seed=1):
         thick = gap * (.90 if not last else 1.18)
         prof = [(.10, thick * .16), (R * .66, thick * .03), (R * .94, thick * .14), (R * 1.02, thick * .38), (R * .95, thick * .64), (R * .70, thick * .88), (.05, thick * 1.02)] if not last else [(.08, 0), (R * .9, thick * .10), (R * 1.05, thick * .34), (R * .8, thick * .62), (R * .32, thick * .88), (0, thick * 1.06)]
         S.put('tint', Part().lathe(prof, n, wob=lambda a, j, s=rng.random() * 9: 1 + (.035 * math.sin(a * 2 + s) + .030 * math.sin(a * 5 + s * 3 + j * 1.3)) * (0 if S.far else 1)), (0, y, 0), color=[0x35502f, 0x3d5933, 0x2f482c][(i + seed) % 3])
+
+
+def bowl(S, x, y, z, r, h, color=MARBLE, n=28):
+    """高脚石盆。"""
+    n = 8 if S.far else n
+    p = [(r * .52, 0), (r * .52, h * .10), (r * .36, h * .16), (r * .22, h * .30), (r * .26, h * .46), (r * .20, h * .60), (r * .55, h * .72), (r * .95, h * .88), (r, h * .96), (r, h), (r * .92, h), (r * .80, h * .90), (r * .3, h * .82), (0, h * .80)]
+    S.put('lime', Part().lathe(p[::2] + [p[-1]] if S.far else p, n, wob=None if S.far else (lambda a, i: 1 + (.025 * math.cos(a * 14) if 5 <= i <= 9 else 0))), (x, y, z), color=color)
+
+
+def water(S, ring, y, color=0x9fb4ae):
+    """水面：网页那边另换成真的水，这里只当占位（粗的一档用）。"""
+    if S.far:
+        S.put('tint', Part().face([(x, y, z) for x, z in ring], [(0, 0)] * len(ring)), color=color)
+
+
+def curbing(S, ring, h, wide, close=True, color=MARBLE2, block=True):
+    """池沿石：一圈压边的石条，带线脚。"""
+    n = len(ring)
+    P = Part()
+    pts = [np.array(q, float) for q in ring]
+    nor = []
+    for i in range(n):
+        a, b, c = pts[i - 1], pts[i], pts[(i + 1) % n]
+        d0, d1 = (b - a) / max(1e-6, np.linalg.norm(b - a)), (c - b) / max(1e-6, np.linalg.norm(c - b))
+        m = A(d0[1] + d1[1], -(d0[0] + d1[0]))
+        m = m / max(.3, np.linalg.norm(m))
+        nor.append(m / max(.55, float(np.dot(m, A(d0[1], -d0[0])))))
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[i][1] * pts[(i + 1) % n][0] for i in range(n))
+    s = 1 if area > 0 else -1  # 往外
+    prof = [(wide / 2, 0), (wide / 2, h * .22), (wide * .36, h * .34), (wide * .36, h * .74), (wide / 2 + .04, h * .86), (wide / 2 + .04, h), (-wide / 2, h), (-wide / 2, -.5)]
+    if S.far:
+        prof = [prof[0], prof[5], prof[6], prof[7]]
+    for i in range(n if close else n - 1):
+        j = (i + 1) % n
+        for (o0, y0), (o1, y1) in zip(prof, prof[1:]):
+            q = lambda k, o, y: (pts[k][0] + nor[k][0] * o * s, y, pts[k][1] + nor[k][1] * o * s)
+            f = [q(i, o0, y0), q(j, o0, y0), q(j, o1, y1), q(i, o1, y1)]
+            P.quad(*(f if s < 0 else f[::-1]))
+        if block:
+            mid, d = (pts[i] + pts[j]) / 2, pts[j] - pts[i]
+            S.block(mid[0], mid[1], np.linalg.norm(d) + .1, wide, h, 0, -math.atan2(d[1], d[0]))
+    S.put('lime', P, color=color)

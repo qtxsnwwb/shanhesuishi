@@ -45,6 +45,11 @@ const JOINED: Record<string, Omit<Capital, 'parts'> & { parts: Array<[name: stri
     name: '洛阳', title: '洛阳城', show: { part: 1, step: 2 }, move: luoyang, parts: [['汉魏洛阳', '汉魏城'], ['隋唐洛阳', '隋唐城']],
     lead: '东汉到北宋的洛阳，中间搬过一次。东汉、曹魏、西晋、北魏用东边的旧城；隋炀帝在西边另建新城，洛水从城中穿过，唐朝和武则天的周朝接着用。',
   },
+  // 不是搬家：同一座园子分成两片来走，不写 move。
+  圆明园: {
+    name: '圆明园', title: '圆明园', show: { part: 0, step: 2 }, parts: [['圆明园', '西洋楼'], ['圆明园四十景', '四十景']],
+    lead: '清代的皇家园林，不是都城。一片是长春园北边的西洋楼，石头砌的欧洲样式宫殿和喷泉；一片是圆明园的四十景，中式的殿堂、湖水和小岛。四十景先做后湖一圈九景。',
+  },
 };
 const joinedIn = (city: City) => Object.values(JOINED).find(({ parts }) => parts.some(([name]) => name === city.name));
 /** 每一页一座：七座都城，加上圆明园。 */
@@ -90,4 +95,4 @@ export const capitalsForDynasty = (name: string, start: number, end: number | nu
 });
 
 /** 旧网址（/c/汉长安/ 等）：现在并进了哪座城、步数往后推几步。 */
-export const OLD_PATHS = CITIES.map((city) => ({ city, ...homeOf(city) })).filter(({ city, capital }) => city.name !== capital.name).map(({ city, capital, before }) => ({ name: city.name, title: city.title, to: capitalPath(capital.name), capital: capital.name, before, steps: city.steps.length }));
+export const OLD_PATHS = CITIES.map((city) => ({ city, ...homeOf(city) })).filter(({ city, capital }) => city.name !== capital.name && capital.move).map(({ city, capital, before }) => ({ name: city.name, title: city.title, to: capitalPath(capital.name), capital: capital.name, before, steps: city.steps.length }));

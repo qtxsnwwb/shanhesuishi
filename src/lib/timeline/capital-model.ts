@@ -6,7 +6,7 @@ import type { City, Point } from './city-model';
 export type CapitalPart = { city: City; tag: string };
 /** 搬家：往哪个方向、多远，配一张小地图。 */
 export type CapitalMove = { /** 新城在旧城的哪一边。 */ way: string; /** 旧城在新城的哪一边。 */ back: string; /** 两城中心相距多少公里（约数）。 */ far: number; text: string; basis: string; map: MoveMap };
-export type Capital = { name: string; title: string; lead: string; parts: CapitalPart[]; /** 封面和「走进都城」先看哪处城址的哪一步。 */ show: { part: number; step: number }; move?: CapitalMove };
+export type Capital = { name: string; title: string; lead: string; parts: CapitalPart[]; /** 封面和「走进都城」先看哪处城址的哪一步。 */ show: { part: number; step: number }; /** 没有搬过家的（圆明园的两片）不写。 */ move?: CapitalMove };
 
 /** 前面几处城址一共有多少步。 */
 export const stepsBefore = (capital: Pick<Capital, 'parts'>, part: number) => capital.parts.slice(0, part).reduce((sum, { city }) => sum + city.steps.length, 0);
@@ -35,6 +35,7 @@ export const stepSpan = (time: string): [number, number] => {
 /** 一处城址从哪年到哪年。 */
 export const partSpan = (city: Pick<City, 'steps'>) => {
   const end = stepSpan(city.steps[city.steps.length - 1].time)[1];
+  if (city.steps.length === 1) return city.steps[0].time;
   return `${stepYear(city.steps[0].time)}—${end < 0 ? `前 ${-end}` : end} 年`;
 };
 

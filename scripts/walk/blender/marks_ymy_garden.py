@@ -63,7 +63,7 @@ def cistern(S):
         curbing2(S, 27.36, 5.72, .62)
         S.put('tint', Part().box(27.36, .02, 5.72, skip='bfklr'), (0, .30, 0), color=0x6f8a8c)
     for s in (1, -1):
-        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5, gap=.84)
+        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5, gap=.96)
         if not S.far:
             for i in range(5):
                 urn(S, -L / 2 + L * i / 4, H + 1.0, s * (D / 2 - .2), .72, BLUES[i % 3], 'pot')
@@ -97,7 +97,7 @@ def cistern(S):
     window(S, x0 + 1.1, .1, 2.70, 1.1, 2.4, blind=True, door=True, crown=False)
     with S.at(x0 + 2.2, 0, 0, math.pi / 2):
         window(S, 0, .3, .0, 1.9, 2.2, blind=True, rise=.7)
-        vases(S, (-2.7, -.15), (2.7, -.15), 4.86, post=1.8, gap=.64)
+        vases(S, (-2.7, -.15), (2.7, -.15), 4.86, post=1.8, gap=.72)
     for s in (1, -1):
         with S.at(x0 + 1.1, 0, s * 2.7, 0 if s > 0 else math.pi):
             stairs(S, 0, 0, 1.9, 2.43, 3.6, 2.43, cheeks=False, n=14)
@@ -106,9 +106,9 @@ def cistern(S):
             S.block(0, 4.4, 2.2, 1.7, 2.43)
             stairs(S, 0, 5.2, 1.9, 2.43, 3.6, 0, cheeks=False, n=14)
             for e in (1, -1):
-                vases(S, (e * .98, 0), (e * .98, 3.6), 4.84, 2.4, post=1.8, gap=.64)
-                vases(S, (e * .98, 3.6), (e * .98, 5.2), 2.42, post=1.6, gap=.64)
-                vases(S, (e * .98, 5.2), (e * .98, 8.8), 2.4, 0, post=1.8, gap=.64)
+                vases(S, (e * .98, 0), (e * .98, 3.6), 4.84, 2.4, post=1.8, gap=.72)
+                vases(S, (e * .98, 3.6), (e * .98, 5.2), 2.42, post=1.6, gap=.72)
+                vases(S, (e * .98, 5.2), (e * .98, 8.8), 2.4, 0, post=1.8, gap=.72)
                 urn(S, e * .98, .95, 8.85, .8)
 
 
@@ -314,36 +314,84 @@ def crane_clay():
 CARVE.update({'crane': crane_clay, **{f'armour{k}': (lambda k=k: panel_clay(k)) for k in range(5)}})
 
 
+def screen_pier(S, h):
+    """屏风两扇之间的石柱：方座、凹身、柱头，顶上一只石瓶。朝 +z。"""
+    S.box('lime', .46, h, .66, color=PALE, skip='b')
+    if not S.far:
+        S.box('lime', .62, .40, .84, color=MARBLE2, skip='b')
+    if S.far:
+        return
+    for t in (0, math.pi):
+        with S.at(0, 0, 0, t):
+            pilaster(S, 0, .40, .33, h - .74, .40, .10, order='leaf' if t == 0 else 'plain', drop=False)
+    for o, y, k in ((.04, h - .34, .10), (.12, h - .24, .12), (.18, h - .12, .12)):
+        S.box('lime', .46 + o * 2, k, .66 + o * 2, (0, y, 0), color=MARBLE, skip='')
+    urn(S, 0, h, 0, .72)
+
+
+def throne(S):
+    """空着的宝座：须弥座式的坐床、三扇高背、卷头扶手、黄缎坐垫，前面一只脚踏。朝 +z（示意）。"""
+    GILT, LACQ = 0xc7982f, 0x7d2f1e
+    for w, h, d, y, c in ((2.10, .10, 1.36, 0, GILT), (1.96, .10, 1.24, .10, LACQ), (1.80, .16, 1.10, .20, LACQ), (1.96, .08, 1.24, .36, GILT), (2.08, .10, 1.34, .44, LACQ)):
+        S.box('timber' if c == LACQ else 'pot', w, h, d, (0, y, 0), color=c, skip='')
+    S.box('tint', 1.70, .12, .98, (0, .54, .06), color=0xd9a324, skip='b', top=(.96, .94))
+    S.box('timber', 1.0, .18, .46, (0, 0, 1.06), color=LACQ, skip='b')
+    S.box('pot', 1.06, .05, .52, (0, .18, 1.06), color=GILT, skip='')
+    for x, w, h in ((0, .84, 1.42), (-.76, .66, 1.08), (.76, .66, 1.08)):  # 三扇背
+        S.box('timber', w if S.far else w - .04, h if S.far else h - .02, .10, (x, .54, -.56), color=LACQ, skip='b')  # 比金框收进一点，边上别齐平
+        if S.far:
+            continue
+        f = Part()
+        for a, b, ww, hh in ((0, .03, w, .07), (0, h - .07, w, .07), (-w / 2 + .035, 0, .07, h), (w / 2 - .035, 0, .07, h)):
+            f.box(ww, hh, .16, (a, b, 0), skip='')
+        S.put('pot', f, (x, .54, -.56), color=GILT)
+        S.box('tint', w - .22, h - .28, .02, (x, .68, -.495), color=0xd2a02a, skip='k')
+        carve(S, 'flower', 80, (x, .54 + h * .52, -.49), w * .56, 0, 'pot', GILT)
+        for e in (1, -1):
+            carve(S, 'scroll', 90, (x + e * w * .24, .54 + h - .04, -.53), w * .66, 0, 'pot', GILT, flip=e < 0)
+            carve(S, 'scroll', 60, (x + e * w * .22, .70, -.49), w * .40, 0, 'pot', GILT, flip=e < 0)
+    carve(S, 'shell', 200, (0, 2.02, -.53), .52, 0, 'pot', GILT)
+    for e in (1, -1):  # 扶手
+        S.box('timber', .10, .52, .98, (e * .99, .54, -.04), color=LACQ, skip='b')
+        S.box('pot', .15, .08, 1.06, (e * .99, 1.04, -.02), color=GILT, skip='')
+        if not S.far:
+            S.put('pot', Part().lathe([(.13, -.08), (.13, .08), (0, .08)], 12).lathe([(0, -.08), (.13, -.08)], 12), (e * .99, 1.03, .52), spin('z', math.pi / 2), color=GILT)
+            carve(S, 'flower', 60, (e * 1.045, .80, -.02), .42, e * math.pi / 2, 'pot', GILT)
+
+
 def viewing(S):
-    """观水法：弧形排开的五扇石屏风、宝座台、铜鹤、伞盖，两头小方石塔，再外是两座西洋门。正面朝 +z。"""
+    """观水法：弧形排开、连成一整面的五扇石屏风，宝座台、铜鹤、伞盖，两头小方石塔，再外是两座西洋门。正面朝 +z。"""
     S.box('lime', 13.0, .5, 5.2, (0, 0, 1.2), color=PALE, skip='b')
     S.box('stone', 13.2, .12, 5.4, (0, .48, 1.2), skip='')
     S.block(0, 1.2, 13.0, 5.2, .60)
     stairs(S, 0, 3.8, 5.0, .6, .9, 0, n=4)
-    for i in range(5):
+    R, TOP = 8.4, [(.02, 0), (.10, .10), (.12, .24), (.20, .32), (.20, .42)]
+    spot = lambda a: (math.sin(a) * R, .6, (1 - math.cos(a)) * R - 1.2)
+    for i in range(5):  # 铜版画里五扇是连着的，中间有柱子，顶上一道檐
         a = (i - 2) * .27
-        x, z = math.sin(a) * 8.4, (1 - math.cos(a)) * 8.4 - 1.2
-        with S.at(x, .6, z, -a):
-            S.box('lime', 2.0, 3.35, .42, (0, 0, 0), color=PALE, skip='b')
-            S.block(0, 0, 2.0, .42, 3.4)
-            S.box('lime', 2.16, .34, .60, (0, 0, 0), color=MARBLE2, skip='b')
-            for s in (1, -1):
-                S.box('lime', .17, 2.6, .10, (s * .86, .34, .24), color=MARBLE, skip='kb')
-            S.box('lime', 1.9, .12, .10, (0, 2.86, .24), color=MARBLE, skip='k')
-            carve(S, f'armour{i}', 1900, (0, .42, .20), (1.0, 1.02, 1.15))
+        w = 2 * R * math.sin(.135) + .06
+        with S.at(*spot(a), -a):
+            S.box('lime', w, 3.35, .42, (0, 0, 0), color=PALE, skip='b')
+            S.block(0, 0, w + .1, .42, 3.4)
+            S.box('lime', w, .34, .60, (0, 0, 0), color=MARBLE2, skip='b')
+            for s in (1, -1) if not S.far else ():
+                S.box('lime', .12, 2.6, .10, (s * .84, .34, .24), color=MARBLE, skip='kb')
+            if not S.far:
+                S.box('lime', 1.8, .12, .10, (0, 2.86, .24), color=MARBLE, skip='k')
+            carve(S, f'armour{i}', 1500, (0, .42, .20), (.98, 1.02, 1.15))
             if S.far:
-                S.box('lime', 2.3, .40, .70, (0, 3.02, 0), color=MARBLE, skip='')
-            else:
-                moulding(S, 2.0, 3.0, .21, [(.02, 0), (.10, .10), (.12, .24), (.20, .32), (.20, .42)], .42)
-            if not S.far:
-                with S.at(0, 0, 0, math.pi):
-                    moulding(S, 2.0, 3.0, .21, [(.02, 0), (.10, .10), (.12, .24), (.20, .32), (.20, .42)], .42)
-            if not S.far:
-                carve(S, 'shell', 340, (0, 3.42, .16), (1.0, .85, .8))
-            for s in (() if S.far else (1, -1)):
+                S.box('lime', w + .1, .40, .80, (0, 3.02, 0), color=MARBLE, skip='')
+                continue
+            for t in (0, math.pi):
+                with S.at(0, 0, 0, t):
+                    moulding(S, w, 3.0, .21, TOP, .42)
+            carve(S, 'shell', 340, (0, 3.42, .16), (1.0, .85, .8))
+            for s in (1, -1):
                 carve(S, 'scroll', 240, (s * .62, 3.36, .16), .72, flip=s > 0)
-            if not S.far:
-                urn(S, 0, 4.0, 0, .55)
+    for i in range(6):
+        a = (i - 2.5) * .27
+        with S.at(*spot(a), -a):
+            screen_pier(S, 3.66)
     for s in (1, -1):
         with S.at(s * 5.55, .6, 1.15):  # 小方石塔
             S.box('lime', 1.0, .5, 1.0, color=MARBLE2, skip='b')
@@ -360,28 +408,33 @@ def viewing(S):
             S.block(0, 0, 1.0, 1.0, 4.0)
         with S.at(s * 10.2, 0, .6):  # 西洋门
             westgate(S)
-        carve(S, 'crane', 1100, (s * 2.3, .6, 2.7), 1.0, 0, 'pot', COPPER)
-        S.block(s * 2.3, 2.7, .6, .6, 2.2)
-    # 宝座和伞盖
-    S.box('timber', 3.4, .32, 2.3, (0, .6, 1.5), color=0x7d3a22)
-    S.block(0, 1.5, 3.4, 2.3, .92)
-    seat = Part()
-    seat.box(1.55, .10, 1.05, (0, .52, 0), skip='')
-    for a in (1, -1):
-        for b in (1, -1):
-            seat.box(.13, .52, .13, (a * .68, 0, b * .43), skip='tb')
-        seat.box(.10, .50, .95, (a * .73, .62, -.02), skip='b')
-    seat.box(1.55, .16, .10, (0, .30, .46), skip='')
-    seat.box(1.55, .95, .10, (0, .62, -.48), skip='b', top=(.62, 1))
-    S.put('timber', seat, (0, .92, 1.45), color=0x8a5a22)
-    S.box('pot', 1.36, .10, .86, (0, 1.54, 1.47), color=0xc7982f, skip='b')
-    S.put('timber', Part().beam((0, .9, .62), (0, 4.3, .62), .07, .07), color=0x7d3a22)
-    n = 8 if S.far else 24
-    S.put('tint', Part().lathe([(1.12, 0), (1.12, .46)], n, wob=lambda a, j: 1 + .02 * math.sin(a * 12)), (0, 3.75, .62), color=0xc79a34)
-    S.put('tint', Part().lathe([(1.12, .46), (.60, .66), (.06, .80), (0, .92)], n), (0, 3.75, .62), color=0xc79a34)
+        carve(S, 'crane', 1100, (s * 2.7, .6, 2.7), 1.0, 0, 'pot', COPPER) if not S.far else S.box('pot', .22, 1.7, .22, (s * 2.7, .6, 2.7), color=COPPER)
+        S.block(s * 2.7, 2.7, .6, .6, 2.2)
+        with S.at(s * 3.7, .6, 3.2):  # 宝座前的石座铜盆
+            if S.far:
+                S.box('lime', .74, .72, .74, color=MARBLE2, skip='b')
+                continue
+            S.box('lime', .74, .62, .74, color=MARBLE2, skip='b')
+            S.box('lime', .90, .10, .90, (0, .62, 0), color=MARBLE, skip='')
+            S.put('pot', Part().lathe([(.20, 0), (.12, .14), (.34, .40), (.40, .62), (.33, .62), (.28, .46), (0, .40)], 6 if S.far else 16), (0, .72, 0), color=COPPER)
+            S.block(0, 0, .8, .8, 1.3)
+    # 宝座：石台一层，铺红毡，再放坐床
+    S.box('lime', 4.2, .30, 2.9, (0, .6, 1.35), color=MARBLE2, skip='b')
+    S.box('lime', 4.36, .08, 3.06, (0, .86, 1.35), color=MARBLE, skip='')
+    S.block(0, 1.35, 4.3, 3.0, .94)
+    S.box('tint', 3.7, .02, 2.5, (0, .94, 1.35), color=0xb98a2a, skip='b')
+    S.box('tint', 3.4, .03, 2.2, (0, .94, 1.35), color=0x8a2c22, skip='b')
+    with S.at(0, .96, 1.30):
+        throne(S)
+    S.put('timber', Part().beam((0, .9, .30), (0, 4.5, .30), .07, .07), color=0x7d3a22)
+    n = 8 if S.far else 28
+    S.put('tint', Part().lathe([(1.12, 0), (1.12, .46)], n, wob=lambda a, j: 1 + .025 * math.sin(a * 14)), (0, 3.95, .30), color=0xc79a34)
+    S.put('tint', Part().lathe([(1.12, .46), (.60, .66), (.06, .80), (0, .92)], n), (0, 3.95, .30), color=0xc79a34)
+    if not S.far:
+        S.put('tint', Part().lathe([(1.14, .02), (1.14, .12)], n, wob=lambda a, j: 1 + .025 * math.sin(a * 14)), (0, 3.95, .30), color=0x8a2c22)
 
 
-def westgate(S, w=3.6, h=5.0):
+def westgate(S, w=3.6, h=5.0, wings=(1, -1)):
     """花园里的西洋门：石券、卷草扶壁、三角山花。能穿过去。"""
     for s in (1, -1):
         S.box('lime', .95, h, .95, (s * (w / 2 - .47), 0, 0), color=PALE, skip='b')
@@ -389,7 +442,7 @@ def westgate(S, w=3.6, h=5.0):
         for t in (0,) if S.far else (0, math.pi):
             with S.at(0, 0, 0, t):
                 pilaster(S, s * (w / 2 - .47), 0, .475, h - .1, .5, .14)
-        if S.far:
+        if S.far or s not in wings:
             continue
         S.put('lime', Part().slab([(0, 0), (1.25, 0), (1.15, .5), (.7, .9), (.35, 1.8), (0, 3.0)], .5), (s * w / 2, 0, 0), 0 if s > 0 else math.pi, color=PALE)
         carve(S, 'scroll', 200, (s * (w / 2 + .5), .15, .25), 1.0, flip=s < 0)
@@ -417,9 +470,9 @@ def westgate(S, w=3.6, h=5.0):
 
 
 # ---------- 远处收景的 ----------
-def simple_front(S, w, n, y, z, h, door=None, win=(1.2, 2.0), sill=.8, crown=False, drop=False):
+def simple_front(S, w, n, y, z, h, door=None, win=(1.2, 2.0), sill=.8, crown=False, drop=False, caps=None):
     for i in range(n + 1):
-        pilaster(S, -w / 2 + .25 + (w - .5) * i / n, y, z, h, .42, .16, order='leaf' if drop or crown else 'plain', drop=drop)
+        pilaster(S, -w / 2 + .25 + (w - .5) * i / n, y, z, h, .42, .16, order='leaf' if (drop or crown if caps is None else caps) else 'plain', drop=drop)
     for i in range(n):
         x = -w / 2 + w * (i + .5) / n
         d = i == door
@@ -485,33 +538,114 @@ def pumphouse(S):
         finial(S, 3.0, .66)
 
 
+def arc_flight(S, s, y0, y1, x0, z0, r, wide):
+    """从楼上平台往外、往前弯下来的一道石阶：走四分之一圈。s 是哪边，(x0, z0) 是平台边的中点，r 是中线半径。"""
+    n = 6 if S.far else 24
+    turn = math.pi / 2
+    at = lambda t, o: A(s * (x0 + math.sin(t * turn) * (r + o)), 0, z0 + r - math.cos(t * turn) * (r + o))
+    q = lambda a, b, y: (a[0], y, a[2])
+    P, W = Part(), Part()
+    add = lambda p, f: p.quad(*(f if s > 0 else f[::-1]))
+    lo, hi = -wide / 2, wide / 2
+    drop = lambda t: y0 + (y1 - y0) * t
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        a, b, c, d = at(t0, hi), at(t1, hi), at(t1, lo), at(t0, lo)
+        y, h = drop(t0), (y0 - y1) / n
+        up = lambda k, y: (k[0], y, k[2])
+        k = t0 + (t1 - t0) * .15  # 凹角里留窄窄一条，暗处只落在这里
+        e, g = at(k, hi), at(k, lo)
+        add(P, [up(d, y), up(g, y), up(e, y), up(a, y)])
+        add(P, [up(g, y), up(c, y), up(b, y), up(e, y)])
+        add(P, [up(c, y), up(c, y - h + .035), up(b, y - h + .035), up(b, y)])
+        add(P, [up(c, y - h + .035), up(c, y - h), up(b, y - h), up(b, y - h + .035)])
+        add(W, [up(a, y), up(b, y), up(b, y1), up(a, y1)])
+        add(W, [up(c, y), up(d, y), up(d, y1), up(c, y1)])
+    S.put('stone', P)
+    S.put('lime', W, color=PALE)
+    m = 6
+    for i in range(m):  # 栏杆和能踩的坡，分几段折线
+        t0, t1 = i / m, (i + 1) / m
+        for o in (lo + .14, hi - .14):
+            a, b = at(t0, o), at(t1, o)
+            vases(S, (a[0], a[2]), (b[0], b[2]), drop(t0), drop(t1), post=3.4, caps=True, gap=.50)
+        a, b = at(t0, 0), at(t1, 0)
+        mid, d = (a + b) / 2, b - a
+        S.block(mid[0], mid[2], wide, float(np.linalg.norm(d)) + .25, drop(t0), drop(t1), math.atan2(d[0], d[2]), True)
+
+
 def xieqiqu(S):
-    """谐奇趣：主楼三层（顶层三间），面阔约 25.6 米；两边弧形廊子接八角亭。正面朝 +z，半圆形的门前台阶。"""
-    W, D = 25.6, 11.0
-    B = 1.5
-    S.box('lime', W + 4, B, D + 6, (0, 0, 1.4), color=PALE, skip='b')
-    S.block(0, 1.4, W + 4, D + 6, B)
+    """谐奇趣：主楼三层（顶层三间），面阔约 25.6 米；两边弧廊接两层八角亭。
+    南面照铜版画第一幅：二层门前一座平台，左右两道弯石阶抱着下来；窗头、壁柱都有雕花，嵌琉璃花板。正面朝 +z。"""
+    W, D, B = 25.6, 11.0, 1.5
+    F = D / 2
+    FRONT = 14.6  # 石台往前伸到哪
+    S.box('lime', W + 4, B, D + 1.6, (0, 0, 0), color=PALE, skip='b')
+    S.block(0, 0, W + 4, D + 1.6, B)
+    S.box('lime', 21.0, B, FRONT - F, (0, 0, (FRONT + F) / 2), color=PALE, skip='bk')
+    S.block(0, (FRONT + F) / 2, 21.0, FRONT - F, B)
+    S.box('stone', 21.2, .10, FRONT - F - .7, (0, B - .02, (FRONT + F) / 2 + .45), skip='b')
     with S.at(0, B, 0):
         S.box('white', W, 8.6, D, color=PALE, skip='bt')
         S.block(0, 0, W, D, 9.0)
         for t, w, n in ((0, W, 7), (math.pi, W, 7), (math.pi / 2, D, 3), (-math.pi / 2, D, 3)):
             with S.at(0, 0, 0, t):
                 z = (D if w == W else W) / 2
-                moulding(S, w, 4.0, z, BAND, 0)
-                cornice(S, w, 7.9, z, 0, teeth=t == 0)
-                simple_front(S, w, n, 0, z, 4.0, n // 2 if w == W else None, sill=.9)
-                simple_front(S, w, n, 4.32, z, 3.55, n // 2 if t == 0 else None, sill=.7, win=(1.2, 1.9))
-        vases(S, (-W / 2, D / 2), (W / 2, D / 2), 8.7, post=3.6, solid=False, tall=.45, gap=.80)
-        vases(S, (-W / 2, -D / 2), (W / 2, -D / 2), 8.7, post=3.6, solid=False, tall=.45, gap=.80)
+                front = t == 0
+                if not S.far:
+                    moulding(S, w, 0, z, FOOT, 0, MARBLE2)
+                moulding(S, w, 3.72, z, BAND, 0)
+                cornice(S, w, 7.9, z, 0, teeth=front)
+                simple_front(S, w, n, 0, z, 3.72, n // 2 if w == W else None, sill=.9, crown=front, caps=False)
+                simple_front(S, w, n, 4.04, z, 3.86, n // 2 if front else None, sill=.95, win=(1.2, 1.75), crown=front, drop=front)
+                if front and not S.far:
+                    for i in range(n):  # 二层窗下嵌琉璃花板
+                        if i != n // 2:
+                            tilework(S, -w / 2 + w * (i + .5) / n, 4.18, z, 1.5, .58)
+        vases(S, (-W / 2, F), (-5.8, F), 8.7, post=3.6, solid=False, tall=.45, gap=1.05)
+        vases(S, (5.8, F), (W / 2, F), 8.7, post=3.6, solid=False, tall=.45, gap=1.05)
+        vases(S, (-W / 2, -F), (W / 2, -F), 8.7, post=3.6, solid=False, tall=.45, gap=1.05)
+        for x in (-W / 2, -9.2, 9.2, W / 2):  # 女儿墙上的琉璃瓶
+            urn(S, x, 9.55, F, .95, G_BLUE if abs(x) < 10 else G_YELLOW, 'pot')
         with S.at(0, 8.7, 0):
             S.box('white', 11.2, 3.6, 7.6, color=PALE, skip='b')
             for t in (0, math.pi):
                 with S.at(0, 0, 0, t):
-                    simple_front(S, 11.2, 3, 0, 3.8, 3.3, 1, sill=.6, win=(1.2, 1.7))
+                    simple_front(S, 11.2, 3, 0, 3.8, 3.3, 1, sill=.6, win=(1.2, 1.7), caps=False)
                     cornice(S, 11.2, 3.05, 3.8, 0, .75, teeth=t == 0)
             with S.at(0, 3.65, 0):
                 glazed(S, 13.4, 9.6, 3.3, 'hip', G_CYAN, G_YELLOW)
                 finial(S, 3.0, .8)
+        # 二层门前的平台：下面三个券洞，当中一只兽头吐水（示意）
+        top, wide, deep = 4.05, 7.0, 3.0
+        S.box('stone', wide + .3, .14, deep + .15, (0, top - .12, F + deep / 2), skip='k')
+        S.box('lime', wide, .34, deep, (0, top - .46, F + deep / 2), color=MARBLE, skip='k')
+        S.block(0, F + deep / 2, wide, deep, top, top - .4)
+        zf = F + deep
+        for x in (-3.3, -1.25, 1.25, 3.3):
+            S.box('lime', .56, top - .46, .60, (x, 0, zf - .34), color=PALE, skip='bt')
+            S.block(x, zf - .34, .56, .6, top - .4)
+            pilaster(S, x, 0, zf - .04, top - .46, .42, .12, order='leaf')
+        if not S.far:
+            for x, w in ((0, 1.95), (-2.28, 1.5), (2.28, 1.5)):  # 券边
+                r = arch(w, top - 1.15 - w * .28, 8, w * .42)
+                p = Part()
+                for a, b in zip(r[2:], r[3:]):
+                    p.quad((*a, 0), (a[0], top - .46, 0), (b[0], top - .46, 0), (*b, 0)).quad((*b, 0), (*b, -.5), (*a, -.5), (*a, 0))
+                S.put('lime', p, (x, 0, zf - .06), color=PALE)
+            carve(S, 'shell', 420, (0, top - .74, zf + .02), .62)
+        vases(S, (-2.7, zf - .16), (2.7, zf - .16), top, post=2.7, gap=.42)
+        for s in (1, -1):
+            arc_flight(S, s, top, 0, wide / 2, F + 1.5, 5.0, 2.5)
+        for s in (1, -1):  # 石台前沿的栏杆，正中留出台阶
+            vases(S, (s * 3.4, FRONT - .2), (s * 10.3, FRONT - .2), 0, post=3.5, gap=.46)
+        stairs(S, 0, FRONT, 6.0, B, 2.4, -B)
+
+
+def xieqiqu_wings(S):
+    """谐奇趣两边的弧廊和两层八角亭，跟主楼摆在一个原点上。"""
+    W, B = 25.6, 1.5
+    with S.at(0, B, 0):
         for s in (1, -1):
             for i in range(5):  # 弧廊
                 a0, a1 = i * .22, (i + 1) * .22
@@ -538,7 +672,50 @@ def xieqiqu(S):
             e = P(1.36)
             with S.at(e[0] + s * .9, -B, e[2] + 1.2):  # 八角亭
                 octagon(S, 3.9, (4.6, 3.9), B, tiles=3)
-        stairs(S, 0, D / 2 + 4.4, 9.0, B, 2.7, -B)
+
+
+def qiqu_pool(S):
+    """谐奇趣南面的喷水池：海棠形的石池，当中一座三层石盆，四角石鱼，沿边铜管（铜版画第一幅画着水池和一圈喷水的兽，是什么兽看不清，这里做石鱼，示意）。"""
+    n = 24 if S.far else 64
+    ring = [(math.cos(t) * r * 1.16, -math.sin(t) * r) for t in np.linspace(0, 2 * math.pi, n + 1)[:-1] for r in (7.4 * (.86 + .14 * abs(math.cos(2 * t)) ** .7),)]
+    curbing(S, ring, .55, .62, block=False)
+    for i in range(0, n, 4):
+        p, q = np.array(ring[i]), np.array(ring[(i + 4) % n])
+        d = q - p
+        S.block(*((p + q) / 2), np.linalg.norm(d) + .1, .75, .55, 0, -math.atan2(d[1], d[0]))
+    water(S, ring, .32)
+    S.put('stone', Part().face([(x, -.42, z) for x, z in ring], [(0, 0)] * n), color=0x8c948a)
+    S.put('lime', Part().lathe([(1.35, -.4), (1.35, .30), (1.15, .42), (1.05, .60), (0, .62)], 8 if S.far else 24), color=MARBLE2)
+    bowl(S, 0, .55, 0, 1.75, 1.35)
+    bowl(S, 0, 1.75, 0, 1.10, 1.05)
+    bowl(S, 0, 2.70, 0, .62, .75)
+    S.put('lime', Part().lathe([(.10, 0), (.20, .12), (.12, .30), (.17, .46), (.06, .62), (0, .72)], 6 if S.far else 12), (0, 3.36, 0), color=MARBLE)
+    S.block(0, 0, 2.6, 2.6, 3.2)
+    for q in range(4):
+        a = q * math.pi / 2 + math.pi / 4
+        x, z = math.sin(a) * 4.7 * 1.12, math.cos(a) * 4.7
+        rocks_(S, x, z, q)
+        carve(S, 'dolphin', 1000, (x, .30, z), 1.05, a + math.pi)
+        S.block(x, z, .9, .9, 1.3)
+    if not S.far:
+        pipe = Part().lathe([(.055, 0), (.032, .05), (.032, .70), (.045, .72), (.02, .76)], 5)
+        for i in range(24):
+            a = 2 * math.pi * (i + .5) / 24
+            S.put('pot', pipe, (math.sin(a) * 3.1 * 1.12, -.35, math.cos(a) * 3.1), color=COPPER)
+
+
+def rocks_(S, x, z, seed):
+    """鱼底下的一堆石头。"""
+    rng = np.random.default_rng(seed + 3)
+    for k in range(3):
+        r = .42 + rng.random() * .22
+        S.put('lime', Part().lathe([(r, -.5), (r * 1.1, 0), (r * .8, .30), (0, .42)], 5 if S.far else 9, wob=lambda a, j: 1 + .16 * math.sin(a * 3 + seed + k)), (x + (k - 1) * .42, 0, z + (rng.random() - .5) * .5), color=0xb9b2a2)
+
+
+def lakerail(S):
+    """水边的石栏：一段四米。原点在中间，水在 -z。"""
+    S.box('lime', 4.0, .55, .60, (0, -.40, 0), color=MARBLE2, skip='lrb')
+    vases(S, (-2, 0), (2, 0), .12, post=4.0, gap=.40, solid=False)
 
 
 def octagon(S, r, storeys=(4.2,), base_=.5, main=G_CYAN, trim=G_YELLOW, double=False, tiles=4):
@@ -614,34 +791,113 @@ def hillgate(S):
     """线法山的门：一座带三个券洞的西洋门楼。"""
     for x, w, h in ((0, 4.4, 6.2), (-4.4, 3.3, 4.7), (4.4, 3.3, 4.7)):
         with S.at(x, 0, 0):
-            westgate(S, w, h)
+            westgate(S, w, h, () if not x else (1,) if x > 0 else (-1,))  # 扶壁只在最外两头，免得和隔壁那座门叠在一起
+    for s in (1, -1):  # 三座门连成一整面
+        S.box('lime', .62, 4.72, .80, (s * 2.475, 0, 0), color=PALE, skip='b')
+        S.block(s * 2.475, 0, .62, .8, 4.7)
+
+
+CANE, CANE2 = 0xa89a4e, 0x8c8a40
+
+
+def cane(S, a, b, r=.045, color=CANE, n=5):
+    """一根竹竿：一节一节，节上鼓一圈、下面压一道暗。"""
+    a, b = A(*a), A(*b)
+    long = float(np.linalg.norm(b - a))
+    if S.far:
+        S.put('timber', Part().beam(a, b, r * 2, r * 2, skip='tb'), color=color)
+        return
+    m = 1 if r < .035 else max(1, round(long / (.56 if r > .07 else .8)))  # 细竹条不做节
+    prof = [(r, 0)]
+    for i in range(1, m):
+        y = long * i / m
+        prof += [(r * .92, y - .030), (r * 1.26, y), (r, y + .034)]
+    prof += [(r, long)]
+    way = (b - a) / long
+    side = np.cross(way, A(0, 0, 1) if abs(way[2]) < .9 else A(1, 0, 0))
+    side /= np.linalg.norm(side)
+    S.put('timber', Part().lathe(prof, n), a, np.stack([side, way, np.cross(side, way)], 1), color=color)
+
+
+def lattice(S, x0, x1, z, y0, y1, seed=0):
+    """竹子拼的花格扇：外框、横竖细竹条，中间一块菱花，零星嵌几片彩色玻璃（据说有，样子是示意）。"""
+    if S.far:
+        S.box('timber', x1 - x0, .10, .06, ((x0 + x1) / 2, (y0 + y1) / 2, z), color=CANE2, skip='lrb')
+        return
+    P = Part()
+    w, h = x1 - x0, y1 - y0
+    nx, ny = max(3, round(w / .24)), max(4, round(h / .26))
+    for i in range(nx + 1):
+        P.box(.026, h, .026, (x0 + w * i / nx, y0, z), skip='tb')
+    for k in range(ny + 1):
+        P.box(w, .026, .026, ((x0 + x1) / 2, y0 + h * k / ny, z), skip='lr')
+    S.put('timber', P, color=CANE2)
+    for i in range(nx):
+        for k in range(ny):
+            q = (i * 7 + k * 13 + seed * 5) % 11
+            if q < 3:
+                S.put('pot', Part().face([(x0 + w * i / nx, y0 + h * k / ny, z), (x0 + w * (i + 1) / nx, y0 + h * k / ny, z), (x0 + w * (i + 1) / nx, y0 + h * (k + 1) / ny, z), (x0 + w * i / nx, y0 + h * (k + 1) / ny, z)], [(0, 0)] * 4), color=(0x2f6f86, 0xa8572c, 0x4d8050)[q])
+
+
+def cane_hut(S, r, h, seed=0):
+    """一座竹亭：四角各三根粗竹捆成柱，额上夹一排短竹，两边花格扇，重檐绿瓦。"""
+    e = r * .84
+    S.box('lime', r * 2 + .9, .45, r * 2 + .9, color=PALE, skip='b')
+    S.block(0, 0, r * 2 + .9, r * 2 + .9, .45)
+    for a in (1, -1):
+        for b in (1, -1):  # 一角三根粗竹捆在一起
+            for dx, dz in ((0, 0), (-a * .17, 0), (0, -b * .17)) if not S.far else ((0, 0),):
+                cane(S, (a * e + dx, .45, b * e + dz), (a * e + dx, .45 + h, b * e + dz), .078 if not S.far else .13)
+            S.block(a * e, b * e, .34, .34, h + .4)
+            if not S.far:
+                for y in (.9, 2.1):
+                    S.put('timber', Part().lathe([(.21, 0), (.215, .05), (.21, .10)], 8), (a * (e - .06), y, b * (e - .06)), color=0x5d4a26)
+    for t in range(4):
+        with S.at(0, .45, 0, t * math.pi / 2):
+            for y in (h - .12, h - .52):
+                cane(S, (-e, y, e), (e, y, e), .06)
+            if not S.far:
+                for i in range(7):  # 两根横竹之间夹一排短竹
+                    cane(S, (-e + e * 2 * (i + .5) / 7, h - .52, e), (-e + e * 2 * (i + .5) / 7, h - .12, e), .028, CANE2, 4)
+            if t % 2 == 0:  # 前后留门，两边是花格扇
+                for s in (1, -1):
+                    lattice(S, *sorted((s * e, s * e * .46)), e, .10, h - .56, t + seed)
+    with S.at(0, .45 + h - .05, 0):
+        k = r * 2 + 1.0
+        skirt(S, k, k, r * .52, .60, tile='pot', color=G_GREEN, trim='pot', tcolor=G_YELLOW, over=.75, lite=True)
+        m = k - r * 1.04
+        S.box('timber', m, .85, m, (0, 0, 0), color=CANE, skip='b')
+        with S.at(0, .85, 0):
+            glazed(S, m + .9, m + .9, r * .62, 'tent', G_GREEN, G_YELLOW, over=.6)
 
 
 def bamboo(S):
-    """竹亭：几座小竹亭用游廊连着。中间一座高，两头各一座；重檐绿瓦。正面朝 +z。"""
-    for x, r in ((0, 3.2), (-9.5, 2.4), (9.5, 2.4)):
+    """竹亭当中三座和四段游廊；两头的大亭是「竹亭头」，摆在 ±13 米（照铜版画第九幅共五座，大小是示意）。正面朝 +z。"""
+    for x, r, h in ((0, 1.7, 3.0), (-6.1, 1.8, 3.1), (6.1, 1.8, 3.1)):
         with S.at(x, 0, 0):
-            S.box('lime', r * 2 + 1, .5, r * 2 + 1, color=PALE, skip='b')
-            S.block(0, 0, r * 2 + 1, r * 2 + 1, .5)
-            for a in (1, -1):
-                for b in (1, -1):
-                    S.put('timber', Part().lathe([(.15, 0), (.14, 3.4)], 5 if S.far else 8), (a * r * .82, .5, b * r * .82), color=0x9a7a3c)
-                    S.block(a * r * .82, b * r * .82, .3, .3, 3.8)
-            for t in range(4):
-                with S.at(0, .5, 0, t * math.pi / 2):
-                    S.box('timber', r * 1.64, .36, .14, (0, 3.05, r * .82), color=0x8a6a30, skip='')
-                    if t % 2:
-                        S.box('timber', r * 1.64, .10, .10, (0, .75, r * .82), color=0x8a6a30, skip='')
-            with S.at(0, 3.95, 0):
-                k = r * 2 + 1.4
-                skirt(S, k, k, 1.5, .85, tile='pot', color=G_GREEN, trim='pot', tcolor=G_YELLOW, over=1.0, lite=True)
-                S.box('timber', k - 3.0, 1.2, k - 3.0, (0, 0, 0), color=0x9a7a3c, skip='b')
-                with S.at(0, 1.2, 0):
-                    glazed(S, k - 1.4, k - 1.4, 1.9, 'tent', G_GREEN, G_YELLOW)
-    for s in (1, -1):
-        gallery(S, (s * 3.4, 0), (s * 7.0, 0), .5, 2.2, 2.6, tile='pot', color=G_GREEN, trim='pot', tcolor=G_YELLOW, bay=1.8)
-    for key in [k for k in S.bag if k[0] == 'wood']:  # 游廊的柱子也是竹子的颜色，不刷红
-        S.put('timber', S.bag.pop(key), color=0x9a7a3c)
+            cane_hut(S, r, h, int(x))
+    for a, b in ((1.7, 4.3), (7.9, 10.6)):  # 游廊：矮些，也是竹的
+        for s in (1, -1):
+            mid, w = s * (a + b) / 2, b - a + .5
+            with S.at(mid, 0, 0):
+                S.box('lime', w, .40, 2.3, color=PALE, skip='b')
+                S.block(0, 0, w, 2.3, .40)
+                for z in (.95, -.95):
+                    n = 1 if S.far else 3
+                    for i in range(n + 1):
+                        cane(S, (-w / 2 + w * i / n, .4, z), (-w / 2 + w * i / n, 2.75, z), .055)
+                    for y in (2.70, .95) if S.far else (2.70, 2.38, .95):
+                        cane(S, (-w / 2, y, z), (w / 2, y, z), .042)
+                    if not S.far:
+                        lattice(S, -w / 2 + .05, w / 2 - .05, z, .50, .92, 3)
+                    S.block(0, z, w, .16, 1.3)
+                with S.at(0, 2.72, 0):
+                    glazed(S, w + .2, 2.9, .85, 'xie', G_GREEN, G_YELLOW, over=.25)
+
+
+def bamboo_end(S):
+    """竹亭两头的大亭。"""
+    cane_hut(S, 2.4, 3.6, 1)
 
 
 def birdgate(S):
@@ -810,8 +1066,8 @@ def bedrim(S):
         S.box('tint', 2, .54, .40, (0, .05, -.22), color=0x38532f, skip='b')
 
 
-def peony(S, c1, c2, seed):
-    """一丛牡丹：一团叶子，上面几朵重瓣花。"""
+def peony(S, c1, c2, seed, bloom='rose'):
+    """花坛里的一丛。全园定在盛夏：牡丹只有叶子（bloom=None），开着花的是月季（花比牡丹小）。"""
     rng = np.random.default_rng(seed)
     n = 9 if S.far else 26
     for i in range(n):
@@ -824,9 +1080,9 @@ def peony(S, c1, c2, seed):
         p.f = [(0, 1, 2), (0, 2, 3), (2, 1, 0), (3, 2, 0)]
         p.t = [(0., 0.)] * 12
         S.put('timber', p, (0, 0, 0), color=[0x3f6a35, 0x4d7a3c, 0x345a30][i % 3])
-    for i in range(3 if S.far else 6):
+    for i in range(0 if bloom is None else 3 if S.far else 6):
         a, r = i * 2.1 + seed, .06 + .26 * ((i * .37 + .2) % 1)
-        R = .085 + .03 * rng.random()
+        R = .050 + .018 * rng.random()
         at = (math.cos(a) * r, .56 + .06 * rng.random(), math.sin(a) * r)
         S.put('timber', Part().lathe([(.02, 0), (R * .8, .02), (R, .07), (R * .72, .10), (R * .5, .075)], 5 if S.far else 7, wob=lambda t, j: 1 + .12 * math.sin(t * 5 + j * 2)), at, color=c1)
         if not S.far:
@@ -866,10 +1122,14 @@ def more(M):
     M.add('观水法', viewing, [((5, 4, 17), (0, 2.2, 0)), ((1.6, 2.4, 7.6), (0, 2.3, 0), 40)])
     M.add('方外观', fangwai, ((14, 7, 24), (0, 5.6, 0)))
     M.add('谐奇趣', xieqiqu, ((18, 9, 40), (0, 6, 0)))
+    M.add('谐奇趣翼', xieqiqu_wings, ((18, 9, 40), (0, 6, 0)))
+    M.add('谐奇趣池', qiqu_pool, ((9, 6, 17), (0, 1, 0)))
+    M.add('湖栏', lakerail, ((1.6, 1.6, 5), (0, .4, 0)))
     M.add('蓄水小楼', pumphouse, ((13, 7, 24), (0, 5, 0)))
     M.add('线法山亭', hillpavilion, ((7, 13, 14), (0, 11.6, 0)))
     M.add('线法山门', hillgate, ((6, 4, 16), (0, 3, 0)))
     M.add('竹亭', bamboo, ((9, 5, 20), (0, 3, 0)))
+    M.add('竹亭头', bamboo_end, ((5, 4, 11), (0, 2.6, 0)))
     M.add('养雀笼', birdgate, ((7, 4, 20), (0, 3, 0)))
     M.add('万花阵亭', mazepavilion, ((8, 5, 16), (0, 3.4, 0)))
     M.add('线法画', painted, ((0, 3, 24), (0, 4, 0)))
@@ -881,6 +1141,6 @@ def more(M):
     M.add('墙垛', wallpost, ((3, 4, 11), (0, 2.8, 0)))
     M.add('花坛边', bedrim, ((1, 1.4, 3), (0, .3, 0)))
     for k, (name, a, b) in enumerate((('牡丹红', 0xb0203a, 0xd8506a), ('牡丹粉', 0xe08aa4, 0xf3c2cf), ('牡丹白', 0xf3ead8, 0xf0d98a))):
-        M.add(name, peony, ((.5, 1.1, 1.8), (0, .4, 0)), c1=a, c2=b, seed=k + 1)
+        M.add(name, peony, ((.5, 1.1, 1.8), (0, .4, 0)), c1=a, c2=b, seed=k + 1, bloom=None if name == '牡丹白' else 'rose')
     M.add('迷墙', mazewall, ((1.4, 1.8, 3.6), (0, .6, 0)))
     M.add('宫灯', lantern, ((.8, 1.8, 4), (0, 1.2, 0)))

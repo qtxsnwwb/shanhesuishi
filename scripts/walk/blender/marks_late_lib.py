@@ -982,11 +982,11 @@ def finish(S, name):
         for attrs, index, color in list_:
             m = len(attrs['position'])
             # 尺寸、朝向、贴图坐标收得粗一点，文件压得小
-            fine = 125 if paint in ('pot', 'lime', 'stone', 'gold', 'white', 'brick') else 64
+            fine = getattr(S, 'fine', {}).get(paint) or (125 if paint in ('pot', 'lime', 'stone', 'gold', 'white', 'brick') else 64)
             attrs['position'] = np.round(attrs['position'] * fine) / fine
             attrs['normal'] = np.round(attrs['normal'] * 10) / 10
             if 'uv' in attrs:
-                grid = 1024 if paint in ('q-paint', 'q-door', 'q-name') else 128 if paint in ('red', 'gold', 'tile', 'q-glaze') else 32
+                grid = 1024 if paint in ('q-paint', 'q-door', 'q-name', 'q-lattice') else 128 if paint in ('red', 'gold', 'tile', 'q-glaze') else 32
                 attrs['uv'] = np.round(attrs['uv'] * grid) / grid
             if hued:
                 attrs['color'] = np.tile([*(hexed(color) if color is not None else (1, 1, 1)), 1], (m, 1))

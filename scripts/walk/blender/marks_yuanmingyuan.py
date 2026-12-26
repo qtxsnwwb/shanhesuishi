@@ -284,48 +284,6 @@ def clam_clay():
     return carved(c, 'clam', 14000, 1, 1, 50)
 
 
-def bowl(S, x, y, z, r, h, color=MARBLE, n=28):
-    """高脚石盆。"""
-    n = 8 if S.far else n
-    p = [(r * .52, 0), (r * .52, h * .10), (r * .36, h * .16), (r * .22, h * .30), (r * .26, h * .46), (r * .20, h * .60), (r * .55, h * .72), (r * .95, h * .88), (r, h * .96), (r, h), (r * .92, h), (r * .80, h * .90), (r * .3, h * .82), (0, h * .80)]
-    S.put('lime', Part().lathe(p[::2] + [p[-1]] if S.far else p, n, wob=None if S.far else (lambda a, i: 1 + (.025 * math.cos(a * 14) if 5 <= i <= 9 else 0))), (x, y, z), color=color)
-
-
-def water(S, ring, y, color=0x9fb4ae):
-    """水面：网页那边另换成真的水，这里只当占位（粗的一档用）。"""
-    if S.far:
-        S.put('tint', Part().face([(x, y, z) for x, z in ring], [(0, 0)] * len(ring)), color=color)
-
-
-def curbing(S, ring, h, wide, close=True, color=MARBLE2, block=True):
-    """池沿石：一圈压边的石条，带线脚。"""
-    n = len(ring)
-    P = Part()
-    pts = [np.array(q, float) for q in ring]
-    nor = []
-    for i in range(n):
-        a, b, c = pts[i - 1], pts[i], pts[(i + 1) % n]
-        d0, d1 = (b - a) / max(1e-6, np.linalg.norm(b - a)), (c - b) / max(1e-6, np.linalg.norm(c - b))
-        m = A(d0[1] + d1[1], -(d0[0] + d1[0]))
-        m = m / max(.3, np.linalg.norm(m))
-        nor.append(m / max(.55, float(np.dot(m, A(d0[1], -d0[0])))))
-    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[i][1] * pts[(i + 1) % n][0] for i in range(n))
-    s = 1 if area > 0 else -1  # 往外
-    prof = [(wide / 2, 0), (wide / 2, h * .22), (wide * .36, h * .34), (wide * .36, h * .74), (wide / 2 + .04, h * .86), (wide / 2 + .04, h), (-wide / 2, h), (-wide / 2, -.5)]
-    if S.far:
-        prof = [prof[0], prof[5], prof[6], prof[7]]
-    for i in range(n if close else n - 1):
-        j = (i + 1) % n
-        for (o0, y0), (o1, y1) in zip(prof, prof[1:]):
-            q = lambda k, o, y: (pts[k][0] + nor[k][0] * o * s, y, pts[k][1] + nor[k][1] * o * s)
-            f = [q(i, o0, y0), q(j, o0, y0), q(j, o1, y1), q(i, o1, y1)]
-            P.quad(*(f if s < 0 else f[::-1]))
-        if block:
-            mid, d = (pts[i] + pts[j]) / 2, pts[j] - pts[i]
-            S.block(mid[0], mid[1], np.linalg.norm(d) + .1, wide, h, 0, -math.atan2(d[1], d[0]))
-    S.put('lime', P, color=color)
-
-
 def benches():
     """两边石台：在哪、朝哪、坐着谁。摆出去是朝西（转 -90 度），+x 那边是南。u 顺着石台往外。"""
     a = math.radians(47)
@@ -634,5 +592,5 @@ if __name__ == '__main__':
     more(M)
     if 'join' in args():  # 只拼其中几件也要写文件
         M.only = None
-    # 分三份：1747 年就有的和花木、园墙；1756 年起的；1781 年起的远瀛观。
-    M.save({'-b': '海晏堂 海晏堂顶 海晏堂前 生肖池 生肖像 蓄水楼 大水法 大水法池 喷水塔 观水法 方外观 竹亭 养雀笼 线法山亭 线法山门 线法画'.split(), '-c': '远瀛观 远瀛观翼 远瀛观台'.split()})
+    # 分四份：1747 年就有的和花木、园墙；1756 年起的（-b、-d 两份，一份装不下）；1781 年起的远瀛观。
+    M.save({'-b': '海晏堂 海晏堂顶 海晏堂前 生肖池 生肖像 蓄水楼 大水法 大水法池 喷水塔 观水法'.split(), '-d': '方外观 竹亭 竹亭头 养雀笼 线法山亭 线法山门 线法画'.split(), '-c': '远瀛观 远瀛观翼 远瀛观台'.split()})

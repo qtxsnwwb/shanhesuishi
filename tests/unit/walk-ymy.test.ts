@@ -31,7 +31,7 @@ describe('圆明园', () => {
   it('喷出去的水都落在池里', () => {
     const { jets, pools } = fountains(2); const names = jets.map(({ name }) => name); expect(HEADS.every((name) => names.includes(name))).toBe(true); const dry: string[] = [];
     jets.filter(({ name }) => name !== '栏杆').forEach(({ name, at, turn = 0, reach = 0, rise, fall }) => { expect(launch({ rise, reach, drop: at[1] - fall }).time, name).toBeGreaterThan(0); const [x, z] = [at[0] + Math.sin(turn) * reach, at[2] + Math.cos(turn) * reach]; if (!pools.some(({ ring }) => inRing(ring, x, z)) && name !== '狮子头') dry.push(`${name} ${x.toFixed(1)},${z.toFixed(1)}`); });
-    expect(dry).toEqual([]); expect(fountains(0).jets).toEqual([]);
+    expect(dry).toEqual([]); expect(fountains(0).pools.map(({ name }) => name)).toEqual(['谐奇趣']);
   });
   it('线法山：边上贴地，顶上八米，坡走得上去', () => { expect(mound(144, 14)).toBe(8); expect(mound(172, 14)).toBe(0); for (let r = 0; r < 27; r += .5) expect(mound(144 + r, 14) - mound(144.5 + r, 14)).toBeLessThan(.35); });
   it('对白句句有出处，没有百姓', () => { WORDS.forEach(({ says }) => says.forEach(([text, source]) => { expect(text.length).toBeLessThan(60); expect(source.length).toBeGreaterThan(5); })); expect(POSTS.every(({ doing }) => doing.length > 3)).toBe(true); });
