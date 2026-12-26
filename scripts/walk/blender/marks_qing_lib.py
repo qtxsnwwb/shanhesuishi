@@ -112,7 +112,7 @@ def bays(w, n, mid=1.3):
 
 
 def pillar():
-    return stamp('pillar', lambda: Part().lathe([(1, 0), (.93, 1)], 12))
+    return stamp('qpillar', lambda: Part().lathe([(1, 0), (.93, 1)], 12))
 
 
 def foot():
@@ -375,7 +375,7 @@ def fence(S, a, b, y, gap=1.5, color=MARBLE, solid=True, heads=0, ends=True, pai
         S.box(paint, long, .80, .13, (mid[0], y, mid[1]), way, color, skip='blr')
         return
     n = max(1, round(long / gap))
-    post, panel, spout = stamp('post', baluster_q), stamp('panel', panel_q), stamp('chi', chi)
+    post, panel, spout = stamp('qpost', baluster_q), stamp('qpanel', panel_q), stamp('chi', chi)
     for i in range(n + 1):
         if not ends and i in (0, n):
             continue
@@ -440,7 +440,7 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., carved_=None, color=MARBLE,
                 L = lambda t, up: (e, high * (1 - t) + up, run * t)
                 P.beam(L(0, .82), L(1, .82), .15, .13).beam(L(0, .32), L(1, .32), .10, .42)
                 for i in range(k + 1):
-                    S.put('q-marble', stamp('post', baluster_q), L(i / k, .02), color=color)
+                    S.put('q-marble', stamp('qpost', baluster_q), L(i / k, .02), color=color)
                 S.put('q-marble', P, color=color)
                 for i in range(k):
                     t = (i + .5) / k
