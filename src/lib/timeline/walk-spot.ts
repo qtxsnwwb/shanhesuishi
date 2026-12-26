@@ -25,7 +25,7 @@ export function lensAt(world: Look, [x, z]: Point, way: number, tilt: number): {
 }
 /** 这块近处有哪些树、杆子、庄稼：挑一回，换着地方试的时候不用每次翻整座城。 */
 export type Near = { poles: Point[]; trees: Crown[]; acres: Acre[] };
-export const nearby = (world: Look, poles: Point[], [x, z]: Point, r = 26): Near => ({ poles: poles.filter(([px, pz]) => Math.abs(px - x) < r && Math.abs(pz - z) < r), trees: (world.trees ?? []).filter((one) => Math.abs(one.x - x) < r + 4 && Math.abs(one.z - z) < r + 4), acres: (world.acres ?? []).filter((one) => Math.abs(one.x - x) < r + 5 && Math.abs(one.z - z) < r + 5) });
+export const nearby = (world: Look, poles: Point[], [x, z]: Point, r = 26): Near => { const trees = (world.trees ?? []).filter((one) => Math.abs(one.x - x) < r + 4 && Math.abs(one.z - z) < r + 4); return { poles: [...poles.filter(([px, pz]) => Math.abs(px - x) < r && Math.abs(pz - z) < r), .../* 有的树不挡路，树干照样挡眼 */ trees.filter(({ low, high }) => high - low > 1.2 && high > 3).map((one): Point => [one.x, one.z])], trees, acres: (world.acres ?? []).filter((one) => Math.abs(one.x - x) < r + 5 && Math.abs(one.z - z) < r + 5) }; };
 const inAcre = (list: Acre[], x: number, z: number, pad = .25) => list.some((one) => { const [dx, dz] = [x - one.x, z - one.z]; return Math.abs(dx * one.cos - dz * one.sin) < one.hw + pad && Math.abs(dx * one.sin + dz * one.cos) < one.hd + pad; });
 /** 一条视线多远扎进树冠；没碰到是无穷。树冠当成一个扁圆球，边上稀，收小一点。 */
 const intoCrown = ({ x, z, wide, low, high }: Crown, [ox, oy, oz]: readonly number[], [dx, dy, dz]: readonly number[]) => {
@@ -41,6 +41,8 @@ export function faults(world: Look, near: Near, { stand, face, high = 6, tip }: 
   add('身后太挤，镜头贴在背上', Math.max(0, 3.4 - lens.reach) * .32);
   // 迎面撞墙；进城时正对着墙，人就不朝着它了
   const want = Math.min(9, Math.max(3, far - 2)); add('迎面就是墙', [-.22, 0, .22].reduce((sum, a) => sum + Math.max(0, 1 - open(world, stand, way + a, want) / want), 0) * .7);
+  // 镜头和人之间隔着一丛灌木、一把柳条，人就看不见了
+  { const y = world.height(x, z) + 1; const long = Math.hypot(x - lens.x, y - lens.y, z - lens.z) || 1; const ray = [(x - lens.x) / long, (y - lens.y) / long, (z - lens.z) / long] as const; if (near.trees.some((tree) => intoCrown(tree, [lens.x, lens.y, lens.z], ray) < long - .3)) add('人被枝叶挡住', .9); if (near.trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < .7)) add('贴着树干', 1); }
   // 细高的东西正好挡在当中：树干、柱子
   let post = 0; for (const [px, pz] of near.poles) { const [dx, dz] = [px - lens.x, pz - lens.z]; const ahead = dx * s + dz * c; if (ahead < -.4 || ahead > Math.min(lens.reach + 9, far + lens.reach - 1.5)) continue; const side = Math.abs(dx * c - dz * s); if (side < .5 + ahead * .09) post = Math.max(post, 1.25 - ahead * .045); } add('树干、柱子挡在正中', post);
   // 镜头前头，近处的枝叶、墙、屋檐挡住几成
@@ -83,4 +85,4 @@ export function besideBridge(world: Look, poles: Point[], name: string, start: P
 }
 
 /** 殿堂立在正中的那块地：正中那座房子有多大（半径），没有就是空。 */
-export const hallAt = (world: Look, [x, z]: Point) => { let best = 0; for (const one of world.blocks.all()) { if (one.top < 3 || one.low > 3) continue; const [dx, dz] = [x - one.x, z - one.z]; const [l, m] = [Math.abs(dx * one.cos - dz * one.sin), Math.abs(dx * one.sin + dz * one.cos)]; if (l < one.hw + 1 && m < one.hd + 1) best = Math.max(best, Math.min(one.hw, one.hd)); } return best; };
+export const hallAt = (world: Look, [x, z]: Point, /** 宫殿的石台不到三米，也算。 */ palace = false) => { let best = 0; for (const one of world.blocks.all()) { if (one.low > 3 || (one.top < 3 && !(palace && one.top > .5 && Math.min(one.hw, one.hd) > 4))) continue; const [dx, dz] = [x - one.x, z - one.z]; const [l, m] = [Math.abs(dx * one.cos - dz * one.sin), Math.abs(dx * one.sin + dz * one.cos)]; if (l < one.hw + 1 && m < one.hd + 1) best = Math.max(best, Math.min(one.hw, one.hd)); } return best; };
