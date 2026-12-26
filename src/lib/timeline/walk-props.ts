@@ -23,6 +23,8 @@ export async function loadProps(era: Era): Promise<Props | null> {
   const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
   const props: Props = { fine: new Map(), far: new Map(), kits: kits as Kit[], low };
   (kits as Kit[]).forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
+  // 荷花没开的时节（北京 1898 年农历四月初）：只要叶子，不要花。
+  [props.fine, props.far].forEach((list) => { const own = list.get('lotus'); if (own) list.set('lotus-leaf', own.filter(({ paint }) => paint !== 'cloth')); });
   if (low) Object.entries(instead(era)).forEach(([name, other]) => [props.fine, props.far].forEach((list) => { const own = list.get(other); if (own) list.set(name, own); }));
   return props;
 }

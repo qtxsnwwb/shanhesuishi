@@ -229,7 +229,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
   // 水塘：岸边柳树、芦苇，塘里荷叶、鸭子；江南的塘边架着水车。
   plan.ponds.forEach(({ ring, x, z, r }, i) => {
     ring.forEach(([px, pz], q) => { const out = (far: number): Point => [px + ((px - x) / r) * far, pz + ((pz - z) / r) * far]; if (drawn && (q * 7 + i) % 5 < 2) put('reeds', ...out(-.4), random() * 6, .62 + random() * .2); if (q % 5 === i % 5) { const p = out(4); if (blocks.free(...p, 1)) wood('willow1', ...p, .8 + random() * .2); } });
-    if (drawn) for (let q = 0; q < (south ? 9 : 5); q += 1) { const [a, far] = [random() * 2.2 + i, r * (.3 + random() * .38)]; put('lotus', x + Math.cos(a) * far, z + Math.sin(a) * far, random() * 6, 1 + random() * .3); } if (drawn) for (let q = 0; q < 3; q += 1) setProp(plot(x, z), 'duck', place(x - 2 + q * 1.3, .02, z - r * .3 + (q % 2), 1 + q * .4));
+    if (drawn) for (let q = 0; q < (south ? 9 : 5); q += 1) { const [a, far] = [random() * 2.2 + i, r * (.3 + random() * .38)]; put(city.name === '北京' && step === 5 ? 'lotus-leaf' : 'lotus', x + Math.cos(a) * far, z + Math.sin(a) * far, random() * 6, 1 + random() * .3); } if (drawn) for (let q = 0; q < 3; q += 1) setProp(plot(x, z), 'duck', place(x - 2 + q * 1.3, .02, z - r * .3 + (q % 2), 1 + q * .4));
     if (south && i % 2 === 0) { const [px, pz] = ring[(i * 5 + 3) % 22]; const a = Math.atan2(x - px, z - pz); const p: Point = [px - Math.sin(a) * 1.6, pz - Math.cos(a) * 1.6]; if (blocks.free(...p, 1.5)) { put('pump', ...p, a, 1, [2.6, 2, 2]); stamp(...p, 3); } }
     stamp(x, z, r * 1.3 + 5);
   });

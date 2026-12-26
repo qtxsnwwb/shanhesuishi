@@ -9,22 +9,22 @@ export type Court = 'warden' | 'eunuch' | 'maid' | 'consort' | 'official' | 'stu
 export const COURT: Court[] = ['warden', 'eunuch', 'maid', 'consort', 'official', 'student'];
 /** 平常百姓；farmer 是种地的。 */
 export type Commoner = 'man' | 'woman' | 'porter' | 'elder' | 'monk' | 'farmer';
-/** 老百姓进不去的：front 前朝，inner 后宫，garden 御苑，yard 明清的皇城（内官衙门多），office 衙署，store 仓库，fort 军营，school 太学，sealed 封着、守着的旧宫，altar 坛庙。 */
-const CLOSED = ['front', 'inner', 'garden', 'yard', 'office', 'store', 'fort', 'school', 'sealed', 'altar'] as const;
+/** 老百姓进不去的：front 前朝，inner 后宫，garden 御苑，yard 明清的皇城（内官衙门多），office 衙署，store 仓库，fort 军营，school 太学，sealed 封着、守着的旧宫，altar 坛庙，manor 王府。 */
+const CLOSED = ['front', 'inner', 'garden', 'yard', 'office', 'store', 'fort', 'school', 'sealed', 'altar', 'manor'] as const;
 /** 都能去的：temple 寺庙，fair 庙里开市，market 集市，ward 坊巷人家，park 许人游玩的园子，dock 河边，country 城外（和荒成农田的旧城）。街上是 null。 */
 export type Area = (typeof CLOSED)[number] | 'temple' | 'fair' | 'market' | 'ward' | 'park' | 'dock' | 'country';
 export const isClosed = (area: Area | null) => CLOSED.includes(area as (typeof CLOSED)[number]);
 type Mix = Partial<Record<Court | Commoner, number>>;
 export const MIX: Record<Area | 'street', Mix> = {
   front: { warden: 34, official: 36, eunuch: 20, maid: 10 }, inner: { maid: 46, eunuch: 30, consort: 16, warden: 8 }, garden: { maid: 44, eunuch: 30, consort: 16, warden: 10 },
-  yard: { eunuch: 44, warden: 28, official: 18, maid: 10 }, office: { official: 70, warden: 30 }, store: { porter: 40, warden: 38, official: 22 }, fort: { warden: 88, official: 12 }, school: { student: 90, official: 10 }, sealed: { warden: 85, eunuch: 15 }, altar: { official: 55, warden: 45 },
+  yard: { eunuch: 44, warden: 28, official: 18, maid: 10 }, office: { official: 70, warden: 30 }, store: { porter: 40, warden: 38, official: 22 }, fort: { warden: 88, official: 12 }, school: { student: 90, official: 10 }, sealed: { warden: 85, eunuch: 15 }, altar: { official: 55, warden: 45 }, manor: { maid: 50, eunuch: 26, warden: 24 },
   temple: { monk: 60, woman: 16, man: 12, elder: 12 }, fair: { monk: 24, man: 34, woman: 24, elder: 10, porter: 8 }, market: { man: 48, woman: 30, porter: 14, elder: 8 }, ward: { woman: 40, elder: 26, man: 28, porter: 6 }, park: { man: 42, woman: 40, elder: 18 },
   dock: { porter: 58, man: 26, woman: 10, elder: 6 }, country: { farmer: 58, porter: 14, man: 12, woman: 8, elder: 8 }, street: { man: 42, woman: 24, porter: 20, elder: 11, monk: 3 },
 };
 type Rule = Area | 'palace' | null;
 /** 和一般情形不一样的地方；null 按街上算。写数组就是每一步一个。 */
 const SPECIAL: Record<string, Rule | Rule[]> = {
-  ...QING_AREAS,
+  ...QING_AREAS, '恭王府/中路': 'manor', '恭王府/东路': 'manor', '恭王府/西路': 'manor', '恭王府/萃锦园': 'manor',
   '汉长安/前殿': 'front', '汉长安/武库': 'store', '汉长安/明堂辟雍': 'altar', '汉长安/王莽九庙': 'altar',
   '汉魏洛阳/太仓': 'store', '汉魏洛阳/太学': 'school', '汉魏洛阳/华林园': 'garden', '汉魏洛阳/四夷馆': 'ward', '汉魏洛阳/金墉城': [null, null, 'fort', null, 'fort', null], '汉魏洛阳/灵台': ['altar', null, 'altar', null, null, null], '汉魏洛阳/明堂': 'altar', '汉魏洛阳/辟雍': 'altar', '汉魏洛阳/白马寺': 'temple', '汉魏洛阳/永宁寺塔': 'temple',
   '邺城/铜雀台': 'garden', '邺城/金虎台': 'garden', '邺城/冰井台': 'garden', '邺城/铜爵园': 'garden', '邺城/华林苑': 'garden', '邺城/戚里': 'ward',
@@ -34,7 +34,7 @@ const SPECIAL: Record<string, Rule | Rule[]> = {
   '隋唐洛阳/明堂': 'front', '隋唐洛阳/天堂': 'front',
   '汴京/延福宫': 'garden', '汴京/艮岳': 'garden', '汴京/琼林苑': 'park', '汴京/大相国寺': ['temple', 'temple', 'fair', 'fair', 'temple', 'temple'], // 琼林苑三月开放、相国寺每月开几次市，见《东京梦华录》卷七、卷三
   '临安/太学': 'school', '临安/西湖书院': 'school', '临安/太庙': 'altar', '临安/景灵宫': 'altar', '临安/朝天门': null,
-  '北京/皇城': ['yard', 'yard', 'yard', 'yard', null], '北京/元皇城': ['yard', 'sealed', null, null], '北京/元大内': ['palace', 'sealed', null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明史·徐达传》
+  '北京/皇城': ['yard', 'yard', 'yard', 'yard', null, null], '北京/元皇城': ['yard', 'sealed', null, null, null, null], '北京/元大内': ['palace', 'sealed', null, null, null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明史·徐达传》
 };
 /** 打过仗、荒了的年代：街上剩几成人。fields 是城里也成了农田。 */
 const RUINS: Record<string, Record<number, { left: number; fields?: true }>> = { 汉长安: { 4: { left: .35 } }, 汉魏洛阳: { 1: { left: .2 }, 3: { left: .3 }, 5: { left: .4, fields: true } }, 邺城: { 4: { left: .4 } }, 建康: { 5: { left: .5, fields: true } }, 隋唐长安: { 3: { left: .5 } }, 隋唐洛阳: { 4: { left: .4 } } };

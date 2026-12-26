@@ -9,7 +9,7 @@ import { coat, SOIL_TINT, STREET, WALL_TINT } from './walk-skin';
 
 // ---------- 用不用、用哪一档 ----------
 /** 换上扫描材质的地方。圆明园有自己的石料，不在里头。长安、洛阳两处城址要一起开：画质按钮只在进城时定一次。 */
-const SCANNED = ['虹桥', '汴京', '汉长安', '隋唐长安', '汉魏洛阳', '隋唐洛阳', '北京', '临安', '建康', '邺城'];
+const SCANNED = ['虹桥', '汴京', '汉长安', '隋唐长安', '汉魏洛阳', '隋唐洛阳', '北京', '临安', '建康', '邺城', '恭王府'];
 export const scanned = (name: string) => SCANNED.includes(name);
 export type Tier = 'fine' | 'plain';
 export const TIERS: Array<[Tier, string]> = [['plain', '普通画质'], ['fine', '高画质']];

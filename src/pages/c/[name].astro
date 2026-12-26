@@ -119,6 +119,18 @@ const enterWord = real ? '走进园里' : '走进城里';
       </section>
     )}
 
+    {capital.name === '北京' && (
+      <section class="ep-section" id="gongwangfu">
+        <h2>走进恭王府<span>1898 年农历四月初，恭亲王奕訢还住在这里</span></h2>
+        <p>什刹海边的这座王府，约 1780 年由和珅盖起。1799 年他被抄家，宅子先给了庆郡王永璘，1851 年前后改赐恭亲王奕訢。前头是府邸，分中、东、西三路，最后一排两层长楼把府和花园隔开；后头是花园，有西洋式的石门、大戏楼、湖心亭和假山。</p>
+        <p>城里那一座是缩小的，只摆了主要的几座房子。这里按真实大小另做了一座，从宫门一直走到花园最北头。出来就回到城里的王府门口。</p>
+        <p><button type="button" class="cp-enter" data-gongwangfu>走进恭王府</button></p>
+        <p class="bt-note">有依据的尺寸：整座王府南北约 330 米、东西 180 余米；府邸约 32260 平方米，花园约 28860 平方米；后罩楼长约 156 米（也有写 160 米的），后墙上下各 44 个窗；大戏楼 685 平方米；独乐峰高约 5 米。各处的先后次序、几座殿的间数也有依据。每座房子的宽、深、高和院子的远近没有查到公开的实测，照清代官式房屋的比例画，是示意；屋里的陈设、花木、街巷和人物也是示意。</p>
+        <p class="bt-note">画的是农历四月初，阳历五月下旬：树全绿了，海棠、牡丹的花期已过，池里的荷只有叶子，还没开花。</p>
+        <p class="bt-note">银安殿和东西配殿 1921 年失火烧掉，今天看到的是重建的，这里画的是没烧以前。大戏楼的年代有同治、光绪两种说法。出处：恭王府博物馆网站，《清史稿》卷二十四、卷二百二十一。</p>
+      </section>
+    )}
+
     {move && (
       <section class="ep-section" id="moved">
         <h2>两处城址<span>{parts.map(({ city, tag }) => `${tag} ${partSpan(city)}`).join('，')}</span></h2>
@@ -322,7 +334,7 @@ const enterWord = real ? '走进园里' : '走进城里';
 
     // 走进城里：全屏街景，点了才下载；出来时停在刚才那个年代。
     let coming = false; const said0 = enter?.textContent ?? '走进城里';
-    const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter, bridge = false) => {
+    const walkIn = async (arrive: { view?: WalkView | null; place?: string } = {}, from: HTMLButtonElement | null = enter, scene: '' | 'hongqiao' | 'gongwangfu' = '', back = false) => {
       if (coming) return;
       coming = true;
       enter.disabled = true;
@@ -331,12 +343,15 @@ const enterWord = real ? '走进园里' : '走进城里';
       enter.textContent = '载入中…';
       try {
         const { openCityWalk } = await import('../../lib/timeline/city-walk');
-        const other = bridge ? await import('../../lib/timeline/walk-hongqiao') : null;
-        const yard = city.walk?.real ? await import('../../lib/timeline/walk-ymy') : null;
-        const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : yard ? { ...capital, parts: [{ city: yard.realSize(city), tag: '' }] } : capital;
+        const other = scene === 'hongqiao' ? await import('../../lib/timeline/walk-hongqiao') : null; const manor = scene === 'gongwangfu' || city.name === '北京' ? await import('../../lib/timeline/walk-gongwangfu') : null;
+        const yard = !scene && city.walk?.real ? await import('../../lib/timeline/walk-ymy') : null;
+        const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : scene && manor ? { name: manor.GONGWANGFU.name, parts: [{ city: manor.GONGWANGFU, tag: '' }] } : yard ? { ...capital, parts: [{ city: yard.realSize(city), tag: '' }] } : capital;
         if (other) arrive.view ??= other.FIRST;
         if (yard && step > 0) arrive.view ??= yard.YMY_FIRST;
-        const walk = openCityWalk(site, bridge ? 0 : at, (left) => { if (!bridge) go(left); (from?.isConnected ? from : enter).focus(); }, arrive, moved?.querySelector('svg'));
+        if (scene === 'gongwangfu') { arrive.view ??= manor!.GWF_FIRST; if (back) arrive.leave = '回到城里'; }
+        // 城里走到恭王府门口，说明牌上有「走进恭王府」；从里头出来，还站在门口。
+        else if (manor) arrive.doors = { 恭王府: { text: '走进恭王府', open: () => { void walkIn({}, enter, 'gongwangfu', true); } } };
+        const walk = openCityWalk(site, scene ? 0 : at, (left) => { if (!scene) go(left); (from?.isConnected ? from : enter).focus(); if (back) void walkIn({ view: manor!.GWF_DOOR }); }, arrive, moved?.querySelector('svg'));
         if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;
         enter.textContent = said0;
       } catch (error) {
@@ -349,10 +364,12 @@ const enterWord = real ? '走进园里' : '走进城里';
     };
     enter.addEventListener('click', () => { void walkIn(); });
     const over = root.querySelector<HTMLButtonElement>('[data-hongqiao]');
-    over?.addEventListener('click', () => { void walkIn({}, over, true); });
+    over?.addEventListener('click', () => { void walkIn({}, over, 'hongqiao'); });
+    const manorIn = root.querySelector<HTMLButtonElement>('[data-gongwangfu]');
+    manorIn?.addEventListener('click', () => { void walkIn({}, manorIn, 'gongwangfu'); });
 
     window.addEventListener('hashchange', () => go(fromHash(), { record: false }));
-    const direct = () => { if (over && location.hash.startsWith('#hongqiao-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#hongqiao-', '#walk-')).view }, over, true); return; } if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash).view }); };
+    const direct = () => { if (over && location.hash.startsWith('#hongqiao-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#hongqiao-', '#walk-')).view }, over, 'hongqiao'); return; } if (manorIn && location.hash.startsWith('#gongwangfu-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#gongwangfu-', '#walk-')).view }, manorIn, 'gongwangfu'); return; } if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash).view }); };
     window.addEventListener('hashchange', direct);
     go(fromHash(), { record: false });
     direct();
