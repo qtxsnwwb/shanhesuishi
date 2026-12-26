@@ -183,7 +183,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   const footing: Footing = (x, z, stay) => { if (town(x)) return true; if (onDeck(x, z)) return !stay || Math.abs(x) < 8.5 || Math.abs(x) > HALF + 1; const at = soil(x, z); const steep = Math.max(...[[.8, 0], [0, .8], [.57, .57], [.57, -.57]].map(([a, b]) => Math.abs(soil(x + a, z + b) - soil(x - a, z - b)) / 1.6)); return at > (stay ? -.35 : -.6) && steep < (stay ? .26 : .36); };
   const town = (x: number) => x < -80; const edge: Point[] = [[-345, -84], [205, -84], [205, 84], [-345, 84]]; const dispose = base.dispose;
   return {
-    ...base, footing, bridges: [...base.bridges, { x: 0, z: 0, turn: 0, length: HALF * 2, wide: WIDE * 2, rise: 2.97, name: '虹桥' }], inside: (x, z) => inRing(edge, x, z),
+    ...base, footing, brush: (x0, z0, x1, z1, feet) => town(x1) && Boolean(base.brush?.(x0, z0, x1, z1, feet)), bridges: [...base.bridges, { x: 0, z: 0, turn: 0, length: HALF * 2, wide: WIDE * 2, rise: 2.97, name: '虹桥' }], inside: (x, z) => inRing(edge, x, z),
     wet: (x, z) => (town(x) ? base.wet(x, z) : !onDeck(x, z) && water(x, z)), water: (x, z) => (town(x) ? base.water(x, z) : water(x, z)), height: (x, z) => (town(x) ? base.height(x, z) : height(x, z)),
     ground: (x, z, feet) => (town(x) ? base.ground(x, z, feet) : beneath(x, z, feet) ? Math.max(TIDE, soil(x, z)) : height(x, z)), above: (x, z, feet) => (town(x) ? base.above(x, z, feet) : beneath(x, z, feet) ? deck(x) - .75 : Infinity), plank: (x, y, z) => (town(x) ? base.plank(x, y, z) : onDeck(x, z) && Math.abs(y - deck(x) + .35) < .55),
     afloat: (x, z, feet) => (town(x) ? base.afloat(x, z, feet) : feet < TIDE + .3 && water(x, z) && (!onDeck(x, z) || beneath(x, z, feet))), climb,
