@@ -38,7 +38,7 @@ describe('圆明园', () => {
   // 模型按年代分三份，走到那一步才下载。限的是「第一次进这一步要等多久」，所以按每一步算，不按总量算；看完三步一共多少另外封顶。
   it.each([0, 1, 2])('第 %i 步第一次进去，模型加贴图不超过 4 兆', (step) => {
     const files = [...marksFiles(city, step).map((name) => `${name}.bin`), ...PICTURES].map((name) => `public/walk/${name}`); expect(files.filter((file) => !existsSync(file))).toEqual([]);
-    const size = files.reduce((sum, file) => sum + statSync(file).size, 0); expect(size).toBeLessThan(4e6); expect(marksFiles(city, step).length).toBe(step + 1);
+    const size = files.reduce((sum, file) => sum + statSync(file).size, 0); expect(size).toBeLessThan(4e6); expect(marksFiles(city, step).length).toBe([1, 3, 4][step]);
   });
   it('三步看完一共不超过 6 兆', () => { expect([...marksFiles(city).map((name) => `${name}.bin`), ...PICTURES].reduce((sum, name) => sum + statSync(`public/walk/${name}`).size, 0)).toBeLessThan(6e6); });
 });

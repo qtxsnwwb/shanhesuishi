@@ -41,7 +41,7 @@ describe('圆明园四十景', () => {
     // 水道最窄的地方也不断流：沿每条水道的中线走，步步都是水
     CITIES.find((item) => item.name === '圆明园四十景')!.rivers.forEach(({ points }) => points.slice(1, -1).forEach(([x, z]) => { if (x > -255) expect(wet(x, z)).toBe(true); }));
   });
-  it('自己起的房名不挂牌，九景都写了站在哪、看哪', () => { const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => ['镂月开云殿', '碧桐书院正殿', '慈云普护楼', '上下天光楼', '茹古涵今殿', '道士庐', '方亭', '钟楼'].includes(name))).toEqual([]); expect(city.walk!.views!.map(({ name }) => name).every((name) => names.includes(name))).toBe(true); expect(city.walk!.views!.length).toBe(9); });
+  it('自己起的房名不挂牌，九景都写了站在哪、看哪', () => { const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => ['镂月开云殿', '碧桐书院正殿', '慈云普护楼', '上下天光楼', '茹古涵今殿', '道士庐', '方亭', '钟楼'].includes(name))).toEqual([]); expect(city.walk!.views!.map(({ name }) => name).every((name) => names.includes(name))).toBe(true); expect(['九州清晏', '镂月开云', '天然图画', '碧桐书院', '慈云普护', '上下天光', '杏花春馆', '坦坦荡荡', '茹古涵今'].filter((name) => !city.walk!.views!.some((view) => view.name === name))).toEqual([]); });
   it('荷花留出行船的水道，不长到岸上', () => {
     const far = ([x, z]: number[], line: number[][]) => Math.min(...line.slice(1).map((b, i) => { const a = line[i]; const [dx, dz] = [b[0] - a[0], b[1] - a[1]]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));
     expect(PLAN.lotus.length).toBeGreaterThan(60); expect(PLAN.lotus.filter((at) => PLAN.boatways.some((line) => far(at, line) < 9))).toEqual([]);
