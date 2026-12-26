@@ -68,9 +68,9 @@ def taihu(seed, h, wide, faces):
 
 def rock(S, seed, h, wide, faces, at, turn=0., color=0x9aa3a0):
     if S.far:
-        S.put('tint', once(('rockfar', seed), lambda: part_of(taihu(seed, h, wide, 120))), at, turn, color=color)
+        S.put('tint', once(('rockfar', seed, h, wide), lambda: part_of(taihu(seed, h, wide, 120))), at, turn, color=color)
     else:
-        S.put('tint', once(('rock', seed), lambda: part_of(taihu(seed, h, wide, faces))), at, turn, color=color)
+        S.put('tint', once(('rock', seed, h, wide, faces), lambda: part_of(taihu(seed, h, wide, faces))), at, turn, color=color)
     S.block(at[0], at[2], wide * 1.05, wide * .8, h * .8, 0, turn)
 
 
