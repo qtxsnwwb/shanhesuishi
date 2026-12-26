@@ -75,9 +75,9 @@ export const TINT = 'vec3 treeTint(vec2 root) { float a = fract(sin(dot(floor(ro
 
 /** 按离镜头多远渐隐。band 是（从几米起出现、几米出全、几米起消失、几米没了）。 */
 export type Band = { value: THREE.Vector4 };
-const FADE_HEAD = `uniform vec4 uBand; varying vec4 vPart; ${WIND}`;
+export const FADE_HEAD = `uniform vec4 uBand; varying vec4 vPart; ${WIND}`;
 /** 枝叶（each）换级时一片一片轮着换：两级里同一片的随机数相同，细的这片收走，简的那片正好补上，看不见网点。 */
-const fadeVertex = (sway: string, each = false): Array<[string, string]> => [['#include <begin_vertex>', `#include <begin_vertex>
+export const fadeVertex = (sway: string, each = false): Array<[string, string]> => [['#include <begin_vertex>', `#include <begin_vertex>
   { vec3 root = instanceMatrix[3].xyz; vec3 here = (instanceMatrix * vec4(position, 1.0)).xyz; float far = distance(root.xz, cameraPosition.xz); vPart = vec4(smoothstep(uBand.x, uBand.y, far), smoothstep(uBand.z, uBand.w, far), far, color.b);
     if (vPart.x <= 0.0 || vPart.y >= 1.0${each ? ' || color.b * .98 + .01 > vPart.x || color.b * .98 + .01 < vPart.y' : ''}) transformed = vec3(0.0); else { float k = length(instanceMatrix[0].xyz); vec3 go = windAt(here, root.xz, max(0.0, here.y - root.y), ${sway}, color.b) / k; transformed += (transpose(mat3(instanceMatrix)) * go) / k; } }`]];
 /** 交接带：这一种画 [1-出来的, 1-消失的] 之间的点，另一种画剩下的。 */
