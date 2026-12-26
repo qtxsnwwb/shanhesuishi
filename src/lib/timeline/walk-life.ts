@@ -235,6 +235,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
     if (walkers.length > want + 5) walkers.splice(want); for (let i = walkers.length - 1; i >= 0; i -= 1) if (walkers[i].lead && !walkers.includes(walkers[i].lead!)) walkers.splice(i, 1); aim = want; if (!filled) for (const front of [...shops].sort((a, b) => Math.hypot(a[0] - me.x, a[1] - me.z) - Math.hypot(b[0] - me.x, b[1] - me.z))) { if (walkers.length > want * trade * .9) break; if (Math.hypot(front[0] - me.x, front[1] - me.z) > 4) walkers.push(...gather(front)); } // 先把近处的摊子围起来
     let tries = filled ? 2 : 200; while (walkers.length < want && tries > 0) { tries -= 1; walkers.push(...drop(me, filled ? 42 : 7)); } filled = true;
     nearby = 0; const all = everyone(); all.forEach((one) => { const moving = one.lead ? one.moving : one.pause <= 0; one.go += (Number(Boolean(moving)) - one.go) * Math.min(1, dt * 5); if (!moving) one.phase += dt * (.8 + one.look * .5); });
+    /* 点了名胜刚落脚、还没走动：别从跟前、镜头前头穿过去 */ const parked = landed.length > 0 && Math.hypot(landed[0][0] - me.x, landed[0][1] - me.z) < .6;
     walkers.forEach((one, i) => {
       const gap = Math.hypot(one.x - me.x, one.z - me.z); if (gap < 22) nearby += 1; if (one.lead) { trailing(one, dt); return; }
       if (one.pause > 0) { one.pause -= dt; if (one.pause <= 0) goOn(one); return; }
@@ -249,7 +250,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
       // 迎面碰到小人或别的行人，侧身让开。
       let side = 0; const dodge = (x: number, z: number, room: number) => { const [ox, oz] = [x - one.x, z - one.z]; if (Math.abs(ox) > room || Math.abs(oz) > room || ox * dx + oz * dz < 0 || Math.hypot(ox, oz) > room) return; side = Math.sign(oz * dx - ox * dz) || 1; }; for (const other of all) if (other !== one && other.lead !== one) dodge(other.x, other.z, .95); dodge(me.x, me.z, 1.5); if (gap < 1.5 && !side) side = Math.sign((one.x - me.x) * dz - (one.z - me.z) * dx) || 1;
       const [nx, nz] = [one.x + (dx + dz * side * 1.2) * one.speed * dt, one.z + (dz - dx * side * 1.2) * one.speed * dt];
-      if (open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz) && !world.brush?.(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; one.why = undefined; steer(one); }
+      if (!(parked && !roomy(nx, nz) && Math.hypot(nx - me.x, nz - me.z) < gap) && open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz) && !world.brush?.(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; one.why = undefined; steer(one); }
       one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
     });
   };

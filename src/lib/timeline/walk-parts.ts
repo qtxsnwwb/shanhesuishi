@@ -607,20 +607,20 @@ export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: 
   roofBlock(blocks, chunk.era, x, h + deep, z, 0, w + over * 2, d + over * 2, high, true);
 }
 
-export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上石匾写的名字，side 是朝城外的那一面。 */ title?: { name: string; side: 1 | -1 }; /** 门洞上头不嵌石匾（宫里的匾另挂在城楼上）。 */ plain?: boolean };
+export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上石匾写的名字，side 是朝城外的那一面。 */ title?: { name: string; side: 1 | -1 }; /** 门洞上头不嵌石匾（宫里的匾另挂在城楼上）。 */ plain?: boolean; /** 私宅、教堂的院门：黑漆木门，不用红柱红门。 */ dull?: boolean };
 /** 城门、宫门：城台开几个真能穿过去的门洞，台上起楼。早期是木柱木梁撑的方洞，砖城是拱洞。 */
-export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, title, plain: blank }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
+export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, title, plain: blank, dull }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
   const at = place(x, 0, z, turn); const pass = PASS[kind];
   const spot = (lx: number, lz: number) => [x + lx * Math.cos(turn) + lz * Math.sin(turn), z - lx * Math.sin(turn) + lz * Math.cos(turn)] as const;
   if (kind === 'ward' || kind === 'market') { // 坊门、市门：两根柱子一个顶，门扇敞着
     const tall = kind === 'market' ? 4.4 : 3.7;
     for (const s of [1, -1]) {
-      for (const f of [1, -1]) chunk.weld('wood', boxOf(.42, tall, .42).translate(s * (pass / 2 + .1), 0, f * .9), at);
-      chunk.weld('red', flatQuad([[s * (pass / 2 - .1), .1, 0], [s * (pass / 2 - .1), .1, 2.1], [s * (pass / 2 - .1), 3.1, 2.1], [s * (pass / 2 - .1), 3.1, 0]], facadeUv('door')), at);
-      chunk.weld('red', flatQuad([[s * (pass / 2 - .11), .1, 2.1], [s * (pass / 2 - .11), .1, 0], [s * (pass / 2 - .11), 3.1, 0], [s * (pass / 2 - .11), 3.1, 2.1]], facadeUv('door')), at);
+      for (const f of [1, -1]) chunk.weld(dull ? 'dark' : 'wood', boxOf(.42, tall, .42).translate(s * (pass / 2 + .1), 0, f * .9), at);
+      chunk.weld(dull ? 'shop' : 'red', flatQuad([[s * (pass / 2 - .1), .1, 0], [s * (pass / 2 - .1), .1, 2.1], [s * (pass / 2 - .1), 3.1, 2.1], [s * (pass / 2 - .1), 3.1, 0]], facadeUv('door')), at);
+      chunk.weld(dull ? 'shop' : 'red', flatQuad([[s * (pass / 2 - .11), .1, 2.1], [s * (pass / 2 - .11), .1, 0], [s * (pass / 2 - .11), 3.1, 0], [s * (pass / 2 - .11), 3.1, 2.1]], facadeUv('door')), at);
       const [bx, bz] = spot(s * (pass / 2 + .1), .4); blocks.add(bx, bz, .5, 3, 3.5, turn);
     }
-    chunk.weld('wood', boxOf(pass + .8, .4, .3).translate(0, tall - .5, 0), at);
+    chunk.weld(dull ? 'dark' : 'wood', boxOf(pass + .8, .4, .3).translate(0, tall - .5, 0), at);
     roof(chunk, new THREE.Matrix4().multiplyMatrices(at, place(0, tall, 0)), pass + 2.6, 4, 1.4, false);
     const [rx, rz] = spot(0, 0); roofBlock(blocks, chunk.era, rx, tall, rz, turn, pass + 2.6, 4, 1.4, false, tall - .4);
     return;

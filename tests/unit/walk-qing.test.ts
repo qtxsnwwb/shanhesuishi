@@ -60,7 +60,9 @@ describe('清代北京的人', () => {
     // 落脚点：头一眼跟前、身后镜头那里都没人站着；固定的站位也没有压在落脚点上的。
     const stops = sightsOf(city, 4, world).filter(({ name }) => /太和殿|雍和宫|东四|午门|隆福寺|国子监|琉璃厂|前门|太庙/.test(name)); expect(stops.length).toBeGreaterThan(4);
     const tight = stops.flatMap(({ name, stand }) => folk.standers.filter((one) => Math.hypot(one.x - stand[0], one.z - stand[1]) < CLEAR).map((one) => `${name} ${one.role} ${Math.round(one.x * SHRINK)},${Math.round(one.z * SHRINK)}`)); expect(tight).toEqual([]);
-    for (const { name, stand, face } of stops) { const life = makeLife(world, 'qing', 120, false, peopleOf(city, 4), null, folk); const look = Math.atan2(face[0] - stand[0], face[1] - stand[1]); life.update(1 / 30, 0, { x: stand[0], z: stand[1], face: look, foot: 0 } as never, 1); const eye = [stand[0] - Math.sin(look) * 5.6, stand[1] - Math.cos(look) * 5.6]; const close = life.folks().filter((one) => one.why && (Math.hypot(one.x - stand[0], one.z - stand[1]) < 2.8 || Math.hypot(one.x - eye[0], one.z - eye[1]) < 2.2)); expect(close, name).toEqual([]); life.dispose(); }
+    for (const { name, stand, face } of stops) { const life = makeLife(world, 'qing', 120, false, peopleOf(city, 4), null, folk); const look = Math.atan2(face[0] - stand[0], face[1] - stand[1]); life.update(1 / 30, 0, { x: stand[0], z: stand[1], face: look, foot: 0 } as never, 1); const eye = [stand[0] - Math.sin(look) * 5.6, stand[1] - Math.cos(look) * 5.6]; const close = life.folks().filter((one) => one.why && (Math.hypot(one.x - stand[0], one.z - stand[1]) < 2.8 || Math.hypot(one.x - eye[0], one.z - eye[1]) < 2.2)); expect(close, name).toEqual([]);
+      // 站着不动看十秒，也没人从跟前穿过去。
+      let passed = 0; for (let i = 0; i < 300; i += 1) { life.update(1 / 30, i / 30, { x: stand[0], z: stand[1], face: look, foot: 0 } as never, 1); if (i % 10 === 0) passed += life.folks().filter((one) => Math.hypot(one.x - stand[0], one.z - stand[1]) < 2.5).length; } expect(passed, `${name} 跟前有人走过`).toBe(0); life.dispose(); }
     world.dispose();
   }, 60_000);
   it('太和殿官员按班次朝着殿，或者两两说话；喇嘛也不排成一排', () => {

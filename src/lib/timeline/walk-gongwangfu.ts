@@ -2,7 +2,7 @@
  *  房屋由 scripts/walk/blender/marks_gongwangfu.py 做，放在 public/walk/marks/gongwangfu.bin。
  *  有依据的：占地、后罩楼的长和窗数、各处的先后次序和几处的间数（写在 SIZES 里）；每座房子的宽深高和彼此的远近没有查到实测，是示意。 */
 import * as THREE from 'three';
-import type { City, CityZone, Mark, Point, WalkView } from './city-model';
+import { ringCenter, smoothRing, type City, type CityZone, type Mark, type Point, type WalkView } from './city-model';
 import { GWF } from './walk-gongwangfu-folk';
 import { EARTH } from './walk-gongwangfu-stones';
 import { place as put3 } from './walk-parts';
@@ -118,7 +118,7 @@ export const isGongwangfu = (city: Pick<City, 'name'>) => city.name === GWF;
 const TREES: Array<[kind: 'broad' | 'willow' | 'pine', x: number, z: number, size: number]> = [
   ['broad', -14, 163, 1.05], ['broad', 14, 163, 1.05], ['broad', -48, 158, 1.1], ['broad', 48, 158, 1.1], ['broad', -66, 148, .95], ['broad', 66, 148, .95], ['broad', -30, 150, .9], ['broad', 30, 150, .9],
   ['pine', -14.5, 128, .72], ['pine', 14.5, 128, .72], ['broad', -9, 58, .62], ['broad', 9, 58, .62], ['broad', 43, 54, .58], ['broad', 60, 54, .58], ['broad', -43, 57, .6], ['broad', -60, 57, .6], ['broad', -43, 104, .62], ['broad', -60, 104, .62], ['broad', -51, 126, .7], ['broad', 45, 126, .7],
-  ['broad', -17, -29, .75], ['broad', 22, -26, .75], ['broad', -16.5, -38, .8], ['broad', 16.5, -38, .8], ['pine', -26, -68, .9], ['pine', 26, -68, .9], ['pine', -14, -104, .85], ['pine', 14, -104, .85], ['pine', -27, -106, .8], ['pine', 27, -106, .8],
+  ['broad', -17, -29, .75], ['broad', 22, -28.6, .75], ['broad', -16.5, -38, .8], ['broad', 16.5, -38, .8], ['pine', -26, -68, .9], ['pine', 26, -68, .9], ['pine', -14, -104, .85], ['pine', 14, -104, .85], ['pine', -27, -106, .8], ['pine', 27, -106, .8],
   ['pine', -20, -142, .9], ['broad', -8, -146, .9], ['pine', 6, -143, .95], ['broad', 20, -146, .9], ['broad', 60, -26, .7], ['broad', 72, -30, .8], ['broad', 38, -52, .75], ['pine', 36, -106, .8], ['broad', 72, -72, .85], ['broad', 38, -122, .9], ['pine', 54, -130, .9], ['broad', 70, -126, .9],
   ['willow', -74, -50, .8], ['willow', -74, -66, .85], ['willow', -40.4, -72, .8], ['willow', -40.6, -47, .72], ['broad', -74, -30, .8], ['pine', -64, -28, .75], ['broad', -72, -94, .8], ['broad', -38, -94, .8], ['pine', -66, -126, .9], ['broad', -48, -130, .95], ['pine', -38, -140, .9], ['broad', -70, -144, .9],
 ];
@@ -127,7 +127,12 @@ const PADS: Array<[x: number, z: number, size: number]> = [[-8.6, -33, .62], [8.
 const ring = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 /** 踩秃的地方：府墙外一圈街巷；花园里的方砖路，和零件「园路」是同一份数。 */
 const STREETS = [ring(EDGE[0], 176, EDGE[2], EDGE[3]), ring(EDGE[0], EDGE[1], -79, 176), ring(79, EDGE[1], EDGE[2], 176), ring(-79, EDGE[1], 79, -157)];
-const PATHS = ([[0, -18, 3, 14], [0, -47, 34, 6], [0, -73, 22, 8], [0, -112, 30, 10], [54, -26, 3, 28], [54, -42, 22, 3], [54, -65, 24, 9], [-55, -28, 3, 16], [-55, -99, 26, 5]] as const).map(([x, z, w, d]) => ring(x - w / 2, z - d / 2, x + w / 2, z + d / 2));
+const PATHS = ([[0, -18, 3, 14], [0, -47, 34, 6], [0, -73, 22, 8], [0, -112, 30, 10], [54, -26, 3, 28], [54, -42, 22, 3], [54, -65, 24, 9], [-55, -28, 3, 16], [-55, -99, 26, 5], [15.6, -25.5, 28.2, 1.8], [-15.6, -25.5, 28.2, 1.8], [17.8, -46, 3, 14], [-17.8, -46, 3, 14], [66.6, -54, 3, 14], [54, -70, 24, 3], [-40, -30.5, 14, 2]] as const).map(([x, z, w, d]) => ring(x - w / 2, z - d / 2, x + w / 2, z + d / 2));
+/** 池沿石板底下不长草：照水边往外让一米多。 */
+const swell = (points: Point[], by: number): Point[] => { const [cx, cz] = ringCenter(points); const turn = Math.sign(points.reduce((sum, [x, z], i) => { const [a, b] = points[(i + 1) % points.length]; return sum + x * b - a * z; }, 0)); return points.map(([x, z], i) => { const [[a, b], [c, d]] = [points[(i + points.length - 1) % points.length], points[(i + 1) % points.length]]; const long = Math.hypot(c - a, d - b) || 1; const out: Point = [x + ((d - b) / long) * turn * by, z - ((c - a) / long) * turn * by]; return Number.isFinite(out[0]) ? out : [cx, cz]; }); };
+export const RIMS = [swell(smoothRing(far(BAT)).map(([x, z]): Point => [x / SHRINK, z / SHRINK]), 1.5), ring(-72.3, -83.3, -41.7, -43.7)];
+/** 花园有人打理：路边、房前的草剪得矮，土山脚下和靠墙的树底下留得长些。写给草的着色器，0 是剪过的，1 是由着它长。 */
+export const MOWN = 'max(max(smoothstep(68.0, 74.0, abs(at.x)), 1.0 - smoothstep(-146.0, -138.0, at.y)), smoothstep(-19.0, -16.0, at.y))';
 /** 藤萝架顶上的叶子。四月初藤萝花已过，只有叶。 */
 const VINE: Point[] = Array.from({ length: 16 }, (_, i) => [45.8 + Math.floor(i / 2) * 1.62, 102.5 + (i % 2) * 2]);
 /** 树根底下、花园里是草，别处是踩实的土；方砖路由零件「府地」「园路」铺。 */
@@ -140,7 +145,7 @@ export function buildGongwangfu(rich?: Rich): WalkWorld {
     EARTH.forEach(([x0, z0, x1, z1, wide, high], n) => { const long = Math.hypot(x1 - x0, z1 - z0); for (let s = 3.5; s < long - 2; s += 5.5) { const luck = luckAt(s, n, 5); const [x, z] = [x0 + ((x1 - x0) * s) / long + (luck - .5) * wide * .3, z0 + ((z1 - z0) * s) / long + (luckAt(n, s, 7) - .5) * wide * .3]; const size = .6 + luck * .35; if (setTree(plot(x, z), luck < .45 ? 'pine' : 'broad', luck, x, high * .7, z, luck * 6.28, size)) blocks.add(x, z, .5, .5, 5); } });
     VINE.forEach(([x, z]) => { const k = .95 + luckAt(x, z) * .3; setProp(plot(x, z), 'bush1', put3(x, 2.72, z, luckAt(z, x) * 6.28, k * 1.25, k * .55, k * 1.25)); });
     PADS.forEach(([x, z, size]) => setProp(plot(x, z), 'lotus-leaf', put3(x, .02, z, luckAt(x, z) * 6.28, size, size, size)));
-    return { box: [...EDGE], bare: [ring(-78, 8, 78, 176), ...STREETS, ...PATHS], rivers: [], wild: [], cottages: [], fields: [], tidy: true, keep: (x, z, r) => Math.abs(x) - r < 80 && z + r > -158 && z - r < 200 };
+    return { box: [...EDGE], bare: [ring(-78, 8, 78, 176), ...STREETS, ...PATHS, ...RIMS], rivers: [], wild: [], cottages: [], fields: [], tidy: true, keep: (x, z, r) => Math.abs(x) - r < 80 && z + r > -158 && z - r < 200 };
   });
   /* 王府里只有当差的人，挑担的、逛街的进不来 */ const inner = areaTest(GONGWANGFU, 0); const outer = world.area; world.area = (x, z) => (Math.abs(x) < 79 && z > -157 && z < 177 ? inner(x, z) ?? 'manor' : outer(x, z));
   world.fine = true; const { dispose } = world; world.dispose = () => { dispose(); own.forEach((item) => item.dispose()); }; return world;

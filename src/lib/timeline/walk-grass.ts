@@ -35,14 +35,16 @@ function patch(leaf: Leaf, { name, count, room, from, cell, kinds, planes, size,
     ],
   }); if (sharp) feather(material); const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = name; mesh.renderOrder = 2; return { mesh, dispose: () => { geometry.dispose(); shape.dispose(); material.dispose(); } };
 }
-/** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。 */
-export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0) {
+/** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。mown：有人剪草的园子，写哪里由着它长（1）、哪里剪短（0）；剪过的矮而密，也没有芦苇。 */
+export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0, mown = '') {
   const group = new THREE.Group(); scene.add(group); const uHere = { value: new THREE.Vector2() }; let made: Array<ReturnType<typeof patch>> | null = null; const keep = bare ? ` * step(${bare.toFixed(1)}, abs(at.x))` : '';
   // 草地上成片；踩秃的地上只有墙根还有几丛。人走的地方（land.g 满格）不长。
   const turf = `grow = open * step(seed, .60 + patchy * .55); grow *= step(land.r, .42); /* 墙根的：贴着墙一两尺，门洞里（绿是九成）不长 */ grow += smoothstep(.30, .42, land.r) * step(land.r, .62) * step(.97, land.g) * step(seed, .13) * .5; grow *= step(land.b, .49)${keep};`; const height = 'tall = .72 + .55 * patchy * patchy + .75 * smoothstep(.16, .34, land.b) + .55 * smoothstep(.12, .28, land.r) * key;';
-  const sorts = (): Sort[] => small ? [{ name: 'near', count: 1500, room: 26, from: 0, cell: 'cao1', kinds: 4, planes: 2, size: 1, grow: turf, tall: height }, { name: 'reed', count: 220, room: 50, from: 0, cell: 'wei', kinds: 1, planes: 2, size: .95, grow: `grow = smoothstep(.20, .30, land.b) * step(land.b, .50) * open * step(seed, patchy * 1.1 - .20) * step(land.r, .1)${keep};`, tall: 'tall = .42 + .26 * key;', lean: .42 }]
+  const all = (): Sort[] => small ? [{ name: 'near', count: 1500, room: 26, from: 0, cell: 'cao1', kinds: 4, planes: 2, size: 1, grow: turf, tall: height }, { name: 'reed', count: 220, room: 50, from: 0, cell: 'wei', kinds: 1, planes: 2, size: .95, grow: `grow = smoothstep(.20, .30, land.b) * step(land.b, .50) * open * step(seed, patchy * 1.1 - .20) * step(land.r, .1)${keep};`, tall: 'tall = .42 + .26 * key;', lean: .42 }]
     : [{ name: 'near', count: 5200, room: 28, from: 0, cell: 'cao1', kinds: 4, planes: 2, size: .92, grow: turf, tall: height }, { name: 'wide', count: 5600, room: 86, from: 11, cell: 'cao1', kinds: 3, planes: 2, size: 1.55, grow: turf, tall: `${height} tall *= .74;` },
       { name: 'reed', count: 1100, room: 90, from: 0, cell: 'wei', kinds: 1, planes: 2, size: 1, grow: `grow = smoothstep(.20, .30, land.b) * step(land.b, .50) * open * step(seed, patchy * 1.25 - .20) * step(land.r, .1)${keep};`, tall: 'tall = .42 + .28 * key;', lean: .42 }];
+  /** 剪过的：三四寸高，一丛挨一丛，不露土；水边、墙根也不窜高。 */
+  const sorts = () => (mown ? all().filter(({ name }) => name !== 'reed').map((sort): Sort => ({ ...sort, grow: `float wild = clamp(${mown}, 0.0, 1.0); ${turf} grow = mix(open * step(land.r, .42) * step(land.b, .49) * step(seed, .97), grow, wild);`, tall: `${sort.tall} tall = mix(.30 + .10 * patchy, tall * .8, wild);` })) : all());
   return {
     mesh: group, follow: (x: number, z: number, on: boolean) => { if (!made && leafNow()) { made = sorts().map((sort) => patch(leafNow()!, sort, uHere, !small)); made.forEach(({ mesh }) => group.add(mesh)); } uHere.value.set(x, z); group.visible = on && Boolean(AIR.uLand.value); },
     dispose: () => { made?.forEach((one) => one.dispose()); group.removeFromParent(); },

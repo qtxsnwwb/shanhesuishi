@@ -843,6 +843,7 @@ def dicui(S):
                     S.box('stone', run / n + .01, H * (n - i) / (n + 1), 2.4, (-run / 2 + run * (i + .5) / n, 0, 0), skip='b')
             S.block(0, 0, 2.4, run, H, 0, math.pi / 2, True)
             gallery(S, (-run / 2, 0), (run / 2, 0), H, 2.2, 2.5, 0., bay=2.6)
+            dress(S, run, 2.2, H, 0., 2.5, 5)
 
 
 def earth(S):
@@ -858,7 +859,7 @@ def earth(S):
                 for k in range(m):
                     q = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)]
                     p.face(q, [(v[0] / 3, v[2] / 3) for v in q])
-            S.put('hill', p)
+            S.put('grass', p)
             for i in range(6):
                 S.block(-long / 2 + long * (i + .5) / 6, 0, long / 6, w * .8, h * (.55 if i in (0, 5) else .95))
 
@@ -927,11 +928,65 @@ def screen_wall(S):
     yroof(S, 12.8, .9, .95, 4.3, 0, .55, horns=False)
 
 
+def dress(S, long, wide, y0, y1, h, n, skip=()):
+    """游廊的细木活：梁枋上彩画，枋下挂倒挂楣子和花牙子，柱间坐凳和坐凳楣子。y0、y1 是两头廊地多高，skip 是哪几间不设坐凳、留着过人。样子照清代游廊的通行做法，是示意。"""
+    lean = lambda x: y0 + (y1 - y0) * (x / long + .5)
+    P = lambda x, y, z: (x, lean(x) + y, z)
+    rail, bars, seat, gold, art = Part(), Part(), Part(), Part(), Part()
+    v0, v1 = V('small')
+    for s in (1, -1):
+        z = s * wide / 2
+        for i in range(n):
+            a, b = -long / 2 + long * i / n, -long / 2 + long * (i + 1) / n
+            for f in (1, -1):  # 枋子里外两面都画
+                q = [P(a, h - .06, z + f * .125), P(b, h - .06, z + f * .125), P(b, h + .36, z + f * .125), P(a, h + .36, z + f * .125)]
+                uv = [(0, v0), (1, v0), (1, v1), (0, v1)]
+                art.face(q if f > 0 else q[::-1], uv if f > 0 else uv[::-1])
+            a, b = a + .13, b - .13
+            top, low = h - .08, h - .46
+            open_ = i in skip
+            if S.far:
+                for y in (top, low):
+                    rail.beam(P(a, y, z), P(b, y, z), .05, .05, skip='bf')
+                if not open_:
+                    seat.beam(P(a, .46, z), P(b, .46, z), .34, .07, skip='bf')
+                continue
+            for y in (top, low):
+                rail.beam(P(a, y, z), P(b, y, z), .055, .055, skip='bf')
+            m = 7  # 步步锦：竖棂隔着短横，上下错开
+            for k in range(1, m):
+                x = a + (b - a) * k / m
+                bars.beam(P(x, low, z), P(x, top, z), .03, .03, skip='bf')
+            for k in range(m):
+                x, w, y = a + (b - a) * k / m, (b - a) / m, low + (top - low) * (.36 if k % 2 else .64)
+                bars.beam(P(x, y, z), P(x + w, y, z), .03, .03, skip='bf')
+            for x, f in ((a, 1), (b, -1)):  # 花牙子
+                gold.face([P(x, low - .02, z + .02), P(x, low - .34, z + .02), P(x + f * .12, low - .2, z + .02), P(x + f * .42, low - .02, z + .02)][::-f], [(0, 0)] * 4)
+                gold.face([P(x, low - .02, z - .02), P(x, low - .34, z - .02), P(x + f * .12, low - .2, z - .02), P(x + f * .42, low - .02, z - .02)][::f], [(0, 0)] * 4)
+            if open_:
+                continue
+            seat.beam(P(a, .46, z), P(b, .46, z), .34, .07, skip='bf')
+            rail.beam(P(a, .4, z), P(b, .4, z), .05, .05, skip='bf').beam(P(a, .08, z), P(b, .08, z), .05, .05, skip='bf')
+            for k in range(1, 10):
+                x = a + (b - a) * k / 10
+                bars.beam(P(x, .08, z), P(x, .4, z), .03, .03, skip='bf')
+    S.put('q-paint', art).put('q-lacquer', rail).put('q-lacquer', bars, color=GREENS).put('q-lacquer', seat, color=0x8a3a2a)
+    if gold.f:
+        S.put('q-lacquer', gold, color=0x3f7a5a)
+    for s in (1, -1):
+        for i in range(n):
+            if i not in skip and abs(y1 - y0) < .1:
+                S.block(-long / 2 + long * (i + .5) / n, s * wide / 2, long / n, .36, y0 + .5)
+
+
 def corridor(long, wide=2.3):
     def build(S):
         S.box('stone', long, .3, wide + .8, skip='b').block(0, 0, long, wide + .8, .3)
         gallery(S, (-long / 2, 0), (long / 2, 0), .3, wide, 2.6, bay=3., rails=False)
         n = max(1, round(long / 3.))
+        dress(S, long, wide, .3, .3, 2.6, n, skip=(0, n // 2))
+        if not S.far:
+            S.box('q-pave', long - .7, .03, wide + .1, (0, .3, 0), skip='b')
         for i in range(n + 1):
             for s in (1, -1):
                 S.block(-long / 2 + long * i / n, s * wide / 2, .3, .3, 2.9)
@@ -970,10 +1025,57 @@ def paving(S):
     flags(S, 156, 7, .025, at=(0, 188))
 
 
+BAT = [(0, -31.5), (3, -30), (8, -29.5), (12.5, -32), (11.5, -35.5), (7.5, -37), (5, -40.5), (0, -42.5), (-5, -40.5), (-7.5, -37), (-11.5, -35.5), (-12.5, -32), (-8, -29.5), (-3, -30)]
+POND = [(-71, -82), (-43, -82), (-43, -45), (-71, -45)]
+
+
+def rim(S, ring, wide, smooth, high=.07):
+    """池沿：贴着水边铺一圈石板，免得露着泥岸。青石驳岸等新石头来了再换。"""
+    pts = [A(*p) for p in ring]
+    if smooth:  # 和网页里一样，过每个点的圆滑曲线（city-model.ts 的 smoothRing）
+        n, out = len(pts), []
+        for i in range(n):
+            p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+            for t in np.arange(0, 1, .5 if S.far else .125):
+                out.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        pts = out
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    way = -1 if area > 0 else 1
+    side = []
+    for i in range(n):
+        u = pts[(i + 1) % n] - pts[i - 1]
+        a, b = pts[i] - pts[i - 1], pts[(i + 1) % n] - pts[i]
+        k = 1.414 if abs(a @ b) < .3 * np.linalg.norm(a) * np.linalg.norm(b) else 1.
+        side.append(A(-u[1], u[0]) / np.linalg.norm(u) * way * k)
+    p, run = Part(), 0.
+    for i in range(n):
+        j = (i + 1) % n
+        long = np.linalg.norm(pts[j] - pts[i])
+        ia, ib = pts[i] - side[i] * .12, pts[j] - side[j] * .12
+        oa, ob = pts[i] + side[i] * wide, pts[j] + side[j] * wide
+        q = [(ia[0], high, ia[1]), (ib[0], high, ib[1]), (ob[0], high, ob[1]), (oa[0], high, oa[1])]
+        uv = [(run / 1.2, 0), ((run + long) / 1.2, 0), ((run + long) / 1.2, wide / 1.2), (run / 1.2, wide / 1.2)]
+        flip = np.cross(np.array(q[1]) - q[0], np.array(q[2]) - q[0])[1] < 0
+        p.face(q[::-1] if flip else q, uv[::-1] if flip else uv)
+        for (a, b), f in (((ia, ib), 1), ((oa, ob), -1)):  # 朝水、朝外的立边
+            q = [(a[0], -.3, a[1]), (b[0], -.3, b[1]), (b[0], high, b[1]), (a[0], high, a[1])]
+            m = np.cross(np.array(q[1]) - q[0], np.array(q[2]) - q[0])
+            good = (m[0] * side[i][0] + m[2] * side[i][1]) * f < 0
+            p.face(q if good else q[::-1], [(run, 0), (run + long, 0), (run + long, .37), (run, .37)] if good else [(run, .37), (run + long, .37), (run + long, 0), (run, 0)])
+        run += long
+    S.put('stone', p)
+
+
 def paths(S):
-    """花园里的方砖路。"""
-    for x, z, w, d in ((0, -18, 3, 14), (0, -47, 34, 6), (0, -73, 22, 8), (0, -112, 30, 10), (54, -26, 3, 28), (54, -42, 22, 3), (-55, -28, 3, 16), (-55, -99, 26, 5)):
+    """花园里的方砖路、房前屋后的方砖地、池沿。位置和 walk-gongwangfu.ts 的 PATHS 是同一份数。"""
+    for x, z, w, d in PATHS:
         flags(S, w, d, .03, at=(x, z))
+    rim(S, BAT, 1.3, True), rim(S, POND, 1.1, False)
+
+
+PATHS = ((0, -18, 3, 14), (0, -47, 34, 6), (0, -73, 22, 8), (0, -112, 30, 10), (54, -26, 3, 28), (54, -42, 22, 3), (-55, -28, 3, 16), (-55, -99, 26, 5),
+         (15.6, -25.5, 28.2, 1.8), (-15.6, -25.5, 28.2, 1.8), (17.8, -46, 3, 14), (-17.8, -46, 3, 14), (66.6, -54, 3, 14), (54, -70, 24, 3), (-40, -30.5, 14, 2))
 
 
 def small_yard(S):
