@@ -33,6 +33,10 @@ class Sheet:
         bone = q['bone'][:, 0].astype(float)
         self.on, got = raster(q['uv'], q['index'], size, np.concatenate([q['position'], q['normal'][:, :3] / 127., tag[:, None], bone[:, None]], 1))
         self.got, back = got, raster(q['uv'], q['index'][::-1], size, np.concatenate([q['position'], q['normal'][:, :3] / 127., tag[:, None], bone[:, None]], 1))[1]
+        self.others = np.zeros_like(self.on)  # 帽子、省面版也用这张贴图，它们占的地方不能动
+        for part, one in kit(HOME / f'{name}.bin').items():
+            if part != 'body' and isinstance(one, dict) and 'uv' in one:
+                self.others |= raster(one['uv'], one['index'], size, one['position'])[0] | raster(one['uv'], one['index'][::-1], size, one['position'])[0]
         self.back = back  # 有几处贴图叠在一起，一个点管着身上两个地方：倒着铺一遍就是另一处
         self.turn(got)
         many = {t: (tag == t).sum() for t in np.unique(tag)}
@@ -112,6 +116,30 @@ class Sheet:
         self.soft(bad, say)
         self.fill(bad, right & ~bad, say)
 
+    def spots(self, zone, by, say, most=1500):
+        """孤零零的杂点：zone 里连成一小片（不超过 most 点）、四周大半是 by 的，照 by 填。衣服里子也暗，但里子连成大片，不会动到。"""
+        zone, by, seen, bad = zone & self.on, by & self.on & ~zone, np.zeros_like(self.on), np.zeros_like(self.on)
+        for start in map(tuple, np.argwhere(zone)):
+            if seen[start]:
+                continue
+            seen[start], some, clean, edge = True, [start], 0, 0
+            for r, c in some:
+                for at in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if not (0 <= at[0] < zone.shape[0] and 0 <= at[1] < zone.shape[1]):
+                        continue
+                    if zone[at]:
+                        if not seen[at]:
+                            seen[at] = True
+                            some.append(at)
+                    else:
+                        edge, clean = edge + 1, clean + by[at]
+            if len(some) <= most and clean > edge * .6:
+                bad[tuple(np.array(some).T)] = True
+        for _ in range(2):
+            bad |= (np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)) & self.on & (zone | by)
+        self.soft(bad, say)
+        self.fill(bad, by & ~bad, say)
+
     def dyed(self):
         return (self.paint[..., 3] / 255 * 2 - 1 > .5) & self.on if self.alpha else np.zeros_like(self.on)  # 副色布在凹凸图里记的是「别的布」
 
@@ -127,19 +155,21 @@ class Sheet:
         s = lambda a: np.clip(a / soft / 2 + .5, 0, 1)
         self.ink(s(value - low) * s(high - value) * zone, rgb, dye)
 
-    def seam(self, robe, line, say, knots=(), ink=(44, 41, 44), wide=.0019):
+    def seam(self, robe, line, say, knots=(), ink=(44, 41, 44), wide=.0023):
         """缝线：沿 line（身上一串点）擦净一条，重画一根粗细一样的线；knots 是扣子，留着不动。"""
         line, d = np.array(line, float), np.full(self.on.shape, 9.)
         for a, b in zip(line[:-1], line[1:]):
             t = np.clip(((self.p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
-            d = np.minimum(d, np.linalg.norm(self.p - a - t[..., None] * (b - a), axis=2))
+            off = self.p - a - t[..., None] * (b - a)
+            sink = (off * self.n).sum(2) / np.maximum((self.n ** 2).sum(2), 1e-6)  # 线是按几个点连的直线，会陷进布里：只量沿着布面的远近
+            d = np.minimum(d, np.where(np.abs(sink) < .02, np.linalg.norm(off - sink[..., None] * self.n, axis=2), 9))
         keep = robe & ~self.dyed() & (self.y > line[:, 1].min() - .002)
         for k in knots:
             keep &= np.linalg.norm(self.p - np.array(k), axis=2) > .0115
         near = keep & (d < .0125)
         self.soft(near, say)
         self.fill(near, keep & self.cloth & (d > .014) & (d < .04), say)
-        self.ink(np.clip((wide - d) / .0014 + .5, 0, 1) * near, ink)
+        self.ink(np.clip((wide - d) / .0018 + .5, 0, 1) * near, ink)
 
     def lift(self, zone, by, say, most=1.9):
         """提：zone 里每一点乘到跟 by（同一块布没压黑的一段）一样亮；只提高，不压低。"""
@@ -151,6 +181,31 @@ class Sheet:
         times = np.minimum(times, np.maximum(1, want * 1.04 / np.maximum(light, 1)))  # 本来就没压黑的零星几处不跟着提
         self.paint[..., :3] = np.where(zone[..., None], np.clip(self.paint[..., :3] * times[..., None], 0, 255), self.paint[..., :3])
         self.done.append(f'{say} 提亮 {want / min(have):.2f} 倍')
+
+    def wrist(self, side):
+        """袖口那一圈：是哪一块、圆心、顺着小臂往上的方向。"""
+        at = self.q['position']
+        rings = [t for t in np.unique(self.piece) if (self.piece == t).sum() > 60 and (at[self.piece == t, 0] * side).min() > .13 and .84 < at[self.piece == t, 1].min() < .95 and np.ptp(at[self.piece == t, 1]) < .09]
+        ring = max(rings, key=lambda t: (self.piece == t).sum())
+        p = at[self.piece == ring]
+        mid = p.mean(0)
+        axis = np.linalg.svd(p - mid)[2][2]
+        return ring, mid, axis if axis[1] > 0 else -axis
+
+    def bracer(self, say):
+        """护腕上沿和袖子交界的毛边：按位置重画一条齐的。"""
+        for side in (1, -1):
+            _, mid, axis = self.wrist(side)
+            up = (self.p - mid) @ axis
+            arm = self.coat & (self.x * side > .14) & (np.linalg.norm(self.p - mid - up[..., None] * axis, axis=2) < .11)
+            sleeve = lambda a, b: arm & (up > a) & (up < b)
+            steps = np.arange(.03, .20, .003)
+            blue = [np.median(self.bump[sleeve(h - .002, h + .002)][:, 2]) if sleeve(h - .002, h + .002).any() else 0 for h in steps]
+            edge = steps[next(i for i, b in enumerate(blue) if b > 165)]
+            self.fill(sleeve(edge - .001, edge + .011), sleeve(edge + .013, edge + .035), say)
+            self.fill(sleeve(edge - .012, edge - .001), sleeve(edge - .034, edge - .014), say)
+            fold = arm * np.clip((.0050 - np.abs(up - edge)) / .0016, 0, 1)  # 压一道暗线：两种布挨着，贴图缩小时当中会混出一圈发白的毛刺
+            self.paint[..., :3] *= 1 - fold[..., None] * .72
 
     def cuffs(self, lines, clean, say):
         """袖口：从袖口那一圈量起往上 clean 米擦成主色，再画 lines（起、止、颜色、是不是副色）。"""
@@ -176,7 +231,7 @@ class Sheet:
                 self.band(arm, up, low, high, rgb, dye)
 
     def save(self):
-        y, x = nearest(self.on)
+        y, x = nearest(self.on | self.others)
         paint, bump = (np.clip(np.round(q[y, x]), 0, 255).astype('u1') for q in (self.paint, self.bump))
         Image.fromarray(paint if self.alpha else paint[..., :3]).save(f'{self.file}_c.webp', quality=86, method=6, exact=True)
         Image.fromarray(bump).save(f'{self.file}_n.webp', quality=88, method=6)
@@ -186,6 +241,9 @@ class Sheet:
 @job('qing/qi')
 def qi(s):
     main = s.coat & ~s.dyed()
+    neck = s.dyed() & (s.y > 1.34) & (np.abs(s.x) < .10)
+    s.soft(neck & (s.z < .02), '领后')
+    s.ink(neck * np.clip((.035 - s.z) / .02, 0, 1), (221, 221, 221), 1)  # 领后烘进去的一大块暗印子
     s.even(s.coat & (s.x > .105) & (s.x < .3) & (s.y > .985) & (s.y < 1.34) & (s.z < .045), '左袖背后蹭的副色', .08, 0)  # 袖子里侧和背后有一小块贴图叠在一起，两处一起擦
     s.cuffs([(.004, .010, PALE, 0), (.014, .0165, GOLD, 0)], .030, '袖口')
     s.even(main & (s.y > .052) & (s.y < .14) & (s.z > .06) & (np.abs(s.x) < .16), '鞋尖蹭黑', .10, 0)
@@ -224,6 +282,11 @@ def pao(s):
 @job('qing/duan')
 def duan(s):
     s.seam(s.coat, CHEST[:-1] + [(-.1485, 1.13, .010)], '大襟线', KNOTS)
+    sash = s.on & ~s.coat & (s.y > .5) & (s.y < 1.05) & (np.abs(s.x) < .17) & ~np.isin(s.bone, (3, 4, 5, 6, 7, 8, 9, 10))
+    s.even(sash, '腰带、飘带上的死黑', .14)
+    rings = [s.wrist(side)[0] for side in (1, -1)]
+    s.twice(lambda: s.even(np.isin(s.piece_of, rings), '袖口白边的疙瘩', .07))
+    s.even(np.isin(s.bone, (7, 8, 9, 10)) & ~s.coat & (s.y > .22), '裤缝里的白线', .30)
 
 
 @job('qing/ma', 'qing/gua')
@@ -240,8 +303,12 @@ def lama(s):
 
 def shoulders(s):
     s.twice(lambda: s.even(s.coat & (np.abs(s.x) > .125) & (s.y > 1.24) & (s.y < 1.43) & (np.abs(s.z) < .06), '肩头蹭的甲片色', .10, 0))
+    arm = s.coat & np.isin(s.bone, (3, 4, 5, 6)) & (s.bump[..., 2] > 170)
+    clean = arm & (s.light() > np.median(s.light()[arm]) * .84)
+    s.spots(arm & ~clean, clean, '袖子上的暗块')
     top = (np.abs(s.x) > .150) & (s.y > 1.33) & (s.y < 1.43) & (np.abs(s.z) < .04)
     s.fill(top & ~s.coat, top & s.coat, '甲片从肩头顶出来的角')  # 染成袖子的颜色
+    s.bracer('护腕上沿')
 
 
 @job('people/official-ming')
@@ -256,6 +323,40 @@ def buzi(s):
 
 for name in ('guard-han', 'guard-tang', 'guard-ming'):
     JOBS[f'people/{name}'] = shoulders
+
+
+def skirt(s):
+    """以前各朝的裙袍：袖子外头漏出来的里子色小块，裙褶里蹭的黄点黑点。"""
+    main, light = s.bump[..., 2] > 200, s.light()
+    arm = np.isin(s.bone, (3, 4, 5, 6)) & s.on
+    mid = np.median(light[arm & main])
+    clean = arm & main & (light > mid * .84)
+    s.spots(arm & ~clean, clean, '袖子上的暗块')
+    low = s.on & (s.y < .93) & ~arm
+    for cloth, name in ((low & main, '袍摆上的杂点'), (low & ~main & (s.y > .12), '裙上的杂点')):
+        if cloth.sum() < 20000:
+            continue
+        tone = np.median(s.paint[cloth][:, :3], 0)
+        shade = light / np.median(light[cloth])
+        plain = cloth & (np.abs(s.paint[..., :3] / np.maximum(light, 1)[..., None] - tone / (tone @ [.30, .59, .11])).max(2) < .07) & (shade > .70) & (shade < 1.3)
+        s.spots(low & ~plain, plain, name, 900)
+
+
+def scarf(s):
+    """妃嫔的披帛：烘的时候袖子戳在上头，留下一块块黑印。裙上绣的花是原来就有的，不动。"""
+    at = lambda t: s.q['position'][s.piece == t]
+    strip = [t for t in np.unique(s.piece) if np.ptp(at(t)[:, 0]) > .5 and .2 < at(t)[:, 1].min() < .4 and at(t)[:, 1].max() < 1.36]
+    s.even(np.isin(s.piece_of, strip), '披帛上的黑印', .13, both=False)
+
+
+for name in ('man', 'woman', 'maid', 'official'):
+    for dress in ('han', 'tang', 'song', 'jin', 'yuan', 'ming'):
+        if f'{name}-{dress}' != 'official-ming' and (HOME / f'people/{name}-{dress}_c.webp').exists():
+            JOBS[f'people/{name}-{dress}'] = skirt
+
+
+for name in ('consort-han', 'consort-tang', 'consort-song', 'consort-ming'):
+    JOBS[f'people/{name}'] = scarf
 
 
 if __name__ == '__main__':

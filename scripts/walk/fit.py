@@ -143,6 +143,13 @@ def tidy(name):
                 p[:, 0] *= shut
                 p[:, 2] *= shut
             say.append(f'{part} 下沿 {hem:.3f}，拉平 {(edge & slit).sum()} 点，里头挪了 {(np.abs(want - r) > .001).sum()} 点，还露着 {left} 处')
+        p, was, left = pleats(q, p, tag, spot)
+        if name == 'qing/qi':
+            p, ajar, still = nape(q, p, tag, spot)
+            say.append(f'{part} 领子里层露着 {ajar} → {still}')
+        if name == 'qing/duan':
+            p = sash(q, p, tag)
+        say.append(f'{part} 翻出来的褶 {was} → {left}')
         if name in SHOES:
             low = min(cloth, key=lambda t: p[tag == t, 1].min())  # 最靠下的那件挡着鞋
             kind, legs = tag == low, np.isin(trunk, (7, 8, 9, 10))
@@ -234,6 +241,123 @@ def over(p, own, body, tri):
         for i, t in enumerate(mine):
             to = np.array([np.interp(gone[-1] * i / (len(mine) - .5), gone, line[:, k]) for k in range(3)])
             p[own == t] += to - mids[t]
+    return p
+
+
+def layers(p, tri, low, high, turns=900, rows=150):
+    """从外往里看裙子一圈：每个方向、每个高低最外一层是哪个面、朝里还是朝外，底下第一层朝外的有多远。"""
+    r, a = np.hypot(p[:, 0], p[:, 2]), (np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) % 1) * turns
+    h = (p[:, 1] - low) / (high - low) * rows
+    top, who, back, under = np.full((rows, turns), -1.), np.full((rows, turns), -1), np.zeros((rows, turns), bool), np.full((rows, turns), -1.)
+    for i, t in enumerate(tri):
+        x, y, z = a[t].copy(), h[t], r[t]
+        x[x < x.max() - turns / 2] += turns
+        d = (x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0])
+        if abs(d) < 1e-9 or y.max() < 0 or y.min() > rows or np.ptp(x) > turns / 4:
+            continue
+        u, v = np.meshgrid(np.arange(int(x.min()), int(x.max()) + 1) + .5, np.arange(max(0, int(y.min())), min(rows - 1, int(y.max())) + 1) + .5)
+        e = ((x[1] - u) * (y[2] - v) - (y[1] - v) * (x[2] - u)) / d
+        f = ((x[2] - u) * (y[0] - v) - (y[2] - v) * (x[0] - u)) / d
+        hit = (e >= 0) & (f >= 0) & (e + f <= 1)
+        if not hit.any():
+            continue
+        far, col, row = (e * z[0] + f * z[1] + (1 - e - f) * z[2])[hit], (u[hit] - .5).astype(int) % turns, (v[hit] - .5).astype(int)
+        inward = d < 0
+        more = far > top[row, col]
+        if not inward:
+            deep = np.where(more, far, np.maximum(under[row, col], far))
+            under[row, col] = deep
+        top[row[more], col[more]], who[row[more], col[more]], back[row[more], col[more]] = far[more], i, inward
+    return top, who, back & (who >= 0), under
+
+
+def pleats(q, p, tag, spot):
+    """裙褶、袍褶减面以后有的翻了出来，露着里子，看着像一道竖的黑缝：把翻出来的压到底下那层布后面。"""
+    cloth = np.isin(tag, [t for t in np.unique(tag) if np.ptp(p[tag == t, 0]) > .25 and p[tag == t, 1].min() < .5]) & (weight(q, [3, 4, 5, 6]) < .3)
+    tri = q['index'][cloth[q['index']].all(1) & (p[q['index']][:, :, 1].max(1) < .95)]
+    out = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
+    wrong = (out * q['normal'][tri][:, :, :3].mean(1)).sum(1) < 0
+    tri[wrong] = tri[wrong][:, ::-1]
+    p, before = p.copy(), 0
+    for turn in range(14):
+        top, who, back, under = layers(p, tri, .03, .93)
+        bad = back & (under > 0) & (top - under < .06)
+        before = before or bad.sum()
+        if bad.sum() < 6:
+            break
+        need = np.zeros(spot.max() + 1)
+        for k in range(3):
+            np.maximum.at(need, spot[tri[who[bad], k]], (top - under)[bad] * .6 + .0015)
+        pull = np.minimum(need[spot], .015)
+        r = np.maximum(np.hypot(p[:, 0], p[:, 2]), 1e-6)
+        p[:, 0] *= 1 - pull / r
+        p[:, 2] *= 1 - pull / r
+    return p, before, bad.sum()
+
+
+def nape(q, p, tag, spot):
+    """旗装领子的里层从后领、肩窝戳到外面来，露着一块黑：压回去。别的衣服领子单薄，一压就塌，不用。"""
+    p, before = p.copy(), 0
+    for turn in range(16):
+        ok = (np.abs(p[:, 0]) < .085) & (p[:, 1] > 1.36) & (p[:, 1] < 1.48) & (weight(q, [3, 4, 5, 6]) < .3)
+        tri = q['index'][ok[q['index']].all(1)].copy()
+        out = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
+        wrong = (out * q['normal'][tri][:, :, :3].mean(1)).sum(1) < 0
+        tri[wrong] = tri[wrong][:, ::-1]
+        top, who, back, under = layers(p, tri, 1.38, 1.465, 360, 85)
+        bad = back & (under > 0) & (top - under < .020)
+        before = before or bad.sum()
+        if bad.sum() < 6:
+            break
+        need = np.zeros(spot.max() + 1)
+        for k in range(3):
+            np.maximum.at(need, spot[tri[who[bad], k]], (top - under)[bad] * .6 + .0010)
+        pull = np.minimum(need[spot], .010)
+        r = np.maximum(np.hypot(p[:, 0], p[:, 2]), 1e-6)
+        p[:, 0] *= 1 - pull / r
+        p[:, 2] *= 1 - pull / r
+    return p, before, bad.sum()
+
+
+def sash(q, p, tag):
+    """短袍的腰带：减面以后上下沿缺一块翘一块，里外两层互相戳。照衣服的腰身重新围一圈，沿口拉平；飘带垂到下摆那一段放到衣服外头，末端剪齐。"""
+    p = p.copy()
+    band = [t for t in np.unique(tag) if (tag == t).sum() > 40 and p[tag == t, 1].min() > .95 and p[tag == t, 1].max() < 1.08 and np.ptp(p[tag == t, 0]) > .25]
+    if not band:
+        return p
+    own, coat = tag == band[0], tag == max(np.unique(tag), key=lambda t: (tag == t).sum())
+    r, a = np.hypot(p[:, 0], p[:, 2]), np.arctan2(p[:, 0], p[:, 2])
+    low, high = np.percentile(p[own, 1], [12, 88])
+    turn = np.linspace(-np.pi, np.pi, 72, endpoint=False)
+    apart = lambda t: np.abs(np.angle(np.exp(1j * (a - t))))
+    out = (q['normal'][:, 0] * p[:, 0] + q['normal'][:, 2] * p[:, 2]) > 0
+    waist = own & out  # 腰带底下的衣服导出时剪掉了，照腰带自己外面一层的大样子
+    size = np.array([np.percentile(r[waist & (apart(t) < .2)], 70) if (waist & (apart(t) < .2)).any() else np.nan for t in turn])
+    size = np.interp(turn, turn[~np.isnan(size)], size[~np.isnan(size)], period=2 * np.pi)
+    for _ in range(3):
+        size = (np.roll(size, 1) + size * 2 + np.roll(size, -1)) / 4
+    want = np.interp(a, turn, size, period=2 * np.pi)
+    new = np.where(out, want + .001, want - .011)
+    tall = (p[:, 1] - low) / (high - low)
+    p[own, 1] = np.where(tall < .35, low - .002, np.where(tall > .65, high + .002, p[:, 1]))[own]
+    p[own, 0] *= (new / r)[own]
+    p[own, 2] *= (new / r)[own]
+    seam = own & (p[:, 2] < 0) & (np.abs(p[:, 0]) < .022)  # 后腰的接头搭上
+    p[seam, 2] -= np.where(p[seam, 0] > 0, .0015, 0)
+    p[seam, 0] = np.where(p[seam, 0] > 0, -.006, .006)
+    tri, hem = q['index'][coat[q['index']].all(1)], p[coat, 1].min()
+    for t in np.unique(tag):
+        tail = tag == t
+        if t == band[0] or p[tail, 1].max() > 1.06 or p[tail, 1].min() < .4 or p[tail, 2].min() < .10 or np.abs(p[tail, 0]).max() > .08:
+            continue
+        for h in np.unique(p[tail, 1].round(2)):
+            row = tail & (np.abs(p[:, 1] - h) <= .006)
+            wall = max(front(p, tri, x, y) for x in np.linspace(p[row, 0].min() - .004, p[row, 0].max() + .004, 5) for y in ((h, h - .02, h + .02) if h > hem + .03 else (hem + .006, hem + .02, hem + .04)))
+            lift = max(wall + .003 - p[row, 2].min(), 0)
+            p[row, 2] += lift
+        end = p[tail, 1].min()
+        if np.ptp(p[tail, 1]) > .2:
+            p[tail & (p[:, 1] < end + .014), 1] = end + .007
     return p
 
 
@@ -346,15 +470,18 @@ def folk(name):
     raw = gzip.decompress(path.read_bytes())
     wide = json.loads(raw[4:4 + struct.unpack('<I', raw[:4])[0]]).get('arm') == 'wide'
     for part, q in kit(path).items():
-        if not part.startswith('body') or not wide:
+        if not part.startswith('body'):
             continue
         q = {k: np.array(v) for k, v in q.items()}
         tag, spot = pieces(q)
-        q['bone'], many = sleeves(q, spot)
-        say.append(f'{part} 袖子改 {many} 点')
+        if wide:
+            q['bone'], many = sleeves(q, spot)
+            say.append(f'{part} 袖子改 {many} 点')
         if 'consort' in name and (got := shawl(q, tag, spot)):
             q['position'], q['bone'], q['load'], most = got
             say.append(f'披帛最多挪 {most * 1000:.0f} 毫米')
+        q['position'], was, left = pleats(q, q['position'], tag, spot)
+        say.append(f'翻出来的褶 {was} → {left}')
         moved[part], held[part] = q['position'], (q['bone'], q['load'])
     if moved:
         save(path, moved, held)
@@ -404,7 +531,7 @@ def hang():
 
 if __name__ == '__main__':
     names = sys.argv[1:]
-    for one in names or [*sorted({*LAYERS, *SHOES}), *(f'people/{f.stem}' for f in sorted((HOME / 'people').glob('*.bin')))]:
+    for one in names or [*sorted({*LAYERS, *SHOES, 'qing/duan', 'qing/chang'}), *(f'people/{f.stem}' for f in sorted((HOME / 'people').glob('*.bin')))]:
         if one.startswith('people/'):
             folk(one)
         elif one != 'gear':
