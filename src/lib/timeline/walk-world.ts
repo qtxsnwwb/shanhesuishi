@@ -13,6 +13,7 @@ import { crownsNow, type Crown } from './walk-forest';
 import { BANNER, BRONZE, cauldron, cellPlane, JADE, moreCoats, TRADES, WARES, warePlanes, WORDS } from './walk-coats';
 import { richPaints, type Skins } from './walk-skin';
 import { towerHouse, type Tower } from './walk-tower';
+import { fort, isFort } from './walk-fort';
 import { areaTest, isClosed, leftOf, remember, type Area } from './walk-precinct';
 import { makeTraffic } from './walk-traffic';
 import { acresNow, hasProps, luckAt, makeFine, pieces, setProp, useProps, usesFlames, type Acre, type Fine, type Props } from './walk-props';
@@ -461,9 +462,12 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const decks: Deck[] = [];
   /** 小衙署：地方窄，摆不下几进院子，就一座正堂，两边各一排厢房。 */
   const office = ({ ring, zone, frame: f }: Live, /** 细长的院子，中间隔着城墙：前后各一座。 */ twin = false) => {
-    const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean, clear = 17) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone, clear) || taken(x, z, w + 1, d + 1, f.turn + turn)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: royal, columns: grand }); return true; };
+    const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean, clear = 17, room = 2.2) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone, clear) || taken(x, z, w + 1, d + 1, f.turn + turn, room)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: royal, columns: grand }); return true; };
     const chunk = fresh(); let set = false; /* 四面开门、院子又小的，照常留空就一座也摆不下：挪到正中，离门近一点再试 */
     for (const [lz, clear] of twin ? [[-f.d * .26, 17], [f.d * .26, 17]] : [[-f.d * .14, 17], [0, 12.5]]) { if (twin) set = false; for (const k of [.62, .5, .38, .28]) if (!set && put(chunk, 0, lz, Math.min(26, f.w * k), Math.min(8, Math.max(4.6, f.w * k * .4)), 4, 0, true, clear)) set = true; }
+    // 还是不行（院里伸着上城的马道，或者院子大半在山上）：从正中往外一圈圈找平地，先找大的
+    if (!set && !twin) { const gap = Math.max(2, Math.min(f.w, f.d) / 24); const spots: Point[] = []; for (let lx = 0; lx < f.w / 2; lx += gap) for (let lz = 0; lz < f.d / 2; lz += gap) for (const a of lx ? [1, -1] : [1]) for (const b of lz ? [1, -1] : [1]) spots.push([lx * a, lz * b]); spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+      for (const reach of [.12, .5]) for (const k of [.5, .38, .32, .28]) { const w = Math.min(26, f.w * k); if (!set) set = spots.some(([lx, lz]) => Math.hypot(lx, lz) < Math.max(f.w, f.d) * reach && put(chunk, lx, lz, w, Math.min(8, Math.max(4.6, w * .4)), 4, 0, true, 12.5, 1.2)); } }
     for (const s of [1, -1]) for (const lz of f.d > 44 ? [.1, .34] : [.22]) put(chunk, s * (f.w / 2 - 5), f.d * lz, Math.min(11, f.d * .24), 3.6, 3, Math.PI / 2, false);
     finish(chunk);
   };
@@ -566,6 +570,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     } else if (zone.kind === 'palace') { if (zone.back) courts(live, Math.min(26, f.w * .12), .8); else palace(live); }
     else if (zone.kind === 'court' && build === 'none') { // 粮仓：一排排圆窖，上面盖草顶
       for (let x = -f.w / 2 + 9; x < f.w / 2 - 7; x += 10) for (let z = -f.d / 2 + 9; z < f.d / 2 - 7; z += 10) { const [px, pz] = f.at(x, z); if (!blocks.free(px, pz, 4) || busy(px, pz, 6, 6, 0, zone)) continue; chunk.put('drum', shapes.drum, 'white', place(px, 0, pz, 0, 2.7, .7, 2.7)); chunk.put('cone', shapes.cone, 'thatch', place(px, .7, pz, 0, 3.4, 2.7, 3.4)); blocks.roof(px, pz, 5.4, 5.4, 0, 0, .7, { eave: .7, half: 2.7, round: true }); blocks.roof(px, pz, 6.8, 6.8, 0, .7, 3.4, { eave: .7, half: .05, round: true }); }
+    } else if (isFort(city.name, zone.name)) { /* 整座城在石头山上，山不算占着的地 */ fort({ chunk, blocks, f, drum: shapes.drum, cone: shapes.cone, ok: (x, z, w, d) => !taken(x, z, w, d, f.turn, 1) && !spread(x, z, w, d, f.turn, (px, pz) => !inRing(ring, px, pz) || lineGap(ring, px, pz, true) < 7 || nearRiver(px, pz, 4.4) || heavyDoors.some(({ at }) => Math.hypot(at[0] - px, at[1] - pz) < 19)) });
     } else if (zone.kind === 'court') { const before = blocks.count; courts(live, f.w > 130 ? 16 : 0, .35); if (blocks.count === before) office(live); }
     else if (zone.kind === 'ward') courts(live, 0, .8);
     else if (zone.kind === 'market') market(live);
