@@ -246,7 +246,7 @@ def gatehouse(S, w, d, h, n, y=.7, opened=1, color=GREENS, lions=False):
     if lions:
         for s in (1, -1):
             seat(S, 1.3, 1.8, 1.05, at=(s * (w / 2 + 1.8), d / 2 + 3.2), color=STONE)
-            S.put('q-marble', stamp('lion-cub' if s < 0 else 'lion-ball', lambda c=s < 0: part_of(carved(lion_clay(c), 'lion', 5600, 1, 1, 45))), (s * (w / 2 + 1.8), 1.03, d / 2 + 3.2), scale=(-s * .95, .95, .95), color=0xc9c3b3)
+            S.put('q-marble', stamp(('lion-cub' if s < 0 else 'lion-ball') + ('~' if S.far else ''), lambda c=s < 0: part_of(carved(lion_clay(c), 'lion', 700 if S.far else 5600, 1, 1, 45))), (s * (w / 2 + 1.8), 1.03, d / 2 + 3.2), scale=(-s * .95, .95, .95), color=0xc9c3b3)
 
 
 # ---------- 府邸 ----------
@@ -725,6 +725,13 @@ def arbor(S):
         S.box('timber', 13., .16, .14, (0, 2.8, z), color=0x6a4a34, skip='')
     for x in np.linspace(-6.4, 6.4, 5 if S.far else 17):
         S.box('timber', .09, .12, 4.4, (x, 2.96, 0), color=0x6a4a34, skip='')
+    for x, f in ((-4.4, 1), (2.6, -1)):  # 两根盘上去的老藤，叶子在网页里长（walk-gongwangfu.ts）
+        n = 5 if S.far else 16
+        at = [(x + .26 * math.cos(q * 5.2), 2.95 * q, f * (1.35 + .26 * math.sin(q * 5.2))) for q in np.linspace(0, 1, n + 1)]
+        p = Part()
+        for a, b, q in zip(at, at[1:], np.linspace(0, 1, n)):
+            p.beam(a, b, .2 - .09 * q, .17 - .08 * q)
+        S.put('timber', p, color=0x5b4c3e).block(x, f * 1.35, .5, .5, 2.4)
 
 
 # ---------- 山石 ----------
@@ -836,6 +843,28 @@ def dicui(S):
                     S.box('stone', run / n + .01, H * (n - i) / (n + 1), 2.4, (-run / 2 + run * (i + .5) / n, 0, 0), skip='b')
             S.block(0, 0, 2.4, run, H, 0, math.pi / 2, True)
             gallery(S, (-run / 2, 0), (run / 2, 0), H, 2.2, 2.5, 0., bay=2.6)
+
+
+def earth(S):
+    """东、西、南三面的土山，加中路后头一道：位置见 walk-gongwangfu-stones.ts 的 EARTH，两边的数要一样。"""
+    for x0, z0, x1, z1, w, h in EARTH:
+        long, n = math.hypot(x1 - x0, z1 - z0), 4 if S.far else 14
+        with S.at((x0 + x1) / 2, 0, (z0 + z1) / 2, -math.atan2(z1 - z0, x1 - x0)):
+            m = 3 if S.far else 8
+            up = lambda i, k: (0 if i in (0, n) or k in (0, m) else h * math.sin(math.pi * k / m) ** .8 * min(1, 2.6 * min(i, n - i) / n + .15) * (.86 + .14 * math.sin(i * 1.9 + k + x0)))
+            at = lambda i, k: (-long / 2 + long * i / n, up(i, k), w / 2 - w * k / m + .3 * math.sin(i * 1.3 + z0) * (0 < k < m))
+            p = Part()
+            for i in range(n):
+                for k in range(m):
+                    q = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)]
+                    p.face(q, [(v[0] / 3, v[2] / 3) for v in q])
+            S.put('hill', p)
+            for i in range(6):
+                S.block(-long / 2 + long * (i + .5) / 6, 0, long / 6, w * .8, h * (.55 if i in (0, 5) else .95))
+
+
+EARTH = [(35.5, -14.5, 49, -14.5, 5.4, 2.4), (57, -14.5, 76, -14.5, 5.4, 2.6), (-75, -14.8, -62, -14.8, 5.4, 2.6), (-49, -14.8, -40, -14.8, 5, 2.2),
+         (74.6, -64, 74.6, -150, 5.4, 2.8), (-74.7, -36, -74.7, -150, 5.2, 2.6), (-24, -150, 24, -150, 7, 3)]
 
 
 # ---------- 墙、地面 ----------
@@ -958,7 +987,7 @@ def small_yard(S):
 
 for name, fn in {'王府小院': small_yard, '一宫门': gate1, '二宫门': gate2, '银安殿': yinan, '五间配殿': side5, '嘉乐堂': jiale, '多福轩': duofu, '正房五间': main5, '厢房三间': side3, '下房七间': row7, '锡晋斋': xijin,
                  '西洋门': west_gate, '垂花门': hua_gate, '安善堂': anshan, '明道堂': side3g, '蝠厅': fu_hall, '大戏楼': theatre, '湖心亭': pool_hall, '澄怀撷秀': chenghuai, '沁秋亭': octagon, '妙香亭': miaoxiang,
-                 '榆关': yuguan, '龙王庙': shrine, '藤萝架': arbor, '独乐峰': dule, '青石山': ridge_hill, '滴翠岩': dicui, '影壁': screen_wall, '廊十二': corridor(12.), '廊二十': corridor(20.),
+                 '榆关': yuguan, '龙王庙': shrine, '藤萝架': arbor, '独乐峰': dule, '青石山': ridge_hill, '滴翠岩': dicui, '土山': earth, '影壁': screen_wall, '廊十二': corridor(12.), '廊二十': corridor(20.),
                  '府墙': walls_fu, '园墙': walls_yuan, '府地': paving, '园路': paths}.items():
     M.add(name, fn)
 for k, name in enumerate(('后罩楼西', '后罩楼中', '后罩楼东')):
