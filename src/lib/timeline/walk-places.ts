@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { City, Point } from './city-model';
 import { findWay, mapPoint, sightsOf, visited, type Sight } from './walk-sights';
+import type { Asked } from './walk-called';
 import type { WalkWorld } from './walk-world';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => { const item = document.createElement(tag); if (className) item.className = className; if (text) item.textContent = text; return item; };
@@ -12,7 +13,7 @@ type Here = { x: number; z: number };
 
 export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, act: { jumpTo: (sight: Sight) => void; /** 要带路了：飞着的先落地。 */ ground: () => void; opened: () => void; here: () => Here }) {
   const seen = visited(city.name); let world: WalkWorld | null = null; let list: Sight[] = []; let goal: Sight | null = null; let chosen: Sight | null = null;
-  let search: ReturnType<typeof findWay> | null = null; let way: Point[] = []; let lost = false; let at = 0; let asked = 0; let stale = false;
+  let search: ReturnType<typeof findWay> | null = null; let way: Point[] = []; let lost = false; let at = 0; let asked = 0; let stale = false; /** 名牌上该写哪一处：刚点的，或者刚走到的。 */ let named: Asked = null; const ask = (sight: Sight) => { const { x, z } = act.here(); named = { sight, x, z }; };
   // ---- 小地图下面那一行 ----
   const row = el('div', 'cw-goal'); const open = press('', 'cw-sights'); const label = el('span', '', '名胜'); const count = el('b'); open.append(label, count); open.setAttribute('aria-expanded', 'false'); const drop = press('不去了', 'cw-drop'); drop.hidden = true; row.append(open, drop);
   // ---- 清单 ----
@@ -39,14 +40,14 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); act.jumpTo(sight); /* 落点可能被墙挤开一两步，点了就算到了 */ seen.add(sight.name); showCount(); say(`到了：${sight.name}`, performance.now()); });
 
   return {
-    row, panel, mark, news, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => list, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
+    row, panel, mark, news, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => list, ask, asked: () => named, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
     find: (called: string) => list.find((item) => item.name === called) ?? null,
     /** 换了年代：重新列一遍，要去的地方还在就接着带。 */
-    reset(next: WalkWorld, step: number) { world = next; list = sightsOf(city, step, next); const old = goal?.name; stop(); chosen = null; const same = list.find((item) => item.name === old); if (same) go(same); showCount(); if (!panel.hidden) fill(); },
+    reset(next: WalkWorld, step: number) { world = next; named = null; list = sightsOf(city, step, next); const old = goal?.name; stop(); chosen = null; const same = list.find((item) => item.name === old); if (same) go(same); showCount(); if (!panel.hidden) fill(); },
     /** 每隔一小会儿看一次到了哪里。 */
     look(me: Here, now: number, flying: boolean) {
       if (news.hidden === false && now > newsUntil) news.hidden = true; if (flying) return;
-      list.forEach((sight) => { if (sight.away(me.x, me.z) > 0) return; const fresh = seen.add(sight.name); if (sight === goal) { stop(); say(`到了：${sight.name}`, now); } if (fresh) showCount(); });
+      list.forEach((sight) => { if (sight.away(me.x, me.z) > 0) return; const fresh = seen.add(sight.name); if (sight === goal) { ask(sight); stop(); say(`到了：${sight.name}`, now); } if (fresh) showCount(); });
       if (!goal) return; const d = Math.max(0, goal.away(me.x, me.z)); label.textContent = goal.name; let rest = d;
       if (way.length) { let [best, gap] = [at, Infinity]; for (let i = Math.max(0, at - 6); i < Math.min(way.length, at + 60); i += 1) { const g = Math.hypot(way[i][0] - me.x, way[i][1] - me.z); if (g < gap) { gap = g; best = i; } } at = best; rest = (way.length - at) * 2.5; if (gap > 15 && now - asked > 4000) seek(); }
       count.textContent = far(Math.max(rest, d));
