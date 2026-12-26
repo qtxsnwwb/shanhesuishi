@@ -5,7 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { waterAt, type Dress, type Point } from './city-model';
 import { bare, hue, makePerson, massed, seeded } from './walk-parts';
 import type { WalkWorld } from './walk-world';
-import { hasProps, luckAt, pieces } from './walk-props';
+import { goodsOn } from './walk-goods';
+import { hasProps, laidOut, luckAt, pieces } from './walk-props';
 import { makeCrowd, type Cast, type Folk } from './walk-people';
 import type { Foot } from './walk-shade';
 import { isClosed, mayEnter, whoIn, type Area, type Court } from './walk-precinct';
@@ -117,7 +118,9 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
 
   // ---- 人 ----
   const walkers: Walker[] = []; const DIRS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
-  const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z) && (world.footing?.(x, z, false) ?? true);
+  /** 地上摆的木桶、货担、摊子：人站着、走着都让开。 */
+  const goods = goodsOn(laidOut(), (name) => [...(pieces(name, true).length ? pieces(name, true) : pieces(name))].map(({ shape }) => shape), world.height); const GIRTH = .26;
+  const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z) && (world.footing?.(x, z, false) ?? true) && goods.free(x, z, Math.min(r, GIRTH));
   /** 玩家刚落脚的地方，和身后镜头架着的地方：站着的人都让开；走动的人随他们走过。 */
   let landed: Point[] = []; const roomy = (x: number, z: number) => landed.every(([a, b], i) => Math.hypot(x - a, z - b) > (i ? CLEAR * .8 : CLEAR));
   /** 能停下来站着的地方。 */

@@ -146,8 +146,10 @@ const DECO = `${DYED} uniform sampler2D uDeco;
     if (cell < 4.5 && p.y < .36) { float turn = atan(p.x, p.z) / 6.28318 * 3.0; vec2 k = vec2(fract(turn), clamp((p.y - .105) / .25, .02, .98)); vec4 t = textureGrad(uDeco, vec2(.5 + k.x * .496 + .002, k.y * .49), vec2(dFdx(p.x), 0.0), vec2(0.0, dFdy(p.y))); s = mix(s, t, t.a * .86 * main_); }
     s.a *= (vRest.z > 0.0 && (cell < 3.5 || vDyeB.w > 5.5)) ? smoothstep(.0010, .0024, abs(p.x)) : 1.0; return mix(c, s.rgb * .62, s.a * .94); }`;
 const RELIEF = '{ vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale; normal = normalize(tbn * mapN); }';
-/** 头皮：发际线以上。剃发的泛一层青，头顶后部留一块，头发往辫根梳；女子梳头，底下那层画黑，免得发髻边上露肉。 */
-const SCALP = `uniform float uScalp, uNeck, uKeep; uniform vec3 uFlesh;
+/** 后脑头发的颜色；老人花白、传教士发褐，另给。 */
+const INKY = new THREE.Color().setRGB(.020, .0155, .013);
+/** 头皮：发际线以上。剃发的前半边泛一层青，后半边留发，往辫根梳；女子梳头，底下那层画黑，免得发髻边上露肉。 */
+const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh, uLocks;
   float speck(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 a = vec4(0.0, 57.0, 113.0, 170.0) + dot(i, vec3(1.0, 57.0, 113.0)); vec4 b = fract(sin(a) * 43758.5453), c = fract(sin(a + 1.0) * 43758.5453); vec4 d = mix(b, c, f.x); return mix(mix(d.x, d.y, f.y), mix(d.z, d.w, f.y), f.z); }
   vec3 scalp(vec3 c) {
     if (vRest.y < uNeck + (.05 - vRest.z) * .36) discard; // 领子里头的脖子不画，免得从后领露出来
@@ -161,10 +163,12 @@ const SCALP = `uniform float uScalp, uNeck, uKeep; uniform vec3 uFlesh;
       return mix(c, hair, smoothstep(-.002, .005, in_)); }
     if ((up > -.034 && back > .012) || (up > -.075 && back > .040)) c = mix(uFlesh * vec3(.86, .85, .84) * (.92 + .14 * speck(vRest * 2600.0)), c, smoothstep(.34, .62, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))); // 鬓角、耳朵上边、耳垂后头原来画着的头发
     c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
-    if (uKeep > .5 && vRest.z < .0) { // 主角：帽子底下整片后脑留发，拢向辫根，边上收成弧形
-      vec2 k = vec2(x / .074, max(0.0, 1.652 - vRest.y) / .100); vec2 r = vec2(vRest.x, vRest.y - 1.574); float comb = speck(vec3(atan(r.x, r.y) * 34.0, length(r) * 60.0, 7.0)); float edge = length(k) + (speck(vec3(atan(r.x, r.y) * 40.0, 0.0, 3.0)) - .5) * .06;
-      return mix(c, vec3(.020, .0155, .013) * (.45 + 1.25 * comb), (1.0 - smoothstep(.93, 1.02, edge)) * smoothstep(.010, .026, -vRest.z)); }
-    if (uScalp > 2.5) return c; vec3 q = vRest - vec3(0.0, 1.655, -.088); float a = atan(q.x, q.y); return mix(c, hair, 1.0 - smoothstep(.051, .058, length(q) + (speck(vec3(a * 26.0, 0.0, 3.0)) - .5) * .008)); }`; // 脑后留的一块约十一二厘米宽，照乾隆时画像：四周剃净，不是只剃前半（docs/清代人物依据.md）
+    if (uScalp > 2.5) return c; // 僧人光头
+    // 前半边和鬓角剃光，后半边留发：上头从两耳之间分开，两侧到耳后，下头到后颈，都拢向辫根。边上一绺长一绺短，不是一刀切
+    vec2 r = vec2(vRest.x, vRest.y - 1.578); float way = atan(r.x, r.y); float comb = speck(vec3(way * 46.0, length(r) * 45.0, 7.0)), tuft_ = speck(vec3(way * 30.0, length(r) * 14.0, 3.0)), fine_ = speck(vRest * vec3(1500.0, 700.0, 1500.0));
+    float fore = mix(-.026, -.004, smoothstep(1.600, 1.660, vRest.y)) - .010 * smoothstep(1.560, 1.530, vRest.y); float edge_ = max(0.0, x - .012), low = 1.510 + 14.0 * edge_ * edge_;
+    float deep = min(fore - vRest.z, vRest.y - low) + (tuft_ - .5) * .009 + (fine_ - .5) * .004;
+    return mix(c, uLocks * (.45 + 1.25 * comb), smoothstep(-.003, .007, deep)); }`; // 留到后颈是照后来常见的样子（示意）；乾隆时的画像上只留脑后一小块，见 docs/清代人物依据.md
 type Dispose = { dispose: () => void };
 /** 脸上的明暗是带着原来的长发算的，剃了头，鬓角、脸颊上还留着一绺绺头发的影子。眼睛鼻子嘴、耳朵窝里的照旧，别处提亮；帽檐底下留一点。 */
 export function unshade(face: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -191,7 +195,7 @@ function backOf(shapes: Array<{ geometry: THREE.BufferGeometry; grow?: number }>
   return (y: number) => { const k = Math.min(n - 1.001, Math.max(0, (y - low) / tall - .5)); const i = Math.floor(k); return far[i] + (far[i + 1] - far[i]) * (k - i); };
 }
 /** 把直的辫子挂到脑后：从留的那块头发底下起，凸出来的地方贴着走，凹进去的地方悬着，慢慢才靠回来。 */
-export function hangBraid(braid: THREE.BufferGeometry, body: THREE.BufferGeometry, head: THREE.BufferGeometry, long: number, grow = 1, /** 辫根从多高开始露出来：[还埋着, 全露出来] 反过来写。 */ root: readonly [number, number] = [1.596, 1.622]): THREE.BufferGeometry {
+export function hangBraid(braid: THREE.BufferGeometry, body: THREE.BufferGeometry, head: THREE.BufferGeometry, long: number, grow = 1, /** 辫根从多高开始露出来：[还埋着, 全露出来] 反过来写。 */ root: readonly [number, number] = [1.562, 1.598]): THREE.BufferGeometry {
   const back = backOf([{ geometry: body }, { geometry: head, grow }]); const top = 1.462 + (1.652 - 1.462) * grow; const step = .01; const line: number[] = []; let out = back(top) + .004;
   for (let y = top; y > .6; y -= step) { out = Math.max(back(y) + .013, out - step * (y > 1.44 ? .34 : .07)); line.push(out); }
   for (let turn = 0; turn < 5; turn += 1) for (let i = 1; i < line.length - 1; i += 1) line[i] = Math.max(back(top - i * step) + .012, (line[i - 1] + line[i] * 2 + line[i + 1]) / 4);
@@ -243,13 +247,13 @@ export const HERO_HATS: Record<string, [early: string, late: string]> = { schola
  *  sway 是辫子上每一点跟着晃多少，和行人（HEAD 里的 11 号骨头）同一个算法；uGait 是步子走到哪、走没走。 */
 export function shaven(set: QingSet, id: string, head: Figure, body: THREE.BufferGeometry, strands: THREE.Texture, late = false) {
   const name = HERO_HATS[id]?.[late ? 1 : 0] ?? 'guapi'; const raw = set.gear.parts[name].clone(); const hat = MALE_HATS.includes(name) ? raw.applyMatrix4(HAT_UP) : raw; const uGait = { value: new THREE.Vector2() };
-  const braid = hangBraid(set.gear.parts.bian, body, head.kit.parts['face~mid'], Number(set.gear.extra.long ?? .78), 1, [1.562, 1.598]); const at = braid.getAttribute('position'); const [bone, load, sway] = [new Uint8Array(at.count * 4), new Uint8Array(at.count * 4), new Float32Array(at.count)];
+  const braid = hangBraid(set.gear.parts.bian, body, head.kit.parts['face~mid'], Number(set.gear.extra.long ?? .78)); const at = braid.getAttribute('position'); const [bone, load, sway] = [new Uint8Array(at.count * 4), new Uint8Array(at.count * 4), new Float32Array(at.count)];
   for (let i = 0; i < at.count; i += 1) { const y = at.getY(i); const up = Math.round(255 * THREE.MathUtils.smoothstep(y, 1.44, 1.56)); bone.set([2, 1, 0, 0], i * 4); load.set([up, 255 - up, 0, 0], i * 4); sway[i] = Math.min(1, Math.max(0, (1.52 - y) / .62)); }
   braid.setAttribute('bone', new THREE.BufferAttribute(bone, 4)); braid.setAttribute('load', new THREE.BufferAttribute(load, 4, true)); braid.setAttribute('sway', new THREE.BufferAttribute(sway, 1)); hat.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(hat.getAttribute('position').count), 1));
   const gear = mergeGeometries([hat, braid])!; const lash = lashOf(head.kit.parts.mane);
   const cloth = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'hero-queue', { head: 'attribute float sway; uniform vec2 uGait;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\ntransformed += vec3(sin(uGait.x) * .020, 0.0, -.016) * sway * sway * uGait.y;']], pixel: `uniform vec3 vDyeA; uniform vec4 vDyeB; ${TINT}`, uniforms: { uGait, vDyeA: { value: new THREE.Color(0x2a3450) }, vDyeB: { value: new THREE.Vector4(.013, .014, .018, 0) } }, paint: [['#include <color_fragment>', 'float strand = 1.0 - smoothstep(.10, .16, abs(vColor.a - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, vColor.a);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
   const skin = faceOf(head, 'hero-shaven', { head: 'varying vec3 vRest;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;']] }); const before = skin.onBeforeCompile;
-  skin.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, { uScalp: { value: 1 }, uKeep: { value: 1 }, uFlesh: { value: fleshOf(head) }, uNeck: { value: -9 } }); before.call(skin, shader, renderer); shader.fragmentShader = `varying vec3 vRest; ${SCALP}\n${shader.fragmentShader}`.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);'); };
+  skin.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, { uScalp: { value: 1 }, uLocks: { value: INKY }, uFlesh: { value: fleshOf(head) }, uNeck: { value: -9 } }); before.call(skin, shader, renderer); shader.fragmentShader = `varying vec3 vRest; ${SCALP}\n${shader.fragmentShader}`.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);'); };
   return { gear, hat, lash, cloth, skin, strand: maneOf(strands, 'hero-lash'), uGait };
 }
 type Pool = { /** 影子图里的替身。 */ dark: THREE.InstancedMesh[]; room: number; n: number; meshes: THREE.InstancedMesh[]; gait: THREE.InstancedBufferAttribute; ways: THREE.InstancedBufferAttribute; dyeA: THREE.InstancedBufferAttribute; dyeB: THREE.InstancedBufferAttribute; palm: THREE.InstancedBufferAttribute };
@@ -285,7 +289,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   const HAND = new THREE.Color(0xc6946c); const SCALPS = { shave: 1, comb: 2, bald: 3 };
   const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, /** 穿以前各朝的衣服：照那件的领子收脖子。 */ like = '') => pool(`face|${name}|${scalp}|${tint}|${like}`, () => {
     const head = set.heads[name]; const neck = (far: string) => { const from = like ? keep(tuck(head.kit.parts[`face${far}`], set.bodies[like].kit.parts.body)) : head.kit.parts[`face${far}`]; return scalp === 'comb' ? from : keep(unshade(from)); }; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
-    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(head) }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
+    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uLocks: { value: tint === 0x3a322c ? INKY : new THREE.Color(tint).multiplyScalar(.42) }, uFlesh: { value: fleshOf(head) }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
     return [[neck('~mid'), neck('~far'), skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
   }, () => ({ ...standing(''), uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }));
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {

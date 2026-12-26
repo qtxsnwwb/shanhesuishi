@@ -22,7 +22,7 @@ describe('清朝的人', () => {
       const body = open(`${folder}/${name}.bin`).parts.body; const braid = hangBraid(gear.parts.bian, body, head, long); const solid = [head, body].map((one) => new THREE.Mesh(one, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); const ray = new THREE.Raycaster();
       const back = (y: number) => { let far = 0; for (const x of [-.006, .006]) { ray.set(new THREE.Vector3(x, y, -2), new THREE.Vector3(0, 0, 1)); const hit = ray.intersectObjects(solid)[0]; if (hit) far = Math.max(far, -hit.point.z); } return far; };
       const rows = new Map<number, number[]>(); const p = braid.getAttribute('position'); for (let i = 0; i < p.count; i += 1) { at.fromBufferAttribute(p, i); const k = Math.round(at.y / .04); rows.set(k, [...(rows.get(k) ?? []), -at.z]); }
-      for (const [k, list] of rows) { const y = k * .04; if (y > 1.6) continue; const mid = list.reduce((a, b) => a + b, 0) / list.length; expect(mid, `${name} 高 ${y.toFixed(2)}`).toBeGreaterThan(back(y) - .002); if (y < 1.35) expect(mid - back(y), `${name} 高 ${y.toFixed(2)}`).toBeLessThan(.09); }
+      for (const [k, list] of rows) { const y = k * .04; if (y > 1.58) continue; /* 再往上是埋在留发里的辫根 */ const mid = list.reduce((a, b) => a + b, 0) / list.length; expect(mid, `${name} 高 ${y.toFixed(2)}`).toBeGreaterThan(back(y) - .002); if (y < 1.35) expect(mid - back(y), `${name} 高 ${y.toFixed(2)}`).toBeLessThan(.09); }
     }
   });
   it.skipIf(!existsSync(`${folder}/ma.bin`))('马褂和布甲底下的袍子不缩成束腰，也不戳出下沿', () => {

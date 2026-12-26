@@ -21,8 +21,12 @@ export const instead = (era: Era): Record<string, string> => (era === 'han' ? { 
 export const usesFlames = (era: Era) => era === 'han' || era === 'jin';
 export async function loadProps(era: Era): Promise<Props | null> {
   const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
-  const props: Props = { fine: new Map(), far: new Map(), kits: kits as Kit[], low };
-  (kits as Kit[]).forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
+  return packProps(kits as Kit[], era);
+}
+/** 把下载来的几包零件按名字分好：细的、省面的。 */
+export function packProps(kits: Kit[], era: Era): Props {
+  const low = sitsLow(era); const props: Props = { fine: new Map(), far: new Map(), kits, low };
+  kits.forEach((kit) => Object.entries(kit.parts).forEach(([full, shape]) => { const [name, paint] = full.split('|') as [string, Paint]; const rough = name.endsWith('~far'); const list = rough ? props.far : props.fine; const key = rough ? name.slice(0, -4) : name; if (!list.has(key)) list.set(key, []); list.get(key)!.push({ paint, shape }); }));
   if (low) Object.entries(instead(era)).forEach(([name, other]) => [props.fine, props.far].forEach((list) => { const own = list.get(other); if (own) list.set(name, own); }));
   return props;
 }
@@ -31,6 +35,8 @@ export async function loadProps(era: Era): Promise<Props | null> {
 const HERD: Record<string, number> = { ox: 1.7, horse: 1.6, camel: 1.9, donkey: 1.25 };
 export const herd = () => shelf.placed.filter(({ name }) => HERD[name]).map(({ name, x, z, matrix }) => ({ x, y: matrix.elements[13], z, long: HERD[name], way: Math.atan2(matrix.elements[8], matrix.elements[10]) }));
 export const useProps = (props: Props | null, era: Era = 'tang') => { shelf.now = props; shelf.placed = []; shelf.built = false; clearWood(era); };
+/** 街上、院里摆好的东西（屋里的不算、树不算）：行人让开它们用。 */
+export const laidOut = () => shelf.placed.filter(({ name, inside }) => !inside && !TREE.test(name)).map(({ name, matrix }) => ({ name, matrix }));
 export const hasProps = () => Boolean(shelf.now);
 export const pieces = (name: string, rough = false) => (shelf.now && !TREE.test(name) && ((rough && shelf.now.far.get(name)) || shelf.now.fine.get(name))) || [];
 
