@@ -1,7 +1,7 @@
 /** 圆明园四十景的湖石怎么摆：只有位置、朝向、高低和依据，石头本身由太湖石那套零件来出。由排版脚本算好，避开房子、路、码头和看景的视线。
  *  单位是真实的米：x 向东、z 向南，原点在后湖正中，高从地面算。一组两三块，头一块最高，旁边的矮；都要半埋进土里（大约两三成）。 */
-import type { Ground, Rock } from './walk-rockery';
-
+/** 依据：说的是什么、凭什么。写法和恭王府花园那份一样。 */
+type Ground = { what: string; basis: '史料' | '介绍' | '示意'; from?: string };
 /** 一组：站在哪、宽面朝哪（弧度，从正东往正南转），几块石头各在哪、多高、转多少。 */
 export type StoneSet = [x: number, z: number, faces: number, rocks: Array<[x: number, z: number, high: number, turn: number]>];
 /** 湖边、水道边：宽面朝着水。 */
@@ -285,5 +285,5 @@ export const FOOT_STONES: StoneSet[] = [
   [-120.25, 69.14, 1.59, [[-120.25, 69.14, 0.91, 2.88], [-121.15, 68.85, 0.39, 4.19], [-119.3, 68.87, 0.44, 0.31]]],
   [-190.67, 133.92, -1.5, [[-190.67, 133.92, 1.48, 3.16], [-189.49, 134.38, 0.84, 4.69], [-191.96, 134.22, 0.69, 1.32]]],
 ];
-export const STONE_ROCK: Rock = '太湖石';
-export const STONE_BASIS: Ground[] = [{ what: '后湖岸边、土山脚下有成堆的石头', basis: '画', from: '唐岱、沈源画《圆明园四十景图咏》，1744年' }, { what: '用的是哪种石头、一组几块、各在哪、多高', basis: '示意' }];
+export const STONE_ROCK = '太湖石' as const;
+export const STONE_BASIS: Ground[] = [{ what: '后湖岸边、土山脚下有成堆的石头', basis: '史料', from: '唐岱、沈源画《圆明园四十景图咏》，1744年' }, { what: '用的是哪种石头、一组几块、各在哪、多高', basis: '示意' }];
