@@ -167,7 +167,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   /** 收分：墙面往上往里斜，每面顶上收多少米。《营造法式》卷三筑城之制「每高四十尺，则厚加高二十尺，其上斜收减高之半」，合每面收高的四分之一；这里墙本来做得比实物矮，照收城头就走不开人，所以只收到六分之一上下，砖城、宫墙更陡一些。 */
   const leanOf = (kind: Run['kind'], skin: Paint) => (!built ? 0 : kind === 'outer' ? (skin === 'earth' ? 1.05 : .7) : kind === 'palace' ? (skin === 'redwall' ? .22 : .4) : 0);
   /** 一段宫墙到底是宫城的还是皇城衙署的：用料不同。 */
-  const wallPaint = (run: Run): Paint => { if (run.kind === 'outer') return look.outer; if (run.kind !== 'palace') return run.kind === 'fence' && royal === 'gold' ? 'redwall' : 'earth'; const mid: Point = [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2]; return zones.some(({ zone, ring }) => zone.kind === 'palace' && lineGap(ring, ...mid, true) < 8) ? look.palace : look.court; };
+  const wallPaint = (run: Run): Paint => { if (run.kind === 'outer') return look.outer; const mid: Point = [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2]; if (run.kind === 'fence' && zones.some(({ zone, ring }) => zone.wall && lineGap(ring, ...mid, true) < 1)) return 'brick'; if (run.kind !== 'palace') return run.kind === 'fence' && royal === 'gold' ? 'redwall' : 'earth'; return zones.some(({ zone, ring }) => zone.kind === 'palace' && lineGap(ring, ...mid, true) < 8) ? look.palace : look.court; };
   /** 水门：夯土、砖自己跨不过水面。两头石墩，上面一根根木过梁托着密排的盖板，中间一道木栅。 */
   const waterGate = (chunk: Chunk, at: THREE.Matrix4, length: number, thick: number, low: number) => {
     const n = Math.max(3, Math.round(thick / .75)); for (let i = 0; i < n; i += 1) chunk.weld('dark', boxOf(length + .5, .34, .32).translate(0, low - .36, -thick / 2 + .22 + (i * (thick - .44)) / (n - 1)), at); chunk.weld('dark', boxOf(length + .3, .1, thick - .04).translate(0, low - .06, 0), at);
@@ -463,7 +463,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const decks: Deck[] = [];
   /** 小衙署：地方窄，摆不下几进院子，就一座正堂，两边各一排厢房。 */
   const office = ({ ring, zone, frame: f }: Live) => {
-    const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone) || taken(x, z, w + 1, d + 1, f.turn + turn)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: royal, columns: grand }); return true; };
+    const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone) || taken(x, z, w + 1, d + 1, f.turn + turn)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: zone.wall ? 'tile' : royal, columns: grand }); return true; };
     const chunk = fresh(); for (const k of [.62, .5, .38, .28]) if (put(chunk, 0, -f.d * .14, Math.min(26, f.w * k), Math.min(8, Math.max(4.6, f.w * k * .4)), 4, 0, true)) break;
     for (const s of [1, -1]) for (const lz of f.d > 44 ? [.1, .34] : [.22]) put(chunk, s * (f.w / 2 - 5), f.d * lz, Math.min(11, f.d * .24), 3.6, 3, Math.PI / 2, false);
     finish(chunk);
@@ -545,7 +545,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const sacred: Paint = zone.kind === 'temple' && royal === 'gold' ? 'gold' : 'tile';
     if (zone.kind === 'water') {
       plate(ring, .06, 'lake'); if (zone.name === '金明池') jinmingBank({ ring, step, blocks, trees: shapes.tree, plot, signs: stood, busy: (x, z, r) => busy(x, z, r * 2, r * 2, 0, zone) || inWater(x, z) });
-      ring.filter((_, i) => i % Math.max(2, Math.round(ring.length / 60)) === 0).forEach(([x, z]) => { const [cx, cz] = ringCenter(ring); const [dx, dz] = [x - cx, z - cz]; const r = Math.hypot(dx, dz); const shy = zone.name === '金明池' && dx > 0 && dz > 0 ? 11 : 0; /* 看池子就站在东南角，这棵让开些 */ const [tx, tz] = [x + (dx / r) * (4 + random() * 5) + shy, z + (dz / r) * (4 + random() * 5)]; if (blocks.free(tx, tz, 3) && !busy(tx, tz, 2, 2, 0, zone) && !inWater(tx, tz)) tree(chunk, shapes.tree, random, tx, tz, .8 + random() * .4); });
+      if (!zone.bare) ring.filter((_, i) => i % Math.max(2, Math.round(ring.length / 60)) === 0).forEach(([x, z]) => { const [cx, cz] = ringCenter(ring); const [dx, dz] = [x - cx, z - cz]; const r = Math.hypot(dx, dz); const shy = zone.name === '金明池' && dx > 0 && dz > 0 ? 11 : 0; /* 看池子就站在东南角，这棵让开些 */ const [tx, tz] = [x + (dx / r) * (4 + random() * 5) + shy, z + (dz / r) * (4 + random() * 5)]; if (blocks.free(tx, tz, 3) && !busy(tx, tz, 2, 2, 0, zone) && !inWater(tx, tz)) tree(chunk, shapes.tree, random, tx, tz, .8 + random() * .4); });
     } else if (zone.kind === 'hill' || zone.kind === 'bridge') return;
     else if (build === 'tower' && zone.kind === 'court' && f.w * f.d > 3000) courts(live, 0, .5);
     else if (build === 'tower') { const twin = zone.kind === 'temple' && f.d > f.w * 1.4; const high = zone.kind === 'palace' ? 12 : 7.5; for (const s of twin ? [1, -1] : [0]) platform(chunk, ...f.at(0, (s * f.d) / 3), Math.max(9, f.w * .82), Math.max(8, twin ? f.d * .32 : f.d * .82), high, f.turn, royal); }
