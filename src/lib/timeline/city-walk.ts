@@ -150,7 +150,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
 
   // ---- 画面 ----
   let renderer: THREE.WebGLRenderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: !small || /[?&]aa=1/.test(location.search), powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
   dialog.showModal();
   // 没有显卡加速、全靠处理器画的机器：清晰度低一些，不画影子，人少一些，保证走得动。
   const gl = renderer.getContext(); const named = gl.getExtension('WEBGL_debug_renderer_info'); const gpu = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const weak = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
@@ -475,7 +475,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     { // 屋里比外面亮一点；入夜以后换成灯火的暖色。
       const look = LOOKS[hour]; const inside = mode === 'fly' ? 0 : indoors; air.intensity = look.fill * (1 + inside * (look.lamps ? 1.9 : .85));
       air.color.setHex(look.air); air.groundColor.setHex(look.soil); if (look.lamps) { air.color.lerp(LAMP, inside); air.groundColor.lerp(LAMP, inside * .5); }
-      if (skins) { scene.environmentIntensity = AIR.uAmple.value = AIRS[hour].env * (1 + inside * .5); air.intensity = look.lamps ? inside * (hour === 'night' ? .35 : .8) : 0; } if (skins) smallLamps(life?.group); if (baked) { AIR.uAmple.value = AIRS[hour].env * (1 + inside * 1.4); dimBulbs(life?.group, me.x, me.z, baked); }
+      if (skins) { scene.environmentIntensity = AIR.uAmple.value = AIRS[hour].env * (1 + inside * .5); air.intensity = look.lamps ? inside * (hour === 'night' ? .35 : .8) : 0; } if (skins) smallLamps(life?.group); if (baked) { AIR.uAmple.value = AIRS[hour].env * (1 + inside * 1.4) * (hour === 'night' ? 1.4 : 1); dimBulbs(life?.group, me.x, me.z, baked); }
     }
     camera.lookAt(target); sky.group.position.copy(camera.position); aloft.band.position.copy(camera.position);
     const goal = mode === 'fly' ? Math.max(farFly, view.height * 9) : me.foot > 2.5 ? sightAt(me.foot, far, Math.min(farHigh, cityReach(city, step, me.x, me.z) + 260)) : far; if (mode === 'fly' || Math.abs(goal - seeing) < 1) seeing = goal; else { seeing += (goal - seeing) * Math.min(1, Math.min(.4, real / 1000) * 1.7); /* 按真过去的时间放开：电脑忙、一帧很久时，也不会半天罩在雾里 */ dirty = true; } const sight = seeing; glow?.show(hour === 'night' && mode !== 'fly' && (sight > far + 60 || !climbsOf(city, step).length), Boolean(NIGHTS[walk.night[step]].market), sight > far + 60);
