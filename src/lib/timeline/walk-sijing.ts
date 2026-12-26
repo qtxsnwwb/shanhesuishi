@@ -2,12 +2,17 @@
  *  房子在 scripts/walk/blender/marks_sijing.py 里建模，摆在哪写在 src/cities/圆明园四十景.json；
  *  小路、院墙、游廊、土山、花木的位置在 walk-sijing-plan.json（由排版脚本算好、查过不相撞），都是示意。这里只管照着搭。 */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { City, Point } from './city-model';
+import { coat } from './walk-skin';
+import { slopePaint } from './walk-slope';
 import { markPieces, markSkin, markSolids } from './walk-marks';
-import { massed, place, type Paint } from './walk-parts';
-import { luckAt, setProp, setTree } from './walk-props';
+import { hue, massed, place, type Paint } from './walk-parts';
+import { luckAt, pieces, setProp, setTree } from './walk-props';
 import { Blocks, inRing, SHRINK } from './walk-space';
 import plan from './walk-sijing-plan.json';
+import { FOOT_STONES, SHORE_STONES } from './walk-sijing-stones';
+import { ringTest } from './walk-suburb';
 import { buildWorld, type Bridge, type Rich, type WalkWorld } from './walk-world';
 import type { Post } from './walk-ymy';
 
@@ -15,26 +20,35 @@ export const SIJING = '圆明园四十景';
 /** 街景里各处叫什么：没有街，也不叫城外。 */
 export const SIJING_CALLED: Record<string, string> = { 街上: '后湖园路', 城外: '后湖九景外面' };
 /** 头一眼：站在九州清晏背后的湖边，朝北看过整片后湖。 */
-export const SIJING_FIRST = { x: 13, z: 112.4, y: 0, yaw: 196, pitch: 3, hour: 'day' } as const;
+export const SIJING_FIRST = { x: 31, z: 103.6, y: 0, yaw: 196, pitch: 3, hour: 'day' } as const;
 
 type Run = { part: string; line: Point[]; gates?: Point[]; y?: number; };
+type Net = { ring: Point[]; holes: Point[][] };
 type Mound = { name: string; ring: Point[]; high: number; pad?: [x: number, z: number, y: number] };
 const PLAN = plan as unknown as {
   paths: Array<{ line: Point[]; wide: number }>; runs: Run[]; courts: Array<[number, number, number, number]>; spots: Array<{ part: string; at: Point; turn: number }>;
-  lotus: Point[]; groves: Array<{ kind: 'pine' | 'broad' | 'willow' | 'bamboo' | 'orchard'; ring: Point[]; room: number }>; mounds: Mound[]; bridges: Bridge[];
+  /** 湖和水道连成的整片水面，当中是岛。 */ net: Net[]; shrubs: Array<[number, number, number]>; trees: Array<[number, number, 'pine' | 'broad' | 'orchard']>; willows: Array<[x: number, z: number, water: number]>; /** 看景的视线，不种树。 */ sights: Array<[Point, Point]>;
+  lotus: Point[]; groves: Array<{ kind: 'pine' | 'broad' | 'willow' | 'bamboo' | 'orchard'; ring: Point[]; room: number }>; mounds: Mound[]; bridges: Bridge[]; hub: Point[]; inside: [number, number, number, number]; box: [number, number, number, number];
 };
 const gap = (line: Point[], x: number, z: number, closed = false) => { let best = 1e9; for (let i = closed ? 0 : 1; i < line.length; i += 1) { const [a, b] = [line[(i || line.length) - 1], line[i]]; const [dx, dz] = [b[0] - a[0], b[1] - a[1]]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return best; };
 const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+/** 水边：离岸线多远（二十四米以外都当很远），在不在水里。岸线一千多段，按二十四米一格先分好。 */
+const SPAN = 24; const shoreBins = new Map<string, Array<[Point, Point]>>();
+PLAN.net.forEach(({ ring, holes }) => [ring, ...holes].forEach((one) => one.forEach((a, i) => { const b = one[(i + 1) % one.length]; for (let x = Math.floor((Math.min(a[0], b[0]) - SPAN) / SPAN); x <= Math.floor((Math.max(a[0], b[0]) + SPAN) / SPAN); x += 1) for (let z = Math.floor((Math.min(a[1], b[1]) - SPAN) / SPAN); z <= Math.floor((Math.max(a[1], b[1]) + SPAN) / SPAN); z += 1) { const key = `${x},${z}`; if (!shoreBins.has(key)) shoreBins.set(key, []); shoreBins.get(key)!.push([a, b]); } })));
+const offShore = (x: number, z: number) => (shoreBins.get(`${Math.floor(x / SPAN)},${Math.floor(z / SPAN)}`) ?? []).reduce((best, line) => Math.min(best, gap(line, x, z)), 1e9);
+const netTests = PLAN.net.map(({ ring, holes }) => [ringTest(ring), ...holes.map((hole) => ringTest(hole))]); const soaked = (x: number, z: number) => netTests.some(([out, ...isles]) => out(x, z) && !isles.some((isle) => isle(x, z)));
+/** 湖石一块块摊开：位置、多高、转多少。 */
+const STONES = [...SHORE_STONES, ...FOOT_STONES].flatMap(([, , , rocks]) => rocks);
 const boxOf = (ring: Point[]) => { const [xs, zs] = [ring.map(([x]) => x), ring.map(([, z]) => z)]; return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as const; };
 
-// ---------- 土山 ---------- 三到六米高（示意），山脚缓缓接到平地；有亭子的山顶修平一块。
+// ---------- 土山 ---------- 一条条山脊，三米半到八米半高（推测，依据见 docs/圆明园与颐和园方案.md），山脚缓缓接到平地；有亭子的山顶修平一块。
 type Heap = { x0: number; z0: number; nx: number; nz: number; high: Float32Array; box: readonly [number, number, number, number] };
 const CELL = 1.5; let kept: Heap[] | null = null;
 const heaps = () => (kept ??= PLAN.mounds.map(({ ring, high, pad }) => {
   const box = boxOf(ring); const [x0, z0] = [box[0] - CELL, box[1] - CELL]; const [nx, nz] = [Math.ceil((box[2] - x0) / CELL) + 2, Math.ceil((box[3] - z0) / CELL) + 2]; const edge = new Float32Array(nx * nz); let deep = 1;
   for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const [x, z] = [x0 + i * CELL, z0 + k * CELL]; if (!inRing(ring, x, z)) continue; edge[k * nx + i] = gap(ring, x, z, true); deep = Math.max(deep, edge[k * nx + i]); }
   return { x0, z0, nx, nz, box, high: edge.map((far, id) => {
-    if (!far) return 0; const [x, z] = [x0 + (id % nx) * CELL, z0 + Math.floor(id / nx) * CELL]; const bump = .74 + .17 * Math.sin(x * .13 + z * .06) + .12 * Math.sin(z * .19 - x * .09); const own = high * ease(far / (deep * .95)) * bump;
+    if (!far) return 0; const [x, z] = [x0 + (id % nx) * CELL, z0 + Math.floor(id / nx) * CELL]; const bump = .86 + .09 * Math.sin(x * .13 + z * .06) + .07 * Math.sin(z * .19 - x * .09); const own = high * ease(far / (deep * .95)) * bump;
     if (!pad) return own; const out = Math.max(0, Math.hypot(x - pad[0], z - pad[1]) - 4.4); return Math.min(far * 1.1, own + (pad[2] - own) * ease(1 - out / 4));
   }) };
 }));
@@ -65,16 +79,16 @@ const units: Unit[] = [
 
 /** 站在哪、干什么。园里没有老百姓。路线走到头停一会儿再回来。 */
 export const SIJING_POSTS: Array<Post & { from: number }> = [
-  { from: 0, who: '侍卫', at: [-6.4, 224.6], face: 0, doing: '守圆明园殿的门' }, { from: 0, who: '侍卫', at: [6.4, 224.6], face: 0, doing: '守圆明园殿的门' },
-  { from: 0, who: '太监', at: [17.6, 233], walk: [[17.6, 233], [17.6, 208], [15, 196], [15, 172], [15, 158]], doing: '往九州清晏殿传话' },
-  { from: 0, who: '太监', at: [0, 126], face: Math.PI, doing: '在殿后头听差' }, { from: 0, who: '宫女', at: [58, 232], walk: [[58, 232], [58, 216]], doing: '给天地一家春送茶点' },
-  { from: 0, who: '太监', at: [40, 109.6], walk: [[8, 111.4], [58, 108.5], [79, 107]], doing: '沿湖去镂月开云' },
-  { from: 0, who: '花匠', at: [170, 113], face: Math.PI, doing: '侍弄牡丹' }, { from: 0, who: '花匠', at: [156, 99], face: 0, doing: '给牡丹浇水' }, { from: 0, who: '花匠', at: [141, 28], face: 2.4, doing: '修竹子' },
-  { from: 0, who: '太监', at: [172, -90], face: 0, doing: '守碧桐书院的院门' }, { from: 0, who: '太监', at: [45, -147], face: 0, doing: '照看钟楼里的大钟' }, { from: 0, who: '太监', at: [57, -112], walk: [[57, -112], [57, -132], [66, -137], [74, -138.6]], doing: '去龙王殿上香' },
-  { from: 0, who: '宫女', at: [-44, -121], walk: [[-44, -121], [-44, -145]], doing: '往平安院送东西' }, { from: 0, who: '管园官员', at: [-24, -115.6], face: -2.2, doing: '查看曲桥的桩子' },
-  { from: 0, who: '花匠', at: [-202, -89.4], face: 0, doing: '给菜地浇水' }, { from: 0, who: '花匠', at: [-190, -89.4], face: Math.PI, doing: '拔草' }, { from: 0, who: '挑水人', at: [-179.4, -105], walk: [[-179.4, -105.4], [-178, -112], [-186.6, -92], [-187, -89]], doing: '从井亭挑水到菜地' },
-  { from: 0, who: '太监', at: [-146.4, -20], face: -Math.PI / 2, doing: '喂池里的鱼' }, { from: 0, who: '太监', at: [-157, 72], walk: [[-157, 72], [-157, 110], [-162, 133]], doing: '往书房送书' }, { from: 0, who: '管园官员', at: [-119, -18], walk: [[-119, -18], [-118, 60]], doing: '沿湖查看' },
-  { from: 0, who: '侍卫', at: [-122.6, -70], face: Math.PI / 2, doing: '守桥头' }, { from: 0, who: '侍卫', at: [121, -72.6], face: -Math.PI / 2, doing: '守桥头' },
+  { from: 0, who: '侍卫', at: [17.6, 194.2], face: 0, doing: '守圆明园殿的门' }, { from: 0, who: '侍卫', at: [30.4, 194.2], face: 0, doing: '守圆明园殿的门' },
+  { from: 0, who: '太监', at: [39.1, 200.4], walk: [[39.1, 200.4], [39.1, 180], [37, 168], [37, 148], [37, 138]], doing: '往九州清晏殿传话' },
+  { from: 0, who: '太监', at: [24, 109.4], face: Math.PI, doing: '在殿后头听差' }, { from: 0, who: '宫女', at: [73.9, 199], walk: [[73.9, 199], [73.9, 186]], doing: '给天地一家春送茶点' },
+  { from: 0, who: '太监', at: [58, 104.8], walk: [[32, 105], [80, 105], [96, 108.6]], doing: '沿湖去镂月开云' },
+  { from: 0, who: '花匠', at: [164, 133.6], face: Math.PI, doing: '侍弄牡丹' }, { from: 0, who: '花匠', at: [155.6, 125.6], face: 0, doing: '给牡丹浇水' }, { from: 0, who: '花匠', at: [141, 14], face: 2.4, doing: '修竹子' },
+  { from: 0, who: '太监', at: [112.4, -125.4], face: 0, doing: '守碧桐书院的院门' }, { from: 0, who: '太监', at: [27, -128], face: Math.PI, doing: '照看钟楼里的大钟' }, { from: 0, who: '太监', at: [28, -104], walk: [[28, -104], [28, -126], [36, -129.6]], doing: '去龙王殿上香' },
+  { from: 0, who: '宫女', at: [-66, -97], walk: [[-66, -97], [-66, -120]], doing: '往平安院送东西' }, { from: 0, who: '管园官员', at: [-54, -92.6], face: 0, doing: '查看曲桥的桩子' },
+  { from: 0, who: '花匠', at: [-214, -53.4], face: 0, doing: '给菜地浇水' }, { from: 0, who: '花匠', at: [-202, -53.4], face: Math.PI, doing: '拔草' }, { from: 0, who: '挑水人', at: [-191.4, -69], walk: [[-191.4, -69.4], [-190, -76], [-190, -62], [-186, -58]], doing: '从井亭挑水到菜地' },
+  { from: 0, who: '太监', at: [-140.4, 54], face: -Math.PI / 2, doing: '喂池里的鱼' }, { from: 0, who: '太监', at: [-148, 82], walk: [[-148, 82], [-148, 94.4], [-168, 95.2]], doing: '往书房送书' }, { from: 0, who: '管园官员', at: [-111.6, -16], walk: [[-111.6, -16], [-111, -58]], doing: '沿湖查看' },
+  { from: 0, who: '侍卫', at: [-111.6, 66], face: Math.PI / 2, doing: '守桥头' }, { from: 0, who: '侍卫', at: [113.4, 40], face: -Math.PI / 2, doing: '守桥头' },
 ];
 /** 他们说的话，句句有出处。 */
 export const SIJING_WORDS: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }> = [
@@ -84,17 +98,18 @@ export const SIJING_WORDS: Array<{ who: Post['who']; from: number; says: Array<[
 ];
 
 /** 搭园子。city 的坐标已经乘过，除以 SHRINK 就是米。 */
-export function buildSijing(city: City, step: number, rich: Rich | undefined, paving: { flat: THREE.Material; slab: THREE.Material } | null): WalkWorld {
+export function buildSijing(city: City, step: number, rich: Rich | undefined, paving: { flat: THREE.Material; slab: THREE.Material; wash: THREE.Material; block: THREE.Material } | null): WalkWorld {
   const own: Array<{ dispose: () => void }> = []; const metres = ([x, z]: Point): Point => [x / SHRINK, z / SHRINK];
-  const rivers = city.rivers.map(({ points, width }) => ({ line: points.map(metres), half: width / SHRINK / 2 })); const wets = city.zones.filter(({ kind, poly }) => kind === 'water' && poly).map(({ name, poly }) => ({ name, ring: poly!.map(metres) }));
-  const wet = (x: number, z: number, pad = 0) => rivers.some(({ line, half }) => gap(line, x, z) < half + pad) || wets.some(({ ring }) => inRing(ring, x, z) || gap(ring, x, z, true) < pad);
+  const wets = city.zones.filter(({ kind, name, poly }) => kind === 'water' && poly && (name === '鱼池' || name === '小池')).map(({ name, poly }) => ({ name, ring: poly!.map(metres) }));
+  const wet = (x: number, z: number, pad = 0) => soaked(x, z) || offShore(x, z) < pad || wets.some(({ ring }) => inRing(ring, x, z) || gap(ring, x, z, true) < pad);
   // 房子由 buildWorld 照数据立，那是在这之后；种树、插石头要先知道它们占了哪里。
   const full = new Blocks(); (city.walk?.marks ?? []).forEach((mark) => { if (!mark.at) return; const [x, z] = metres(mark.at); const turn = mark.turn ?? 0; const [s, c] = [Math.sin(turn), Math.cos(turn)]; markSolids(mark.part).forEach(({ box, top, turn: more = 0 }) => { if (box && top > .2) full.add(x + box[0] * c + box[1] * s, z + box[1] * c - box[0] * s, box[2], box[3], 3, turn + more); }); });
   const town: City = { ...city, walls: [], zones: city.zones.filter(({ kind }) => kind === 'water') };
   const world = buildWorld(town, step, rich, ({ blocks, group, paints, plot }) => {
     const plate = (ring: Point[], y: number, material: THREE.Material) => { const geometry = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / 22, uv.getY(i) / 22); own.push(geometry); const mesh = new THREE.Mesh(geometry, material); mesh.position.y = y; mesh.receiveShadow = true; group.add(mesh); };
     plate([[-1300, -1200], [1300, -1200], [1300, 1300], [-1300, 1300]], -.012, paints.grass);
-    heaps().forEach((heap) => { const geometry = heapShape(heap); own.push(geometry); const mesh = new THREE.Mesh(geometry, paints.hill); mesh.receiveShadow = mesh.castShadow = true; group.add(mesh); });
+    const turf = rich ? slopePaint(rich.skins, true) : paints.hill; if (rich) own.push(turf); // 园子里养护过的土山，草皮盖满；踩出来的小路另铺
+    heaps().forEach((heap) => { const geometry = heapShape(heap); own.push(geometry); const mesh = new THREE.Mesh(geometry, turf); mesh.receiveShadow = mesh.castShadow = true; group.add(mesh); });
     PLAN.courts.forEach(([x0, z0, x1, z1], i) => plate([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .006 + i * .0004, paving?.flat ?? paints.stone));
     paths.forEach(({ line, wide }, i) => plate(ribbon(line, wide), .016 + i * .0007, wide >= 2.4 ? paving?.slab ?? paints.stone : paints.ground));
 
@@ -102,29 +117,44 @@ export function buildSijing(city: City, step: number, rich: Rich | undefined, pa
     const cells = new Map<string, Unit[]>(); units.forEach((unit) => { const key = `${unit.part}|${Math.floor(unit.x / 50)},${Math.floor(unit.z / 50)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(unit); });
     cells.forEach((list, key) => {
       const part = key.split('|')[0]; const [cx, cz] = [list.reduce((sum, { x }) => sum + x, 0) / list.length, list.reduce((sum, { z }) => sum + z, 0) / list.length]; const lod = new THREE.LOD(); lod.position.set(cx, 0, cz);
-      [[part, 0], [`${part}~far`, rich?.small ? 38 : 62]].forEach(([name, far]) => { const level = new THREE.Group(); markPieces(name as string).forEach(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, massed(markSkin(paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(({ x, y, z, turn, stretch }, i) => mesh.setMatrixAt(i, place(x - cx, y, z - cz, turn, stretch, 1, 1))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, far as number, .08); });
+      [[part, 0], [`${part}~far`, rich?.small ? 34 : 44]].forEach(([name, far]) => { const level = new THREE.Group(); markPieces(name as string).forEach(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, massed(markSkin(paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(({ x, y, z, turn, stretch }, i) => mesh.setMatrixAt(i, place(x - cx, y, z - cz, turn, stretch, 1, 1))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, far as number, .08); });
       if (lod.levels.length) { lod.updateMatrixWorld(true); group.add(lod); }
     });
     units.forEach(({ part, x, y, z, turn, stretch }) => { const [s, c] = [Math.sin(turn), Math.cos(turn)]; markSolids(part).forEach(({ box, roof, top, low = 0, turn: more = 0, ramp }) => { if (!box || roof) return; const [bx, bz] = [box[0] * stretch, box[1]]; blocks.add(x + bx * c + bz * s, z + bz * c - bx * s, box[2] * stretch, box[3], top + y, turn + more, low + y, ramp ?? false); }); });
 
     // ---- 花木 ----
-    const spare = (x: number, z: number, r: number) => blocks.free(x, z, r) && full.free(x, z, r) && !wet(x, z, .8) && offPath(x, z) > r * .5 && !PLAN.courts.some(([x0, z0, x1, z1]) => x > x0 - .5 && x < x1 + .5 && z > z0 - .5 && z < z1 + .5);
+    const inSight = (x: number, z: number) => PLAN.sights.some((line) => gap(line, x, z) < 3.2 || Math.hypot(x - line[0][0], z - line[0][1]) < 5);
+    const spare = (x: number, z: number, r: number) => !inSight(x, z) && blocks.free(x, z, r) && full.free(x, z, r) && !wet(x, z, .8) && offPath(x, z) > r * .5 && !PLAN.courts.some(([x0, z0, x1, z1]) => x > x0 - .5 && x < x1 + .5 && z > z0 - .5 && z < z1 + .5);
     const trunks: Point[] = []; const grow = (kind: string, x: number, z: number, size: number, water?: number) => {
       const y = heapAt(x, z) - (heapAt(x, z) > .3 ? .15 : 0); const luck = luckAt(x, z); if (kind === 'bamboo' || kind === 'orchard') setProp(plot(x, z), `${kind}1`, place(x, y, z, luck * 20, size, size, size)); else setTree(plot(x, z), kind as 'pine', luckAt(x, z, 2), x, y, z, luck * 20, size, water);
       if (kind !== 'bamboo') blocks.add(x, z, .55, .55, y + 4, 0, y); trunks.push([x, z]); };
     const apart = (x: number, z: number, far: number) => trunks.every(([a, b]) => Math.abs(a - x) > far || Math.abs(b - z) > far || Math.hypot(a - x, b - z) > far);
     const lean = rich?.small ? 1.7 : 1; const sow = (ring: Point[], kind: string | ((luck: number) => string), room: number, clear: number, salt: number) => { const [x0, z0, x1, z1] = boxOf(ring); const n = Math.round(((x1 - x0) * (z1 - z0)) / (room * lean)); for (let i = 0; i < n; i += 1) { const [x, z] = [x0 + luckAt(i * 1.7 + salt, x0, 5) * (x1 - x0), z0 + luckAt(z0, i * 2.3 + salt, 7) * (z1 - z0)]; if (!inRing(ring, x, z) || !spare(x, z, clear) || !apart(x, z, Math.sqrt(room) * .5)) continue; const luck = luckAt(x, z, 3); grow(typeof kind === 'string' ? kind : kind(luck), x, z, .8 + luck * .4); } };
-    // 湖边：一圈柳树和花树，对着正殿、码头、临水楼的地方空出来；岸边叠石。
-    const lake = wets.find(({ name }) => name === '后湖')!.ring; const shore = lake.map((p, i): [Point, Point] => [p, lake[(i + 1) % lake.length]]);
-    shore.forEach(([a, b]) => { const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
-      for (let s = 4; s < long; s += 9.5) { const [px, pz] = [a[0] + ux * s, a[1] + uz * s]; const far = Math.hypot(px, pz); const luck = luckAt(px, pz); const off = 1.5 + luck * 1.2; const [x, z] = [px + (px / far) * off, pz + (pz / far) * off]; if ((Math.abs(x) < 24 && z > 0) || (x > -66 && x < -22 && z < -80) || luck < .14 || !blocks.free(x, z, 1.6) || !full.free(x, z, 3) || offPath(x, z) < .5 || rivers.some(({ line, half }) => gap(line, x, z) < half + 1)) continue; grow(luck < .62 ? 'willow' : 'orchard', x, z, .85 + luck * .3, Math.atan2(-x, -z)); } });
-    if (rich) [...wets].filter(({ name }) => name !== '鱼池').forEach(({ ring }) => ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const step1 = rich.small ? 3.4 : 1.7; for (let s = 0; s < long; s += step1) { const luck = luckAt(a[0] + s, a[1] - s); const t = s / long; const [x, z] = [a[0] + (b[0] - a[0]) * t + (luck - .5) * .9, a[1] + (b[1] - a[1]) * t + (luckAt(s, a[0]) - .5) * .9]; if (luck < .16 || rivers.some(({ line, half }) => gap(line, x, z) < half + .4) || PLAN.spots.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 4) || !blocks.free(x, z, .4)) continue; const size = .5 + luck * .75; setProp(plot(x, z), `rock${1 + Math.floor(luck * 2.99)}`, place(x, -.08, z, luck * 30, size, size * (.55 + luckAt(z, x) * .5), size)); } }));
-    PLAN.groves.forEach(({ ring, kind, room }, i) => sow(ring, kind, room, kind === 'bamboo' ? .9 : 2.3, i * 31)); PLAN.mounds.forEach(({ ring, pad }, i) => sow(ring, (luck) => (luck < .5 ? 'pine' : luck < .82 ? 'broad' : 'orchard'), pad ? 44 : 34, 2.2, 400 + i * 31));
-    // 岛外一圈：别的景还没做，先种成一片一片的树林，远处接西山（示意）。
-    const hub = rivers[0].line; const spread = rich?.small ? 15 : 10.5; for (let x = -330; x < 330; x += spread) for (let z = -290; z < 400; z += spread) { const [px, pz] = [x + (luckAt(x, z) - .5) * spread * .9, z + (luckAt(z, x) - .5) * spread * .9]; if (inRing(hub, px, pz) || (Math.abs(px) < 160 && pz > 90 && pz < 252) || wet(px, pz, 3)) continue; const far = gap(hub, px, pz); if (luckAt(px, pz, 3) < Math.min(.8, far / 190) || !spare(px, pz, 1.4)) continue; const luck = luckAt(px, pz); grow(luck < .45 ? 'pine' : luck < .85 ? 'broad' : 'willow', px, pz, .85 + luck * .45); }
+    // 湖边、河边：疏疏密密的柳树，朝水歪着；岛上空地一丛丛灌木、三五棵树。位置由排版脚本定（示意），这里再让开已经占了的地方。
+    PLAN.willows.forEach(([x, z, water]) => { if (blocks.free(x, z, 1) && full.free(x, z, 2)) grow('willow', x, z, .82 + luckAt(x, z) * .36, water); });
+    PLAN.trees.forEach(([x, z, kind]) => { if (blocks.free(x, z, 1.2) && apart(x, z, 3)) grow(kind, x, z, .85 + luckAt(x, z) * .35); });
+    PLAN.shrubs.forEach(([x, z, size], i) => { if ((rich?.small && i % 2) || !blocks.free(x, z, .7)) return; setProp(plot(x, z), 'bush1', place(x, heapAt(x, z), z, luckAt(x, z) * 20, size, size * (.8 + luckAt(z, x) * .5), size)); });
+    // 湖石：两三块一组，半埋在土里。石头零件还在做，先用现成的石头占位，压成青灰色。
+    if (rich) { const slate = coat(new THREE.MeshStandardMaterial({ roughness: .95 }), 'sijing-slate', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float rib = sin((vWp.x * 1.3 + vWp.z) * 9.0 + sin(vWp.y * 2.1) * 1.4) * .5 + .5; float low = smoothstep(.9, -.1, vWp.y); diffuseColor.rgb = vec3(.115, .132, .130) * (.62 + .55 * rib) * (1.0 - .28 * low); }']] }); own.push(slate);
+      const heapsOf = new Map<string, typeof STONES>(); STONES.forEach((one) => { const kind = 1 + Math.floor(luckAt(one[0], one[1]) * 2.99); const key = `${kind}|${Math.floor(one[0] / 60)},${Math.floor(one[1] / 60)}`; if (!heapsOf.has(key)) heapsOf.set(key, []); heapsOf.get(key)!.push(one); });
+      heapsOf.forEach((list, key) => { const name = `rock${key[0]}`; const [cx, cz] = [list.reduce((sum, [x]) => sum + x, 0) / list.length, list.reduce((sum, [, z]) => sum + z, 0) / list.length]; const lod = new THREE.LOD(); lod.position.set(cx, 0, cz);
+        [false, true].forEach((rough) => { const level = new THREE.Group(); pieces(name, rough).forEach(({ shape }) => { const mesh = new THREE.InstancedMesh(shape, massed(slate), list.length); list.forEach(([x, z, size, turn], i) => mesh.setMatrixAt(i, place(x - cx, heapAt(x, z) - size * .22, z - cz, turn, size, size * (1 + luckAt(z, x) * .45), size))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, rough ? 26 : 0, .08); });
+        if (lod.levels.length) { lod.updateMatrixWorld(true); group.add(lod); } }); }
+    STONES.forEach(([x, z, size]) => { if (size > .75 && blocks.free(x, z, .3)) blocks.add(x, z, size * .8, size * .8, heapAt(x, z) + size * .7, 0, heapAt(x, z) - .2); });
+    PLAN.groves.forEach(({ ring, kind, room }, i) => sow(ring, kind, room, kind === 'bamboo' ? .9 : 2.3, i * 31)); PLAN.mounds.forEach(({ ring, pad }, i) => sow(ring, (luck) => (luck < .5 ? 'pine' : luck < .82 ? 'broad' : 'orchard'), pad ? 26 : 19, 1.7, 400 + i * 31));
+    // 园外：别的景还没做，先用树林、水田、水面铺到雾边（示意）。大片大片地分：起伏的数大的是水田，很小的是水面，别处是树林；树越远越疏，不会一刀切。
+    const { hub } = PLAN; const drift = (x: number, z: number) => Math.sin(x * .0137 + 1.3 + Math.sin(z * .0091) * 1.4) + Math.sin(z * .0163 - .7 + Math.sin(x * .0073) * 1.2); const out = (x: number, z: number) => (inRing(hub, x, z) ? -1 : gap(hub, x, z, true));
+    const pools: Point[] = []; const beds: Array<[number, number, number, number]> = []; const kindAt = (x: number, z: number) => { const n = drift(x, z); return n > .62 ? 'rice' : n < -1.15 ? 'pool' : 'wood'; };
+    for (let x9 = -976; x9 < 950; x9 += 26) for (let z = -950; z < 980; z += 17) { const x = x9 + luckAt(z, 3) * 26; const far = Math.min(out(x, z), out(x + 24, z), out(x, z + 15), out(x + 24, z + 15)); const kind = kindAt(x + 12, z + 8); if (far < 24 || kind === 'wood' || wet(x + 12, z + 8, 20)) continue; if (kind === 'rice') beds.push([x, z, x + (luckAt(x, z, 6) < .4 ? 26.1 : 24.6), z + (luckAt(z, x, 6) < .3 ? 17.1 : 15.8)]); else pools.push([x + 13, z + 8.5]); }
+    if (rich) { const shapes: THREE.BufferGeometry[] = []; beds.forEach(([x0, z0, x1, z1]) => { const shape = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, .12, (z0 + z1) / 2); const luck = luckAt(x0, z0); const tint = [.105 + luck * .055, .185 + luck * .045, .045 + luckAt(z0, x0) * .02]; shape.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => tint), 3)); shapes.push(shape); }); if (shapes.length) { const all = mergeGeometries(shapes)!; shapes.forEach((shape) => shape.dispose()); const paint = coat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), 'sijing-rice', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float row = sin(vWp.x * 8.0) * .5 + .5; diffuseColor.rgb *= mix(.86, .62 + .5 * row, smoothstep(60.0, 12.0, distance(vWp, cameraPosition))); }']] }); own.push(all, paint); const mesh = new THREE.Mesh(all, paint); mesh.receiveShadow = true; group.add(mesh); } }
+    if (pools.length) { const shapes = pools.map(([x, z]) => new THREE.CircleGeometry(19, 14).rotateX(-Math.PI / 2).translate(x, .10, z)); const all = mergeGeometries(shapes)!; shapes.forEach((shape) => shape.dispose()); own.push(all); const mesh = new THREE.Mesh(all, paints.lake ?? paints.water); group.add(mesh); }
+    const spread = rich?.small ? 15 : 10.5; const tree = (x: number, z: number, room: number) => { const [px, pz] = [x + (luckAt(x, z) - .5) * room * .95, z + (luckAt(z, x) - .5) * room * .95]; const far = out(px, pz); if (far < 0 || wet(px, pz, 3)) return; const kind = far < 24 ? 'wood' : kindAt(px, pz); if (kind === 'pool' || (kind === 'rice' && luckAt(px, pz, 5) > .05) || luckAt(px, pz, 3) < Math.min(.55, far / 700) || !spare(px, pz, 1.4)) return; const luck = luckAt(px, pz); grow(luck < .45 ? 'pine' : luck < .85 ? 'broad' : 'willow', px, pz, .85 + luck * .45); };
+    for (let x = -380; x < 380; x += spread) for (let z = -360; z < 420; z += spread) tree(x, z, spread);
+    const wide = spread * 2; for (let x = -940; x < 940; x += wide) for (let z = -940; z < 960; z += wide) if (x < -380 || x >= 380 || z < -360 || z >= 420) tree(x, z, wide);
 
-    return { box: [-330, -290, 330, 400], bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...paths.map(({ line, wide }) => ribbon(line, wide))], rivers: [], wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
+    return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...paths.map(({ line, wide }) => ribbon(line, wide))], rivers: [], net: PLAN.net, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
   });
-  const inside = (x: number, z: number) => Math.abs(x) < 262 && z > -222 && z < 350; const lift = (x: number, z: number, y: number) => Math.max(y, heapAt(x, z));
-  return { ...world, inside, height: (x, z) => lift(x, z, world.height(x, z)), ground: (x, z, feet) => lift(x, z, world.ground(x, z, feet)), dispose: () => { own.forEach((item) => item.dispose()); world.dispose(); } };
+  if (paving) { const mine = new Set<unknown>(own); const to = new Map<THREE.Material, THREE.Material>(); ([['white', paving.wash], ['lime', paving.block], ['stone', paving.block]] as const).forEach(([name, next]) => { const old = hue(world.paints[name]); to.set(old, next); to.set(massed(old), massed(next)); }); world.group.traverse((node) => { if (node instanceof THREE.Mesh && !Array.isArray(node.material) && (!(node instanceof THREE.InstancedMesh) || mine.has(node)) /* 假山石、小物件不换 */) node.material = to.get(node.material as THREE.Material) ?? node.material; }); }
+  const [ix0, iz0, ix1, iz1] = PLAN.inside; const inside = (x: number, z: number) => x > ix0 && x < ix1 && z > iz0 && z < iz1; const lift = (x: number, z: number, y: number) => Math.max(y, heapAt(x, z));
+  return { ...world, /* 月门、廊子的口子窄 */ fine: true, inside, height: (x, z) => lift(x, z, world.height(x, z)), ground: (x, z, feet) => lift(x, z, world.ground(x, z, feet)), dispose: () => { own.forEach((item) => item.dispose()); world.dispose(); } };
 }

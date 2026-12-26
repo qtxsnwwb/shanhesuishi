@@ -24,6 +24,8 @@ export type CityZone = Span & {
   keep?: boolean;
   /** 平面图上挤，不写名字，点了照样出说明。 */
   quiet?: boolean;
+  /** 史书上没有名字的（土山、小池）：不挂牌、不进名胜、不报地名，平面图上照画。 */
+  mute?: true;
   /** 走进城里时，围墙只有这几面（沿这条线的才砌），别的面敞开。临湖的园子用。 */
   fence?: Point[];
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
@@ -36,7 +38,7 @@ export type CityGrid = Span & { name: string; text: string; cols: Point[]; rows:
 export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 走进城里时：只有这一圈外面包砖。 */ brick?: boolean; /** 只在平面图上画，走进城里时不砌（那里是一堆残土，见 walk.stumps）。 */ flat?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
 export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' | 'w' };
 /** 穿城的河渠。 */
-export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
+export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point; /** 两头已经接好，走进城里时不再往外找水口。 */ joined?: true };
 export type CityStep = { time: string; title: string; text: string; event?: string };
 /** at 是真实位置（米），size、high 是缩小后的尺寸（房屋按真人比例，比位置大，挤不下时左右挪开）。 */
 export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [w: number, d: number]; high?: number; tiers?: number; base?: number; /** 能穿过去的门殿。 */ gate?: boolean; /** 长廊、库房：不做斗拱。 */ plain?: boolean; /** 外面再围一圈小院墙，南面开口。 */ yard?: [w: number, d: number]; /** 绕竖轴转多少个直角。 */ quarter?: number };
@@ -116,7 +118,7 @@ export type City = {
     /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
     climbs?: Climb[];
     /** 点名胜落在哪、朝哪看：自动挑的地方看不全时写死在这里。坐标是地图上的米。 */
-    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number }>;
+    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number }>;
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */

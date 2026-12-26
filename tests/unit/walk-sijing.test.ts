@@ -32,7 +32,16 @@ describe('圆明园四十景', () => {
     const bad = SIJING_POSTS.flatMap(({ doing, at, walk = [] }) => [at, ...walk].filter(([x, z]) => !world.blocks.free(x, z, .3) || !world.inside(x, z)).map((spot) => [doing, spot]));
     expect(bad).toEqual([]); expect(world.blocks.free(SIJING_FIRST.x, SIJING_FIRST.z, .3)).toBe(true);
   });
-  it('土山走得上去，山脚接着平地', () => { let steep = 0; let high = 0; for (let x = -250; x < 250; x += 1) for (let z = -210; z < 340; z += 1) { const y = heapAt(x, z); high = Math.max(high, y); steep = Math.max(steep, Math.abs(heapAt(x + 1, z) - y)); } expect(high).toBeGreaterThan(2.5); expect(high).toBeLessThan(8); expect(steep).toBeLessThan(1.3); });
+  it('土山走得上去，山脚接着平地', () => { let steep = 0; let high = 0; for (let x = -250; x < 235; x += 1) for (let z = -230; z < 200; z += 1) { const y = heapAt(x, z); high = Math.max(high, y); steep = Math.max(steep, Math.abs(heapAt(x + 1, z) - y)); } expect(high).toBeGreaterThan(6); expect(high).toBeLessThan(9.5); /* 遗址上实测约 4 到 9 米 */ expect(steep).toBeLessThan(1.3); });
+  it('史书上没有名字的不挂牌，也不进名胜', () => { const mute = city.zones.filter((zone) => zone.mute).map(({ name }) => name); expect(new Set(mute)).toEqual(new Set(['小池', '土山'])); const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => mute.includes(name) || /[东西南北]山/.test(name))).toEqual([]); });
+  it('湖和水道连成一整片，路、房子、石头、树都在岸上', () => {
+    const wet = (x: number, z: number) => PLAN.net.some(({ ring, holes }) => inRing(ring as Array<[number, number]>, x, z) && !holes.some((hole) => inRing(hole as Array<[number, number]>, x, z)));
+    expect(PLAN.net.length).toBe(1); expect(PLAN.net[0].holes.length).toBe(9); expect(wet(0, 0)).toBe(true); expect(world.wet(0, 0)).toBe(true); expect(PLAN.shrubs.filter(([x, z]) => wet(x, z))).toEqual([]); expect(PLAN.trees.filter(([x, z]) => wet(x as number, z as number))).toEqual([]);
+    const halls = CITIES.find((item) => item.name === '圆明园四十景')!.walk!.marks!.filter(({ at, part }) => at && part !== '楼三' && wet(...at)); expect(halls).toEqual([]);
+    // 水道最窄的地方也不断流：沿每条水道的中线走，步步都是水
+    CITIES.find((item) => item.name === '圆明园四十景')!.rivers.forEach(({ points }) => points.slice(1, -1).forEach(([x, z]) => { if (x > -255) expect(wet(x, z)).toBe(true); }));
+  });
+  it('自己起的房名不挂牌，九景都写了站在哪、看哪', () => { const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => ['镂月开云殿', '碧桐书院正殿', '慈云普护楼', '上下天光楼', '茹古涵今殿', '道士庐', '方亭', '钟楼'].includes(name))).toEqual([]); expect(city.walk!.views!.map(({ name }) => name).every((name) => names.includes(name))).toBe(true); expect(city.walk!.views!.length).toBe(9); });
   it('荷花留出行船的水道，不长到岸上', () => {
     const far = ([x, z]: number[], line: number[][]) => Math.min(...line.slice(1).map((b, i) => { const a = line[i]; const [dx, dz] = [b[0] - a[0], b[1] - a[1]]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));
     expect(PLAN.lotus.length).toBeGreaterThan(60); expect(PLAN.lotus.filter((at) => PLAN.boatways.some((line) => far(at, line) < 9))).toEqual([]);

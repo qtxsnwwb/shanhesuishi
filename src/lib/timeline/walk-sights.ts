@@ -1,12 +1,12 @@
 /** 名胜：一座城这个年代有哪些地方值得去、离多远、怎么走。去过的记在浏览器里。这里不碰界面，界面在 walk-places.ts。 */
 import { isLive, KIND_LABEL, ringCenter, zoneRing, type City, type Point } from './city-model';
 import { climbsOf } from './walk-hill';
-import { gatePoint, inRing, lineGap, SHRINK, toWalk } from './walk-space';
+import { gatePoint, inRing, lineGap, SHRINK, STEP, toWalk } from './walk-space';
 import { besideBridge, better, hallAt, polesOf } from './walk-spot';
 import { grandest, streetView, vantage } from './walk-view';
 import type { WalkWorld } from './walk-world';
 
-export type Sight = { name: string; kind: string; text: string; /** 记号立在哪、多高。 */ at: Point; high: number; /** 离它还有多远，到了是 0。 */ away: (x: number, z: number) => number; /** 直接过去站在哪、朝哪看。 */ stand: Point; face: Point; exact?: boolean; /** 进去时往上抬头几度。 */ tip?: number };
+export type Sight = { name: string; kind: string; text: string; /** 记号立在哪、多高。 */ at: Point; high: number; /** 离它还有多远，到了是 0。 */ away: (x: number, z: number) => number; /** 直接过去站在哪、朝哪看。 */ stand: Point; face: Point; exact?: boolean; /** 进去时往上抬头几度。 */ tip?: number; /** 站在台子上，脚有多高。 */ up?: number };
 
 export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   const list: Sight[] = []; const has = (name: string) => list.some((item) => item.name === name);
@@ -24,7 +24,7 @@ export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   // 进城走的那座门。
   const gate = world.runs.flatMap((run) => run.openings.filter((item) => item.name && item.kind === 'city').map((item) => ({ name: item.name!, at: gatePoint(run, item), way: Math.atan2(run.b[1] - run.a[1], run.b[0] - run.a[0]) }))).sort((p, q) => Math.hypot(p.at[0] - start[0], p.at[1] - start[1]) - Math.hypot(q.at[0] - start[0], q.at[1] - start[1]))[0];
   if (gate) { /* 正对着门站，不斜着 */ const [nx, nz] = [-Math.sin(gate.way), Math.cos(gate.way)]; const side = (start[0] - gate.at[0]) * nx + (start[1] - gate.at[1]) * nz < 0 ? -1 : 1; list.push({ name: gate.name, kind: '城门', text: city.walk?.gates?.find((item) => item.name === gate.name)?.text ?? city.walk?.notes[gate.name] ?? '', at: gate.at, high: 20, away: from(gate.at, 22), stand: [gate.at[0] + nx * side * 21, gate.at[1] + nz * side * 21], face: gate.at }); }
-  city.zones.filter((zone) => isLive(zone, step) && !zone.back && zone.kind !== 'bridge').forEach((zone) => {
+  city.zones.filter((zone) => isLive(zone, step) && !zone.back && !zone.mute && zone.kind !== 'bridge').forEach((zone) => {
     if (has(zone.name)) return; const ring = zoneRing(zone).map(toWalk); const at = ringCenter(ring); const tower = world.towers.find((item) => item.name === zone.name);
     // 换成单独建模的地标以后，地标占住了正中，或者挪到了旁边：照地标的位置找，站到它跟前。
     const own = (city.walk?.marks ?? []).filter((mark) => mark.zone === zone.name && isLive(mark, step)); const sign = (world.signs ?? []).find((item) => own.some((mark) => mark.name === item.name && mark.text === item.text));
@@ -50,7 +50,7 @@ export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   // 能登顶的山：点名胜直接到山顶，带路也带到山顶。
   climbsOf(city, step).forEach(({ top }) => list.filter((item) => top.sights.includes(item.name)).forEach((item) => { const stand = toWalk(top.at); Object.assign(item, { kind: '能登顶', stand, face: toWalk(top.face), exact: true, away: from(stand, Math.min(4, top.reach)) }); }));
   // 写死了落脚点的：那里站得住才用
-  (city.walk?.views ?? []).filter((view) => isLive(view, step)).forEach((view) => { const item = list.find(({ name }) => name === view.name); const stand = toWalk(view.at); if (!item || !world.blocks.free(...stand, .5) || world.wet(...stand)) return; Object.assign(item, { stand, face: toWalk(view.face), exact: true, tip: view.tip }); const next = better(world, poles, item, (x, z) => Math.hypot(x - stand[0], z - stand[1]) < 12); /* 正好种着庄稼、长着树，就近让一让 */ Object.assign(item, { stand: next.stand, away: orAt(item.away, next.stand) }); });
+  (city.walk?.views ?? []).filter((view) => isLive(view, step)).forEach((view) => { const item = list.find(({ name }) => name === view.name); const stand = toWalk(view.at); const fits = () => { if (view.up === undefined) return world.blocks.free(...stand, .5) && !world.wet(...stand); const [x, z] = world.blocks.push(...stand, .5, view.up); return Math.hypot(x - stand[0], z - stand[1]) < 1e-6 && Math.abs(world.blocks.floor(...stand, view.up) - view.up) < .2; }; if (!item || !fits()) return; Object.assign(item, { stand, up: view.up, face: toWalk(view.face), exact: true, tip: view.tip }); const next = better(world, poles, item, (x, z) => Math.hypot(x - stand[0], z - stand[1]) < 12); /* 正好种着庄稼、长着树，就近让一让 */ Object.assign(item, { stand: next.stand, away: orAt(item.away, next.stand) }); });
   const [first, ...rest] = list; return first ? [...(gate ? [first] : []), ...(gate ? rest : list).sort((p, q) => Math.hypot(p.at[0] - start[0], p.at[1] - start[1]) - Math.hypot(q.at[0] - start[0], q.at[1] - start[1]))] : [];
 }
 
@@ -64,9 +64,12 @@ export function visited(city: string) {
 
 /** 找一条走得通的路：格子上找，分很多小段算，不卡画面。work 返回 null 是还没算完，空数组是走不过去。 */
 export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number) {
-  let cell = size ?? 2.2; const hilly = to.kind === '能登顶';
+  /** 王府里门都在台基上、门洞窄：用细格子，一步步记着脚有多高，和真走路一样判断。 */
+  const feet = world.fine ? new Map<number, number>() : null;
+  let cell = size ?? (feet ? .7 : 2.2); const hilly = to.kind === '能登顶';
   const key = (i: number, k: number) => (i + 4000) * 10000 + k + 4000; const cost = new Map<number, number>([[key(0, 0), 0]]); const back = new Map<number, number>(); const heap: Array<[number, number, number]> = []; const done = new Set<number>();
   const at = (i: number, k: number): Point => [from[0] + i * cell, from[1] + k * cell]; const guess = (i: number, k: number) => to.away(...at(i, k)) * 1.35;
+  const step = (x0: number, z0: number, x1: number, z1: number, from: number, next: number) => { const f = feet!.get(from) ?? world.height(x0, z0); const [px, pz] = world.blocks.push(x1, z1, .4, f); if (world.wet(x1, z1) || Math.hypot(px - x1, pz - z1) > 1e-6 || !world.pass(x0, z0, x1, z1, f)) return false; const g = Math.max(world.ground(x1, z1, f), world.blocks.floor(x1, z1, f)); if (Math.abs(g - f) > STEP) return false; if (!feet!.has(next)) feet!.set(next, g); return true; };
   const push = (item: [number, number, number]) => { heap.push(item); let i = heap.length - 1; while (i > 0) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
   const pop = () => { const top = heap[0]; const last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const [l, r] = [i * 2 + 1, i * 2 + 2]; let best = i; if (l < heap.length && heap[l][0] < heap[best][0]) best = l; if (r < heap.length && heap[r][0] < heap[best][0]) best = r; if (best === i) break; [heap[best], heap[i]] = [heap[i], heap[best]]; i = best; } } return top; };
   push([guess(0, 0), 0, 0]); const clear = new Map<number, boolean>();
@@ -74,7 +77,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
   const open = (i: number, k: number) => { const id = key(i, k); let ok = clear.get(id); if (ok === undefined) { const [x, z] = at(i, k); ok = !world.wet(x, z) && (Math.hypot(i, k) * cell < 7 || world.blocks.free(x, z, .75)); clear.set(id, ok); } return ok; };
   /** 三四米宽的木桥，大格子踩不上去：这种桥单算一截，从这头直直走到那头。桥宽的城里一条也没有，算法不变。 */
   const walkable = (a: Point, b: Point) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .7)); let last = a; for (let q = 1; q <= n; q += 1) { const p: Point = [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n]; if (world.wet(...p) || !world.blocks.free(...p, .5) || !world.climb(...last, ...p)) return false; last = p; } return true; };
-  const links = world.bridges.filter(({ wide }) => wide < 4).flatMap(({ x, z, turn, length }): Array<[Point, Point]> => {
+  const links = (feet ? [] : world.bridges).filter(({ wide }) => wide < 4).flatMap(({ x, z, turn, length }): Array<[Point, Point]> => {
     const end = (side: number) => [1, 2, 3].map((out): Point => [x + Math.cos(turn) * side * (length / 2 + out), z - Math.sin(turn) * side * (length / 2 + out)]).find((p) => !world.wet(...p) && world.blocks.free(...p, .5)); const [a, b] = [end(1), end(-1)]; return a && b && walkable(a, b) ? [[a, b], [b, a]] : [];
   }); const via = new Map<number, Point[]>(); const beside = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]) < cell * 1.5;
   /** 从目的地往回漫一小片：漫不出去，就是这么大的格子对不上窄门、窄台阶。 */
@@ -84,7 +87,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
     for (let n = 0; n < queue.length; n += 1) { if (seen.size > 2_400 || seen.has(key(0, 0))) return false; const [i, k] = queue[n]; if (links.some(([a]) => beside(at(i, k), a))) return false; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + c]; if (seen.has(key(u, v)) || !open(u, v) || !world.climb(...at(u, v), ...at(i, k))) continue; seen.add(key(u, v)); queue.push([u, v]); } }
     return true;
   };
-  let fitted = size !== undefined; let blocked = false;
+  let fitted = size !== undefined || Boolean(feet); let blocked = false;
   /** 挑一种走得通的格子，从粗到细；都不通就不用满城找了。 */
   const fit = () => { fitted = true; for (const one of [2.2, 1.5, 1.1]) { cell = one; clear.clear(); if (!sealed()) return; } blocked = true; };
   return {
@@ -97,7 +100,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
           const [, i, k] = pop(); const id = key(i, k); if (done.has(id)) continue; done.add(id);
           if (to.away(...at(i, k)) <= 0) { const path: Point[] = []; for (let now: number | undefined = id; now !== undefined; now = back.get(now)) path.push(at(Math.floor(now / 10000) - 4000, (now % 10000) - 4000), ...(via.get(now) ?? [])); return path.reverse(); }
           for (let a = -1; a < 2; a += 1) for (let c = -1; c < 2; c += 1) {
-            if (!a && !c) continue; const [u, v] = [i + a, k + c]; const next = key(u, v); if (Math.abs(u) > 3900 || Math.abs(v) > 3900 || done.has(next) || !open(u, v) || (a && c && (!open(i, v) || !open(u, k)))) continue; const [x0, z0] = at(i, k); const [x1, z1] = at(u, v); if (!world.climb(x0, z0, x1, z1)) continue;
+            if (!a && !c) continue; const [u, v] = [i + a, k + c]; const next = key(u, v); if (Math.abs(u) > 3900 || Math.abs(v) > 3900 || done.has(next) || (!feet && (!open(u, v) || (a && c && (!open(i, v) || !open(u, k)))))) continue; const [x0, z0] = at(i, k); const [x1, z1] = at(u, v); if (feet ? !step(x0, z0, x1, z1, id, next) : !world.climb(x0, z0, x1, z1)) continue;
             const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = cost.get(id)! + long * (1 + Math.max(0, rise - .75) * 9); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= (cost.get(next) ?? Infinity)) continue; cost.set(next, sum); back.set(next, id); via.delete(next); push([sum + guess(u, v), u, v]);
           }
           for (const [a, b] of links) { // 到了窄桥头：直接接到对岸桥头旁边的格子

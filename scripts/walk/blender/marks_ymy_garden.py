@@ -63,10 +63,10 @@ def cistern(S):
         curbing2(S, 27.36, 5.72, .62)
         S.put('tint', Part().box(27.36, .02, 5.72, skip='bfklr'), (0, .30, 0), color=0x6f8a8c)
     for s in (1, -1):
-        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.4, tall=.5, gap=.96)
+        vases(S, (-L / 2, s * (D / 2 - .2)), (L / 2, s * (D / 2 - .2)), H + .12, post=3.8, tall=.5, gap=1.0)
         if not S.far:
-            for i in range(5):
-                urn(S, -L / 2 + L * i / 4, H + 1.0, s * (D / 2 - .2), .72, BLUES[i % 3], 'pot')
+            for i in range(4):
+                urn(S, -L / 2 + L * i / 3, H + 1.0, s * (D / 2 - .2), .72, BLUES[i % 3], 'pot')
     # 两头的水车房
     for s in (1, -1):
         with S.at(s * (L / 2 + EW / 2 - .1), 0, 0):
@@ -100,11 +100,11 @@ def cistern(S):
         vases(S, (-2.7, -.15), (2.7, -.15), 4.86, post=1.8, gap=.72)
     for s in (1, -1):
         with S.at(x0 + 1.1, 0, s * 2.7, 0 if s > 0 else math.pi):
-            stairs(S, 0, 0, 1.9, 2.43, 3.6, 2.43, cheeks=False, n=14)
+            stairs(S, 0, 0, 1.9, 2.43, 3.6, 2.43, cheeks=False, n=10)
             S.box('lime', 1.9, 2.43, 3.6, (0, 0, 1.8), color=MARBLE2, skip='b')
             S.box('lime', 2.2, 2.43, 1.7, (0, 0, 4.4), color=MARBLE2, skip='b')
             S.block(0, 4.4, 2.2, 1.7, 2.43)
-            stairs(S, 0, 5.2, 1.9, 2.43, 3.6, 0, cheeks=False, n=14)
+            stairs(S, 0, 5.2, 1.9, 2.43, 3.6, 0, cheeks=False, n=10)
             for e in (1, -1):
                 vases(S, (e * .98, 0), (e * .98, 3.6), 4.84, 2.4, post=1.8, gap=.72)
                 vases(S, (e * .98, 3.6), (e * .98, 5.2), 2.42, post=1.6, gap=.72)

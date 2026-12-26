@@ -202,11 +202,21 @@ function leafy(shape: THREE.BufferGeometry, thick = .07) {
   shells.forEach((level, k) => { for (let i = 0; i < count; i += 1) { const to = (k * count + i) * 3; const [x, y, z] = [n.getX(i), n.getY(i), n.getZ(i)]; const out = level * thick; at.set([p.getX(i) + x * out, p.getY(i) + y * out, p.getZ(i) + z * out], to); way.set([x, y, z], to); hue1.set(c ? [c.getX(i), c.getY(i), c.getZ(i)] : [1, 1, 1], to); uv[(k * count + i) * 2] = level; } for (let i = 0; i < shape.index!.count; i += 1) index.push(shape.index!.getX(i) + k * count); });
   const made = new THREE.BufferGeometry(); made.setAttribute('position', new THREE.BufferAttribute(at, 3)); made.setAttribute('normal', new THREE.BufferAttribute(way, 3)); made.setAttribute('color', new THREE.BufferAttribute(hue1, 3)); made.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); made.setIndex(index); made.userData.kit = true; furry.set(shape, made); return made;
 }
-type Coats = Partial<Record<Paint, THREE.Material>> & { flat: THREE.Material; slab: THREE.Material };
+/** 四十景的粉墙和石活：1783 年园子正盛，年年粉刷，只留一点点水印。零件的顶点颜色里带着污渍和凹处的暗，这里压到很轻；本来就带颜色的照旧。 */
+const kept = ({ d, n }: Pair, wall: boolean) => coat(new THREE.MeshStandardMaterial({ roughness: wall ? .92 : .74, vertexColors: true, side: THREE.DoubleSide }), wall ? 'ymy-wash' : 'ymy-block', {
+  pixel: TRI, uniforms: { uD: { value: d }, uN: { value: n } },
+  paint: [
+    ['#include <color_fragment>', `vec3 wn = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 near, broad; float high, big; vec3 lean = mixN(wn, vWp, 1.35, near, high); mixN(wn, vWp + 3.7, 6.1, broad, big);
+      float top = max(vColor.r, max(vColor.g, vColor.b)); float hued = smoothstep(.36, .60, (top - min(vColor.r, min(vColor.g, vColor.b))) / max(top, .01)); float shut = mix(1.0, smoothstep(.05, .62, top), .42);
+      vec3 c = ${wall ? 'vec3(.70, .685, .645) * (.95 + .08 * big)' : 'mix(vec3(.52, .515, .485), near * (.62 + .5 * broad) * 1.1, .55)'} * shut; c *= 1.0 - .07 * smoothstep(.7, .05, vWp.y + (big - .5) * .6) * step(-.6, vWp.y); diffuseColor.rgb = mix(c, vColor.rgb, hued);`],
+    ['#include <normal_fragment_maps>', `normal = normalize(normal + (viewMatrix * vec4(lean, 0.0)).xyz * ${wall ? '.10' : '.30'});`],
+  ],
+});
+type Coats = Partial<Record<Paint, THREE.Material>> & { flat: THREE.Material; slab: THREE.Material; wash: THREE.Material; block: THREE.Material };
 let coats: Coats | null = null;
 /** 琉璃瓦：全城的瓦料子平着看会把太阳整片映白，这里做糙些，只留一点釉光；颜色还跟顶点走。 */
 const enamel = () => coat(new THREE.MeshStandardMaterial({ roughness: .86, vertexColors: true, side: THREE.DoubleSide }), 'ymy-pot', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float drip = fract(sin(floor(dot(vWp, vec3(3.1, 0.0, 3.1))) * 17.3) * 91.7); diffuseColor.rgb *= .74 + .30 * smoothstep(-.4, .9, normalize(vWn).y) + drip * .06; }']] });
-const ownCoats = (): Coats | null => { if (!ready) return null; if (!coats) { const stone = marble(ready.marble); coats = { lime: stone, stone, white: marble(ready.marble, true), needle: hedge(ready.hedge), pot: enamel(), flat: paved(ready.paving, false), slab: paved(ready.paving, true) }; } return coats; };
+const ownCoats = (): Coats | null => { if (!ready) return null; if (!coats) { const stone = marble(ready.marble); coats = { lime: stone, stone, white: marble(ready.marble, true), needle: hedge(ready.hedge), pot: enamel(), flat: paved(ready.paving, false), slab: paved(ready.paving, true), wash: kept(ready.marble, true), block: kept(ready.marble, false) }; } return coats; };
 
 // ---------- 线法山 ---------- 山顶平台半径 5.4 米、高 8 米（示意），坡上一圈圈小路。
 const HILL = { x: 144, z: 14, r: 27, top: 5.4, high: 8 };
