@@ -24,15 +24,17 @@ export const AIR = {
 const TONE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 export const useTone = (renderer: THREE.WebGLRenderer) => {
   const chunk = THREE.ShaderChunk as unknown as Record<string, string>;
-  if (chunk.tonemapping_pars_fragment.includes(TONE)) chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(TONE, `vec3 CustomToneMapping( vec3 color ) {
+  if (chunk.tonemapping_pars_fragment.includes(TONE)) chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(TONE, `float skyish = 0.0; /* 这一点有几成是天、雾、映着天的水 */
+  vec3 CustomToneMapping( vec3 color ) {
     if (toneMappingExposure < 0.0) { color = max(color, 0.0); return mix(pow((color + .055) / 1.055, vec3(2.4)), color / 12.92, vec3(lessThanEqual(color, vec3(.04045)))); } /* 画倒影：要原原本本的光，这里先反着算一遍，正好和后面转屏幕颜色那一步抵消 */
     const mat3 inset = mat3(vec3(0.856627153315983, 0.137318972929847, 0.11189821299995), vec3(0.0951212405381588, 0.761241990602591, 0.0767994186031903), vec3(0.0482516061458583, 0.101439036467562, 0.811302368396859));
     const mat3 outset = mat3(vec3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
     color *= toneMappingExposure; color = LINEAR_SRGB_TO_LINEAR_REC2020 * color; color = inset * color; color = max(color, 1e-10); color = log2(color); color = (color + 12.47393) / (4.026069 + 12.47393); color = clamp(color, 0.0, 1.0);
     vec3 x2 = color * color; vec3 x4 = x2 * x2; color = 15.5 * x4 * x2 - 40.14 * x4 * color + 31.96 * x4 - 6.868 * x2 * color + 0.4298 * x2 + 0.1191 * color - 0.00232;
-    color = pow(max(color, 0.0), vec3(1.38)); float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); float dark = step(2.2, toneMappingExposure); float k = (color.r - color.b) / max(l, .02); float warm = smoothstep(.10, .22, k) * smoothstep(-.10, .0, (color.r - color.g) / max(l, .02)); float blue = smoothstep(.15, .4, -k); color = mix(vec3(1.0), mix(vec3(.965, 1.0, 1.05), vec3(1.0), max(warm, blue)), dark) * l + (color - l) * mix(1.24, mix(mix(.5, 1.1, blue), 1.2, warm), dark); /* 夜里（曝光开得大）人眼在暗处分不清颜色，只剩青灰；灯火照亮的地方照旧是暖的。灯火一定是红不低于绿，亮绿的苗、树叶不能算 */
+    color = pow(max(color, 0.0), vec3(1.38)); float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); float dark = step(2.2, toneMappingExposure); float k = (color.r - color.b) / max(l, .02); float warm = smoothstep(.10, .22, k) * smoothstep(-.10, .0, (color.r - color.g) / max(l, .02)) * smoothstep(.02, .09, l); float blue = smoothstep(.15, .4, -k); color = mix(vec3(1.0), mix(vec3(.965, 1.0, 1.05), vec3(1.0), max(warm, blue)), dark) * l + (color - l) * mix(1.24, mix(mix(.5, 1.1, blue * (1.0 - (1.0 - skyish) * smoothstep(.28, .58, -k))), 1.2, warm), dark); /* 夜里（曝光开得大）人眼在暗处分不清颜色，只剩青灰；灯火照亮的地方照旧是暖的。灯火一定是红不低于绿，亮绿的苗、树叶不能算；很暗的红墙也不能算。天本来就蓝，照旧；很艳的蓝衣服、蓝琉璃不能跟着天算，不然像自己发光 */
     color = outset * color; color = pow(max(vec3(0.0), color), vec3(2.2)); color = LINEAR_REC2020_TO_LINEAR_SRGB * color; return clamp(color, 0.0, 1.0);
   }`);
+  const sky = THREE.ShaderLib.backgroundCube; if (!sky.fragmentShader.includes('skyish')) sky.fragmentShader = sky.fragmentShader.replace('#include <tonemapping_fragment>', '#ifdef TONE_MAPPING\n  skyish = 1.0;\n#endif\n#include <tonemapping_fragment>');
   renderer.toneMapping = THREE.CustomToneMapping;
 };
 /**
@@ -53,7 +55,11 @@ const AIR_PIXEL = `varying vec3 vWp; varying vec3 vWn; uniform float uTime; unif
 /** 算过光的地方换一套散光；fake 是原来按那张俯视图猜的墙根暗影，有真的就不要了。 */
 const airPixel = (lit = true) => (BAKE.on && lit ? `${AIR_PIXEL}\nconst float fake = 0.0;\n${BAKE_PIXEL}` : `${AIR_PIXEL}\nconst float fake = 1.0;\n`); const ambient = () => (BAKE.on ? BAKE_AMBIENT : AMBIENT); const kind = (name: string) => (BAKE.on ? `${name}+bake` : name);
 const MIST = `#include <opaque_fragment>
-  { float far = distance(vWp, cameraPosition); vec3 way = (vWp - cameraPosition) / far; float mist = 1.0 - exp(-far * uFog.x); mist = max(mist * mix(1.0, .55, clamp(way.y * 5.0, 0.0, 1.0)), smoothstep(uFog.y * .62, uFog.y * .97, far)); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(way), mist); }`;
+  { float far = distance(vWp, cameraPosition); vec3 way = (vWp - cameraPosition) / far; float mist = 1.0 - exp(-far * uFog.x); mist = max(mist * mix(1.0, .55, clamp(way.y * 5.0, 0.0, 1.0)), smoothstep(uFog.y * .62, uFog.y * .97, far)); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(way), mist);
+  #ifdef TONE_MAPPING
+    skyish = max(skyish, mist);
+  #endif
+  }`;
 const AMBIENT = `
   #if defined( RE_IndirectDiffuse )
     { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); iblIrradiance += PI * eaveOpen(vWp, wn) * skyLight(wn); }
