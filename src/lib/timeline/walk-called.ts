@@ -17,7 +17,7 @@ export const stillAsked = (asked: Asked, me: { x: number; z: number }) => (asked
 
 /** 好几处名胜的地界叠在一起时挑一处：正站在哪处的看点上就是哪处，不然挑最近的。 */
 export function frontOf(list: Sight[], x: number, z: number, all: boolean) {
-  const here = list.filter((item) => (item.exact || all) && item.away(x, z) <= 0); const gap = (item: Sight, p: 'stand' | 'at') => Math.hypot(item[p][0] - x, item[p][1] - z);
+  const gap = (item: Sight, p: 'stand' | 'at') => Math.hypot(item[p][0] - x, item[p][1] - z); const here = list.filter((item) => (item.exact || all || gap(item, 'stand') < 3.2) && item.away(x, z) <= 0); /* 桥没有写死站位，站到桥头也要写桥名，别写河名 */
   return here.filter((item) => gap(item, 'stand') < 3.2).sort((p, q) => gap(p, 'stand') - gap(q, 'stand') || gap(p, 'at') - gap(q, 'at'))[0] ?? here.sort((p, q) => gap(p, 'at') - gap(q, 'at'))[0];
 }
 
