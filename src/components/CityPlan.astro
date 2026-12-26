@@ -21,8 +21,9 @@ const [ruler, rule] = bw < 2000 ? [100, '100 米'] : [2000, '2 公里'];
   {zones.filter(({ zone }) => zone.back || (zone.kind === 'hill' && !zone.mute)).map(({ zone, i, ring }) => (
     <g class:list={['cp-zone', `is-${zone.kind}`]} data-spot={`z${i}`} data-keep={zone.keep ? '' : undefined} {...span(zone)}><path d={path(ring)} /></g>
   ))}
+  {city.waters?.map(({ ring, holes }) => <path class="cp-sheet" fill-rule="evenodd" d={[ring, ...holes].map((one) => path(one)).join('')} />)}
   {city.rivers.map((river, i) => (
-    <g class="cp-zone is-river" data-spot={`r${i}`} {...span(river)}><path d={path(river.points, false)} stroke-width={river.width} /></g>
+    <g class:list={['cp-zone', 'is-river', { 'is-line': city.waters }]} data-spot={`r${i}`} {...span(river)}><path d={path(river.points, false)} stroke-width={river.width} /></g>
   ))}
   {zones.filter(({ zone }) => !zone.back && (zone.kind !== 'hill' || zone.mute)).map(({ zone, i, ring }) => (
     <g class:list={['cp-zone', `is-${zone.kind}`]} data-spot={`z${i}`} data-keep={zone.keep ? '' : undefined} {...span(zone)}><path d={path(ring)} /></g>

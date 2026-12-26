@@ -71,6 +71,8 @@ export type City = {
   /** 城里的地面：外墙不是一整圈（分几段写）时才要，立体模型用。 */
   grounds?: Array<Span & { points: Point[] }>;
   rivers: CityRiver[];
+  /** 湖和水道连成的整片水面，当中是岛。有它时平面图照着画岸线，rivers 只当点得到的中线。 */
+  waters?: Array<{ ring: Point[]; holes: Point[][] }>;
   gates: CityGate[];
   axis?: Span & { name: string; points: [Point, Point]; label: Point };
   today?: { name: string; label: string; points: Point[]; at: Point };

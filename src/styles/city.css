@@ -77,6 +77,7 @@
 .cp-zone.is-hill path { fill: #cdc79a; stroke: #8f8a5c; stroke-width: 1; stroke-dasharray: 3 3; }
 .cp-zone.is-water path { fill: #b5d2dc; stroke: #6f9cab; stroke-width: 1; }
 .cp-zone.is-river path { fill: none; stroke: #a5c8d4; vector-effect: none; stroke-linejoin: round; }
+.cp-sheet { fill: #b5d2dc; pointer-events: none; } .cp-sheet ~ .cp-zone.is-water path { stroke: none; } /* 照着岸线画了整片水：中线只管点得到 */ .cp-zone.is-river.is-line path { stroke: transparent; } .cp-zone.is-river.is-line.is-on path { stroke: rgba(63, 122, 143, .35); }
 .cp-zone.is-new:not(.is-river) path { stroke: #a8322a; stroke-width: 3; }
 .cp-zone.is-ward.is-new path { stroke-width: 1.4; }
 .cp-zone.is-on:not(.is-river) path { stroke: #a8322a; stroke-width: 4; }
