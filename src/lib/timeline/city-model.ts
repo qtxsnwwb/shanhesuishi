@@ -117,6 +117,8 @@ export type City = {
     marks?: Mark[];
     /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
     climbs?: Climb[];
+    /** 什么季节的样子，不写是春天。现在只管柳条的颜色。 */
+    season?: 'summer';
     /** 点名胜落在哪、朝哪看：自动挑的地方看不全时写死在这里。坐标是地图上的米。 */
     views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number }>;
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */

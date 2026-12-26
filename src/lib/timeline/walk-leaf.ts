@@ -68,7 +68,9 @@ export const lightSwaps = (thin: string): Array<[string, string]> => [
 const FULL = (size: string) => `{ vec2 td = vMapUv * ${size}; float mip = leafMip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); /* 柳条细长，补多了会糊成一根带子 */ diffuseColor.a *= 1.0 + mip * (vMapUv.x > .667 ? .05 : .20); }`;
 /** 每棵树颜色略有深浅：按树根的位置定。 */
 /** 贴图是照着新叶拍的，偏艳：压暗一点、往灰绿靠。 */
-export const DULL = 'vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .87, .84); } /* 柳条（贴图上单占一条）是春天的嫩黄绿 */ vec3 spring(vec2 uv) { return mix(vec3(1.0), vec3(1.36, 1.30, .84), step(.6667, uv.x) * step(uv.x, .8330)); }';
+/** 柳条是不是盛夏的样子：0 是春天的嫩黄绿（各城都用），1 是夏天的绿。城数据里的 walk.season 定，搭街景时换。 */
+export const SUMMER = { value: 0 };
+export const DULL = 'uniform float uSummer; vec3 dull(vec3 c) { return mix(vec3(dot(c, vec3(.30, .60, .10))), c, .74) * vec3(.90, .87, .84); } /* 柳条（贴图上单占一条）是春天的嫩黄绿 */ vec3 spring(vec2 uv) { return mix(vec3(1.0), mix(vec3(1.36, 1.30, .84), vec3(.76, 1.02, .80), uSummer), step(.6667, uv.x) * step(uv.x, .8330)); }';
 export const TINT = 'vec3 treeTint(vec2 root) { float a = fract(sin(dot(floor(root * 4.0), vec2(12.9898, 78.233))) * 43758.5453), b = fract(a * 57.31); return vec3(.90 + .26 * b, .92 + .16 * a, .82 + .30 * (1.0 - b)); }';
 
 /** 按离镜头多远渐隐。band 是（从几米起出现、几米出全、几米起消失、几米没了）。 */
@@ -88,7 +90,7 @@ export const EDGE = (soft: string): [string, string] => ['#include <alphatest_fr
 /** 一片片枝叶。thin 透光多少。 */
 export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, sharp: boolean) {
   const material = coat(new THREE.MeshLambertMaterial({ map: leaf.map, alphaTest: .38, side: THREE.DoubleSide, vertexColors: true }), `spray${sharp ? '-soft' : ''}`, {
-    uniforms: { uBand: band, uShadeReach: reach }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; float leafMip = 0.0; ${SIEVE} ${DULL}`,
+    uniforms: { uBand: band, uShadeReach: reach, uSummer: SUMMER }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; float leafMip = 0.0; ${SIEVE} ${DULL}`,
     vertex: [...fadeVertex('color.g', true), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
     paint: [
       ['#include <map_fragment>', `{ /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
