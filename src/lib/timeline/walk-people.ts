@@ -30,11 +30,23 @@ export type Folk = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder' | 'fa
 const base = () => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
 const HAT_AT = new THREE.Matrix4().makeTranslation(0, 1.585, -0); const BIGGER = HAT_AT.clone().multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(HAT_AT.clone().invert());
 const shelf = new Map<string, Promise<Figure | null>>();
+/** 鼻翼到嘴角那道沟背着太阳，明暗在那里一刀切，斜着看像嘴边脏了一块灰。只把那一片的朝向往周围的平均上靠，明暗过渡就软了；五官的形状、位置一点不动。 */
+export function calm(face: THREE.BufferGeometry) {
+  const [at, turn] = [face.getAttribute('position'), face.getAttribute('normal')]; const ease = THREE.MathUtils.smoothstep; const near: number[] = []; const spots: Array<[number, number]> = [];
+  for (let i = 0; i < at.count; i += 1) {
+    const [x, y, z] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i)]; if (x < .085 && z > .02 && y > 1.47 && y < 1.62 && !(x < .022 && y > 1.543)) near.push(i);
+    const nose = (1 - ease(x, .017, .024)) * ease(y, 1.541, 1.547); const lips = (1 - ease(x, .018, .030)) * ease(y, 1.508, 1.518) * (1 - ease(y, 1.532, 1.542));
+    const k = (1 - ease(x, .044, .064)) * ease(z, .036, .056) * ease(y, 1.498, 1.520) * (1 - ease(y, 1.556, 1.590)) * (1 - nose) * (1 - .55 * lips); if (k > .01) spots.push([i, k * .88]);
+  }
+  const [mean, own] = [new THREE.Vector3(), new THREE.Vector3()]; const made = spots.map(([i, k]) => { mean.set(0, 0, 0); const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]; for (const j of near) { const far = (at.getX(j) - x) ** 2 + (at.getY(j) - y) ** 2 + (at.getZ(j) - z) ** 2; if (far < .0023) { const g = Math.exp(-far / .000512); mean.x += turn.getX(j) * g; mean.y += turn.getY(j) * g; mean.z += turn.getZ(j) * g; } } mean.normalize(); mean.y += .26; mean.normalize(); return own.set(turn.getX(i), turn.getY(i), turn.getZ(i)).normalize().multiplyScalar(1 - k).addScaledVector(mean, k).normalize().toArray(); });
+  spots.forEach(([i], n) => turn.setXYZ(i, ...(made[n] as [number, number, number]))); turn.needsUpdate = true;
+}
 /** 一个人（或一个头）：形状一个文件、颜色一张、凹凸和染色范围一张。只下载一次。 */
 export function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
     const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(`${base()}${name}_c.webp`), loader.loadAsync(`${base()}${name}_n.webp`)]); if (!kit) throw new Error(name);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
+    if (name.startsWith('heads/')) for (const part of ['face', 'face~mid', 'face~far']) if (kit.parts[part]) calm(kit.parts[part]);
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { name, kit, map, relief };
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
@@ -156,6 +168,12 @@ export function under(shape: THREE.BufferGeometry, hat?: THREE.BufferGeometry, g
   for (let i = 0; i < from.count; i += 1) { const [x, y, z] = [from.getX(i), from.getY(i), from.getZ(i)]; const j = Math.floor((y - low) / step); let room = 9; if (j >= 0 && j < m) for (let q = Math.max(0, j - 1); q <= Math.min(m - 1, j + 1); q += 1) for (const d of [-1, 0, 1]) room = Math.min(room, tight[q * n + ((turnOf(x, z) + d + n) % n)]); const r = Math.hypot(x, z - mid); const k = room < 9 && r > room - gap ? Math.max(.7, (room - gap) / r) : 1; to.set([x * k, y, mid + (z - mid) * k], i * 3); }
   const one = new THREE.BufferGeometry(); Object.entries(shape.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setAttribute('position', new THREE.BufferAttribute(to, 3)); one.setIndex(shape.index); return one;
 }
+/** 元朝的笠帽、姑姑冠是扣下来的，发髻、发环、簪子都在帽子里头：帽沿（高 base，前头比后头高 slope）以上的头发不画，免得从帽子上戳出来。 */
+export function inside(mane: THREE.BufferGeometry, base: number, slope: number): THREE.BufferGeometry {
+  const [at, index] = [mane.getAttribute('position'), mane.index!]; const keep: number[] = []; const over = (i: number) => at.getY(i) > base + slope * at.getZ(i);
+  for (let i = 0; i < index.count; i += 3) { const three = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (!three.every(over)) keep.push(...three); }
+  const one = new THREE.BufferGeometry(); Object.entries(mane.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setIndex(keep); return one;
+}
 /** 脖子根比有的领子还粗，皮肉会从后领上、领口边戳出来。照这件衣服的领子量一圈，把脖子收进里头；领子以上的不动。 */
 export function tuck(face: THREE.BufferGeometry, body: THREE.BufferGeometry): THREE.BufferGeometry {
   const [low, step, n, m, mid] = [1.36, .008, 36, 20, -.02]; const tight = new Float32Array(n * m).fill(9); const [cloth, index] = [body.getAttribute('position'), body.index!]; const [a, b, c, p] = [0, 1, 2, 3].map(() => new THREE.Vector3());
@@ -249,7 +267,7 @@ export function makeCrowd(cast: Cast, most: number) {
     const night = paint(ghost()); { const before = night.onBeforeCompile; night.onBeforeCompile = (shader, renderer) => { before.call(night, shader, renderer); shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${WALK_HEAD}`).replace(...WALK[1]); }; night.customProgramCacheKey = () => 'walk-ghost'; } const light = joined('~far');
     for (const far of ['', '~far']) { const suit = far ? light : joined(far); const room = far ? most : Math.min(10, most); const fine = far || '~mid'; heads.forEach((head, k) => {
       const gait = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4); gait.setUsage(THREE.DynamicDrawUsage); const meshes: THREE.InstancedMesh[] = []; const add = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const shape = copy(geometry); shape.setAttribute('gait', gait); const mesh = new THREE.InstancedMesh(shape, material, room); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); own.push(mesh, shape); meshes.push(mesh); return mesh; };
-      const dyed = add(suit, cloth); dyed.setColorAt(0, new THREE.Color(1, 1, 1)); const hat = kind === 'elder' || (kind === 'man' && cast.dress === 'yuan') /* 元朝笠帽的帽筒矮，发髻会从后头戳出来 */ ? body.kit.parts[`hat${far}`] : undefined; add(under(tuck(head.kit.parts[`face${fine}`], body.kit.parts.body), hat, .005), faces[k]); const long = manes[k].kit.parts[`mane${fine}`]; const strands = long && kind === 'consort' && cast.dress !== 'yuan' ? shorten(long) : long; if (strands) add(under(hem(strands, HATTED.includes(kind)), hat), mane); if (gear && !far && head.kit.parts['gear~mid']) add(head.kit.parts['gear~mid'], gear); const dark = far ? [] : [light, head.kit.parts['face~far'], manes[k].kit.parts['mane~far']].filter(Boolean).map((geometry) => { const shape = copy(geometry); shape.setAttribute('gait', gait); const mesh = new THREE.InstancedMesh(shape, night, 1); mesh.instanceMatrix = dyed.instanceMatrix; mesh.count = 0; mesh.frustumCulled = false; casters.add(mesh); own.push(shape); return mesh; }); rows.set(`${kind}|${k}|${far}`, { gait, meshes, dyed, dark, n: 0, room });
+      const dyed = add(suit, cloth); dyed.setColorAt(0, new THREE.Color(1, 1, 1)); const steppe = cast.dress !== 'yuan' ? undefined : kind === 'man' || kind === 'student' ? ([1.650, 0] as const) : kind === 'consort' ? ([1.628, .26] as const) : undefined; const hat = kind === 'elder' ? body.kit.parts[`hat${far}`] : undefined; add(under(tuck(head.kit.parts[`face${fine}`], body.kit.parts.body), hat, .005), faces[k]); const long = manes[k].kit.parts[`mane${fine}`]; const strands = long && kind === 'consort' && cast.dress !== 'yuan' ? shorten(long) : long && steppe ? inside(long, steppe[0], steppe[1]) : long; if (strands) add(under(hem(strands, HATTED.includes(kind)), hat), mane); if (gear && !far && !steppe && head.kit.parts['gear~mid']) add(head.kit.parts['gear~mid'], gear); const dark = far ? [] : [light, head.kit.parts['face~far'], manes[k].kit.parts['mane~far']].filter(Boolean).map((geometry) => { const shape = copy(geometry); shape.setAttribute('gait', gait); const mesh = new THREE.InstancedMesh(shape, night, 1); mesh.instanceMatrix = dyed.instanceMatrix; mesh.count = 0; mesh.frustumCulled = false; casters.add(mesh); own.push(shape); return mesh; }); rows.set(`${kind}|${k}|${far}`, { gait, meshes, dyed, dark, n: 0, room });
     }); }
   }
   const tint = new THREE.Color();

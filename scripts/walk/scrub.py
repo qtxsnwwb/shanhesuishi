@@ -374,6 +374,12 @@ def skirt(s):
         shade = light / np.median(light[cloth])
         plain = cloth & (np.abs(s.paint[..., :3] / np.maximum(light, 1)[..., None] - tone / (tone @ [.30, .59, .11])).max(2) < .07) & (shade > .70) & (shade < 1.3)
         s.spots(low & ~plain, plain, name, 900)
+        # 褶缝里剩下的一条条硬边死黑：提到柔和的暗度，深浅留给真的光
+        tags, many = np.unique(s.tag[cloth], return_counts=True)
+        piece, shade = cloth & (s.tag == tags[many.argmax()]), s.light() / np.median(light[cloth])
+        deep = piece & (shade < .84)
+        s.paint[deep, :3] = tone * (.84 - .12 * np.clip((.84 - shade[deep]) / .5, 0, 1))[:, None]
+        s.done.append(f'褶缝里的死黑 {deep.sum()}')
 
 
 def scarf(s):
