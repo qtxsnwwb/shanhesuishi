@@ -13,7 +13,7 @@ export const QING_AREAS: Record<string, Area | null | Array<Area | null>> = {
 
 export type QingRole = 'banner' | 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'maid' | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'player' | 'lama' | 'monk' | 'envoy';
 /** at 是米（和城市数据一样），faces 是脸朝哪边（0 朝南，转一圈是 2π）；many 是这一处站几个。why 是凭什么放在这里。 */
-export type QingSpot = { role: QingRole; at: Point; faces: number; many: number; why: string };
+export type QingSpot = { role: QingRole; at: Point; faces: number; many: number; why: string; /** 只在哪几步；不写就两步都有。 */ steps?: [number, number] };
 const spot = (role: QingRole, x: number, y: number, faces: number, many: number, why: string): QingSpot => ({ role, at: [x, y], faces, many, why });
 const [S, E, N, W] = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 export const QING_SPOTS: QingSpot[] = [
@@ -27,6 +27,8 @@ export const QING_SPOTS: QingSpot[] = [
   spot('lama', 5278, 468, E + .4, 2, '雍和宫，《日下旧闻考》卷二十；两人一起说话，示意'), spot('lama', 5366, 460, S + .6, 2, '同上'), spot('lama', 5260, 492, N, 1, '同上，朝着殿'), spot('monk', 5328, 2466, S, 3, '隆福寺，《日下旧闻考》卷四十五'), spot('scholar', 4940, 405, N, 4, '国子监，《日下旧闻考》卷六十六'), spot('missionary', 1540, 5245, S, 1, '宣武门内天主堂，《日下旧闻考》卷四十九'),
   spot('vendor', 3430, 5720, E, 2, '正阳门外棚房，《日下旧闻考》卷五十五'), spot('worker', 3480, 5780, W, 2, '同上'), spot('porter', 3463, 5830, N, 2, '同上'), spot('hanwoman', 3452, 6050, S, 2, '同上'),
   spot('hanwoman', 3445, 5905, W, 2, '前门大街铺子前，《日下旧闻考》卷五十五'), spot('scholar', 3482, 5935, E, 2, '同上'), spot('vendor', 3440, 5990, E, 1, '同上'), spot('bannerman', 3484, 6020, E, 2, '同上'), spot('porter', 3463, 6100, N, 2, '同上'), spot('hanwoman', 3484, 6260, E, 2, '同上'), spot('worker', 3442, 6300, W, 2, '同上'), spot('vendor', 3486, 6365, W, 1, '同上'),
+  // 东交民巷：使馆门口看门的，街上过路的。只有 1898 年这一步。
+  ...[spot('worker', 3990, 5126, S, 2, '俄国使馆的门房，示意'), spot('worker', 4722, 5126, S, 2, '法国使馆的门房，示意'), spot('worker', 4552, 5126, S, 1, '日本使馆的门房，示意'), spot('bannerman', 4180, 5160, E, 2, '内城住八旗，《日下旧闻考》卷三十七'), spot('bannerwoman', 4330, 5134, W, 2, '同上'), spot('porter', 4260, 5146, E, 1, '过路的，示意'), spot('vendor', 4420, 5162, N, 1, '过路的，示意'), spot('bannerman', 4850, 5158, W, 2, '内城住八旗，《日下旧闻考》卷三十七')].map((item): QingSpot => ({ ...item, steps: LATE })),
   spot('player', 3585, 5690, W, 2, '查楼戏园，《藤阴杂记》卷五'), spot('scholar', 2400, 5882, W, 4, '琉璃厂，《琉璃厂书肆记》'), spot('vendor', 2300, 5882, E, 3, '同上'),
 ];
 

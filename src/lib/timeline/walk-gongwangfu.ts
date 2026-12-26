@@ -29,6 +29,7 @@ export const GWF_MARKS: Mark[] = [
   // 中路
   place('影壁', 0, 200, Math.PI),
   place('一宫门', 0, 176, 0, known('宫门', `王府的正门，三间，门外一对石狮子，门扇上钉着金钉，横七竖九。${SEEN}`)),
+  place('下房七间', 58, 145.5), place('下房七间', -58, 145.5), place('下房七间', 57, 171.4, Math.PI), place('下房七间', -57, 171.4, Math.PI),
   place('二宫门', 0, 136, 0, known('二宫门', `进了大门的第二道门。间数没有查到，照五间画。${SEEN}`)),
   place('银安殿', 0, 92, 0, known('银安殿', `王府的正殿，五间，绿琉璃瓦，办大典礼才开。1921 年正月失火，连同东西配殿一起烧掉，今天看到的是重建的；这里画的是没烧以前，屋顶照重建时定的歇山顶。${SEEN}`, { high: 11, reach: 16 })),
   place('五间配殿', 19.6, 113, WEST), place('五间配殿', -19.6, 113, EAST),
@@ -93,16 +94,16 @@ const SIZES: City['sizes'] = [
 const NOTE = '照 1898 年农历四月初（阳历五月下旬）画，那时恭亲王奕訢还住在府里，四月初十他去世。树全绿了，海棠、牡丹的花期已过，荷还没开花，池里只有叶子。宅子原是和珅在乾隆末年盖的，1799 年抄家后给了庆郡王永璘，1851 年改赐奕訢。1921 年银安殿和东西配殿失火烧掉，今天看到的是重建的。花园里各处的名字，多见于奕訢次子载滢后来写的诗。墙、小院、厢房、树木和屋里的摆设是示意。';
 /** 府墙外头的胡同人家：五十来米见方一块，中间留出巷子。 */
 const HUTONG = { ...always, name: '街巷人家', text: '王府四周的胡同，是示意。', rough: true };
-const COLS = [-368, -310, -252, -194, -138, -80, -24, 32, 88, 144, 200, 256, 312, 368, 424]; const ROWS: Array<[z: number, deep: number]> = [[-454, 52], [-396, 52], [-338, 52], [-280, 52], [-222, 52], [-150, 52], [-92, 52], [-34, 52], [24, 52], [82, 52], [140, 34], [206, 30], [242, 30], [280, 50]];
-/** 什刹海（前海）的西南岸：照城里「积水潭」的岸线挪过来，和王府的远近一致。 */
-const LAKE: Point[] = [[-20, -700], [-90, -638], [82, -546], [254, -455], [400, -300], [523, -174], [600, 60], [700, 120], [900, 100], [900, -700]];
+const COLS = [-368, -310, -252, -194, -138, -80, -24, 32, 88, 144, 200, 256, 312, 368, 424]; const ROWS: Array<[z: number, deep: number]> = [[-454, 52], [-396, 52], [-338, 52], [-280, 52], [-222, 52], [-150, 52], [-92, 52], [-34, 52], [24, 52], [82, 52], [140, 34], [197, 32], [238, 32], [280, 50]];
+/** 什刹海：照城里「积水潭」那一圈岸线整个挪过来，和王府的远近一致，两岸都有。是示意。 */
+const LAKE: Point[] = [[-865, -1438], [-611, -1418], [-476, -1263], [-219, -1183], [169, -858], [506, -525], [880, -361], [842, 118], [681, 147], [523, -174], [254, -455], [-90, -638], [-347, -988], [-521, -1135], [-817, -1246]];
 const offShore = (x: number, z: number) => { let least = Infinity; for (let i = 1; i < LAKE.length; i += 1) { const [[a, b], [c, d]] = [LAKE[i - 1], LAKE[i]]; const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); least = Math.min(least, Math.hypot(a + (c - a) * t - x, b + (d - b) * t - z)); } return least; };
 const inLake = (x: number, z: number) => { let hit = false; LAKE.forEach(([xi, zi], i) => { const [xj, zj] = LAKE[(i + LAKE.length - 1) % LAKE.length]; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit; }); return hit; };
-const BLOCKS = { cols: COLS.map((x): Point => [x * SHRINK, 50 * SHRINK]), rows: ROWS.map(([z, deep]): Point => [z * SHRINK, deep * SHRINK]), skip: COLS.flatMap((x, i) => ROWS.flatMap(([z, deep], k) => { const [mx, mz] = [x + 25, z + deep / 2]; return (mx > -84 && mx < 84 && mz > -160 && mz < 200) || inLake(mx, mz) || offShore(mx, mz) < 46 ? [`${i},${k}`] : []; })) };
+const BLOCKS = { cols: COLS.map((x): Point => [x * SHRINK, 50 * SHRINK]), rows: ROWS.map(([z, deep]): Point => [z * SHRINK, deep * SHRINK]), skip: COLS.flatMap((x, i) => ROWS.flatMap(([z, deep], k) => { const [mx, mz] = [x + 25, z + deep / 2]; return (mx > -84 && mx < 84 && mz > -160 && mz < 200) || (mx > -30 && mx < 30 && mz < 220 && mz > 0) || inLake(mx, mz) || offShore(mx, mz) < 46 ? [`${i},${k}`] : []; })) };
 const EDGE = [-380, -470, 484, 340] as const;
 const TOWN: City = {
   name: GWF, order: 98, short: '恭王府', title: '恭王府', dynasties: ['清'], places: ['北京'], lead: '从宫门外的街上走进去，过了三进院子，再穿过后罩楼到花园。',
-  box: [EDGE[0], EDGE[1], EDGE[2] - EDGE[0], EDGE[3] - EDGE[1]].map((v) => v * SHRINK) as [number, number, number, number], zones: [...WATERS, { ...always, name: '什刹海', kind: 'water', smooth: true, quiet: true, poly: far(LAKE), text: '王府东北边不远就是什刹海的前海。岸线照城里那张图挪过来，是示意。' }], walls: [], gates: [], rivers: [],
+  box: [EDGE[0], EDGE[1], EDGE[2] - EDGE[0], EDGE[3] - EDGE[1]].map((v) => v * SHRINK) as [number, number, number, number], zones: [...WATERS, { ...always, name: '什刹海', kind: 'water', smooth: true, quiet: true, poly: far(LAKE), text: '王府东北边不远就是什刹海，窄长的一条水，从西北斜到东南。岸线照城里那张图挪过来，两岸的土堤和柳树是示意。' }], walls: [], gates: [], rivers: [],
   grids: [{ ...HUTONG, ...BLOCKS }],
   steps: [{ time: '1898 年', title: '恭亲王奕訢的王府', text: NOTE }],
   walk: { show: 0, start: far([[0, 192.5]])[0], look: 180, steps: ['奕訢还住在这里'], streets: 'open', shops: 0, dress: 'qing', palace: 'brick', avenue: { half: 3, trees: false, ditch: false }, night: ['qing'], notes: {}, marks: GWF_MARKS, clean: [{ ...always, rect: [-78 * SHRINK, -156 * SHRINK, 156 * SHRINK, 340 * SHRINK] }],
@@ -116,7 +117,7 @@ export const isGongwangfu = (city: Pick<City, 'name'>) => city.name === GWF;
 
 /** 树：府里的院子种海棠、槐树，花园里松柏、榆树、柳树。位置是示意。 */
 const TREES: Array<[kind: 'broad' | 'willow' | 'pine', x: number, z: number, size: number]> = [
-  ['broad', -14, 163, 1.05], ['broad', 14, 163, 1.05], ['broad', -48, 158, 1.1], ['broad', 48, 158, 1.1], ['broad', -66, 148, .95], ['broad', 66, 148, .95], ['broad', -30, 150, .9], ['broad', 30, 150, .9],
+  ['broad', -14, 163, 1.05], ['broad', 14, 163, 1.05], ['broad', -48, 158, 1.1], ['broad', 48, 158, 1.1], ['broad', -71, 158, .95], ['broad', 71, 158, .95], ['broad', -30, 150, .9], ['broad', 30, 150, .9],
   ['pine', -14.5, 128, .72], ['pine', 14.5, 128, .72], ['broad', -9, 58, .62], ['broad', 9, 58, .62], ['broad', 43, 54, .58], ['broad', 60, 54, .58], ['broad', -43, 57, .6], ['broad', -60, 57, .6], ['broad', -43, 104, .62], ['broad', -60, 104, .62], ['broad', -51, 126, .7], ['broad', 45, 126, .7],
   ['broad', -17, -29, .75], ['broad', 22, -28.6, .75], ['broad', -16.5, -38, .8], ['broad', 16.5, -38, .8], ['pine', -26, -68, .9], ['pine', 26, -68, .9], ['pine', -14, -104, .85], ['pine', 14, -104, .85], ['pine', -27, -106, .8], ['pine', 27, -106, .8],
   ['pine', -20, -142, .9], ['broad', -8, -146, .9], ['pine', 6, -143, .95], ['broad', 20, -146, .9], ['broad', 60, -26, .7], ['broad', 72, -30, .8], ['broad', 38, -52, .75], ['pine', 36, -106, .8], ['broad', 72, -72, .85], ['broad', 38, -122, .9], ['pine', 54, -130, .9], ['broad', 70, -126, .9],
@@ -125,11 +126,11 @@ const TREES: Array<[kind: 'broad' | 'willow' | 'pine', x: number, z: number, siz
 /** 池里的荷叶：靠边几丛，当中留出水面。四月初只有叶子。 */
 const PADS: Array<[x: number, z: number, size: number]> = [[-8.6, -33, .62], [8.4, -33.2, .62], [2.8, -39.6, .55], [-67.5, -78, 1.05], [-63.6, -79, .9], [-68, -72.6, .9], [-46.5, -78.4, 1], [-46.8, -73.6, .85], [-67.6, -48.6, .95], [-63.4, -47.6, .8]];
 const ring = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-/** 踩秃的地方：府墙外一圈街巷；花园里的方砖路，和零件「园路」是同一份数。 */
-const STREETS = [ring(EDGE[0], 176, EDGE[2], EDGE[3]), ring(EDGE[0], EDGE[1], -79, 176), ring(79, EDGE[1], EDGE[2], 176), ring(-79, EDGE[1], 79, -157)];
-const PATHS = ([[0, -18, 3, 14], [0, -47, 34, 6], [0, -73, 22, 8], [0, -112, 30, 10], [54, -26, 3, 28], [54, -42, 22, 3], [54, -65, 24, 9], [-55, -28, 3, 16], [-55, -99, 26, 5], [15.6, -25.5, 28.2, 1.8], [-15.6, -25.5, 28.2, 1.8], [17.8, -46, 3, 14], [-17.8, -46, 3, 14], [66.6, -54, 3, 14], [54, -70, 24, 3], [-40, -30.5, 14, 2]] as const).map(([x, z, w, d]) => ring(x - w / 2, z - d / 2, x + w / 2, z + d / 2));
 /** 池沿石板底下不长草：照水边往外让一米多。 */
 const swell = (points: Point[], by: number): Point[] => { const [cx, cz] = ringCenter(points); const turn = Math.sign(points.reduce((sum, [x, z], i) => { const [a, b] = points[(i + 1) % points.length]; return sum + x * b - a * z; }, 0)); return points.map(([x, z], i) => { const [[a, b], [c, d]] = [points[(i + points.length - 1) % points.length], points[(i + 1) % points.length]]; const long = Math.hypot(c - a, d - b) || 1; const out: Point = [x + ((d - b) / long) * turn * by, z - ((c - a) / long) * turn * by]; return Number.isFinite(out[0]) ? out : [cx, cz]; }); };
+/** 踩秃的地方：府墙外一圈街巷；花园里的方砖路，和零件「园路」是同一份数。 */
+const STREETS = [swell(LAKE, 8), ring(EDGE[0], 176, EDGE[2], EDGE[3]), ring(EDGE[0], EDGE[1], -79, 176), ring(79, EDGE[1], EDGE[2], 176), ring(-79, EDGE[1], 79, -157)];
+const PATHS = ([[0, -18, 3, 14], [0, -47, 34, 6], [0, -73, 22, 8], [0, -112, 30, 10], [54, -26, 3, 28], [54, -42, 22, 3], [54, -65, 24, 9], [-55, -28, 3, 16], [-55, -99, 26, 5], [15.6, -25.5, 28.2, 1.8], [-15.6, -25.5, 28.2, 1.8], [17.8, -46, 3, 14], [-17.8, -46, 3, 14], [66.6, -54, 3, 14], [54, -70, 24, 3], [-40, -30.5, 14, 2]] as const).map(([x, z, w, d]) => ring(x - w / 2, z - d / 2, x + w / 2, z + d / 2));
 export const RIMS = [swell(smoothRing(far(BAT)).map(([x, z]): Point => [x / SHRINK, z / SHRINK]), 1.5), ring(-72.3, -83.3, -41.7, -43.7)];
 /** 花园有人打理：路边、房前的草剪得矮，土山脚下和靠墙的树底下留得长些。写给草的着色器，0 是剪过的，1 是由着它长。 */
 export const MOWN = 'max(max(smoothstep(68.0, 74.0, abs(at.x)), 1.0 - smoothstep(-146.0, -138.0, at.y)), smoothstep(-19.0, -16.0, at.y))';
@@ -140,7 +141,7 @@ export function buildGongwangfu(rich?: Rich): WalkWorld {
   const own: THREE.BufferGeometry[] = [];
   const world = buildWorld(TOWN, 0, rich, ({ blocks, group, paints, plot }) => {
     const plate = (points: Point[], y: number, paint: THREE.Material) => { const geometry = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2); const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) / 22, uv.getY(i) / 22); own.push(geometry); const mesh = new THREE.Mesh(geometry, paint); mesh.position.y = y; mesh.receiveShadow = true; group.add(mesh); };
-    plate(ring(-700, -700, 700, 700), -.05, paints.grass); plate(ring(...EDGE), -.012, paints.ground); plate(ring(-78, -156, 78, -10), -.008, paints.grass);
+    plate(ring(-1500, -1900, 1500, 1200), -.05, paints.grass); plate(ring(...EDGE), -.012, paints.ground); plate(ring(-78, -156, 78, -10), -.008, paints.grass);
     TREES.forEach(([kind, x, z, size]) => { const luck = luckAt(x, z, 3); if (setTree(plot(x, z), kind, luck, x, 0, z, luck * 6.28, size)) blocks.add(x, z, .5, .5, 3); });
     EARTH.forEach(([x0, z0, x1, z1, wide, high], n) => { const long = Math.hypot(x1 - x0, z1 - z0); for (let s = 3.5; s < long - 2; s += 5.5) { const luck = luckAt(s, n, 5); const [x, z] = [x0 + ((x1 - x0) * s) / long + (luck - .5) * wide * .3, z0 + ((z1 - z0) * s) / long + (luckAt(n, s, 7) - .5) * wide * .3]; const size = .6 + luck * .35; if (setTree(plot(x, z), luck < .45 ? 'pine' : 'broad', luck, x, high * .7, z, luck * 6.28, size)) blocks.add(x, z, .5, .5, 5); } });
     VINE.forEach(([x, z]) => { const k = .95 + luckAt(x, z) * .3; setProp(plot(x, z), 'bush1', put3(x, 2.72, z, luckAt(z, x) * 6.28, k * 1.25, k * .55, k * 1.25)); });
