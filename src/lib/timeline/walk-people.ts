@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dress } from './city-model';
-import { FLESH, PART, stuffOf, weave, TINGE } from './walk-cloth';
+import { FLESH, PART, RIM, stuffOf, weave, TINGE } from './walk-cloth';
 import { loadKit, type Kit } from './walk-kit';
 import type { Court } from './walk-precinct';
 import { loadQing, makeQingCrowd, restQing, type QingSet } from './walk-people-qing';
@@ -96,7 +96,7 @@ function skinOf(figureOf: Figure, name: string, extra: Extra = {}, dye = 0xfffff
   const material = new THREE.MeshStandardMaterial({ map: figureOf.map, normalMap: figureOf.relief, roughness: .82, side: THREE.DoubleSide });
   const tone: Array<[string, string]> = extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= vTone;']] : [];
   const cloth = weave(stuffOf(figureOf.name));
-  return coat(material, `folk-${name}`, { head: `${cloth.head}${extra.head ?? ''}`, vertex: [cloth.vertex, YIELD, ...(extra.vertex ?? [])], pixel: `#define FOLK_SELF\n${cloth.pixel}${TINGE}\nuniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { ...cloth.uniforms, uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', `${DYE}\n${cloth.dye}`], NO_TINT, cloth.gloss, cloth.soft, ['#include <normal_fragment_maps>', `${RELIEF}\n${cloth.relief}`], ...tone] });
+  return coat(material, `folk-${name}`, { head: `${cloth.head}${extra.head ?? ''}`, vertex: [cloth.vertex, YIELD, ...(extra.vertex ?? [])], pixel: `#define FOLK_SELF\n${cloth.pixel}${TINGE}\nuniform vec3 uDye, uSkin; uniform float uSkinOn;${extra.tone ? ' varying float vTone;' : ''}`, uniforms: { ...cloth.uniforms, uDye: { value: new THREE.Color(dye) }, uSkin: { value: skin ?? new THREE.Color(1, 1, 1) }, uSkinOn: { value: skin ? 1 : 0 } }, paint: [['#include <map_fragment>', `${DYE}\n${cloth.dye}`], NO_TINT, cloth.gloss, cloth.soft, ['#include <normal_fragment_maps>', `${RELIEF}\n${cloth.relief}`], cloth.rim, ...tone] });
 }
 /** 脸：明暗存在点上；第二张图的蓝色格记着哪里湿润（眼珠、嘴唇），那里亮一些。 */
 const INK = 0x65594f; const WET: [string, string] = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .14, texture2D(normalMap, vNormalMapUv).b);'];
@@ -115,7 +115,7 @@ const SOLID: [string, string] = ['#include <color_fragment>', 'diffuseColor.rgb 
 const FACE_US: [string, string] = ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;'];
 // 大屏画面有抗锯齿，发梢按透明程度占几个采样点，边上是软的；画布的透明度不能动，不然发梢会透出网页底色。小屏没有抗锯齿，还是一刀切
 const FEATHER = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const; const SOFTEN: [string, string] = [LASH[0], `${LASH[1]}\ndiffuseColor.a = smoothstep(.12, .62, diffuseColor.a); if (diffuseColor.a < .03) discard;`];
-export const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => { const soft = !matchMedia('(max-width: 760px), (max-height: 480px)').matches; return coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, side: THREE.DoubleSide, ...(soft ? FEATHER : { alphaTest: .34 }) }), `mane-${name}${soft ? '-soft' : ''}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [soft ? SOFTEN : LASH, SOLID, FACE_US] }); };
+export const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => { const soft = !matchMedia('(max-width: 760px), (max-height: 480px)').matches; return coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, side: THREE.DoubleSide, ...(soft ? FEATHER : { alphaTest: .34 }) }), `mane-${name}${soft ? '-soft' : ''}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [soft ? SOFTEN : LASH, SOLID, FACE_US, RIM(.28)] }); };
 /** 贴着头皮的那层底发是按网格剪出来的，边上一格一格像锯齿。认出这一层（贴图坐标都在密的那格当中一小块），把靠边的点挪到发梢那一段，让它自己收尖，和底下画的头发接上。
  *  bare：戴帽子的人不要刘海和鬓角那几缕，帽檐底下只留贴头的头发。 */
 export function hem(mane: THREE.BufferGeometry, bare = false): THREE.BufferGeometry {

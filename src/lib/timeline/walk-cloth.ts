@@ -33,6 +33,10 @@ const DYE = `{ float mark = texture2D(normalMap, vNormalMapUv).b; vec3 step3 = f
       diffuseColor.rgb *= 1.0 + tone * clothOn; /* 金线压在底色上，带一点底色，不是贴上去的白点 */ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .37, .115) * (.55 + .9 * dot(diffuseColor.rgb, vec3(.333))) + diffuseColor.rgb * .22, clothGold * .72); } }`;
 const GLOSS: Paint = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, uSilk > 1.5 ? .50 - .14 * clothGold : uSilk > .5 ? .58 - .03 * clothMotif : uSilk > -.5 ? .96 : roughness, clothOn);'];
 /** 布面有绒、会透一点光，明暗交界处是慢慢过渡的；照硬面算，太阳从侧面来时胸口会劈出一条直线。 */
+/** 夜里的人：衣服压暗一点，和月光下的地面相称；头发、帽子、肩头背着眼睛的边上有一线天光和月光，不然黑头发融进夜色，远看像没有头。白天这两句都不起作用。 */
+const NIGHT = '(1.0 - smoothstep(.7, 1.9, dot(uSunTint, vec3(.33))))';
+export const DUSKY = `diffuseColor.rgb *= 1.0 - .40 * ${NIGHT};`;
+export const RIM = (k: number): Paint => ['#include <opaque_fragment>', `{ float dim = ${NIGHT}; if (dim > .01) { float turn = 1.0 - min(1.0, abs(dot(normal, normalize(vViewPosition)))); vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += dim * ${k.toFixed(3)} * (.10 + turn * turn) * (.45 + .55 * max(0.0, wn.y)) * (skyLight(wn) + uSunTint * .20 * max(0.0, dot(wn, uSun) * .7 + .3)); } }\n#include <opaque_fragment>`];
 const HARD = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
 /** 反光还照硬面算：背着光的地方本来没有反光，跟着放宽会冒出一片刺白。绸子的反光带着绸子自己的颜色，也收着些，不然太阳一照，深色衣服的肩头就是一片白斑。 */
 const SHEEN = 'mix( vec3( 1.0 ), ( .30 + .70 * material.diffuseColor / max( max( material.diffuseColor.r, material.diffuseColor.g ), max( material.diffuseColor.b, .02 ) ) ) * .85, clothOn * step( .5, uSilk ) * step( uSilk, 1.5 ) )';
@@ -43,4 +47,4 @@ const RELIEF = `{ vec3 eye = normalize(vViewPosition); normal = normalize(normal
   if (clothOn > .01 && uSilk > -.5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(clothHigh), dFdy(clothHigh)) * clothOn; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
     float rim = pow(1.0 - min(1.0, abs(dot(normal, normalize(vViewPosition)))), 2.5); diffuseColor.rgb += clothOn * rim * (uSilk > .5 ? .32 : uSilk > -.5 ? .10 : .0) * (diffuseColor.rgb + .05); }`;
 /** each：一张材质给许多人穿，料子记在每个人身上（着色器里现成的 vSilk），不用统一的 uSilk。 */
-export const weave = (stuff: Stuff, each = false) => ({ head: 'varying vec3 vThread, vWarp;\n', pixel: each ? PIXEL.replace('uniform float uSilk;', 'varying float vSilk;\n#define uSilk vSilk\n') : PIXEL, dye: DYE, relief: RELIEF, gloss: GLOSS, soft: SOFT, vertex: ['#include <uv_vertex>', '#include <uv_vertex>\nvThread = position; vWarp = normal;'] as Paint, uniforms: { /** 1 绸，0 麻，-1 素面（量快慢时对比用）。 */ uSilk: { value: WEAVES[stuff] } } });
+export const weave = (stuff: Stuff, each = false) => ({ head: 'varying vec3 vThread, vWarp;\n', pixel: each ? PIXEL.replace('uniform float uSilk;', 'varying float vSilk;\n#define uSilk vSilk\n') : PIXEL, dye: DYE, relief: `${DUSKY}\n${RELIEF}`, rim: RIM(.16), gloss: GLOSS, soft: SOFT, vertex: ['#include <uv_vertex>', '#include <uv_vertex>\nvThread = position; vWarp = normal;'] as Paint, uniforms: { /** 1 绸，0 麻，-1 素面（量快慢时对比用）。 */ uSilk: { value: WEAVES[stuff] } } });

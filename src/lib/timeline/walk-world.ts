@@ -1,4 +1,5 @@
 /** 走进城里：按城的数据把一整座城摆出来。每一片（一个坊、一座宫、一段墙）一块，走远了不画。 */
+import { rimOf, type Deck } from './walk-edge';
 import { STREET } from './walk-skin';
 import { courtsOf } from './walk-courts';
 import * as THREE from 'three';
@@ -56,6 +57,7 @@ export type WalkWorld = { /** 每棵树的枝叶占多大、庄稼地、踩秃�
   pass: (x0: number, z0: number, x1: number, z1: number, feet: number) => boolean;
   /** 从这里一步到那里，会不会撞上石台的边（要走台阶）。 */
   climb: (x0: number, z0: number, x1: number, z1: number, /** 跳起来时脚有多高：够高就能翻过栏杆。 */ feet?: number) => boolean;
+  /** 这一步是不是往石台、台阶、桥栏杆边上凑得太近了。 */ brush?: (x0: number, z0: number, x1: number, z1: number, feet?: number) => boolean; /** 石台和台阶，检查用。 */ terraces?: Deck[];
   /** 走近了能进去的房子。 */
   rooms: Rooms; /** 能登的塔。 */ towers: Array<Tower & { name: string; text: string }>;
   /** 铺子门口：位置和朝向。 */
@@ -423,7 +425,6 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   /** 台基前后的台阶。 */
   const stairs = (chunk: Chunk, f: Frame, lx: number, lz: number, w: number, d: number, high: number) => { for (const s of [1, -1]) for (const side of era === 'song' || era === 'ming' ? [1, 0, -1] : [1, -1]) { for (let q = 0; q < 7; q += 1) chunk.weld('stone', boxOf(3.4, (high * (7 - q)) / 7, .45, 4), place(...lift(f.at(lx + side * w * .22, lz + s * (d / 2 + 2.1 + q * .45))), f.turn)); treads(...f.at(lx + side * w * .22, lz + s * (d / 2 + 1.875)), f.turn + (s > 0 ? 0 : Math.PI), 3.4, 3.15, 0, high, 7); blocks.add(...f.at(lx + side * w * .22, lz + s * (d / 2 + 3.45)), 3.4, 3.2, high, f.turn + (s > 0 ? 0 : Math.PI), 0, true); } };
   /** 石台：一层层往里收，四边有栏杆，走台阶上去。 */
-  type Deck = { x0: number; z0: number; x1: number; z1: number; y: number; ramp?: 'n' | 's' };
   const planned = (live: Live, plan: PalacePlan) => {
     const { ring } = live; const rail = 1.05; let chunk = fresh();
     /** 御路石：台阶正中一块斜铺的大石，两边镶条石。走在上面和走台阶一样高低。 */
@@ -798,6 +799,8 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const floors = [...live, ...(live.length ? [] : cells.map((cell): Point[] => [[cell.x, cell.y], [cell.x + cell.w, cell.y], [cell.x + cell.w, cell.y + cell.h], [cell.x, cell.y + cell.h]]))];
   const height = (x: number, z: number) => { const bridge = onBridge(x, z); if (!bridge) return Math.max(slope(x, z), deckAt(x, z)); const l = (x - bridge.x) * Math.cos(bridge.turn) - (z - bridge.z) * Math.sin(bridge.turn); return deck(bridge, l); };
   const climb: WalkWorld['climb'] = (x0, z0, x1, z1, feet) => { if (!decks.length) return true; const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .25)); let last = deckAt(x0, z0); for (let i = 1; i <= n; i += 1) { const now = deckAt(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (Math.abs(now - last) > .45 && !(feet !== undefined && feet > Math.max(now, last) + .7)) return false; last = now; } return true; };
+  /** 往石台、台阶边上凑（walk-edge.ts）；在桥上往栏杆边上凑。已经挨着的不推开。 */
+  const rim = rimOf(decks); const brush: NonNullable<WalkWorld['brush']> = (x0, z0, x1, z1, feet) => { if (rim(x0, z0, x1, z1, feet)) return true; const bridge = bridges.length ? onBridge(x1, z1) : undefined; if (!bridge || onBridge(x0, z0) !== bridge || (feet !== undefined && Math.abs(feet - height(x1, z1)) > .6)) return false; const [c, s] = [Math.cos(bridge.turn), Math.sin(bridge.turn)]; const off = (x: number, z: number) => Math.abs((x - bridge.x) * s + (z - bridge.z) * c); return off(x1, z1) > bridge.wide / 2 - .55 && off(x1, z1) > off(x0, z0) + 1e-6; };
   const water = (x: number, z: number) => inWater(x, z) || rivers.some(({ line, half, box }) => inBox(box, x, z) && lineGap(line, x, z) < half);
   fine?.shore(water);
   /** 河边那道石岸：高出地面一截，人踩在上面。 */
@@ -809,13 +812,13 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     crowns, trees: rich ? crownsNow() : [], acres: rich ? acresNow() : [], paths: [...trodden, ...(other?.bare ?? [])],
     group, blocks, signs: [...signs.list, ...stood], runs, bridges, rooms, towers, fronts, lamps, flames, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
     stalls, drivers, left: leftOf(city, step), area: remember((x, z) => zoned(x, z) ?? (other ? null : !floors.some((ring) => inRing(ring, x, z)) ? 'country' : rivers.some(({ line, half, box }) => half > 2 && inBox(box, x, z, 12) && lineGap(line, x, z) < half + 10) ? 'dock' : null)), streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
-    wet: (x, z) => !onBridge(x, z) && water(x, z), water, height, climb,
+    wet: (x, z) => !onBridge(x, z) && water(x, z), water, height, climb, brush, terraces: decks,
     ground: (x, z, feet) => (beneath(x, z, feet) ? 0 : Math.max(height(x, z), curb(x, z))),
     ways: climbs, above: (x, z, feet) => (beneath(x, z, feet) ? height(x, z) - .35 : Infinity),
     plank: (x, y, z) => bridges.length > 0 && Boolean(onBridge(x, z)) && Math.abs(y - height(x, z) + .1) < .45,
     afloat: (x, z, feet) => feet < .3 && water(x, z) && (!onBridge(x, z) || beneath(x, z, feet)),
     pass: (x0, z0, x1, z1, feet) => {
-      if (!climb(x0, z0, x1, z1, feet)) return false; const [from, to] = [onBridge(x0, z0), onBridge(x1, z1)];
+      if (!climb(x0, z0, x1, z1, feet) || brush(x0, z0, x1, z1, feet)) return false; const [from, to] = [onBridge(x0, z0), onBridge(x1, z1)];
       if (to && !beneath(x1, z1, feet) && height(x1, z1) - feet > .6) return false; // 不能从旁边、从水里一下子站到桥面上
       if (from && !to && water(x1, z1)) { const top = height(x0, z0); return feet < top - STEP || feet > top + .7; } // 桥上有栏杆，跳起来才翻得过去
       return true;
