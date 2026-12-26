@@ -192,6 +192,23 @@ class Sheet:
         axis = np.linalg.svd(p - mid)[2][2]
         return ring, mid, axis if axis[1] > 0 else -axis
 
+    def crumbs(self, spot, by, say):
+        """针尖大的面，在贴图上占不满一格，平常数不到它，颜色就从隔壁漏过来，成一个个白点。spot(点, 是不是衣服那一块) 圈范围，都填成 by 的颜色。"""
+        q, size = self.q, self.on.shape[0]
+        tri = q['index'][spot(q['position'], self.piece == self.main)[q['index']].all(1)]
+        w = np.random.RandomState(1).dirichlet((.6, .6, .6), 80)
+        uv = np.einsum('kj,tjc->tkc', w, q['uv'][tri])
+        r, c = np.clip(((1 - uv[..., 1]) * size).astype(int), 0, size - 1), np.clip((uv[..., 0] * size).astype(int), 0, size - 1)
+        lone = np.zeros_like(self.on)
+        lone[r, c] = True
+        for _ in range(3):  # 存成 webp 会跟隔壁几格混色，周围空着的也一起填上
+            lone |= np.roll(lone, 1, 0) | np.roll(lone, -1, 0) | np.roll(lone, 1, 1) | np.roll(lone, -1, 1)
+        lone &= ~self.on & ~self.others
+        for a in (self.paint, self.bump):
+            a[lone] = np.median(a[by & self.on], 0)
+        self.others |= lone  # 存的时候当成有主的
+        self.done.append(f'{say} {lone.sum()}')
+
     def bracer(self, say):
         """护腕上沿和袖子交界的毛边：按位置重画一条齐的。"""
         for side in (1, -1):
@@ -204,8 +221,12 @@ class Sheet:
             edge = steps[next(i for i, b in enumerate(blue) if b > 165)]
             self.fill(sleeve(edge - .001, edge + .011), sleeve(edge + .013, edge + .035), say)
             self.fill(sleeve(edge - .012, edge - .001), sleeve(edge - .034, edge - .014), say)
-            fold = arm * np.clip((.0050 - np.abs(up - edge)) / .0016, 0, 1)  # 压一道暗线：两种布挨着，贴图缩小时当中会混出一圈发白的毛刺
-            self.paint[..., :3] *= 1 - fold[..., None] * .72
+            # 交界按位置重画：颜色和「能不能染」两样一起从护腕慢慢过到袖子，过渡一样宽，就没有白边黑边，也没有锯齿
+            how = (np.clip((edge - up) / .0060 + .5, 0, 1) * (arm & (np.abs(up - edge) < .010)))[..., None]
+            zone = (arm & (np.abs(up - edge) < .010))[..., None]
+            cloth, hide = (np.concatenate([np.median(a[sleeve(edge + lo, edge + hi)], 0) for a in (self.paint[..., :3], self.bump)]) for lo, hi in ((.013, .035), (-.034, -.014)))
+            self.paint[..., :3] = np.where(zone, cloth[:3] * (1 - how) + hide[:3] * how, self.paint[..., :3])
+            self.bump = np.where(zone, cloth[3:] * (1 - how) + hide[3:] * how, self.bump)
 
     def cuffs(self, lines, clean, say):
         """袖口：从袖口那一圈量起往上 clean 米擦成主色，再画 lines（起、止、颜色、是不是副色）。"""
@@ -306,8 +327,13 @@ def shoulders(s):
     arm = s.coat & np.isin(s.bone, (3, 4, 5, 6)) & (s.bump[..., 2] > 170)
     clean = arm & (s.light() > np.median(s.light()[arm]) * .84)
     s.spots(arm & ~clean, clean, '袖子上的暗块')
+    pit = s.coat & (np.abs(s.x) > .138) & (np.abs(s.x) < .185) & (s.y > 1.29) & (s.y < 1.37) & (np.abs(s.z) > .040)
+    s.twice(lambda: s.even(pit, '肩窝蹭的黑', .14, 0, False))
     top = (np.abs(s.x) > .150) & (s.y > 1.33) & (s.y < 1.43) & (np.abs(s.z) < .04)
     s.fill(top & ~s.coat, top & s.coat, '甲片从肩头顶出来的角')  # 染成袖子的颜色
+    s.bump[top & s.on] = np.median(s.bump[clean], 0)
+    s.paint[top & s.on & ~s.coat, :3] = 208  # 这几个小角的染色格存盘后会淡掉一些，底色压暗，免得发白
+    s.crumbs(lambda p, own: (p[:, 1] > 1.27) & (p[:, 1] < 1.44) & np.where(own, (np.abs(p[:, 0]) > .13) & (np.abs(p[:, 2]) < .075), (np.abs(p[:, 0]) > .149) & (p[:, 1] > 1.33) & (np.abs(p[:, 2]) < .042)), clean, '肩上的白点')
     s.bracer('护腕上沿')
 
 

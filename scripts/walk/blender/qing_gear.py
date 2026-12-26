@@ -73,21 +73,51 @@ def knob(z, rgb, dye, size=1., foot=True):
 
 
 # ---------- 帽子 ----------
-def nuan(fur=FUR, tall=1., flare=1.):
-    """暖帽：一圈皮毛帽檐往上翻，帽顶盖满红缨，顶子是第二种颜色。"""
+def nuan(fur=FUR, tall=1., flare=1., rough=1.):
+    """暖帽（冬天的，现在城里不戴，见 WINTER）：一圈皮毛帽檐往上翻，帽顶盖满红缨，顶子是第二种颜色。"""
     rnd = np.random.RandomState(3)
     f = lambda r: 1.02 + (r - 1.02) * flare
-    fuzz_ = lambda a, j: 1 + .010 * np.sin(a * 13 + j * 2.1) * np.sin(a * 5 + j) + rnd.uniform(-.006, .006, len(a))
+    fuzz_ = lambda a, j: 1 + rough * (.010 * np.sin(a * 13 + j * 2.1) * np.sin(a * 5 + j) + rnd.uniform(-.006, .006, len(a)))
     brim = lathe([(.96, 1.618), (1.00, 1.614), (f(1.05), 1.622), (f(1.09), 1.640), (f(1.13), 1.660), (f(1.165), 1.679), (f(1.170), 1.691), (f(1.145), 1.698), (f(1.10), 1.694), (1.05, 1.678), (1.02, 1.655)], 44, fuzz_)
-    dye_(brim, lambda p: np.outer(1 + .45 * noise(p * A(1, 1, .35), 420, 3) + .25 * noise(p, 60, 4), fur * 1.25))
+    dye_(brim, lambda p: np.outer(1 + rough * .45 * noise(p * A(1, 1, .35), 420, 3) + (.10 + .15 * rough) * noise(p, 60, 4), fur * 1.25))
     p = points(brim)
     c = colours(brim).copy()
-    c[:, :3] *= (1 + .9 * st(p[:, 2] + (p[:, 1] - .012) * .13, 1.675, 1.698))[:, None]  # 毛尖迎着光亮一点
+    c[:, :3] *= (1 + .9 * rough * st(p[:, 2] + (p[:, 1] - .012) * .13, 1.675, 1.698))[:, None]  # 毛尖迎着光亮一点
     colour(brim, c)
     silk = lambda a, j: 1 + (.012 + .012 * (j % 2)) * np.sin(a * 26 + j * .35)
     crown = lathe([(1.03, 1.664), (1.01, 1.678), (.90, 1.697), (.74, 1.712), (.55, 1.727), (.36, 1.740), (.18, 1.750), (.08, 1.753)], 52, silk)
     dye_(crown, lambda p: np.outer(1 + .42 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .012) * 26 + 1.2) + .12 * noise(p, 200, 3), RED * 1.05))
     return fuse('nuan', [brim, crown] + knob(1.757, WHITE * 1.1, Q.SECOND))
+
+
+def liang(field=hexed(0xcdbb8e), rank=True):
+    """凉帽：夏天的礼帽，没有檐，像扣着的锅。竹丝、藤丝编的胎，官员的外头绷一层罗或黄纱，沿口镶石青边，里子红纱；
+    红缨从顶子底下往四面披下来。rank=False 是兵丁戴的：露着藤胎，缨子短，没有顶子。"""
+    n = 64
+    out = [(.004, 1.773), (.030, 1.757), (.060, 1.739), (.090, 1.719), (.116, 1.698), (.137, 1.675), (.150, 1.657), (.158, 1.643)]
+    rows = [(r * .985, z - .0055) for r, z in out[2:]] + [(.1585, 1.6385)] + [(r, z) for r, z in out[::-1]]
+    shell = lathe(rows, n, None, .13, True)
+    p = points(shell)
+    j = np.repeat(np.arange(len(rows)), n)
+    a = np.arctan2(p[:, 0], p[:, 1] - .012)
+    c = np.ones((len(p), 4))
+    k = 1 + .10 * noise(p, 240, 3) + (.05 if rank else .22) * np.sign(np.sin(a * 32)) * np.where(j % 2, 1, -1)  # 编的纹路
+    c[:, :3] = np.outer(k, field)
+    c[j < 6, :3] = np.outer(1 + .08 * noise(p[j < 6], 90, 5), hexed(0x8a2f28) if rank else field * .55)
+    c[(j >= 5) & (j < 8), :3] = hexed(0x1f2a48)
+    c[:, 3] = 0
+    colour(shell, c)
+    # 帽圈：箍在头上的一道，从帽底下看得见
+    ring = dye_(lathe([(.965, 1.640), (.985, 1.636), (.995, 1.641), (.995, 1.690)], 40), hexed(0x1f2a48), 0, .06)
+    rnd = np.random.RandomState(7)
+    ends = rnd.uniform(-1, 1, 72) * .5 + .5 * np.sin(np.arange(72) * 2.4)
+    low = .127 if rank else .100
+    over = lambda r: np.interp(r, [q[0] for q in out], [q[1] for q in out])
+    spans = [.010, .030, .052, .074, low - .024, low - .009, low]
+    wave = lambda a, j: 1 + (.012 + .012 * (j % 2)) * np.sin(a * 24 + j * .35) * (j < 6) + (.018 * ends if j == 0 else .008 * ends if j == 1 else 0)
+    tuft = lathe([(r, over(r) + (.0015 if r == low else .0050)) for r in spans[::-1]], 72, wave, .13, True)
+    dye_(tuft, lambda p: np.outer(1 + .40 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .012) * 24 + 1.2) + .14 * noise(p, 200, 3), RED * (1.05 if rank else .86)))
+    return fuse('liang', [shell, ring, tuft] + (knob(1.772, WHITE * 1.1, Q.SECOND) if rank else knob(1.768, RED * 1.1, 0, .8, False)))
 
 
 def ribbon(line, wides, ink, name='ribbon', m=6, fine=26, bow=.12):
@@ -131,16 +161,82 @@ def lanling():
 def guapi():
     """小帽（瓜皮帽）：六瓣缝成，红绒结顶。第二种颜色是帽子面。"""
     lobes = lambda a, j: 1 - (.030 if 3 < j < 10 else 0) * (1 - np.abs(np.sin(a * 3)) ** .45)
-    ob = lathe([(.96, 1.630), (.99, 1.624), (1.02, 1.626), (1.03, 1.650), (1.005, 1.654), (.99, 1.672), (.94, 1.694), (.82, 1.715), (.62, 1.731), (.36, 1.741), (.10, 1.744), (.02, 1.744)], 42, lobes)
+    ob = lathe([(.96, 1.630), (.99, 1.624), (1.008, 1.626), (1.012, 1.648), (1.002, 1.651), (.99, 1.672), (.94, 1.694), (.82, 1.715), (.62, 1.731), (.36, 1.741), (.10, 1.744), (.02, 1.744)], 42, lobes)
     p = points(ob)
     c = np.ones((len(p), 4))
     j = np.repeat(np.arange(12), 42)
     c[:, :3], c[:, 3] = np.outer(.8 * (1 + .08 * noise(p, 90, 1)), np.ones(3)), Q.SECOND
     rim = j < 5
-    c[rim, :3], c[rim, 3] = np.outer(1 + .2 * noise(p[rim], 120, 2), INK * 1.6), 0
+    c[rim, :3] = np.outer(.62 * (1 + .06 * noise(p[rim], 120, 2)), np.ones(3))  # 帽檐是同一种纱，薄薄一道，不是皮沿
     c[~rim, :3] *= (.62 + .38 * np.abs(np.sin(np.arctan2(p[~rim, 0], p[~rim, 1] - .012) * 3)) ** .4)[:, None]
     colour(ob, c)
     return fuse('guapi', [ob] + knob(1.741, RED * 1.15, 0, 1.0, False))
+
+
+def finer(rows, m):
+    """把一条轮廓插密，好在上头画细花纹。"""
+    q = np.array(rows, float)
+    t = np.concatenate([[0], np.cumsum(np.hypot(np.diff(q[:, 0]) * .1, np.diff(q[:, 1])))])
+    at = np.linspace(0, t[-1], m)
+    return list(zip(np.interp(at, t, q[:, 0]), np.interp(at, t, q[:, 1])))
+
+
+def maotou():
+    """帽头：嘉庆以后时兴的小帽，帽檐盘金线，当中嵌一颗珠子，顶上红绒结。"""
+    rows = finer([(.985, 1.630), (1.005, 1.623), (1.03, 1.626), (1.035, 1.638), (1.03, 1.651), (1.005, 1.654)], 15)
+    band = lathe(rows, 150)
+    p = points(band)
+    a = np.arctan2(p[:, 0] / .097, (.012 - p[:, 1]) / .116)
+    high = (np.repeat([r[1] for r in rows], 150) - 1.6385) / .0125
+    u = (a / (2 * math.pi) * 18) % 1 - .5
+    curl = np.abs(np.hypot(u * 1.9, high * .9) - .52)  # 一圈一圈的盘线
+    leaf = np.abs(high * .8 - .55 * np.sin((u + .5) * 2 * math.pi))
+    c = np.ones((len(p), 4))
+    c[:, :3] = np.outer(1 + .2 * noise(p, 200, 2), hexed(0x161d30))
+    c[(curl < .15) | (leaf < .13), :3] = GILT * 1.1
+    c[np.abs(np.abs(high) - .98) < .14, :3] = GILT * 1.0
+    c[:, 3] = 0
+    colour(band, c)
+    top = guapi()
+    seat = (0, -.1085, 1.6525)
+    base = colour(ball_(seat, .0085, (1, .4, 1)), np.append(GILT * 1.2, 0))
+    pearl = colour(ball_((0, seat[1] - .0025, seat[2]), .0062, (1, .8, 1)), A(.86, .83, .76, 0))
+    return fuse('maotou', [top, band, base, pearl])
+
+
+def ball_(at, r, k=(1, 1, 1)):
+    ob = lathe([(r * math.sin(t), -r * math.cos(t)) for t in np.linspace(.12, math.pi - .12, 9)], 14, None, 0, True)
+    return place(ob, (points(ob) - A(0, .012, 0)) * A(*k) + A(*at))
+
+
+def bianmao():
+    """便帽：像暖帽而帽檐窄，石青帽顶，檐边一瓣一瓣盘着卧云，顶上红绒结，脑后垂一尺来长的红穗子。嘉庆以前士大夫家常戴它。"""
+    petal = lambda a: np.abs(np.cos(a * 4)) ** .5  # 八瓣，正面正好是一瓣当中
+    rows = finer([(.965, 1.618), (1.00, 1.614), (1.045, 1.621), (1.075, 1.634), (1.095, 1.650), (1.100, 1.661), (1.085, 1.666), (1.050, 1.660), (1.02, 1.646)], 20)
+    n = 136
+    brim = lathe(rows, n)
+    p = points(brim)
+    a = np.arctan2(p[:, 0] / .097, (.012 - p[:, 1]) / .116)
+    high = np.clip((np.repeat([r[1] for r in rows], n) - 1.618) / .048, 0, 1)
+    outer = np.repeat(np.arange(len(rows)) < 14, n)
+    brim = place(brim, p + np.stack([0 * a, 0 * a, high * (petal(a) - .75) * .020], 1))
+    c = np.ones((len(p), 4))
+    c[:, :3] = np.outer(1 + .25 * noise(p, 300, 4), hexed(0x121726))
+    c[outer & (np.abs(high - .60) < .07), :3] = hexed(0x5f7898)  # 檐边两道线，跟着一瓣瓣的云头走
+    c[outer & (high > .86), :3] = GILT * 1.0
+    c[:, 3] = 0
+    colour(brim, c)
+    crown = lathe([(1.03, 1.640), (1.02, 1.664), (.985, 1.684), (.90, 1.706), (.76, 1.724), (.56, 1.738), (.34, 1.747), (.10, 1.751), (.02, 1.751)], 48, lambda a, j: 1 - (.018 if 1 < j < 7 else 0) * (1 - np.abs(np.sin(a * 3)) ** .45))
+    dye_(crown, lambda p: np.outer(1 + .18 * noise(p, 40, 3) + .10 * noise(p, 260, 5), hexed(0x18233c)))
+    line = [(0, .016, 1.760), (0, .050, 1.7545), (0, .088, 1.734), (0, .120, 1.704), (0, .141, 1.674), (0, .148, 1.650)]
+    k = Clay((-.03, -.01, 1.43), (.03, .18, 1.78), .0013)
+    k.join(k.path(line, [.0030] * 6, (1, 1, 1), .001, 26))
+    k.join(k.ball((0, .149, 1.646), .0062), .001)
+    turn = np.arctan2(k.x, k.y - .147)
+    k.join(k.path([(0, .149, 1.642), (0, .150, 1.60), (0, .149, 1.52), (.002, .146, 1.452)], [.0045, .0085, .0105, .0118], (1, .72, 1), .001, 20) + .0016 * np.sin(turn * 9 + np.sin(k.z * 40) * .6), .0005)
+    ink = lambda p, n: (np.outer((.62 + .55 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 1] - .147) * 9 + p[:, 2] * 30))) * np.where(p[:, 2] < 1.64, 1, 1.1), RED * 1.2), np.zeros(len(p)))
+    cord = P.sculpt(k, 'cord', ink, 1)
+    return fuse('bianmao', [brim, crown, cord] + knob(1.748, RED * 1.2, 0, 1.0, False))
 
 
 def zhan():
@@ -257,6 +353,13 @@ def swallow(c):
     c.join(c.egg((0, .082, 1.515), (.036, .017, .058), rot('x', .20)), .012)
 
 
+def bianfang(at, size, rgb):
+    """扁方：两把头上横插的一根扁簪。另捏一份，不跟头发连成一块，颜色就不会晕到头发上。"""
+    c = Clay((-.16, at - .012, size[1] - .03), (.16, at + .012, size[1] + .03), .0022)
+    c.join(c.box((0, at, size[1]), (size[0], .0036, size[2]), .002), .0005)
+    return P.sculpt(c, 'bianfang', P.plain(hexed(rgb), 0, .1, 200, (1, 1, 1)), 0)
+
+
 def jiazi():
     """架子头：同治到光绪前期，真头发绕在架子上，两把比从前高、比从前宽，两头往下垂。当中一朵花，右边垂一条穗子。"""
     c = Clay((-.17, -.115, 1.43), (.17, .135, 1.86), .0023)
@@ -270,7 +373,6 @@ def jiazi():
     c.join(lobe, .004)
     c.join(c.rod((0, .012, 1.695), (0, .026, 1.760), .030, .024), .012)
     swallow(c)
-    c.join(c.box((0, .044, 1.752), (.118, .0032, .010), .002), .001)
     f = Clay((-.17, -.115, 1.43), (.17, .06, 1.86), .0020)  # 花、穗子另捏一份：跟头发连成一块，颜色会晕开
     flower(f, (0, -.007, 1.776), .021)
     flower(f, (.052, -.003, 1.766), .013)
@@ -278,15 +380,8 @@ def jiazi():
     tassel(f, -.118, .004, 1.738, .115)
     drops(f, 3)
     hair = strands((.35, .3, 1.), 330)
-    bar = lambda p: (np.abs(p[:, 2] - 1.752) < .0115) & (p[:, 1] > .0405) & (np.abs(p[:, 0]) < .1195)
-
-    def ink(p, n):
-        rgb, dye = hair(p, n)
-        on = bar(p) & ((np.abs(p[:, 0]) > .10) | (p[:, 1] > .0455))
-        rgb[on], dye[on] = hexed(0x8fae8c), 0
-        return rgb, dye
     gems = lambda p, n: trim(p, np.tile(hexed(0xb03a48), (len(p), 1)), np.zeros(len(p)), [((0, -.007, 1.776), .021), ((.052, -.003, 1.766), .013), ((-.052, -.003, 1.766), .013)], (-.118, .004, 1.738, .115))
-    return fuse('jiazi', [P.sculpt(c, 'jiazi', ink, 1), P.sculpt(f, 'gems', gems, 0)])
+    return fuse('jiazi', [P.sculpt(c, 'jiazi', hair, 1), bianfang(.0525, (.118, 1.754, .0085), 0x8fae8c), P.sculpt(f, 'gems', gems, 0)])
 
 
 def tassel(c, x, y, z, long):
@@ -322,7 +417,6 @@ def lachi():
     face = -smin(smin(-(c.z - top), -(low - c.z), .010), -(x - .168), .050)
     back = .024 + .020 * (x / .17) ** 2  # 两头略往后弯
     c.join(np.maximum(face, np.abs(c.y - back) - .0085 - .003 * st(-c.z, -1.80, -1.75)), .004)
-    c.join(c.box((0, .047, 1.752), (.128, .0032, .012), .002), .001)  # 扁方
     swallow(c)
     spots = [((0, .006, 1.842), .036), ((.112, .012, 1.880), .017), ((-.112, .012, 1.880), .017), ((.066, .008, 1.812), .012), ((-.066, .008, 1.812), .012)]
     f = Clay((-.20, -.115, 1.43), (.20, .06, 1.95), .0022)  # 花、穗子另捏一份，颜色不晕到缎面上
@@ -338,11 +432,9 @@ def lachi():
         rgb, dye = hair(p, n)
         shell = p[:, 2] > 1.706 - .01 * (np.abs(p[:, 0]) > .05)
         rgb[shell], dye[shell] = np.outer(1 + .12 * noise(p[shell], 300, 2), hexed(0x17161c) * 1.25), 0
-        on = (np.abs(p[:, 2] - 1.752) < .0135) & (p[:, 1] > .0430) & (np.abs(p[:, 0]) < .130)
-        rgb[on], dye[on] = hexed(0x9ab89a), 0
         return rgb, dye
     gems = lambda p, n: trim(p, np.tile(hexed(0xb03a48), (len(p), 1)), np.zeros(len(p)), spots, tail)
-    return fuse('lachi', [P.sculpt(c, 'lachi', ink, 1), P.sculpt(f, 'gems', gems, 0)])
+    return fuse('lachi', [P.sculpt(c, 'lachi', ink, 1), bianfang(.0500, (.128, 1.752, .0110), 0x9ab89a), P.sculpt(f, 'gems', gems, 0)])
 
 
 def flower(c, at, size, face=(0, -1, .2)):
@@ -401,28 +493,34 @@ def ji():
     th = np.arctan2(c.x, c.z - 1.624)
     c.join(knot + .0016 * np.sin(np.hypot(c.x, c.z - 1.624) * 330 + th * 2), .006)
     c.join(c.egg((0, .030, 1.698), (.044, .052, .024)), .016)
-    c.join(c.rod((-.075, .108, 1.640), (.075, .100, 1.655), .0019, .0025), .0005)
-    c.join(c.ball((.077, .100, 1.655), .0062), .0005)
-    y, z = c.y, c.z - (1.660 - .30 * (c.y + .075))
-    wide = .0135 - .0045 * np.clip((y + .075) / .09, 0, 1)
-    band = np.maximum(np.maximum(c.egg((0, .003, 1.606), (.0835, .1005, .110)), np.abs(z) - wide), y - .055)
-    c.join(band, .001)
-    c.join(c.egg((0, -.0855, 1.660), (.0085, .0050, .0085)), .001)
-    hair = strands((1, .2, 1), 300)
+    def part(name, dent, ink, extra=()):
+        """额上的勒子、簪子各捏一份，跟头发连在一起捏，颜色会晕成一道道锯齿。"""
+        b = Clay((-.10, -.12, 1.58), (.10, .14, 1.71), .0017)
+        for add in dent(b):
+            b.join(add, .0004)
+        return P.sculpt(b, name, ink, 0)
 
-    def ink(p, n):
-        rgb, dye = hair(p, n)
-        zz = p[:, 2] - (1.660 - .30 * (p[:, 1] + .075))
-        w = .0155 - .0045 * np.clip((p[:, 1] + .075) / .09, 0, 1)
-        on = (np.abs(zz) < w) & (p[:, 1] < .056) & (np.hypot(p[:, 0] / .0835, (p[:, 1] - .003) / .1005) > .80)
-        rgb[on], dye[on] = A(.5, .5, .5), Q.SECOND
-        rgb[on & (np.abs(zz) > w - .0036)], dye[on & (np.abs(zz) > w - .0036)] = GILT, 0
-        gem = near(p, (0, -.090, 1.660), .0095)
-        rgb[gem], dye[gem] = hexed(0x7fae94), 0
-        pin = (np.abs(p[:, 0]) > .048) & (p[:, 1] > .085)
-        rgb[pin], dye[pin] = GILT * 1.2, 0
-        return rgb, dye
-    return P.sculpt(c, 'ji', ink, 1)
+    def band(b, half, out):
+        z = b.z - (1.660 - .30 * (b.y + .075))
+        w = half - .0045 * np.clip((b.y + .075) / .09, 0, 1)
+        hoop = lambda o: b.egg((0, .003, 1.606), (.0835 + o, .1005 + o, .110 + o))
+        return np.maximum(np.maximum(np.maximum(hoop(out), -hoop(-.004)), np.abs(z) - w), b.y - .055)
+    flat = lambda rgb, dye=0: P.plain(rgb, dye, .06, 240, (1, 1, 1))
+    return fuse('ji', [
+        P.sculpt(c, 'ji', strands((1, .2, 1), 300), 1),
+        part('lei', lambda b: [band(b, .0128, .0012)], flat(A(.5, .5, .5), Q.SECOND)),
+        part('yu', lambda b: [b.egg((0, -.0885, 1.660), (.0085, .0050, .0085))], flat(hexed(0x7fae94))),
+        part('zan', lambda b: [b.rod((-.075, .108, 1.640), (.075, .100, 1.655), .0019, .0025), b.ball((.077, .100, 1.655), .0062)], flat(hexed(0x9ab89a))),  # 换戴凉帽时，妇女都改戴玉簪（《燕京岁时记》「换季」）
+    ])
+
+
+def shu():
+    """戴朝冠时底下梳平的头发：只有帽檐以下看得见。"""
+    c = Clay((-.10, -.12, 1.44), (.10, .135, 1.68), .0020)
+    c.join(combed(c, (0, .095, 1.600), .002))
+    swallow(c)
+    c.d = np.maximum(c.d, c.z - 1.662)
+    return P.sculpt(c, 'shu', strands((1, .2, 1), 300), 1)
 
 
 def zhuaji():
@@ -653,11 +751,16 @@ def carried(look):
 
 # 名字：(做法, 跟哪根骨头, 近看多少面, 远看多少面)
 THINGS = {
-    'nuan': (nuan, 2, 2000, 220), 'guan': (lambda: nuan(hexed(0x3a2318), 1., 1.35), 2, 2000, 220), 'ling': (ling, 2, 260, 40), 'lanling': (lanling, 2, 260, 40), 'guapi': (guapi, 2, 900, 130), 'zhan': (zhan, 2, 800, 130), 'dou': (dou, 2, 900, 140),
-    'kui': (kui, 2, 2200, 300), 'lamahat': (lamahat, 2, 1100, 160), 'erba': (erba, 2, 2400, 320), 'hua': (lambda: hua(False), 2, 520, 50), 'zhu': (lambda: hua(True), 2, 1500, 130), 'jiazi': (jiazi, 2, 2600, 340), 'lachi': (lachi, 2, 2600, 340), 'ji': (ji, 2, 2200, 280), 'zhuaji': (zhuaji, 2, 1800, 240),
+    'liang': (liang, 2, 2700, 250), 'teng': (lambda: liang(hexed(0xa8884e), False), 2, 1900, 210), 'guanxia': (lambda: nuan(hexed(0x161c2a), 1., 1.2, .12), 2, 1800, 220),
+    'nuan': (nuan, 2, 2000, 220), 'guan': (lambda: nuan(hexed(0x3a2318), 1., 1.35), 2, 2000, 220), 'ling': (ling, 2, 260, 40), 'lanling': (lanling, 2, 260, 40), 'guapi': (guapi, 2, 900, 130), 'maotou': (maotou, 2, 4600, 170), 'bianmao': (bianmao, 2, 6600, 260), 'zhan': (zhan, 2, 800, 130), 'dou': (dou, 2, 900, 140),
+    'kui': (kui, 2, 2200, 300), 'lamahat': (lamahat, 2, 1100, 160), 'erba': (erba, 2, 2400, 320), 'hua': (lambda: hua(False), 2, 520, 50), 'zhu': (lambda: hua(True), 2, 1500, 130), 'jiazi': (jiazi, 2, 2600, 340), 'lachi': (lachi, 2, 2600, 340), 'ji': (ji, 2, 2200, 280), 'shu': (shu, 2, 1000, 150), 'zhuaji': (zhuaji, 2, 1800, 240),
     'bian': (bian, 1, 1300, 110), 'chao': (lambda: chao('coat'), 1, 1700, 170), 'chaonv': (lambda: chao('dress'), 1, 1700, 170), 'dao': (dao, 0, 420, 70), 'pan': (pan, 1, 1500, 220), 'beads': (beads, 1, 900, 110), 'longhua': (longhua, 1, 420, 60),
     'tiao': (lambda: carried('yoke'), 1, 1700, 380), 'zhang': (zhang, 4, 200, 60), 'mao': (mao, 4, 460, 90),
 }
+
+
+# 冬天的帽子：暖帽、薰貂冠、毡帽。城里、园子里都是夏天的树，全城戴夏帽；这几样另存一箱，网页不下载
+WINTER = ('nuan', 'guan', 'zhan')
 
 
 def shade(ob):
@@ -719,7 +822,9 @@ def export(names=None, turn=''):
             say('缺', name)
     where = OUT / 'qing'
     where.mkdir(parents=True, exist_ok=True)
-    write(where / 'gear.bin', box, {'long': LONG})
+    winter = lambda name: name.split('~')[0] in WINTER
+    write(where / 'gear.bin', {k: v for k, v in box.items() if not winter(k)}, {'long': LONG})
+    write(where / 'gear-winter.bin', {k: v for k, v in box.items() if winter(k)}, {})
 
 
 def flat(ob, bone):

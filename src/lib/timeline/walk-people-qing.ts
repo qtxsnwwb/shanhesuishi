@@ -38,25 +38,25 @@ type Look = {
 const MEN = ['scholar', 'noble', 'ranger']; const CORAL = 0xb3261c; const LAPIS = 0x24407e;
 const LOOKS: Record<QingRole, Look> = {
   // 顶子：一二品珊瑚、三品蓝宝石、四品青金石。补子：文一品仙鹤、二品锦鸡，武二品狮、四品虎。
-  civil: { body: 'gua', silk: true, heads: MEN, gear: ['nuan', 'chao'], scalp: 'shave', main: [0x33507e, 0x6a3a2c, 0x2c4468], second: [CORAL, CORAL, CORAL], deco: [0, 1, 0], swing: .35 },
-  military: { body: 'gua', silk: true, heads: ['guard', 'ranger'], gear: ['nuan', 'chao', 'ling'], scalp: 'shave', main: [0x2c4468, 0x33507e], second: [CORAL, LAPIS], deco: [2, 3], swing: .4 },
-  missionary: { body: 'gua', silk: true, heads: ['elder'], gear: ['nuan'], scalp: 'shave', main: [0x3a4a66], second: [0x2a4a9a], hair: 0x9a5c34, swing: .35 },
-  eunuch: { body: 'pao', silk: true, heads: ['scholar', 'noble'], gear: ['nuan'], scalp: 'shave', main: [0x3f5674, 0x5a6470, 0x54404e, 0x3f5674], second: [0xa87a34], swing: .25 },
-  guard: { body: 'ma', silk: true, heads: ['guard', 'ranger'], gear: ['nuan', 'ling', 'dao'], scalp: 'shave', main: [0x3a5478, 0x4a5a6a], second: [0x2a3450], swing: .3 },
-  yellow: { body: 'ma', silk: true, heads: ['ranger', 'guard'], gear: ['nuan', 'ling', 'dao'], scalp: 'shave', main: [0x33507e], second: [0xd9a628], swing: .3 },
+  civil: { body: 'gua', silk: true, heads: MEN, gear: ['liang', 'chao'], scalp: 'shave', main: [0x33507e, 0x6a3a2c, 0x2c4468], second: [CORAL, CORAL, CORAL], deco: [0, 1, 0], swing: .35 },
+  military: { body: 'gua', silk: true, heads: ['guard', 'ranger'], gear: ['liang', 'chao', 'ling'], scalp: 'shave', main: [0x2c4468, 0x33507e], second: [CORAL, LAPIS], deco: [2, 3], swing: .4 },
+  missionary: { body: 'gua', silk: true, heads: ['elder'], gear: ['liang'], scalp: 'shave', main: [0x3a4a66], second: [0x2a4a9a], hair: 0x9a5c34, swing: .35 },
+  eunuch: { body: 'pao', silk: true, heads: ['scholar', 'noble'], gear: ['liang'], scalp: 'shave', main: [0x3f5674, 0x5a6470, 0x54404e, 0x3f5674], second: [0xa87a34], swing: .25 },
+  guard: { body: 'ma', silk: true, heads: ['guard', 'ranger'], gear: ['liang', 'ling', 'dao'], scalp: 'shave', main: [0x3a5478, 0x4a5a6a], second: [0x2a3450], swing: .3 },
+  yellow: { body: 'ma', silk: true, heads: ['ranger', 'guard'], gear: ['liang', 'ling', 'dao'], scalp: 'shave', main: [0x33507e], second: [0xd9a628], swing: .3 },
   banner: { body: 'jia', heads: ['guard'], gear: ['kui', 'mao'], scalp: 'shave', main: BANNERS.map((one) => one.main), second: BANNERS.map((one) => one.second), swing: .12 },
-  // 守城门、宫门的旗兵：平日没查到明文，按石青马褂、暖帽、挂腰刀画，不戴花翎；布甲留给大阅的样子。示意
-  sentry: { body: 'ma', heads: ['guard', 'ranger'], gear: ['nuan', 'dao'], scalp: 'shave', main: [0x3f5674, 0x4a5a6a, 0x46586c], second: [0x2a3450], swing: .12 },
+  // 守城门、宫门的旗兵：平日没查到明文，按石青马褂、藤编凉帽、挂腰刀画，不戴花翎；布甲留给大阅的样子。示意
+  sentry: { body: 'ma', heads: ['guard', 'ranger'], gear: ['teng', 'dao'], scalp: 'shave', main: [0x3f5674, 0x4a5a6a, 0x46586c], second: [0x2a3450], swing: .12 },
   maid: { body: 'qi', silk: true, female: true, heads: ['girl', 'lady', 'swords'], gear: ['erba', 'hua', 'longhua'], scalp: 'comb', main: [0x5f8a78, 0x7a92a4, 0x5f8a78], second: [0x33475a], swing: .4 },
-  consort: { body: 'qi', silk: true, female: true, heads: ['lady'], gear: ['guan', 'chaonv', 'longhua'], scalp: 'comb', main: [0xc9922c, 0xb8862c], second: [0x26304e], deco: [4, 4], swing: .2 },
+  consort: { body: 'qi', silk: true, female: true, heads: ['lady'], gear: ['guanxia', 'shu', 'chaonv', 'longhua'], scalp: 'comb', main: [0xc9922c, 0xb8862c], second: [0x26304e], deco: [4, 4], swing: .2 },
   dame: { body: 'qi', silk: true, female: true, heads: ['lady', 'girl'], gear: ['erba', 'zhu', 'longhua'], scalp: 'comb', main: [0xa8485a, 0x4a6f94, 0x7f5f8f, 0x3f7a70], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
-  bannerman: { body: 'ma', silk: true, heads: MEN, gear: [['guapi', 'nuan']], scalp: 'shave', main: SILK, second: [0x2a3450, 0x3a3036, 0x5a3a2c, 0x33424a], swing: .8 },
+  bannerman: { body: 'ma', silk: true, heads: MEN, gear: [['guapi', 'liang']], scalp: 'shave', main: SILK, second: [0x2a3450, 0x3a3036, 0x5a3a2c, 0x33424a], swing: .8 },
   bannerwoman: { body: 'qi', silk: true, female: true, heads: ['lady', 'swords', 'girl'], gear: ['erba', ['hua', 'zhu'], 'longhua'], scalp: 'comb', main: [0x5f7f9c, 0x8f5a66, 0x6f8a68, 0x8a7a9c, 0xa88a5c], second: [0x26304e, 0x3a2a3a, 0x24403c], swing: .5 },
   scholar: { body: 'pao', heads: MEN, gear: ['guapi'], scalp: 'shave', main: [0x5d7488, 0x7d8288, 0x3f5a72, 0x6d6456, 0x8f9a9c], second: [0x1f2024], swing: .7 },
-  worker: { body: 'duan', heads: ['porter', 'ranger', 'guard'], gear: [['zhan', 'bare', 'bare']], scalp: 'shave', main: PLAIN, second: [0x4a5058, 0x6a6252, 0x39424e], swing: 1, shin: .6 },
+  worker: { body: 'duan', heads: ['porter', 'ranger', 'guard'], gear: [['dou', 'bare', 'bare']], scalp: 'shave', main: PLAIN, second: [0x4a5058, 0x6a6252, 0x39424e], swing: 1, shin: .6 },
   hanwoman: { body: 'ao', female: true, heads: ['swords', 'lady', 'girl'], gear: ['ji'], scalp: 'comb', main: [0x6f93a8, 0xa8646a, 0x7a9a78, 0xb99a62, 0x8a78a0], second: [0xcfc6b2, 0x8a3a3a, 0x3f5a6a, 0xb9b4a4], swing: .5 },
-  vendor: { body: 'duan', heads: ['porter', 'scholar'], gear: ['pan', ['zhan', 'guapi']], scalp: 'shave', main: PLAIN, second: [0x4a5058, 0x39424e], swing: .25, shin: .55 },
-  porter: { body: 'duan', heads: ['porter'], gear: ['tiao', ['zhan', 'bare']], scalp: 'shave', main: PLAIN, second: [0x4a5058, 0x6a6252], swing: .7, shin: .62 },
+  vendor: { body: 'duan', heads: ['porter', 'scholar'], gear: ['pan', ['dou', 'guapi']], scalp: 'shave', main: PLAIN, second: [0x4a5058, 0x39424e], swing: .25, shin: .55 },
+  porter: { body: 'duan', heads: ['porter'], gear: ['tiao', ['dou', 'bare']], scalp: 'shave', main: PLAIN, second: [0x4a5058, 0x6a6252], swing: .7, shin: .62 },
   farmer: { body: 'duan', heads: ['porter'], gear: ['dou'], scalp: 'shave', main: PLAIN, second: [0x6a6252, 0x4a5058], swing: 1, shin: .62 },
   elder: { body: 'ma', heads: ['elder'], gear: ['guapi', 'zhang'], scalp: 'shave', main: [0x6a6c70, 0x5a5044, 0x4f5f6a], second: [0x3a3f48, 0x4a3a30], hair: 0xd8d2c4, swing: .12 },
   boy: { body: 'duan', heads: ['girl', 'noble'], gear: ['bare'], scalp: 'shave', main: [0x9a3a34, 0x3f6a8a, 0x5f8a5a, 0xb08a3c], second: [0x3a4456, 0x5a5248], size: .64, head: 1.26, swing: 1, shin: .6 },
@@ -64,10 +64,10 @@ const LOOKS: Record<QingRole, Look> = {
   lama: { body: 'lama', heads: ['monk'], gear: ['lamahat', 'beads'], scalp: 'bald', main: [0x7a2a24, 0x6a2420], second: [0xb8862c], swing: .3 },
   monk: { body: 'people/monk', heads: ['monk'], scalp: 'bald', main: [0x8a7a5c, 0x6f6a5e, 0x7d6a4c], second: [0x5f4526], swing: .2 },
   // 晚清王府（docs/清代人物依据.md「晚清王府」）。王爷：石青补褂，五爪金龙四团，红宝石顶，不戴花翎；护卫：二等以上花翎，三等蓝翎
-  prince: { body: 'gua', silk: true, heads: ['noble'], gear: ['nuan', 'chao'], scalp: 'shave', main: [0x2c4468, 0x33507e], second: [0xa3142a], deco: [6, 6], swing: .3 },
+  prince: { body: 'gua', silk: true, heads: ['noble'], gear: ['liang', 'chao'], scalp: 'shave', main: [0x2c4468, 0x33507e], second: [0xa3142a], deco: [6, 6], swing: .3 },
   fujin: { body: 'chang', silk: true, female: true, heads: ['lady'], gear: ['lachi', 'longhua'], scalp: 'comb', main: [0x7f5f8f, 0x3f7a70, 0xa8485a, 0x4a6f94], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
   fujinearly: { body: 'chang', silk: true, female: true, heads: ['lady'], gear: ['jiazi', 'longhua'], scalp: 'comb', main: [0x4a6f94, 0xa8485a, 0x7f5f8f, 0x3f7a70], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
-  houseguard: { body: 'ma', silk: true, heads: ['guard', 'ranger'], gear: ['nuan', ['ling', 'lanling', 'lanling'], 'dao'], scalp: 'shave', main: [0x4a5a6a, 0x3a5478], second: [0x2a3450], swing: .3 },
+  houseguard: { body: 'ma', silk: true, heads: ['guard', 'ranger'], gear: ['liang', ['ling', 'lanling', 'lanling'], 'dao'], scalp: 'shave', main: [0x4a5a6a, 0x3a5478], second: [0x2a3450], swing: .3 },
   servant: { body: 'qi', female: true, heads: ['swords', 'lady'], gear: ['ji'], scalp: 'comb', main: [0x4a5f78, 0x5c6a72, 0x3f5266], second: [0x2a3036, 0x26303a], swing: .4 },
   // 戏装本来就从明朝衣冠变来，借明朝官员、女子的衣服穿
   player: { body: 'people/official-ming', silk: true, heads: ['noble', 'scholar'], scalp: 'bald', main: [0xa3302a, 0x2f4f8a], second: [0], swing: 0 },
@@ -141,7 +141,7 @@ const DECO = `${DYED} uniform sampler2D uDeco;
       bool four = cell > 5.5; if (four) cell = 4.0; // 王爷的四团龙：前胸、后背、两肩，比便服上的团花大，底下没有
       s = stamp(cell, vec2(p.x * way, p.y - 1.215) / (four ? .100 : .078));
       if (abs(p.x) > .115 && p.y > 1.16) { vec4 t = stamp(cell, vec2(p.z + .005, p.y - 1.300) / (four ? .072 : .056)); s = mix(s, t, t.a); }
-      if (!four) { vec4 t = stamp(cell, vec2(abs(p.x) - .088, p.y - .56) / .074); s = mix(s, t, t.a * step(abs(p.x), .165)); }
+      if (!four) { vec4 t = stamp(cell, vec2(abs(p.x) - .088, p.y - .56) / .074); s = mix(s, t, t.a * step(abs(p.x), .165) * smoothstep(.030, .046, abs(p.z))); } // 花是正着贴上去的，转到身侧就收掉，不然拉成一条
     }
     if (cell < 4.5 && p.y < .36) { float turn = atan(p.x, p.z) / 6.28318 * 3.0; vec2 k = vec2(fract(turn), clamp((p.y - .105) / .25, .02, .98)); vec4 t = textureGrad(uDeco, vec2(.5 + k.x * .496 + .002, k.y * .49), vec2(dFdx(p.x), 0.0), vec2(0.0, dFdy(p.y))); s = mix(s, t, t.a * .86 * main_); }
     s.a *= (vRest.z > 0.0 && (cell < 3.5 || vDyeB.w > 5.5)) ? smoothstep(.0010, .0024, abs(p.x)) : 1.0; return mix(c, s.rgb * .62, s.a * .94); }`;
@@ -156,9 +156,19 @@ const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh;
     float line = max(min(min(front, nape), temple), back > .045 && back < .085 && x > .062 ? .018 : -.9); float in_ = up - line + (speck(vRest * 900.0) - .5) * .006;
     vec3 hair = vec3(.020, .0155, .013) * (.6 + .8 * speck(vRest * vec3(1500.0, 260.0, 260.0)));
     if (lady) return mix(c, hair, smoothstep(-.002, .005, in_));
+    if (up > -.034 && back > .012) c = mix(uFlesh * vec3(.86, .85, .84) * (.92 + .14 * speck(vRest * 2600.0)), c, smoothstep(.34, .62, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))); // 鬓角、耳朵上边原来画着的头发
     c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
     if (uScalp > 2.5) return c; vec3 q = vRest - vec3(0.0, 1.655, -.088); float a = atan(q.x, q.y); return mix(c, hair, 1.0 - smoothstep(.051, .058, length(q) + (speck(vec3(a * 26.0, 0.0, 3.0)) - .5) * .008)); }`; // 脑后留的一块约十一二厘米宽，照乾隆时画像：四周剃净，不是只剃前半（docs/清代人物依据.md）
 type Dispose = { dispose: () => void };
+/** 脸上的明暗是带着原来的长发算的，剃了头，鬓角、脸颊上还留着一绺绺头发的影子。眼睛鼻子嘴、耳朵窝里的照旧，别处提亮；帽檐底下留一点。 */
+export function unshade(face: THREE.BufferGeometry): THREE.BufferGeometry {
+  const [at, was] = [face.getAttribute('position'), face.getAttribute('color')]; const size = was.itemSize; const to = new Float32Array(at.count * size).fill(1); const ease = THREE.MathUtils.smoothstep;
+  for (let i = 0; i < at.count; i += 1) {
+    const [x, y, z, c] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i), was.getX(i)]; const front = (1 - ease(x, .036, .050)) * ease(z, .050, .066) * (1 - ease(y, 1.612, 1.626)); const ear = ease(x, .066, .072) * (1 - ease(y, 1.606, 1.618)) * ease(y, 1.535, 1.548) * (1 - ease(z, .022, .034)); const keep = Math.max(front * .85, ear);
+    const k = (1 + (c - 1) * keep) * (1 - .22 * ease(y, 1.612, 1.650)); for (let j = 0; j < Math.min(3, size); j += 1) to[i * size + j] = k;
+  }
+  const one = new THREE.BufferGeometry(); Object.entries(face.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setAttribute('color', new THREE.BufferAttribute(to, size)); one.setIndex(face.index); return one;
+}
 
 // ---------- 辫子 ----------
 /** 每个高度上后背有多靠后：头和衣服都算。 */
@@ -211,7 +221,30 @@ export function easeSkirt(shape: THREE.BufferGeometry): THREE.BufferGeometry {
 
 // ---------- 满街的人 ----------
 const HAT_UP = new THREE.Matrix4().makeTranslation(0, 1.585, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(new THREE.Matrix4().makeTranslation(0, -1.585, 0));
-const MALE_HATS = ['nuan', 'ling', 'guapi', 'zhan', 'kui', 'lamahat'];
+const MALE_HATS = ['liang', 'teng', 'ling', 'guapi', 'maotou', 'bianmao', 'kui', 'lamahat'];
+/** 额头正中是什么颜色：头皮、手都照它来，换了新脸也跟着变。 */
+const fleshes = new WeakMap<Figure, THREE.Color>();
+function fleshOf(head: Figure): THREE.Color {
+  if (!fleshes.has(head)) { const { kit, map } = head; const shape = kit.parts['face~mid']; const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')]; let [best, far] = [0, 9]; for (let i = 0; i < at.count; i += 1) { const d = Math.hypot(at.getX(i) - .018, at.getY(i) - 1.636, at.getZ(i) - .085); if (d < far) { far = d; best = i; } }
+    const color = new THREE.Color(.62, .42, .30); const image = map.image as HTMLImageElement; const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); if (pen && image?.width) { pen.drawImage(image, Math.floor(uv.getX(best) * image.width) - 2, Math.floor((map.flipY ? 1 - uv.getY(best) : uv.getY(best)) * image.height) - 2, 5, 5, 0, 0, 1, 1); const [r, g, b] = pen.getImageData(0, 0, 1, 1).data; color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); } fleshes.set(head, color); }
+  return fleshes.get(head)!;
+}
+// ---------- 主角 ----------
+/** 男主角在清朝戴什么（docs/清代人物依据.md）：书生瓜皮帽；侠客竹笠；公子嘉庆以前戴垂红穗子的便帽，往后换成盘金线、嵌珠子的帽头。 */
+export const HERO_HATS: Record<string, [early: string, late: string]> = { scholar: ['guapi', 'guapi'], ranger: ['dou', 'dou'], noble: ['bianmao', 'maotou'] };
+/** 剃发留辫的主角：脸照原样，发际线以上、鬓角、后颈画成剃过的头皮，头发只留睫毛和胡子；帽子和辫子合成一件。
+ *  sway 是辫子上每一点跟着晃多少，和行人（HEAD 里的 11 号骨头）同一个算法；uGait 是步子走到哪、走没走。 */
+export function shaven(set: QingSet, id: string, head: Figure, body: THREE.BufferGeometry, strands: THREE.Texture, late = false) {
+  const name = HERO_HATS[id]?.[late ? 1 : 0] ?? 'guapi'; const raw = set.gear.parts[name].clone(); const hat = MALE_HATS.includes(name) ? raw.applyMatrix4(HAT_UP) : raw; const uGait = { value: new THREE.Vector2() };
+  const braid = hangBraid(set.gear.parts.bian, body, head.kit.parts['face~mid'], Number(set.gear.extra.long ?? .78)); const at = braid.getAttribute('position'); const [bone, load, sway] = [new Uint8Array(at.count * 4), new Uint8Array(at.count * 4), new Float32Array(at.count)];
+  for (let i = 0; i < at.count; i += 1) { const y = at.getY(i); const up = Math.round(255 * THREE.MathUtils.smoothstep(y, 1.44, 1.56)); bone.set([2, 1, 0, 0], i * 4); load.set([up, 255 - up, 0, 0], i * 4); sway[i] = Math.min(1, Math.max(0, (1.52 - y) / .62)); }
+  braid.setAttribute('bone', new THREE.BufferAttribute(bone, 4)); braid.setAttribute('load', new THREE.BufferAttribute(load, 4, true)); braid.setAttribute('sway', new THREE.BufferAttribute(sway, 1)); hat.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(hat.getAttribute('position').count), 1));
+  const gear = mergeGeometries([hat, braid])!; const lash = lashOf(head.kit.parts.mane);
+  const cloth = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'hero-queue', { head: 'attribute float sway; uniform vec2 uGait;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\ntransformed += vec3(sin(uGait.x) * .020, 0.0, -.016) * sway * sway * uGait.y;']], pixel: `uniform vec3 vDyeA; uniform vec4 vDyeB; ${TINT}`, uniforms: { uGait, vDyeA: { value: new THREE.Color(0x2a3450) }, vDyeB: { value: new THREE.Vector4(.013, .014, .018, 0) } }, paint: [['#include <color_fragment>', 'float strand = 1.0 - smoothstep(.10, .16, abs(vColor.a - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, vColor.a);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
+  const skin = faceOf(head, 'hero-shaven', { head: 'varying vec3 vRest;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;']] }); const before = skin.onBeforeCompile;
+  skin.onBeforeCompile = (shader, renderer) => { Object.assign(shader.uniforms, { uScalp: { value: 1 }, uFlesh: { value: fleshOf(head) }, uNeck: { value: -9 } }); before.call(skin, shader, renderer); shader.fragmentShader = `varying vec3 vRest; ${SCALP}\n${shader.fragmentShader}`.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);'); };
+  return { gear, hat, lash, cloth, skin, strand: maneOf(strands, 'hero-lash'), uGait };
+}
 type Pool = { /** 影子图里的替身。 */ dark: THREE.InstancedMesh[]; room: number; n: number; meshes: THREE.InstancedMesh[]; gait: THREE.InstancedBufferAttribute; ways: THREE.InstancedBufferAttribute; dyeA: THREE.InstancedBufferAttribute; dyeB: THREE.InstancedBufferAttribute; palm: THREE.InstancedBufferAttribute };
 type Walker = Stroller & { /** 指定是哪一种人；不写就按 kind 抽。 */ role?: QingRole; as?: string };
 /** 头一种随机数挑身份，后几种挑颜色、脸、帽子，互不相干。 */
@@ -242,16 +275,10 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     const stuff = weave('silk', true); const cloth = coat(new THREE.MeshStandardMaterial({ map, normalMap: relief, roughness: .8, side: THREE.DoubleSide }), 'qing-cloth', { head: `${stuff.head}${HEAD}`, vertex: [stuff.vertex, ...VERTEX], pixel: `#define FOLK_SELF\n${stuff.pixel}${PIXEL} ${DECO}`, uniforms: { uDeco: { value: set.deco } }, paint: [['#include <map_fragment>', '#include <map_fragment>\nfloat main_; diffuseColor.rgb = wear(diffuseColor.rgb, diffuseColor.a, texture2D(normalMap, vNormalMapUv).b, main_); diffuseColor.rgb = embroider(diffuseColor.rgb, main_) * vTone; diffuseColor.a = 1.0;' + stuff.dye], stuff.gloss, stuff.soft, ['#include <normal_fragment_maps>', `${RELIEF}\n${stuff.relief}`]] });
     return [[joined(''), joined('~far'), fit(cloth, { ...standing(name), uOld: { value: name.includes('/') ? 1 : 0 } }, 'qing-cloth')]];
   }, () => standing(name));
-  /** 额头正中是什么颜色：头皮、手都照它来，换了新脸也跟着变。 */
-  const fleshes = new Map<string, THREE.Color>(); const fleshOf = (name: string) => {
-    if (!fleshes.has(name)) { const { kit, map } = set.heads[name]; const shape = kit.parts['face~mid']; const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')]; let [best, far] = [0, 9]; for (let i = 0; i < at.count; i += 1) { const d = Math.hypot(at.getX(i) - .018, at.getY(i) - 1.636, at.getZ(i) - .085); if (d < far) { far = d; best = i; } }
-      const color = new THREE.Color(.62, .42, .30); const image = map.image as HTMLImageElement; const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); if (pen && image?.width) { pen.drawImage(image, Math.floor(uv.getX(best) * image.width) - 2, Math.floor((map.flipY ? 1 - uv.getY(best) : uv.getY(best)) * image.height) - 2, 5, 5, 0, 0, 1, 1); const [r, g, b] = pen.getImageData(0, 0, 1, 1).data; color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); } fleshes.set(name, color); }
-    return fleshes.get(name)!;
-  };
   const HAND = new THREE.Color(0xc6946c); const SCALPS = { shave: 1, comb: 2, bald: 3 };
   const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, /** 穿以前各朝的衣服：照那件的领子收脖子。 */ like = '') => pool(`face|${name}|${scalp}|${tint}|${like}`, () => {
-    const head = set.heads[name]; const neck = (far: string) => (like ? keep(tuck(head.kit.parts[`face${far}`], set.bodies[like].kit.parts.body)) : head.kit.parts[`face${far}`]); const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
-    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
+    const head = set.heads[name]; const neck = (far: string) => { const from = like ? keep(tuck(head.kit.parts[`face${far}`], set.bodies[like].kit.parts.body)) : head.kit.parts[`face${far}`]; return scalp === 'comb' ? from : keep(unshade(from)); }; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
+    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(head) }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
     return [[neck('~mid'), neck('~far'), skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
   }, () => ({ ...standing(''), uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }));
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {
@@ -284,7 +311,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       const role = one.role ?? roleOf(one.kind, luckOf(one, 1), one.as); const got = prepare(role); if (!got) continue; const { look, body, faces, gears } = got; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13;
       const k = role === 'banner' ? post.bannerAt(one.x, one.z) % 8 : Math.floor(luckOf(one, 2) * look.main.length); const j = look.second.length === look.main.length ? k : Math.floor(luckOf(one, 3) * look.second.length); a.setHex(look.main[k]); b.setHex(look.second[j]);
       turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size * (look.size ?? 1))); const tone = .92 + one.look * .13; const cell = look.deco?.[k] ?? -1;
-      const who = Math.floor(luckOf(one, 4) * faces.length); hand.copy(fleshOf(look.heads[who])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);
+      const who = Math.floor(luckOf(one, 4) * faces.length); hand.copy(fleshOf(set.heads[look.heads[who]])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);
       one.real = place(body, near, one, look, cell, tone); place(faces[who], near, one, look, -1, tone); if (gears.length) place(gears[Math.floor(luckOf(one, 5) * gears.length)], near, one, look, -1, tone);
     }
     pools.forEach((pair) => pair.forEach((row) => { [row.gait, row.ways, row.dyeA, row.dyeB, row.palm].forEach((one) => { one.needsUpdate = true; }); row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); row.dark.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; }); }));

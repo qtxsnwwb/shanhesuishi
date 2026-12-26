@@ -123,7 +123,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   loud.addEventListener('click', () => { shut(); sound ??= makeSound(); sound.toggle(!sound.on); showSound(sound.on); });
   const snap = button('', 'cw-tool cw-snap'); snap.append(icon('camera'), node('span', '', '拍照')); snap.addEventListener('click', () => { shut(); shoot(); });
   // 「操作」：按键和玩法随时能查，键盘上按「?」也打开。
-  const cast = button('', 'cw-tool cw-who'); cast.append(icon('cast'), node('span', '', '人物')); const chooser = makeChooser(() => { void recast(); }, () => dialog.focus()); cast.addEventListener('click', () => { shut(); chooser.show(!chooser.open); });
+  const cast = button('', 'cw-tool cw-who'); cast.append(icon('cast'), node('span', '', '人物')); const chooser = makeChooser(() => { void recast(); }, () => dialog.focus(), () => dressOf(step) === 'qing'); cast.addEventListener('click', () => { shut(); chooser.show(!chooser.open); });
   const help = node('div', 'cw-pick cw-help'); const helpOpen = button('', 'cw-tool'); helpOpen.append(icon('help'), node('span', '', '操作')); helpOpen.setAttribute('aria-expanded', 'false'); const book = node('div', 'cw-menu cw-manual'); book.setAttribute('role', 'group'); book.setAttribute('aria-label', '操作说明'); book.innerHTML = manual(touch); help.append(helpOpen, book); picks.push({ box: help, open: helpOpen });
   /** 画质：宽屏在右上角自己有一格；窄屏上顶栏满了，收在「操作」最下面。只有换了新材质的地方才有得选。 */
   const quality = scanned(city.name) ? pick('画质', 'cw-quality', TIERS.map(([key, text]) => ({ text, icon: key })), (i) => { void setTier(TIERS[i][0]); }) : null; const qualityIn = node('div', 'cw-quality-in'); qualityIn.setAttribute('role', 'group'); qualityIn.setAttribute('aria-label', '画质');
@@ -172,7 +172,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   /** 除了街上常见的几种人，这一步还要请谁来：宫里人、僧人、老人、农人。 */
   const looksHere = (at: number) => { if (isYmy(city)) return [...YMY_KINDS]; const kinds = peopleOf(city, at); return looksAt(city.name, at, 'monk') && !kinds.includes('monk') ? [...kinds, 'monk' as const] : kinds; };
   /** 按朝代和选的人换上一身；新人物没下载成就还是原来的小人。 */
-  const dressUp = () => { person.dispose(); dress = dressOf(step); person = folks ? makeHero(folks) : makePerson(dress); scene.add(person.group); if (skins && !folks) fade(person.group); dirty = true; };
+  const dressUp = () => { person.dispose(); dress = dressOf(step); person = folks ? makeHero(folks, Number(city.steps[step].time.match(/\d{4}/)?.[0]) >= 1796) : makePerson(dress); scene.add(person.group); if (skins && !folks) fade(person.group); dirty = true; };
   const recast = async () => { const at = step; const home = part; const got = await loadCast(dressOf(at), chooser.id, looksHere(at)); if (closed || at !== step || home !== part || !got || !folks) return; folks = { ...folks, hero: heroOf(chooser.id), body: got.body, head: got.head }; dressUp(); };
 
   /** 换画质：大图选了才下载，下好了把城重搭一遍，人还在原地。 */

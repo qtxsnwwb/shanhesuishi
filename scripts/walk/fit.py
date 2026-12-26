@@ -319,6 +319,26 @@ def nape(q, p, tag, spot):
     return p, before, bad.sum()
 
 
+def corner(q, p, tag, spot):
+    """侍卫的甲片从肩头的袖子底下顶出几个小角来：照最近的袖子面，压到底下五毫米。"""
+    p, coat = p.copy(), None
+    wide = [t for t in np.unique(tag) if np.ptp(p[tag == t, 0]) > .25 and (tag == t).sum() > 60 and p[tag == t, 1].max() > 1.3]
+    arm = weight(q, [3, 4, 5, 6])
+    coat = max(wide, key=lambda t: (arm[tag == t] > .5).sum())
+    tri = q['index'][(tag == coat)[q['index']].all(1)]
+    body = (p, tri)
+    to = (tag != coat) & (np.abs(p[:, 0]) > .140) & (p[:, 1] > 1.32) & (p[:, 1] < 1.44) & (np.abs(p[:, 2]) < .055)
+    n = 0
+    for s in np.unique(spot[to]):
+        mine = np.where((spot == s) & to)[0]
+        at, face = closest(p[mine[0]], p, tri)
+        away = (p[mine[0]] - at) @ face
+        if away > -.005:
+            p[mine] = at - face * .005
+            n += 1
+    return p, n
+
+
 def sash(q, p, tag):
     """短袍的腰带：减面以后上下沿缺一块翘一块，里外两层互相戳。照衣服的腰身重新围一圈，沿口拉平；飘带垂到下摆那一段放到衣服外头，末端剪齐。"""
     p = p.copy()
@@ -482,6 +502,9 @@ def folk(name):
             say.append(f'披帛最多挪 {most * 1000:.0f} 毫米')
         q['position'], was, left = pleats(q, q['position'], tag, spot)
         say.append(f'翻出来的褶 {was} → {left}')
+        if 'guard' in name:
+            q['position'], n = corner(q, q['position'], tag, spot)
+            say.append(f'甲片角压进袖子 {n} 点')
         moved[part], held[part] = q['position'], (q['bone'], q['load'])
     if moved:
         save(path, moved, held)

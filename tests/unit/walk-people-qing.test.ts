@@ -3,7 +3,8 @@ import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../../src/lib/timeline/walk-kit';
-import { BANNERS, easeSkirt, hangBraid, isQing, lashOf, post, QING_NAMES, roleOf, QING_FILES } from '../../src/lib/timeline/walk-people-qing';
+import { HEROES } from '../../src/lib/timeline/walk-people';
+import { BANNERS, easeSkirt, hangBraid, isQing, HERO_HATS, lashOf, post, QING_NAMES, roleOf, QING_FILES, unshade } from '../../src/lib/timeline/walk-people-qing';
 
 const folder = 'public/walk/qing'; const open = (path: string) => { const raw = gunzipSync(readFileSync(path)); return readKit(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer); };
 const share = (kind: Parameters<typeof roleOf>[0], n = 1000, as?: string) => { const tally: Record<string, number> = {}; for (let i = 0; i < n; i += 1) { const role = roleOf(kind, (i + .5) / n, as); tally[role] = (tally[role] ?? 0) + 1 / n; } return tally; };
@@ -30,6 +31,16 @@ describe('清朝的人', () => {
       const wide = (y: number, turn: number) => { ray.set(new THREE.Vector3(0, y, 0), new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn))); return Math.max(0, ...ray.intersectObject(solid).map(({ distance }) => distance).filter((d) => d < .2)); };
       for (const turn of [0, .8, 1.57, 2.4, 3.14]) { const hem = wide(.80, turn); for (const y of [.74, .70, .66]) { expect(wide(y, turn), `${name} ${part} ${turn} 高 ${y}`).toBeGreaterThan(hem * .85); expect(wide(y, turn), `${name} ${part} ${turn} 高 ${y}`).toBeLessThan(hem * 1.06); } }
     }
+  });
+  it('男主角到清朝都有帽子和头像', () => {
+    const gear = open(`${folder}/gear.bin`).parts; const men = HEROES.filter(({ female }) => !female); expect(Object.keys(HERO_HATS).sort()).toEqual(men.map(({ id }) => id).sort());
+    for (const { id, qing } of men) { expect(qing).toContain('垂辫'); expect(existsSync(`public/walk/heads/${id}-qing.webp`), id).toBe(true); for (const hat of HERO_HATS[id]) expect(gear[hat], hat).toBeTruthy(); }
+    expect(HEROES.filter(({ female }) => female).every(({ qing }) => !qing)).toBe(true);
+  });
+  it('剃了头，脸颊上不留头发的影子，眼睛一圈照旧', () => {
+    const face = open('public/walk/heads/noble.bin').parts.face; const bright = unshade(face); const [at, was, now] = [face.getAttribute('position'), face.getAttribute('color'), bright.getAttribute('color')]; let [cheek, eye] = [1, 0];
+    for (let i = 0; i < at.count; i += 1) { const [x, y, z] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i)]; if (x > .052 && x < .064 && y > 1.52 && y < 1.60) cheek = Math.min(cheek, now.getX(i)); if (x < .034 && z > .07 && y > 1.58 && y < 1.60) eye = Math.max(eye, Math.abs(now.getX(i) - was.getX(i))); }
+    expect(cheek).toBeGreaterThan(.95); expect(eye).toBeLessThan(.1);
   });
   it('只从头发里挑出睫毛和胡子', () => { const elder = lashOf(open('public/walk/heads/elder.bin').parts['mane~mid'])!; const young = lashOf(open('public/walk/heads/scholar.bin').parts['mane~mid'])!; expect(elder.index!.count).toBeGreaterThan(young.index!.count); expect(young.index!.count).toBeLessThan(open('public/walk/heads/scholar.bin').parts['mane~mid'].index!.count / 3); });
 });
