@@ -64,11 +64,16 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
   push([guess(0, 0), 0, 0]); const clear = new Map<number, boolean>();
   /** 起点可能在屋里、台子上：头几步放宽，先走出来再说。 */
   const open = (i: number, k: number) => { const id = key(i, k); let ok = clear.get(id); if (ok === undefined) { const [x, z] = at(i, k); ok = !world.wet(x, z) && (Math.hypot(i, k) * cell < 7 || world.blocks.free(x, z, .75)); clear.set(id, ok); } return ok; };
+  /** 三四米宽的木桥，大格子踩不上去：这种桥单算一截，从这头直直走到那头。桥宽的城里一条也没有，算法不变。 */
+  const walkable = (a: Point, b: Point) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .7)); let last = a; for (let q = 1; q <= n; q += 1) { const p: Point = [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n]; if (world.wet(...p) || !world.blocks.free(...p, .5) || !world.climb(...last, ...p)) return false; last = p; } return true; };
+  const links = world.bridges.filter(({ wide }) => wide < 4).flatMap(({ x, z, turn, length }): Array<[Point, Point]> => {
+    const end = (side: number) => [1, 2, 3].map((out): Point => [x + Math.cos(turn) * side * (length / 2 + out), z - Math.sin(turn) * side * (length / 2 + out)]).find((p) => !world.wet(...p) && world.blocks.free(...p, .5)); const [a, b] = [end(1), end(-1)]; return a && b && walkable(a, b) ? [[a, b], [b, a]] : [];
+  }); const via = new Map<number, Point[]>(); const beside = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]) < cell * 1.5;
   /** 从目的地往回漫一小片：漫不出去，就是这么大的格子对不上窄门、窄台阶。 */
   const sealed = () => {
     const [ci, ck] = [Math.round((to.stand[0] - from[0]) / cell), Math.round((to.stand[1] - from[1]) / cell)]; const r = Math.ceil(12 / cell); const seen = new Set<number>(); const queue: Point[] = [];
     for (let i = ci - r; i <= ci + r; i += 1) for (let k = ck - r; k <= ck + r; k += 1) if (to.away(...at(i, k)) <= 0 && open(i, k)) { seen.add(key(i, k)); queue.push([i, k]); }
-    for (let n = 0; n < queue.length; n += 1) { if (seen.size > 2_400 || seen.has(key(0, 0))) return false; const [i, k] = queue[n]; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + c]; if (seen.has(key(u, v)) || !open(u, v) || !world.climb(...at(u, v), ...at(i, k))) continue; seen.add(key(u, v)); queue.push([u, v]); } }
+    for (let n = 0; n < queue.length; n += 1) { if (seen.size > 2_400 || seen.has(key(0, 0))) return false; const [i, k] = queue[n]; if (links.some(([a]) => beside(at(i, k), a))) return false; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + c]; if (seen.has(key(u, v)) || !open(u, v) || !world.climb(...at(u, v), ...at(i, k))) continue; seen.add(key(u, v)); queue.push([u, v]); } }
     return true;
   };
   let fitted = size !== undefined; let blocked = false;
@@ -82,10 +87,14 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
         for (let n = 0; heap.length; n += 1) {
           if (n % 24 === 23 && performance.now() > until) return null; if (done.size > 260_000) return [];
           const [, i, k] = pop(); const id = key(i, k); if (done.has(id)) continue; done.add(id);
-          if (to.away(...at(i, k)) <= 0) { const path: Point[] = []; for (let now: number | undefined = id; now !== undefined; now = back.get(now)) path.push(at(Math.floor(now / 10000) - 4000, (now % 10000) - 4000)); return path.reverse(); }
+          if (to.away(...at(i, k)) <= 0) { const path: Point[] = []; for (let now: number | undefined = id; now !== undefined; now = back.get(now)) path.push(at(Math.floor(now / 10000) - 4000, (now % 10000) - 4000), ...(via.get(now) ?? [])); return path.reverse(); }
           for (let a = -1; a < 2; a += 1) for (let c = -1; c < 2; c += 1) {
             if (!a && !c) continue; const [u, v] = [i + a, k + c]; const next = key(u, v); if (Math.abs(u) > 3900 || Math.abs(v) > 3900 || done.has(next) || !open(u, v) || (a && c && (!open(i, v) || !open(u, k)))) continue; const [x0, z0] = at(i, k); const [x1, z1] = at(u, v); if (!world.climb(x0, z0, x1, z1)) continue;
-            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = cost.get(id)! + long * (1 + Math.max(0, rise - .75) * 9); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= (cost.get(next) ?? Infinity)) continue; cost.set(next, sum); back.set(next, id); push([sum + guess(u, v), u, v]);
+            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = cost.get(id)! + long * (1 + Math.max(0, rise - .75) * 9); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= (cost.get(next) ?? Infinity)) continue; cost.set(next, sum); back.set(next, id); via.delete(next); push([sum + guess(u, v), u, v]);
+          }
+          for (const [a, b] of links) { // 到了窄桥头：直接接到对岸桥头旁边的格子
+            const here = at(i, k); if (!beside(here, a) || !walkable(here, a)) continue; const [ci, ck] = [Math.round((b[0] - from[0]) / cell), Math.round((b[1] - from[1]) / cell)]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.ceil(long / 2.2); const over = Array.from({ length: n + 1 }, (_, q): Point => [b[0] + ((a[0] - b[0]) * q) / n, b[1] + ((a[1] - b[1]) * q) / n]);
+            for (let u = ci - 1; u <= ci + 1; u += 1) for (let v = ck - 1; v <= ck + 1; v += 1) { const next = key(u, v); const there = at(u, v); if (done.has(next) || !open(u, v) || !walkable(b, there)) continue; const sum = cost.get(id)! + Math.hypot(here[0] - a[0], here[1] - a[1]) + long + Math.hypot(there[0] - b[0], there[1] - b[1]); if (sum >= (cost.get(next) ?? Infinity)) continue; cost.set(next, sum); back.set(next, id); via.set(next, over); push([sum + guess(u, v), u, v]); }
           }
         }
         return [];
