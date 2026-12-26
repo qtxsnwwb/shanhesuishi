@@ -2,7 +2,7 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
-import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, TINT, WIND, AIR, type Leaf } from './walk-leaf';
+import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
@@ -39,7 +39,7 @@ const COLS = RING + TOP;
 function shoot(renderer: THREE.WebGLRenderer, leaf: Leaf, names: string[], sheet: THREE.WebGLRenderTarget, [w, h]: [number, number]) {
   const strip = new THREE.WebGLRenderTarget(w * COLS, h, { samples: 4, minFilter: THREE.LinearFilter }); const eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 80); const scene = new THREE.Scene();
   const bare = (vertex: string, pixel: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `attribute vec4 color; varying vec4 vC; varying vec2 vU; varying float vN; void main() { vC = color; vU = uv; vN = normal.y; ${vertex} gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec4 vC; varying vec2 vU; varying float vN; ${pixel}` });
-  const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb) * spring(vU); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); /* 朝上的亮些、朝下的暗些，远看一团团的才分得出来 */ gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r) * (.56 + .62 * smoothstep(-.6, .9, vN))), 1.0); }`, { uMap: { value: leaf.map } });
+  const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb) * spring(vU); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); /* 朝上的亮些、朝下的暗些，远看一团团的才分得出来 */ gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r) * (.56 + .62 * smoothstep(-.6, .9, vN))), 1.0); }`, { uMap: { value: leaf.map }, uSummer: SUMMER });
   const bough = bare('', 'uniform sampler2D uA, uB; void main() { vec3 c = (vC.a > .5 ? texture2D(uA, vU) : texture2D(uB, vU)).rgb * vC.rgb; gl_FragColor = vec4(sqrt(c), 1.0); }', { uA: { value: leaf.bark[0] }, uB: { value: leaf.bark[1] } });
   const flat = new THREE.PlaneGeometry(2, 2); const copy = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uFrom: { value: strip.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vU; uniform sampler2D uFrom; void main() { gl_FragColor = texture2D(uFrom, vU); }' }); const board = new THREE.Scene(); board.add(new THREE.Mesh(flat, copy));
   const [target, auto, colour, alpha] = [renderer.getRenderTarget(), renderer.autoClear, renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()]; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
