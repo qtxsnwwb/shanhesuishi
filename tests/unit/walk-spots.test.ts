@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
 import { walkLook, walkStart, type City, type Point } from '../../src/lib/timeline/city-model';
+import { calledAt } from '../../src/lib/timeline/walk-called';
 import { loadBuild } from '../../src/lib/timeline/walk-build';
+import { buildGongwangfu, GONGWANGFU, isGongwangfu } from '../../src/lib/timeline/walk-gongwangfu';
 import { buildHongqiao, FIRST, HONGQIAO, loadHongqiao } from '../../src/lib/timeline/walk-hongqiao';
 import { loadMarks, useMarks } from '../../src/lib/timeline/walk-marks';
 import { eraOf } from '../../src/lib/timeline/walk-parts';
@@ -32,16 +34,16 @@ beforeAll(() => {
   vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new THREE.Texture());
 });
 
-const cities: City[] = [HONGQIAO, ...CITIES.filter(({ walk }) => walk)].map(realSize).filter(({ name }) => !only.length || only.includes(name));
+const cities: City[] = [HONGQIAO, GONGWANGFU, ...CITIES.filter(({ walk }) => walk)].map(realSize).filter(({ name }) => !only.length || only.includes(name));
 async function build(city: City, step: number): Promise<WalkWorld> {
   const era = eraOf((Array.isArray(city.walk!.dress) ? city.walk!.dress[step] : city.walk!.dress) ?? 'tang'); const own = city.name === HONGQIAO.name;
   const [skins, props, trims, marks, kit] = await Promise.all([loadSkins(false), loadProps(era), loadBuild(era), loadMarks(city, step), own ? loadHongqiao() : null, isYmy(city) ? loadYmy(false) : null]); expect(props, '树和物件没读到').toBeTruthy();
-  const rich = { skins: skins!, small: false, props, build: trims }; useMarks(marks); return own ? buildHongqiao(kit!, rich) : isYmy(city) ? buildYmy(city, step, rich) : buildWorld(city, step, rich);
+  const rich = { skins: skins!, small: false, props, build: trims }; useMarks(marks); return own ? buildHongqiao(kit!, rich) : isGongwangfu(city) ? buildGongwangfu(rich) : isYmy(city) ? buildYmy(city, step, rich) : buildWorld(city, step, rich);
 }
 
 describe('名胜和起点的落脚点', () => {
   it.each(cities.map((city) => [city.name, city] as const))('%s', async (name, city) => {
-    const wrong: string[] = [];
+    const wrong: string[] = []; const named: string[] = [];
     for (let step = 0; step < city.steps.length; step += 1) {
       const world = await build(city, step); const poles = polesOf(world); const first = name === HONGQIAO.name; const start: Point = first ? [FIRST.x, FIRST.z] : toWalk(walkStart(city, step)); const look = first ? (FIRST.yaw * Math.PI) / 180 : walkLook(city, step);
       const spots = [{ name: '起点', stand: start, face: [start[0] + Math.sin(look) * 20, start[1] + Math.cos(look) * 20] as Point, high: 6, tip: undefined as number | undefined }, ...sightsOf(city, step, world)];
@@ -49,8 +51,16 @@ describe('名胜和起点的落脚点', () => {
         const list = faults(world, nearby(world, poles, spot.stand), spot); if (spot.name === '起点' && !onPath(world, spot.stand)) list.push({ what: `起点不在路上，最近的路在 ${roadNear(world, spot.stand)}`, bad: 1 }); const sum = list.reduce((all, { bad }) => all + bad, 0);
         const key = `${name}${step} ${spot.name}`; const text = `${key} 站 ${spot.stand.map((v) => v.toFixed(1))} 看 ${spot.face.map((v) => v.toFixed(1))} 差 ${sum.toFixed(2)}${list.length ? `：${list.map(({ what, bad }) => `${what} ${bad.toFixed(2)}`).join('、')}` : ''}`; lines.push(`${sum < POOR ? '  ' : known[key] ? '留' : '!!'} ${text}`); if (sum >= POOR && !known[key]) wrong.push(text);
       }
+      // 名牌：点哪处就写哪处；走开几步还在原地打转的，不许再写刚才那处的旧话（离开五步就按脚下算）
+      const list = sightsOf(city, step, world); const dress = city.walk!.dress; const era = eraOf((Array.isArray(dress) ? dress[step] : dress) ?? 'tang');
+      for (const sight of list) {
+        const [x, z] = sight.stand; const foot = sight.up ?? world.ground(x, z, world.height(x, z)); const asked = { sight, x, z }; const say = (px: number, use: typeof asked | null) => calledAt(city, step, world, { x: px, z, foot }, { list, asked: use, flying: false, era });
+        if (say(x, asked).name !== sight.name || say(x, asked).text !== sight.text && !/^第 /.test(say(x, asked).kind)) named.push(`${name}${step} 点「${sight.name}」写的是「${say(x, asked).name}」`);
+        if (say(x + 6, asked).name !== say(x + 6, null).name) named.push(`${name}${step} 离开「${sight.name}」六步还写着它`);
+        const twin = list.some((item) => item !== sight && Math.hypot(item.stand[0] - x, item.stand[1] - z) < 3.2); const walked = say(x, null); if (!twin && !walked.kind.startsWith('第 ') && !['屋里', '山顶'].includes(walked.kind) && walked.name !== sight.name) lines.push(`走到 ${name}${step}「${sight.name}」的看点，写的是「${walked.name}」（${walked.kind}）`);
+      }
       world.dispose();
     }
-    if (process.env.SPOTS) writeFileSync(process.env.SPOTS, lines.join('\n')); expect(wrong).toEqual([]);
+    if (process.env.SPOTS) writeFileSync(process.env.SPOTS, lines.join('\n')); expect(wrong).toEqual([]); expect(named).toEqual([]);
   }, 900_000);
 });
