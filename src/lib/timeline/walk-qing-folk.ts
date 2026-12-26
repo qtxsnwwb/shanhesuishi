@@ -4,6 +4,7 @@ import type { City } from './city-model';
 import { isLive } from './city-model';
 import { post, type QingRole as Wear } from './walk-people-qing';
 import type { Commoner, Court } from './walk-precinct';
+import { GWF, GWF_SPOTS } from './walk-gongwangfu-folk';
 import { QING_SPOTS, type QingRole, type QingSpot } from './walk-qing';
 import { SHRINK } from './walk-space';
 
@@ -41,6 +42,7 @@ export type QingFolk = { shopCalled: (x: number, z: number) => string;  standers
 /** 这一步穿清朝衣服才有；别的年代是 null。 */
 export function qingFolk(city: City, step: number): QingFolk | null {
   const dress = city.walk?.dress; if ((Array.isArray(dress) ? dress[step] : dress) !== 'qing') return null;
+  if (city.name === GWF) return { shopCalled: () => '店家', standers: GWF_SPOTS.flatMap((item) => standersOf([item]).map((one) => ({ ...one, called: item.called }))), roleAt: (kind, _x, _z, luck) => (kind === 'man' || kind === 'woman' ? pickFrom(INNER[kind], luck) : kind === 'official' ? 'civil' : undefined), share: () => 1 };
   const wall = 5341; const middle = 3463; const zone = (name: string) => city.zones.find((item) => item.name === name && isLive(item, step))?.rect as [number, number, number, number] | undefined; const [lamas, church] = [zone('雍和宫'), zone('天主堂')];
   const inner = (x: number, y: number) => y < wall && y > 0 && x > 0 && x < 6800;
   /* 离哪一旗的地段最近就是哪一旗的兵；宫里、宫门前归上三旗（镶黄、正黄、正白）。 */
@@ -48,7 +50,7 @@ export function qingFolk(city: City, step: number): QingFolk | null {
   const rows = (city.walk?.rows ?? []).filter((row) => isLive(row, step));
   const books = city.zones.filter((item) => /^琉璃厂/.test(item.name) && item.kind === 'market' && isLive(item, step) && item.rect).map((item) => item.rect as [number, number, number, number]); const shopCalled = (x: number, z: number) => shopAt(books, inner(x * SHRINK, z * SHRINK), x * SHRINK, z * SHRINK);
   return {
-    shopCalled, standers: standersOf(QING_SPOTS).map((one) => (one.as ? { ...one, called: shopCalled(one.x, one.z) } : one)),
+    shopCalled, standers: standersOf(QING_SPOTS.filter(({ role }) => step < 5 || (role !== 'envoy' && role !== 'missionary')) /* 朝鲜 1895 年以后不再派使团；洋人 1838 年以后不再管时宪书 */).map((one) => (one.as ? { ...one, called: shopCalled(one.x, one.z) } : one)),
     roleAt: (kind, x, z, luck) => {
       const [mx, my] = [x * SHRINK, z * SHRINK];
       if (kind === 'man' || kind === 'woman') return pickFrom((inner(mx, my) ? INNER : OUTER)[kind], luck);

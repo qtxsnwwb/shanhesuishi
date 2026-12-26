@@ -244,7 +244,7 @@ export function wards(city: City, step: number): Cell[] {
 const WALLED = new Set<CityZone['kind']>(['palace', 'court', 'market', 'temple', 'garden']);
 /** 哪些地方有围墙：塔台、宫里套着的小殿没有；街巷敞开的城，市场也不围。 */
 function hasWall(city: City, zone: CityZone, step: number) {
-  if (!WALLED.has(zone.kind) || city.walk?.marks?.some((mark) => mark.walled && mark.zone === zone.name && isLive(mark, step)) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
+  if (!WALLED.has(zone.kind) || city.walk?.marks?.some((mark) => mark.walled && mark.zone === zone.name && isLive(mark, step)) || (zone.kind === 'temple' && city.walk?.plans?.some((plan) => plan.zone === zone.name && plan.walls && isLive(plan, step))) /* 院墙自己画好了 */ || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
   const ring = zoneRing(zone); const f = frameOf(ring); if (Math.min(f.w, f.d) < 112) return false;
   return !city.zones.some((other) => other !== zone && other.back && other.kind === 'palace' && isLive(other, step) && inRing(zoneRing(other), f.x, f.z));
 }
@@ -337,3 +337,10 @@ export function spotAt(city: City, step: number, runs: Run[], x: number, z: numb
   if (walls.some((wall) => wall.old && inRing(wall.points, rx, ry))) return { name: '旧城里', kind: '', text: city.walk?.notes.旧城里 ?? '' };
   return { name: '城外', kind: '', text: city.walk?.notes.城外 ?? '' };
 }
+
+/** 院墙的转角：两段墙都只砌到拐点当中，外角会缺一块。每个转角让先来的那段多砌出半个墙厚，把角补满。 */
+export const cornered = (walls: Array<[Point, Point]>, thick: number): Array<[Point, Point]> => {
+  const near = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]) < .1; const way = ([a, b]: [Point, Point]) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const turns = (i: number, end: Point) => walls.some((other, k) => k > i && other.some((p) => near(p, end)) && Math.abs(Math.sin(way(other) - way(walls[i]))) > .3);
+  return walls.map(([a, b], i) => { const w = way([a, b]); const [dx, dz] = [Math.cos(w) * (thick / 2 + .01), Math.sin(w) * (thick / 2 + .01)]; return [turns(i, a) ? [a[0] - dx, a[1] - dz] : a, turns(i, b) ? [b[0] + dx, b[1] + dz] : b]; });
+};

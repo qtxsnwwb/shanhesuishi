@@ -1,4 +1,5 @@
 // 名胜：每座城、每个年代列得出来，从起点走得过去；位置写进网址再读回来不变；对白都有出处。
+import { GONGWANGFU } from '../../src/lib/timeline/walk-gongwangfu';
 import { HONGQIAO } from '../../src/lib/timeline/walk-hongqiao';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CAPITAL_CITIES } from '../../src/lib/timeline/cities';
@@ -31,8 +32,8 @@ describe('和城里人说话', () => {
   const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   it('城名、步数对得上，句句有出处，没有重样的', () => {
     const seen = new Set<string>();
-    TALKS.forEach((talk) => { const city = [...CAPITAL_CITIES, HONGQIAO].find((item) => item.name === talk.city)!; expect(city, talk.city).toBeTruthy(); expect(talk.steps[0]).toBeLessThanOrEqual(talk.steps[1]); expect(talk.steps[1]).toBeLessThan(city.steps.length); if (talk.look !== 'all') expect(talk.called).not.toBe('');
-      talk.says.forEach((say) => { expect(say.from, say.text).toMatch(/^《.+》/); expect(say.text.length, say.text).toBeLessThan(63); expect(say.text, '古人不说公元').not.toMatch(/\d{3,4} ?年/); const key = `${talk.city}${say.text}`; expect(seen.has(key), key).toBe(false); seen.add(key); }); });
+    TALKS.forEach((talk) => { const city = [...CAPITAL_CITIES, HONGQIAO, GONGWANGFU].find((item) => item.name === talk.city)!; expect(city, talk.city).toBeTruthy(); expect(talk.steps[0]).toBeLessThanOrEqual(talk.steps[1]); expect(talk.steps[1]).toBeLessThan(city.steps.length); if (talk.look !== 'all') expect(talk.called).not.toBe('');
+      talk.says.forEach((say) => { expect(say.from, say.text).toMatch(/^(《.+》|恭王府博物馆网站「)/); expect(say.text.length, say.text).toBeLessThan(63); expect(say.text, '古人不说公元').not.toMatch(/\d{3,4} ?年/); const key = `${talk.city}${say.text}`; expect(seen.has(key), key).toBe(false); seen.add(key); }); });
   });
   it('九处城址最有看头的年代，至少三十句、八种身份，样样人都有话说', () => {
     const table = CAPITAL_CITIES.map((city) => { const step = city.walk!.show; const roles = LOOKS.filter((look) => looksAt(city.name, step, look)).flatMap((look) => rolesOf(city.name, step, look)); return { city: city.name, step, roles: roles.length, says: roles.reduce((sum, role) => sum + role.says.length, 0) + commonSays(city.name, step).length }; });
