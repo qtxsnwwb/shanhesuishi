@@ -57,7 +57,37 @@ def put(name, m, tint=(1, 1, 1), uv=(1, 1), bright=1.):
 bridge = read('hongqiao.glb')
 for k in ('拱骨', '横木', '桥板', '栏杆'):  # 贴图坐标原来按 2×4 米算成一格，换回米
     put(f'bridge-{k}|timber', bridge[k], (1.0, .86, .74) if k != '桥板' else (1.05, .96, .86), (2, 4), 1.25)
-put('bridge-桥台|stone', bridge['桥台'], bright=1.2)
+def corner(m, span=18.5, wide=7.8):
+    """桥台转角：正面和侧面的条石本来各伸一段叠在一起，齐平的地方会闪。侧面的收到正面石头背后，正面的两头缩进 4 厘米。"""
+    p, tri = m['p'].copy(), m['i'].reshape(-1, 3)
+    _, same = np.unique(np.round(p, 4), axis=0, return_inverse=True)
+    root = np.arange(same.max() + 1)
+    while True:  # 连在一起的是一块石头
+        t = root[same.ravel()[tri]]
+        low = root.copy()
+        np.minimum.at(low, t.ravel(), np.repeat(t.min(1), 3))
+        low = low[low]
+        if (low[root] == root).all():
+            break
+        root = low[root]
+    who = root[same.ravel()]
+    for k in np.unique(who):
+        at = who == k
+        q = p[at]
+        s = np.sign(q[:, 0].mean())
+        x = q[:, 0] * s
+        if x.min() < span / 2 + .049 and np.ptp(x) < .6 and x.max() < span / 2 + .61:  # 正面的
+            q[:, 2] = np.clip(q[:, 2], -(wide / 2 + .21), wide / 2 + .21)
+        else:
+            q[:, 0] = np.maximum(x, span / 2 + .60) * s
+        p[at] = q
+    a, b, c = (p[tri[:, i]] for i in range(3))
+    keep = np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-7
+    used, back = np.unique(tri[keep], return_inverse=True)
+    return {k: (v[used] if k != 'i' and v is not None else v) for k, v in {**m, 'p': p}.items()} | {'i': back.reshape(-1)}
+
+
+put('bridge-桥台|stone', corner(bridge['桥台']), bright=1.2)
 bank = read('model/bank.glb')
 put('piles|timber', bank['桩'], (.82, .72, .62))
 put('steps|stone', bank['石阶'], bright=1.2)
