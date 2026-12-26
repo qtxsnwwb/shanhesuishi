@@ -25,6 +25,7 @@ import { herd, loadProps, type Props } from './walk-props';
 import { makePlaces } from './walk-places';
 import { makeShade } from './walk-shade';
 import type { Sight } from './walk-sights';
+import { tiltOf } from './walk-spot';
 import { guessTier, savedTier, saveTier, scanned, TIERS, type Tier } from './walk-scan';
 import { AIR, loadSkins, mist, restSkins, useTone, type Skins } from './walk-skin';
 import { AIRS, HOURS, LOOKS, makeSky, NIGHTS, smallLamps, sunFrom, type Hour } from './walk-sky';
@@ -221,7 +222,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const goTo = (x: number, z: number) => { me.x = x; me.z = z; if (mode !== 'fly') { if (world!.wet(x, z)) land(x, z); else landOpen(x, z); faceOpen(); } dirty = true; shadowAt.x = 1e9; };
 
   /** 直接到一处名胜，脸朝着它。 */
-  const visit = (sight: Sight) => { if (mode === 'fly') { goTo(...sight.stand); return; } if (sight.exact) { land(...sight.stand); dirty = true; shadowAt.x = 1e9; } else goTo(...sight.stand); const [dx, dz] = [sight.face[0] - me.x, sight.face[1] - me.z]; const yaw = Math.atan2(dx, dz); const off = Math.hypot(dx, dz); if (off > 4 && clear(yaw) > Math.min(14, off * .75)) view.yaw = me.face = yaw; /* 正对着墙就不转，照最开阔的一边看 */ /* 高的抬头看 */ const up = off > 4 && sight.high > 9 ? Math.atan2(sight.high * .5 - 3, off) * .7 : 0; view.pitch = Math.max(-.32, (mode === 'eyes' ? .02 : .1) - (sight.tip === undefined ? Math.max(0, up) : (sight.tip * Math.PI) / 180)); };
+  const visit = (sight: Sight) => { if (mode === 'fly') { goTo(...sight.stand); return; } if (sight.exact) { land(...sight.stand); dirty = true; shadowAt.x = 1e9; } else goTo(...sight.stand); const [dx, dz] = [sight.face[0] - me.x, sight.face[1] - me.z]; const yaw = Math.atan2(dx, dz); const off = Math.hypot(dx, dz); if (off > 4 && clear(yaw) > Math.min(14, off * .75)) view.yaw = me.face = yaw; /* 正对着墙就不转，照最开阔的一边看 */ view.pitch = tiltOf(sight.high, sight.tip, off, mode === 'eyes' ? .02 : .1); };
   /** 头一回搭好以后，去该去的地方。 */
   const settleIn = () => {
     const { view: at, place } = arrive; arrive = {};

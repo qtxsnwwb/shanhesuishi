@@ -30,6 +30,9 @@ export async function loadProps(era: Era): Promise<Props | null> {
 /** 街上的牲口各站在哪、头朝哪：肚子底下要有一团暗影。long 是身子多长。 */
 const HERD: Record<string, number> = { ox: 1.7, horse: 1.6, camel: 1.9, donkey: 1.25 };
 export const herd = () => shelf.placed.filter(({ name }) => HERD[name]).map(({ name, x, z, matrix }) => ({ x, y: matrix.elements[13], z, long: HERD[name], way: Math.atan2(matrix.elements[8], matrix.elements[10]) }));
+/** 田里的庄稼：每一垄占的方块。人不能站在里头。 */
+export type Acre = { x: number; z: number; cos: number; sin: number; hw: number; hd: number };
+export const acresNow = (): Acre[] => shelf.placed.filter(({ name }) => /^crop-/.test(name)).map(({ x, z, matrix: { elements: e } }) => { const [w, d] = [Math.hypot(e[0], e[2]), Math.hypot(e[8], e[10])]; return { x, z, cos: e[0] / w, sin: e[8] / d, hw: 3 * w, hd: 3 * d }; });
 export const useProps = (props: Props | null, era: Era = 'tang') => { shelf.now = props; shelf.placed = []; shelf.built = false; clearWood(era); };
 export const hasProps = () => Boolean(shelf.now);
 export const pieces = (name: string, rough = false) => (shelf.now && !TREE.test(name) && ((rough && shelf.now.far.get(name)) || shelf.now.fine.get(name))) || [];

@@ -332,7 +332,7 @@ def weather(out, far):
         col[:, :3] = np.round(np.clip(col[:, :3], 0, 1) * 85) / 85
         attrs['color'] = col
         if not far and paint in ('lime', 'white', 'stone', 'brick'):
-            bad, where = overlap.exposed(p, nn, index, k, lambda o, d: tree.ray_cast(Vector(o), Vector(d).normalized(), 1.)[3] is not None)
+            bad, where = overlap.exposed(p, nn, index, k, lambda o, d: tree.ray_cast(Vector(o), Vector(d).normalized(), 1.)[3] is not None, .12, .004)
             if bad > .05:
                 say(key, f'!!! 露在外面却接近全黑 {bad:.3f} 平方米', where[:4])
         if paint in PLAIN and 'uv' in attrs:

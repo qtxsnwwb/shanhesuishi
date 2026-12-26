@@ -3,7 +3,7 @@
  *  零件由 scripts/walk/blender/props_suburb.py 做。没下载成时只种树、盖老样子的草房，挡路块照样登记。
  *  田和村舍都是示意；有出处的几样写在 special 里，说明文字末尾标着见哪本书。 */
 import * as THREE from 'three';
-import type { City } from './city-model';
+import { walkLook, type City } from './city-model';
 import { skyline } from './walk-horizon';
 import { place, seeded, type Chunk, type Era, type Paint } from './walk-parts';
 import { hasProps, luckAt, pieces, setProp, sitsLow } from './walk-props';
@@ -65,6 +65,11 @@ export function planSuburb(city: City, step: number, { box: [bx, bz, bw, bd], do
     }
     if (line.length > 3) plan.roads.push({ name, line, shore, half: straight ? Math.max(9, lane) : 3.6 });
   });
+  // 起点不在哪条路上：顺着头一眼的方向补一条土路，前后各走到有东西挡着为止，不让人一进来就站在草里。
+  if (!within(...start) && !(axis && lineGap(axis, ...start) < lane) && !plan.roads.some(({ line, half }) => lineGap(line, ...start) < half - 1)) {
+    const look = walkLook(city, step); const [sx, sz] = [Math.sin(look), Math.cos(look)]; const reach = (way: number, most: number): Point[] => { const line: Point[] = []; for (let s = 8; s <= most; s += 8) { const [x, z] = [start[0] + sx * s * way, start[1] + sz * s * way]; if (soaked(x, z, 5) || within(x, z) || busy(x, z, 9, 9) || walls.some((ring) => lineGap(ring, x, z) < 5)) break; line.push([x, z]); } return line; };
+    const line = [...reach(-1, 60).reverse(), start, ...reach(1, 160)]; if (line.length > 3) plan.roads.push({ line, shore: false, half: 3.6 });
+  }
   const lanes = plan.roads.map(({ line }) => line); const want = isSouth(city) ? 15 : 7;
   for (let k = 0; k < 420 && plan.ponds.length < want; k += 1) {
     const [x, z] = [bx - 100 + random() * (bw + 200), bz - 100 + random() * (bd + 200)]; const r = 9 + random() * (isSouth(city) ? 13 : 8); const room = r * 1.35;
@@ -191,9 +196,9 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
     for (let i = 0; i < nx; i += 1) for (let k = 0; k < nz; k += 1) { const [lx, lz] = [(i - (nx - 1) / 2) * tw, (k - (nz - 1) / 2) * td]; if ([[0, 0], [5, 5], [-5, 5], [5, -5], [-5, -5]].every(([a, b]) => { return open(cx + (lx + a) * tc + (lz + b) * ts, cz - (lx + a) * ts + (lz + b) * tc); })) good.push([lx, lz]); }
     if (!good.length) return; const full = good.length === nx * nz; const close = off(cx, cz) < 30;
     const pads: Array<[number, number, number, number]> = full ? [[0, 0, w, d]] : good.map(([lx, lz]) => [lx, lz, tw + .05, td + .05]);
-    pads.forEach(([lx, lz, pw, pd]) => { const p = at(cx, cz, tilt, lx, lz); const ring = quad(...p, pw, pd, tilt); sheet('ground', ring, .003); if (close) bare(ring); if (crop === 'rice') { sheet('water', quad(...p, pw - .5, pd - .5, tilt), .05); if (drawn) for (const [a, b, l, deep] of [[0, pd / 2, pw, .7], [0, -pd / 2, pw, .7], [pw / 2, 0, .7, pd], [-pw / 2, 0, .7, pd]]) wide(...p).put('tuft', box1, 'ground', place(...((q: Point): [number, number, number] => [q[0], -.05, q[1]])(at(p[0], p[1], tilt, a, b)), tilt, l, .32, deep)); } acre(wide(...p), crop, ...p, pw, pd, full ? (crop === 'rice' ? .8 : .5) : 1, crop === 'rice' ? .04 : .03); });
+    pads.forEach(([lx, lz, pw, pd]) => { const p = at(cx, cz, tilt, lx, lz); const ring = quad(...p, pw, pd, tilt); sheet('ground', ring, .003); if (close) bare(ring); if (crop === 'rice') { sheet('water', quad(...p, pw - .5, pd - .5, tilt), .05); if (drawn) for (const [a, b, l, deep] of [[0, pd / 2, pw, .7], [0, -pd / 2, pw, .7], [pw / 2, 0, .7, pd], [-pw / 2, 0, .7, pd]]) wide(...p).put('tuft', box1, 'ground', place(...((q: Point): [number, number, number] => [q[0], -.05, q[1]])(at(p[0], p[1], tilt, a, b)), tilt, l, .32, deep)); } if (!(close && crop === 'rice')) acre(wide(...p), crop, ...p, pw, pd, full ? (crop === 'rice' ? .8 : .5) : 1, crop === 'rice' ? .04 : .03); });
     if (!close) return;
-    good.forEach(([lx, lz]) => { const p = at(cx, cz, tilt, lx, lz); if (full && crop !== 'rice') acre(plot(...p), crop, ...p, tw, td, 1, .03); if (crop !== 'fallow' && drawn) for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) { const q = at(p[0], p[1], tilt, a * (tw / 12), b * (td / 12)); setProp(plot(...q), `crop-${crop}`, place(q[0], .02, q[1], tilt, tw / 12, 1, td / 12)); } });
+    good.forEach(([lx, lz]) => { const p = at(cx, cz, tilt, lx, lz); if (full || crop === 'rice') acre(plot(...p), crop, ...p, tw, td, 1, .03); if (crop !== 'fallow' && drawn) for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) { const q = at(p[0], p[1], tilt, a * (tw / 12), b * (td / 12)); setProp(plot(...q), `crop-${crop}`, place(q[0], .02, q[1], tilt, tw / 12, 1, td / 12)); } });
     if (good.length > 5 && random() < .3 && off(cx, cz) < 0) { const p = at(cx, cz, tilt, ...pick(good)); put('scarecrow', ...p, random() * 6); }
   };
   const crops: Array<[Crop, number]> = south ? [['rice', .56], ['gold', .16], ['veg', .16], ['green', .12]] : [['gold', .36], ['green', .34], ['veg', .13], ['fallow', .17]];
