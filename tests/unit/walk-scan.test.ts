@@ -1,7 +1,8 @@
 import { existsSync, statSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { edged, guessTier, scanned } from '../../src/lib/timeline/walk-scan';
+import { edged, guessTier, scanned, scanPaints, type Scan } from '../../src/lib/timeline/walk-scan';
+import { BAKE } from '../../src/lib/timeline/walk-bake';
 import { stockClutter, strew } from '../../src/lib/timeline/walk-clutter';
 import { makeLitter } from '../../src/lib/timeline/walk-litter';
 import { rutShape } from '../../src/lib/timeline/walk-ruts';
@@ -22,6 +23,19 @@ describe('扫描材质', () => {
   it('贴图齐全，普通档不到 4 兆，一共不到 10 兆', () => {
     const at = 'public/walk/scan'; const sum = (dir: string) => readdirSync(dir).filter((name) => /\.\w+$/.test(name)).reduce((all, name) => all + statSync(`${dir}/${name}`).size, 0); const plain = sum(at);
     expect(plain).toBeLessThan(4e6); expect(plain + sum(`${at}/fine`)).toBeLessThan(10e6); for (const name of ['earth', 'loose', 'brick', 'stone', 'rammed']) expect(existsSync(`${at}/fine/${name}_h.webp`)).toBe(true);
+  });
+  it('一种材质最多用十六张贴图，显卡再多就画不出来', () => {
+    const blank = new THREE.Texture(); const pair = { d: blank, n: blank, h: blank }; const all = new Proxy({}, { get: () => pair }) as Scan['all']; const face = { map: blank, glow: blank, relief: blank, made: new THREE.MeshBasicMaterial() }; let checked = 0;
+    for (const tier of ['plain', 'fine'] as const) for (const [baked, city] of [[true, false], [false, true]] as const) {
+      BAKE.on = baked; const paints = scanPaints('song', { tier, noise: blank, all }, { red: face, shop: face } as never, pair, city);
+      for (const [name, material] of Object.entries(paints)) {
+        const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }; material.onBeforeCompile(shader as never, null as never); const text = shader.fragmentShader.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+        const names = [...text.matchAll(/uniform\s+(?:\w+\s+)?sampler\w+\s+([^;]+);/g)].flatMap(([, list]) => list.split(',').map((one) => one.trim())).filter((one) => /^u[A-Z]/.test(one)); const used = names.filter((one) => text.split(new RegExp(`\\b${one}\\b`)).length > 2).length;
+        // 另算上太阳的影子图，有底图和发光图的再各加一张。环境光是自己算的，不占。
+        const own = 1 + Number(Boolean((material as THREE.MeshStandardMaterial).map)) + Number(Boolean((material as THREE.MeshStandardMaterial).emissiveMap)); expect(used + own, `${name} ${tier} ${baked ? '虹桥' : '都城'}`).toBeLessThanOrEqual(16); checked += 1;
+      }
+    }
+    BAKE.on = false; expect(checked).toBeGreaterThan(40);
   });
 });
 

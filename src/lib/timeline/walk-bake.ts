@@ -12,14 +12,14 @@ import type { Hour } from './walk-sky';
 /** on 要在料子第一次画出来以前定好：着色程序按它编两种。 */
 export const BAKE = { on: false };
 export const BAKED = {
-  /** 天光：第一个数是平均，后三个是朝东、朝上、朝南各多亮。1 是空旷的地方。 */ uBakeSky: { value: null as THREE.Data3DTexture | null }, /** 早、中、晚太阳反光各一份，第四份是灯笼。 */ uBakeWarm: { value: null as THREE.Data3DTexture | null }, /** 细图：天光、这一层多高、灯笼。 */ uBakeFloor: { value: null as THREE.Texture | null },
+  /** 天光：第一个数是平均，后三个是朝东、朝上、朝南各多亮。1 是空旷的地方。 */ uBakeAir: { value: null as THREE.Data3DTexture | null }, /* 下半截是上面说的天光；上半截是早、中、晚太阳反光各一份，第四份是灯笼。拼在一张里，省一个贴图位置。 */ uBakeTall: { value: 1 }, /** 细图：天光、这一层多高、灯笼。 */ uBakeFloor: { value: null as THREE.Texture | null },
   uBakeLow: { value: new THREE.Vector3() }, uBakeStep: { value: new THREE.Vector3(1, 1, 1) }, uBakeAt: { value: new THREE.Vector4(0, 0, 1, 1) }, uBakeHigh: { value: new THREE.Vector2(0, 1) },
   uBakePick: { value: new THREE.Vector3() }, uBakeSun: { value: new THREE.Color() }, uBakeLamp: { value: new THREE.Color() }, uBakeLeast: { value: .24 },
 };
 /** 像素里的几段。layer 是「这一点就在走路那一层上」。 */
-export const BAKE_PIXEL = `uniform sampler3D uBakeSky, uBakeWarm; uniform sampler2D uBakeFloor; uniform vec3 uBakeLow, uBakeStep, uBakePick, uBakeSun, uBakeLamp; uniform vec4 uBakeAt; uniform vec2 uBakeHigh; uniform float uBakeLeast; vec4 bakeA; vec3 bakeW, bakeF; float bakeLayer;
-  void bakeLook() { vec3 n = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 q = (vWp + n * .55 - uBakeLow) * uBakeStep; bakeA = textureLod(uBakeSky, q.xzy, 0.0) * vec4(1.3333, 2.0, 2.0, 2.0) - vec4(0.0, 1.0, 1.0, 1.0);
-    vec4 w = textureLod(uBakeWarm, q.xzy, 0.0); bakeF = textureLod(uBakeFloor, (vWp.xz - uBakeAt.xy) * uBakeAt.zw, 0.0).rgb; bakeLayer = smoothstep(.55, .85, n.y) * smoothstep(.42, .16, abs(vWp.y - uBakeHigh.x - bakeF.g * uBakeHigh.y));
+export const BAKE_PIXEL = `uniform sampler3D uBakeAir; uniform float uBakeTall; uniform sampler2D uBakeFloor; uniform vec3 uBakeLow, uBakeStep, uBakePick, uBakeSun, uBakeLamp; uniform vec4 uBakeAt; uniform vec2 uBakeHigh; uniform float uBakeLeast; vec4 bakeA; vec3 bakeW, bakeF; float bakeLayer;
+  void bakeLook() { vec3 n = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); vec3 q = (vWp + n * .55 - uBakeLow) * uBakeStep; float up = clamp(q.y * uBakeTall, .5, uBakeTall - .5); bakeA = textureLod(uBakeAir, vec3(q.xz, up / uBakeTall * .5), 0.0) * vec4(1.3333, 2.0, 2.0, 2.0) - vec4(0.0, 1.0, 1.0, 1.0);
+    vec4 w = textureLod(uBakeAir, vec3(q.xz, up / uBakeTall * .5 + .5), 0.0); bakeF = textureLod(uBakeFloor, (vWp.xz - uBakeAt.xy) * uBakeAt.zw, 0.0).rgb; bakeLayer = smoothstep(.55, .85, n.y) * smoothstep(.42, .16, abs(vWp.y - uBakeHigh.x - bakeF.g * uBakeHigh.y));
     float lamp = mix(w.a * w.a, bakeF.b * bakeF.b, bakeLayer); lamp *= lamp / (lamp + .05); bakeW = uBakeSun * dot(w.rgb, uBakePick) + uBakeLamp * lamp; }
   float bakeOpen(vec3 n) { return clamp(mix(bakeA.x + dot(bakeA.yzw, n), bakeF.r * 1.3333, bakeLayer), uBakeLeast, 1.3); }
   /* 靠近算过的范围边上、和外头，改查檐下那张图；里头不查，省一次读贴图。 */
@@ -61,7 +61,7 @@ let live: Array<{ dispose: () => void }> = [];
 /** 换上这一份；传 null 就关掉。要在搭城以前叫。 */
 export function useLight(light: Light | null) {
   live.forEach((one) => one.dispose()); live = []; BAKE.on = Boolean(light); if (!light) return; const { head } = light; const [x, y, z] = head.grid;
-  const cube = (data: Uint8Array<ArrayBuffer>) => { const t = new THREE.Data3DTexture(data, x, z, y); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; live.push(t); return t; }; BAKED.uBakeSky.value = cube(light.sky); BAKED.uBakeWarm.value = cube(light.warm);
+  const both = new Uint8Array(light.sky.length + light.warm.length); both.set(light.sky); both.set(light.warm, light.sky.length); const air = new THREE.Data3DTexture(both, x, z, y * 2); air.minFilter = air.magFilter = THREE.LinearFilter; air.needsUpdate = true; live.push(air); BAKED.uBakeAir.value = air; BAKED.uBakeTall.value = y;
   const { w, h, x: fx, z: fz, step, low, high } = head.floor; const flat = new THREE.DataTexture(light.floor, w, h); flat.minFilter = flat.magFilter = THREE.LinearFilter; flat.needsUpdate = true; live.push(flat); BAKED.uBakeFloor.value = flat;
   BAKED.uBakeStep.value.set(1 / (x * head.step[0]), 1 / (y * head.step[1]), 1 / (z * head.step[2])); BAKED.uBakeLow.value.set(head.low[0] - head.step[0] / 2, head.low[1] - head.step[1] / 2, head.low[2] - head.step[2] / 2); BAKED.uBakeAt.value.set(fx - step / 2, fz - step / 2, 1 / (w * step), 1 / (h * step)); BAKED.uBakeHigh.value.set(low, high - low);
 }
