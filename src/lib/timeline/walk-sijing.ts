@@ -122,6 +122,14 @@ export function buildSijing(city: City, step: number, rich: Rich | undefined, pa
     });
     units.forEach(({ part, x, y, z, turn, stretch }) => { const [s, c] = [Math.sin(turn), Math.cos(turn)]; markSolids(part).forEach(({ box, roof, top, low = 0, turn: more = 0, ramp }) => { if (!box || roof) return; const [bx, bz] = [box[0] * stretch, box[1]]; blocks.add(x + bx * c + bz * s, z + bz * c - bx * s, box[2] * stretch, box[3], top + y, turn + more, low + y, ramp ?? false); }); });
 
+    // 远处的荷塘：荷叶零件远了只剩几个点，四十米外改铺一片贴着水的荷叶，圆叶一片挨一片，边上疏。
+    if (rich) { const shapes = PLAN.lotus.map(([x, z]) => { const shape = new THREE.CircleGeometry(4.3, 14).rotateX(-Math.PI / 2); shape.translate(x, .16, z); return shape; }); const all = mergeGeometries(shapes)!; shapes.forEach((shape) => shape.dispose());
+      const pads = coat(new THREE.MeshStandardMaterial({ roughness: .8 }), 'sijing-pads', { paint: [['#include <color_fragment>', `#include <color_fragment>
+        { float far = distance(vWp, cameraPosition); float in1 = 1.0 - length(vUvOf - .5) * 2.0; if (far < 40.0) discard; float cover = 0.0; vec3 tint = vec3(0.0);
+          for (int i = 0; i < 2; i += 1) { vec2 q = vWp.xz / 1.05 + float(i) * vec2(.5, .43); vec2 id = floor(q); vec2 h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3))) + float(i) * 7.0) * 43758.5453); float d = length(fract(q) - .5 - (h - .5) * .3); if (d < .30 + h.x * .16 && h.y < in1 * 3.2 + .1) { cover = 1.0; tint = mix(vec3(.052, .105, .040), vec3(.095, .155, .060), h.x) * (1.0 - d * .5); if (h.y > .965) tint = vec3(.55, .24, .30); } }
+          if (cover < .5) discard; diffuseColor.rgb = tint; }`]], head: 'varying vec2 vUvOf;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nvUvOf = uv;']], pixel: 'varying vec2 vUvOf;' });
+      own.push(all, pads); const mesh = new THREE.Mesh(all, pads); mesh.receiveShadow = true; group.add(mesh); }
+
     // ---- 花木 ----
     const inSight = (x: number, z: number) => PLAN.sights.some((line) => gap(line, x, z) < 3.2 || Math.hypot(x - line[0][0], z - line[0][1]) < 5);
     const spare = (x: number, z: number, r: number) => !inSight(x, z) && blocks.free(x, z, r) && full.free(x, z, r) && !wet(x, z, .8) && offPath(x, z) > r * .5 && !PLAN.courts.some(([x0, z0, x1, z1]) => x > x0 - .5 && x < x1 + .5 && z > z0 - .5 && z < z1 + .5);
