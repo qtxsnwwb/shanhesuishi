@@ -277,6 +277,11 @@ def qi(s):
 
 @job('qing/ao')
 def ao(s):
+    gold = s.on & (s.y < .13) & (s.paint[..., 0] - s.paint[..., 2] > 34)
+    for _ in range(4):
+        gold |= (np.roll(gold, 1, 0) | np.roll(gold, -1, 0) | np.roll(gold, 1, 1) | np.roll(gold, -1, 1)) & s.on & (s.y < .13)
+    s.soft(gold, '裙门')
+    s.fill(gold, s.on & (s.y < .16) & (np.abs(s.x) < .16) & (s.z > .08) & ~gold, '裙门上糊成一团的金花')
     s.lift(s.coat & (s.y < .625) & ~s.dyed(), s.coat & (s.y > .62) & (s.y < .74) & ~s.dyed(), '袄的下截')
 
 
@@ -284,6 +289,17 @@ CHEST = [(0, 1.445, .054), (-.0200, 1.41, .064), (-.0560, 1.38, .070), (-.0890, 
 KNOTS = [(-.0690, 1.372, .071), (-.1390, 1.235, .047)]
 RIGHT = [(-.1620, .85, -.003), (-.1610, .78, -.005), (-.1640, .69, -.007), (-.1670, .60, -.006), (-.1680, .51, -.005), (-.1730, .33, -.007), (-.1760, .24, -.010), (-.1800, .15, -.014), (-.1850, .04, -.019)]
 LEFT = [(.1780, .45, -.015), (.1781, .42, -.015), (.1812, .33, -.016), (.1852, .24, -.018), (.1882, .15, -.019), (.1912, .04, -.022)]
+
+
+def collar(s, low=1.385):
+    """白领子原来戳在外头，它底下的一块布烘成了黑的；领子收进去以后（fit.py）露出来，照旁边的布填平。"""
+    back = s.coat & (s.z < -.02) & (s.y > low) & (np.abs(s.x) < .16)
+    want = np.median(s.light()[back & (np.abs(s.x) > .06) & (s.y < 1.43)])
+    dark = back & (s.y > 1.398) & (s.light() < want * .93)
+    for _ in range(3):
+        dark |= (np.roll(dark, 1, 0) | np.roll(dark, -1, 0) | np.roll(dark, 1, 1) | np.roll(dark, -1, 1)) & back
+    s.soft(dark, '领后')
+    s.fill(dark, back & ~dark, '领后压黑的一块')
 
 
 def slit(s, robe, sides=(LEFT,), knots=()):
@@ -296,12 +312,14 @@ def slit(s, robe, sides=(LEFT,), knots=()):
 
 @job('qing/pao')
 def pao(s):
+    collar(s)
     s.seam(s.coat, CHEST, '大襟线', KNOTS)
     slit(s, s.coat, (LEFT, [(-.1553, .928, -.0052), (-.1576, .870, -.0050)] + RIGHT), [(-.1557, .938, -.0046)])  # 右边的线接到腰上的扣子
 
 
 @job('qing/duan')
 def duan(s):
+    collar(s)
     s.seam(s.coat, CHEST[:-1] + [(-.1485, 1.13, .010)], '大襟线', KNOTS)
     sash = s.on & ~s.coat & (s.y > .5) & (s.y < 1.05) & (np.abs(s.x) < .17) & ~np.isin(s.bone, (3, 4, 5, 6, 7, 8, 9, 10))
     s.even(sash, '腰带、飘带上的死黑', .14)
@@ -312,8 +330,14 @@ def duan(s):
 
 @job('qing/ma', 'qing/gua')
 def ma(s):
+    collar(s)
     slit(s, s.under)
     s.even(s.coat & (s.y < (.80 if 'ma' == s.file.name else .32)) & (np.abs(s.x) > .012), '下沿碎黑', .16)
+
+
+@job('qing/jia')
+def jia(s):
+    collar(s, 1.393)
 
 
 @job('qing/lama')

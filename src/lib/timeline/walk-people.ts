@@ -31,14 +31,15 @@ const base = () => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
 const HAT_AT = new THREE.Matrix4().makeTranslation(0, 1.585, -0); const BIGGER = HAT_AT.clone().multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(HAT_AT.clone().invert());
 const shelf = new Map<string, Promise<Figure | null>>();
 /** 鼻翼到嘴角那道沟背着太阳，明暗在那里一刀切，斜着看像嘴边脏了一块灰。只把那一片的朝向往周围的平均上靠，明暗过渡就软了；五官的形状、位置一点不动。 */
-export function calm(face: THREE.BufferGeometry) {
-  const [at, turn] = [face.getAttribute('position'), face.getAttribute('normal')]; const ease = THREE.MathUtils.smoothstep; const near: number[] = []; const spots: Array<[number, number]> = [];
+export function calm(face: THREE.BufferGeometry, /** 照哪张脸来算：省面的脸点太稀，自己算会偏，照细脸算。 */ fine: THREE.BufferGeometry = face) {
+  const [at, turn] = [face.getAttribute('position'), face.getAttribute('normal')]; const [from, lit] = [fine.getAttribute('position'), fine.getAttribute('normal')]; const ease = THREE.MathUtils.smoothstep; const near: number[] = []; const spots: Array<[number, number]> = [];
+  for (let i = 0; i < from.count; i += 1) { const [x, y, z] = [Math.abs(from.getX(i)), from.getY(i), from.getZ(i)]; if (x < .085 && z > .02 && y > 1.47 && y < 1.62 && !(x < .022 && y > 1.543)) near.push(i); }
   for (let i = 0; i < at.count; i += 1) {
-    const [x, y, z] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i)]; if (x < .085 && z > .02 && y > 1.47 && y < 1.62 && !(x < .022 && y > 1.543)) near.push(i);
+    const [x, y, z] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i)];
     const nose = (1 - ease(x, .017, .024)) * ease(y, 1.541, 1.547); const lips = (1 - ease(x, .018, .030)) * ease(y, 1.508, 1.518) * (1 - ease(y, 1.532, 1.542));
     const k = (1 - ease(x, .044, .064)) * ease(z, .036, .056) * ease(y, 1.498, 1.520) * (1 - ease(y, 1.556, 1.590)) * (1 - nose) * (1 - .55 * lips); if (k > .01) spots.push([i, k * .88]);
   }
-  const [mean, own] = [new THREE.Vector3(), new THREE.Vector3()]; const made = spots.map(([i, k]) => { mean.set(0, 0, 0); const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]; for (const j of near) { const far = (at.getX(j) - x) ** 2 + (at.getY(j) - y) ** 2 + (at.getZ(j) - z) ** 2; if (far < .0023) { const g = Math.exp(-far / .000512); mean.x += turn.getX(j) * g; mean.y += turn.getY(j) * g; mean.z += turn.getZ(j) * g; } } mean.normalize(); mean.y += .26; mean.normalize(); return own.set(turn.getX(i), turn.getY(i), turn.getZ(i)).normalize().multiplyScalar(1 - k).addScaledVector(mean, k).normalize().toArray(); });
+  const [mean, own] = [new THREE.Vector3(), new THREE.Vector3()]; const made = spots.map(([i, k]) => { mean.set(0, 0, 0); const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]; for (const j of near) { const far = (from.getX(j) - x) ** 2 + (from.getY(j) - y) ** 2 + (from.getZ(j) - z) ** 2; if (far < .0023) { const g = Math.exp(-far / .000512); mean.x += lit.getX(j) * g; mean.y += lit.getY(j) * g; mean.z += lit.getZ(j) * g; } } mean.normalize(); mean.y += .26; mean.normalize(); return own.set(turn.getX(i), turn.getY(i), turn.getZ(i)).normalize().multiplyScalar(1 - k).addScaledVector(mean, k).normalize().toArray(); });
   spots.forEach(([i], n) => turn.setXYZ(i, ...(made[n] as [number, number, number]))); turn.needsUpdate = true;
 }
 /** 一个人（或一个头）：形状一个文件、颜色一张、凹凸和染色范围一张。只下载一次。 */
@@ -46,7 +47,7 @@ export function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
     const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(`${base()}${name}_c.webp`), loader.loadAsync(`${base()}${name}_n.webp`)]); if (!kit) throw new Error(name);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
-    if (name.startsWith('heads/')) for (const part of ['face', 'face~mid', 'face~far']) if (kit.parts[part]) calm(kit.parts[part]);
+    if (name.startsWith('heads/')) for (const part of ['face~mid', 'face~far', 'face']) if (kit.parts[part]) calm(kit.parts[part], kit.parts.face); /* 细的那张最后改 */
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { name, kit, map, relief };
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;

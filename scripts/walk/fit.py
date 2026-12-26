@@ -147,6 +147,9 @@ def tidy(name):
         if name == 'qing/qi':
             p, ajar, still = nape(q, p, tag, spot)
             say.append(f'{part} 领子里层露着 {ajar} → {still}')
+        if name in COLLAR and part == 'body':  # 省面版点太少，一挪就起尖；十三米外也看不出
+            p, ajar, still = collar(q, p, tag, own)
+            say.append(f'{part} 白领子戳出来 {ajar} → {still}')
         if name == 'qing/duan':
             p = sash(q, p, tag)
         say.append(f'{part} 翻出来的褶 {was} → {left}')
@@ -317,6 +320,43 @@ def nape(q, p, tag, spot):
         p[:, 0] *= 1 - pull / r
         p[:, 2] *= 1 - pull / r
     return p, before, bad.sum()
+
+
+COLLAR = ['qing/pao', 'qing/duan', 'qing/gua', 'qing/ma', 'qing/jia']
+
+
+def collar(q, p, tag, coat):
+    """立领的下半截从后领口戳到衣服外头，背后露出一块方的白领子：后半圈收到衣服里头，露在领口上面的一截跟着靠，越往上动得越少。"""
+    p = p.copy()
+    band = [t for t in np.unique(tag) if 1.405 < p[tag == t, 1].min() < 1.43 and p[tag == t, 1].max() < 1.53 and np.ptp(p[tag == t, 0]) > .08 and p[tag == t, 2].min() < -.06]
+    if not band:
+        return p, 0, 0
+    band = tag == max(band, key=lambda t: (tag == t).sum())
+    turn, rows = np.radians(np.arange(80, 281, 3)), np.arange(1.417, 1.476, .004)
+    wall = lambda own: np.stack([reach(p, q['index'][own[q['index']].all(1)], turn, np.full(len(turn), h)) for h in rows])
+    robe = wall(coat)
+    ajar = lambda: np.nan_to_num(wall(band) - robe, nan=-1.)
+    over = first = ajar()
+    lining = np.isin(tag, [t for t in np.unique(tag) if 1.35 < p[tag == t, 1].min() < 1.405 and p[tag == t, 1].max() < 1.47])  # 贴着衣服的一层里子，也往里让四毫米
+    lining |= band & ((p[:, 0] * q['normal'][:, 0] + p[:, 2] * q['normal'][:, 2]) < 0)  # 领子自己的里层
+    far = np.maximum(np.hypot(p[:, 0], p[:, 2]), 1e-6)
+    sink = .004 * lining * np.clip(-p[:, 2] / .03, 0, 1)
+    p[:, 0] *= 1 - sink / far
+    p[:, 2] *= 1 - sink / far
+    neck = np.array([rows[~np.isnan(c)].max() if (~np.isnan(c)).any() else 1.44 for c in robe.T])
+    a, side = np.arctan2(p[:, 0], p[:, 2]) % (2 * np.pi), None
+    side = np.clip((np.abs(np.angle(np.exp(1j * a))) - np.radians(85)) / np.radians(25), 0, 1)
+    for _ in range(4):
+        need = np.clip(over.max(0) + .004, 0, .02)
+        need = np.maximum.reduce([np.roll(need, k) for k in (-1, 0, 1)])
+        pull = np.interp(a, turn, need) * side * (1 - .8 * np.clip((p[:, 1] - np.interp(a, turn, neck)) / .035, 0, 1)) * band
+        r = np.maximum(np.hypot(p[:, 0], p[:, 2]), 1e-6)
+        p[:, 0] *= 1 - pull / r
+        p[:, 2] *= 1 - pull / r
+        over = ajar()
+        if (over[:, 8:-8] < -.001).all():
+            break
+    return p, int((first > 0).sum()), int((over[:, 8:-8] > 0).sum())
 
 
 def corner(q, p, tag, spot):
