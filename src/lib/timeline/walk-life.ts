@@ -249,7 +249,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
       // 迎面碰到小人或别的行人，侧身让开。
       let side = 0; const dodge = (x: number, z: number, room: number) => { const [ox, oz] = [x - one.x, z - one.z]; if (Math.abs(ox) > room || Math.abs(oz) > room || ox * dx + oz * dz < 0 || Math.hypot(ox, oz) > room) return; side = Math.sign(oz * dx - ox * dz) || 1; }; for (const other of all) if (other !== one && other.lead !== one) dodge(other.x, other.z, .95); dodge(me.x, me.z, 1.5); if (gap < 1.5 && !side) side = Math.sign((one.x - me.x) * dz - (one.z - me.z) * dx) || 1;
       const [nx, nz] = [one.x + (dx + dz * side * 1.2) * one.speed * dt, one.z + (dz - dx * side * 1.2) * one.speed * dt];
-      if (open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; one.why = undefined; steer(one); }
+      if (open(nx, nz, .35) && may(one.kind, nx, nz) && world.climb(one.x, one.z, nx, nz) && !world.brush?.(one.x, one.z, nx, nz)) { one.x = nx; one.z = nz; if (one.trail && Math.hypot(nx - one.trail[0][0], nz - one.trail[0][1]) >= .5) { one.trail.unshift([nx, nz]); one.trail.pop(); } one.phase += one.speed * dt * 2.5; } else { one.goal = undefined; one.why = undefined; steer(one); }
       one.y += (world.height(one.x, one.z) - one.y) * Math.min(1, dt * 10);
     });
   };
@@ -289,7 +289,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   const map = new THREE.CanvasTexture(halo); const soft = new THREE.PointsMaterial({ map, size: 4.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); own.push(map, soft);
   const strings = [0, 1].map((kind) => {
     const list = world.lamps.filter((lamp) => lamp[3] === kind); const lights = new THREE.Group(); lights.visible = false; group.add(lights); const dress = (k: number) => list.forEach(([x, y, z], i) => mesh?.setMatrixAt(i, matrix.compose(pos.set(x, y, z), spin.identity(), scale.setScalar(k)))); let mesh: THREE.InstancedMesh | null = null; if (!list.length) return { list, lights, size: (_: number) => {} };
-    mesh = new THREE.InstancedMesh(lampShape, lampMat, list.length); dress(1); mesh.frustumCulled = false; const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(([x, y, z]) => [x, y, z]), 3)); const glow = new THREE.Points(dots, soft); glow.frustumCulled = false; lights.add(mesh, glow); own.push(mesh, dots); return { list, lights, size: (k: number) => { dress(k); mesh!.instanceMatrix.needsUpdate = true; } };
+    mesh = new THREE.InstancedMesh(lampShape, lampMat, list.length); dress(1); mesh.frustumCulled = false; const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(([x, y, z]) => [x, y, z]), 3)); const glow = new THREE.Points(dots, soft); glow.frustumCulled = false; glow.name = 'halo'; lights.add(mesh, glow); own.push(mesh, dots); return { list, lights, size: (k: number) => { dress(k); mesh!.instanceMatrix.needsUpdate = true; } };
   });
   /** 真正照亮地面的只有身边几盏。 */
   const bulbs = Array.from({ length: most > 80 ? 5 : 3 }, () => new THREE.PointLight(0xff9f4a, 0, 15, 1.5)); let lit: typeof world.lamps = []; let dark = false; let lampAt = [1e9, 0];

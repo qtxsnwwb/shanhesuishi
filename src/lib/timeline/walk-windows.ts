@@ -20,9 +20,9 @@ export function farWindows(blocks: Iterable<Block>, eye: readonly [x: number, z:
   const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('look', new THREE.Float32BufferAttribute(look, 2));
   const paint = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tall: { value: 720 }, near: { value: eye ? new THREE.Vector2(62, 100) : new THREE.Vector2(14, 30) } },
-    // 小的不小于一个半像素，再远就靠变淡；往人这边挪几米，免得埋在自家屋檐里、叫前排的屋脊全挡住。
+    // 小的不小于一个半像素，再远就靠变淡；往人这边挪几米、远的再抬高一点，免得埋在自家屋檐里、叫前排的屋脊全挡住。
     vertexShader: `attribute vec2 look; uniform float tall; uniform vec2 near; varying float vPower;
-      void main() { vec4 at = modelViewMatrix * vec4(position, 1.0); float far = -at.z; at.xyz *= 1.0 - (near.x > 40.0 ? clamp(far * .03, 2.2, 7.0) : 2.2) / max(far, 4.0); gl_Position = projectionMatrix * at; float size = look.x * 2.6 * projectionMatrix[1][1] * tall * .5 / max(far, 1.0); gl_PointSize = clamp(size, 2.6, 16.0); vPower = look.y * smoothstep(near.x, near.y, far) * min(1.0, .55 + size * .14) * exp(-far * .00055); }`,
+      void main() { vec4 at = modelViewMatrix * vec4(position, 1.0); float far = -at.z; at.xyz *= 1.0 - (near.x > 40.0 ? clamp(far * .03, 2.2, 7.0) : 2.2) / max(far, 4.0); at.y += clamp((far - 110.0) * .009, 0.0, 2.0); gl_Position = projectionMatrix * at; float size = look.x * 2.6 * projectionMatrix[1][1] * tall * .5 / max(far, 1.0); gl_PointSize = clamp(size, 3.4, 16.0); vPower = look.y * smoothstep(near.x, near.y, far) * min(1.0, .7 + size * .14) * exp(-far * .00055); }`,
     fragmentShader: `varying float vPower;
       void main() { vec2 p = gl_PointCoord - .5; float core = smoothstep(.26, .10, max(abs(p.x) * 1.15, abs(p.y))); float halo = exp(-dot(p, p) * 16.0) * .30 * smoothstep(.5, .3, length(p)); gl_FragColor = vec4(vec3(1.0, .60, .26) * (core + halo) * vPower, 1.0); }`,
   });
@@ -33,5 +33,5 @@ export function farWindows(blocks: Iterable<Block>, eye: readonly [x: number, z:
 /** 这座城这一步的窗火：能登山的站在山顶上看，坊市制的城从街上看。唐代的夜禁见《唐律疏议》卷二十六「犯夜」。 */
 export function homesAt(city: City, step: number, { blocks }: { blocks: Blocks }) {
   const top = climbsOf(city, step)[0]?.top; const quiet = city.zones.filter((zone) => isLive(zone, step) && ['palace', 'temple', 'garden', 'hill'].includes(zone.kind)).map(zoneRing);
-  return farWindows(blocks.all(), top ? [top.at[0] / SHRINK, top.at[1] / SHRINK] : null, top ? .55 : .3, (x, z) => quiet.some((ring) => inRing(ring, x * SHRINK, z * SHRINK)));
+  return farWindows(blocks.all(), top ? [top.at[0] / SHRINK, top.at[1] / SHRINK] : null, top ? .9 : .4, (x, z) => quiet.some((ring) => inRing(ring, x * SHRINK, z * SHRINK)));
 }

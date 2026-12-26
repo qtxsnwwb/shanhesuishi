@@ -6,8 +6,9 @@ const RINGS = 9; const DROPS = 26; const LEVEL = .1;
 /** isWater：这里是不是水面，波纹碰到岸就不再往外散。 */
 export function makeWake(scene: THREE.Scene, isWater: (x: number, z: number) => boolean) {
   const group = new THREE.Group(); scene.add(group);
-  const shape = new THREE.RingGeometry(.9, 1, 40).rotateX(-Math.PI / 2);
-  const rings = Array.from({ length: RINGS }, () => { const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: 0xe4f1f0, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); mesh.visible = false; mesh.renderOrder = 2; group.add(mesh); return { mesh, age: 9, life: 1, from: .3, to: 2 }; });
+  /** 一圈波纹：当中最亮，里外两边慢慢淡掉，不是一条硬边的环。 */
+  const shape = new THREE.RingGeometry(.72, 1.04, 48, 4).rotateX(-Math.PI / 2); shape.setAttribute('color', new THREE.Float32BufferAttribute([0, .35, 1, .45, 0].flatMap((a) => Array.from({ length: 49 }, () => [1, 1, 1, a]).flat()), 4));
+  const rings = Array.from({ length: RINGS }, () => { const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: 0xe4f1f0, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); mesh.visible = false; mesh.renderOrder = 2; group.add(mesh); return { mesh, age: 9, life: 1, from: .3, to: 2 }; });
   const spots = new Float32Array(DROPS * 3); const speeds = Array.from({ length: DROPS }, () => [0, 0, 0]);
   const spray = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spots, 3)), new THREE.PointsMaterial({ color: 0xf2fafa, size: .09, transparent: true, opacity: .9, depthWrite: false })); spray.visible = false; spray.frustumCulled = false; group.add(spray);
   let level = LEVEL; let [next, wait, flying] = [0, 0, false];

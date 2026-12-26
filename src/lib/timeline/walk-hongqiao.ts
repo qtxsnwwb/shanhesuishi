@@ -2,8 +2,10 @@
  *  桥、酒楼、河岸由 scripts/walk/blender/hongqiao_pack.py 从 Blender 样板压出来，放在 public/walk/build/hongqiao.bin。
  *  桥长约 21 米、宽约 7.8 米是今人按画推算的；岸上的房屋、摊子、车船是示意。 */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { City, Point, Sign, WalkView } from './city-model';
 import { roofGrass, stockClutter, strew } from './walk-clutter';
+import { setGlims } from './walk-glims';
 import { loadKit, type Kit } from './walk-kit';
 import { landMap } from './walk-land';
 import { coatHongqiao, fillShop, splitFront } from './walk-hongqiao-coat';
@@ -151,6 +153,13 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   const barge = (x: number, z: number, turn: number, tilt: number) => { const at = place(x, TIDE + .04, z, turn); const home = chunk(x, z); setProp(home, 'barge', at); setProp(home, 'barge-rudder', new THREE.Matrix4().multiplyMatrices(at, place(0, 1.7, -8.88))); setProp(home, 'barge-mast', new THREE.Matrix4().multiplyMatrices(at, place(0, 2.92, 1.55)).multiply(new THREE.Matrix4().makeRotationX(tilt))); if (!tilt) setProp(home, 'barge-stays', at); blocks.add(x, z, 3.5, 15.5, TIDE + 1, turn, TIDE - 1); };
   barge(7.4, 14.5, 0, 0); barge(7.5, 34, Math.PI, 0); barge(-1.4, 13.5, Math.PI, -1.28); barge(-7.4, -30, 0, 0); setProp(chunk(-6.6, 24), 'skiff', place(-6.6, TIDE + .04, 24, .2)); blocks.add(-6.6, 24, 1.5, 6.6, TIDE + .6, .2, TIDE - 1);
 
+  // ---- 桥上、船上、码头的灯 ---- 摊棚前檐、船篷口、卸粮处的竹竿上各挂一盏。算光的时候还没有它们，光由 walk-glims.ts 补。
+  const hung: Array<[number, number, number, number?]> = []; const hang = (at: THREE.Matrix4, x: number, y: number, z: number, power = 1) => { const spot = new THREE.Vector3(x, y, z).applyMatrix4(at); hung.push([spot.x, spot.y, spot.z, power]); };
+  [[-5.1, 2.5, Math.PI], [5.1, 2.5, Math.PI], [-5.3, -2.5, 0]].forEach(([x, z, turn]) => hang(place(x, height(x, z), z, turn), .85, 1.98, .98));
+  [[7.4, 14.5, 0], [7.5, 34, Math.PI], [-1.4, 13.5, Math.PI]].forEach(([x, z, turn]) => hang(place(x, TIDE + .04, z, turn), x < 0 ? .95 : -.95 * Math.cos(turn), 1.98, 1.72, .7)); hang(place(-6.6, TIDE + .04, 24, .2), 0, .93, 1.02, .3);
+  { const [x, z] = [13.7, 13.2]; const y = height(x, z); const pole = mergeGeometries([new THREE.CylinderGeometry(.028, .042, 3, 7).translate(0, 1.5, 0), new THREE.CylinderGeometry(.018, .022, .62, 6).rotateZ(Math.PI / 2).translate(.26, 2.78, 0)])!; own.push(pole); solid(new THREE.Mesh(pole, paints.timber)).position.set(x, y, z); hung.push([x + .5, y + 2.33, z]); }
+  hung.forEach(([x, y, z]) => lamps.push([x, y, z, 1])); setGlims(hung);
+
   if (real) {
     /** 路和水边不摆：桥头两条街、沿河的纤道、码头、去酒楼门口的一段。 */ const road = (x: number, z: number) => Math.abs(z) < 4.9 || (Math.abs(x) > 12 && Math.abs(x) < 18.3) || Math.abs(x) <= 12 || soil(x, z) < -.3;
     strew([...houses.map(({ x, z, turn, size }) => ({ x, z, turn, w: 10.2 * size, d: 6.6 * size })), { x: sx, z: sz, turn: 0, w: 10.4, d: 6.6 }].filter(({ x, z }) => Math.abs(x) < 72 && Math.abs(z) < 62), { chunk, blocks, height, keep: road });
@@ -183,7 +192,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   const footing: Footing = (x, z, stay) => { if (town(x)) return true; if (onDeck(x, z)) return !stay || Math.abs(x) < 8.5 || Math.abs(x) > HALF + 1; const at = soil(x, z); const steep = Math.max(...[[.8, 0], [0, .8], [.57, .57], [.57, -.57]].map(([a, b]) => Math.abs(soil(x + a, z + b) - soil(x - a, z - b)) / 1.6)); return at > (stay ? -.35 : -.6) && steep < (stay ? .26 : .36); };
   const town = (x: number) => x < -80; const edge: Point[] = [[-345, -84], [205, -84], [205, 84], [-345, 84]]; const dispose = base.dispose;
   return {
-    ...base, footing, bridges: [...base.bridges, { x: 0, z: 0, turn: 0, length: HALF * 2, wide: WIDE * 2, rise: 2.97, name: '虹桥' }], inside: (x, z) => inRing(edge, x, z),
+    ...base, footing, brush: (x0, z0, x1, z1, feet) => town(x1) && Boolean(base.brush?.(x0, z0, x1, z1, feet)), bridges: [...base.bridges, { x: 0, z: 0, turn: 0, length: HALF * 2, wide: WIDE * 2, rise: 2.97, name: '虹桥' }], inside: (x, z) => inRing(edge, x, z),
     wet: (x, z) => (town(x) ? base.wet(x, z) : !onDeck(x, z) && water(x, z)), water: (x, z) => (town(x) ? base.water(x, z) : water(x, z)), height: (x, z) => (town(x) ? base.height(x, z) : height(x, z)),
     ground: (x, z, feet) => (town(x) ? base.ground(x, z, feet) : beneath(x, z, feet) ? Math.max(TIDE, soil(x, z)) : height(x, z)), above: (x, z, feet) => (town(x) ? base.above(x, z, feet) : beneath(x, z, feet) ? deck(x) - .75 : Infinity), plank: (x, y, z) => (town(x) ? base.plank(x, y, z) : onDeck(x, z) && Math.abs(y - deck(x) + .35) < .55),
     afloat: (x, z, feet) => (town(x) ? base.afloat(x, z, feet) : feet < TIDE + .3 && water(x, z) && (!onDeck(x, z) || beneath(x, z, feet))), climb,
