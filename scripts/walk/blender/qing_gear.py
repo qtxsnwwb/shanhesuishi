@@ -122,6 +122,12 @@ def ling():
     return ribbon([(.022, 1.757), (.055, 1.751), (.100, 1.728), (.140, 1.704), (.166, 1.672), (.172, 1.610), (.168, 1.535), (.160, 1.465)], [.007, .008, .009, .012, .020, .031, .036, .024], ink, 'ling', 6, 30)
 
 
+def lanling():
+    """蓝翎：鹖鸟尾羽染的，没有「眼」，比花翎细窄；六品以下在职的、王府护卫里三等以下戴。"""
+    ink = lambda t, s, v: np.outer(1 + .40 * np.sin(t * 170 + np.abs(s) * 6), hexed(0x24344c)) * np.where(t < .20, 1.7, 1.)[:, None]
+    return ribbon([(.022, 1.757), (.055, 1.751), (.100, 1.728), (.140, 1.704), (.164, 1.672), (.170, 1.612), (.166, 1.545), (.160, 1.490)], [.006, .007, .009, .013, .017, .019, .017, .006], ink, 'lanling', 6, 30)
+
+
 def guapi():
     """小帽（瓜皮帽）：六瓣缝成，红绒结顶。第二种颜色是帽子面。"""
     lobes = lambda a, j: 1 - (.030 if 3 < j < 10 else 0) * (1 - np.abs(np.sin(a * 3)) ** .45)
@@ -244,6 +250,99 @@ def erba():
         rgb[tie], dye[tie] = RED * .9, 0
         return rgb, dye
     return P.sculpt(c, 'erba', ink, 1)
+
+
+def swallow(c):
+    """燕尾：脑后压下来的扁髻，晚清比从前长。"""
+    c.join(c.egg((0, .082, 1.515), (.036, .017, .058), rot('x', .20)), .012)
+
+
+def jiazi():
+    """架子头：同治到光绪前期，真头发绕在架子上，两把比从前高、比从前宽，两头往下垂。当中一朵花，右边垂一条穗子。"""
+    c = Clay((-.17, -.115, 1.43), (.17, .135, 1.86), .0023)
+    c.join(combed(c, (0, .02, 1.72), .003))
+    x = np.abs(c.x)
+    mid = 1.772 - .030 * (x / .14) ** 2
+    high = .034 + .010 * st(x, .02, .11)
+    lobe = np.maximum(np.sqrt(((c.z - mid) / high) ** 2 + ((c.y - .026) / .024) ** 2) - 1, -9) * .024
+    lobe = np.maximum(lobe, np.sqrt(((x - .02) / .125) ** 2 + ((c.z - mid) / .075) ** 2) * .1 - .1)
+    lobe = lobe + .0010 * np.sin((c.z - mid) * 420 + x * 40)
+    c.join(lobe, .004)
+    c.join(c.rod((0, .012, 1.695), (0, .026, 1.760), .030, .024), .012)
+    swallow(c)
+    c.join(c.box((0, .044, 1.752), (.118, .0032, .010), .002), .001)
+    f = Clay((-.17, -.115, 1.43), (.17, .06, 1.86), .0020)  # 花、穗子另捏一份：跟头发连成一块，颜色会晕开
+    flower(f, (0, -.007, 1.776), .021)
+    flower(f, (.052, -.003, 1.766), .013)
+    flower(f, (-.052, -.003, 1.766), .013)
+    tassel(f, -.118, .004, 1.738, .115)
+    drops(f, 3)
+    hair = strands((.35, .3, 1.), 330)
+    bar = lambda p: (np.abs(p[:, 2] - 1.752) < .0115) & (p[:, 1] > .0405) & (np.abs(p[:, 0]) < .1195)
+
+    def ink(p, n):
+        rgb, dye = hair(p, n)
+        on = bar(p) & ((np.abs(p[:, 0]) > .10) | (p[:, 1] > .0455))
+        rgb[on], dye[on] = hexed(0x8fae8c), 0
+        return rgb, dye
+    gems = lambda p, n: trim(p, np.tile(hexed(0xb03a48), (len(p), 1)), np.zeros(len(p)), [((0, -.007, 1.776), .021), ((.052, -.003, 1.766), .013), ((-.052, -.003, 1.766), .013)], (-.118, .004, 1.738, .115))
+    return fuse('jiazi', [P.sculpt(c, 'jiazi', ink, 1), P.sculpt(f, 'gems', gems, 0)])
+
+
+def tassel(c, x, y, z, long):
+    """一条丝穗：上头一颗珠子，底下散开。"""
+    c.join(c.ball((x, y, z), .0055), .0005)
+    c.join(c.path([(x, y, z - .004), (x, y, z - long * .35), (x, y, z - long)], [.0028, .0062, .0072], k=.0005, fine=5) + .0008 * np.sin(np.arctan2(c.x - x, c.y - y) * 8), .0005)
+
+
+def trim(p, rgb, dye, spots, tail):
+    """头上的花、穗子、耳坠上色。"""
+    for i, (at, size) in enumerate(spots):
+        on = near(p, at, size * 1.25) & (p[:, 1] < at[1] + size * .5)
+        rgb[on], dye[on] = hexed((0xb03a48, 0xc9808a, 0xc9808a, 0x3a86a0, 0x3a86a0)[i % 5]), 0
+        rgb[near(p, A(*at) + A(0, -.003, 0), size * .34)] = GILT * 1.3
+    x, y, z, long = tail
+    on = (np.hypot(p[:, 0] - x, p[:, 1] - y) < .0095) & (p[:, 2] < z + .007) & (p[:, 2] > z - long - .01)
+    rgb[on], dye[on] = hexed(0xa83a44) * (1 + .3 * np.sin(np.arctan2(p[on, 0] - x, p[on, 1] - y) * 8))[:, None], 0
+    rgb[on & (p[:, 2] > z - .006)] = A(.76, .72, .64)
+    ear = EAR(p) & (np.abs(p[:, 0]) > .0800) & (p[:, 1] < .022) & (p[:, 2] > 1.53)
+    rgb[ear], dye[ear] = np.where((p[ear, 2] < 1.5505)[:, None], A(.78, .75, .68), GILT * 1.3), 0
+    return rgb, dye
+
+
+def lachi():
+    """大拉翅：光绪中后期才有。铁丝架子、外头包青缎的硬壳，像一把展开的扇面，扣在头顶；头发只剩底下一圈和脑后的燕尾。"""
+    c = Clay((-.20, -.115, 1.43), (.20, .135, 1.99), .0026)
+    c.join(combed(c, (0, .02, 1.72), .002))
+    x = np.abs(c.x)
+    c.join(np.maximum(np.abs(c.z - 1.712) - .030, np.sqrt((c.x / .058) ** 2 + ((c.y - .020) / .050) ** 2) * .05 - .05), .004)  # 头座
+    top = 1.930 - .012 * np.cos(np.clip(x / .165, 0, 1) * math.pi)
+    low = 1.742 + .052 * st(x, .030, .075) - .040 * st(x, .085, .165)
+    face = np.maximum(np.maximum(c.z - top, low - c.z), x - .168)
+    face = -smin(smin(-(c.z - top), -(low - c.z), .010), -(x - .168), .050)
+    back = .024 + .020 * (x / .17) ** 2  # 两头略往后弯
+    c.join(np.maximum(face, np.abs(c.y - back) - .0085 - .003 * st(-c.z, -1.80, -1.75)), .004)
+    c.join(c.box((0, .047, 1.752), (.128, .0032, .012), .002), .001)  # 扁方
+    swallow(c)
+    spots = [((0, .006, 1.842), .036), ((.112, .012, 1.880), .017), ((-.112, .012, 1.880), .017), ((.066, .008, 1.812), .012), ((-.066, .008, 1.812), .012)]
+    f = Clay((-.20, -.115, 1.43), (.20, .06, 1.95), .0022)  # 花、穗子另捏一份，颜色不晕到缎面上
+    for at, size in spots:
+        flower(f, at, size)
+        flower(f, (at[0], at[1] - .006, at[2]), size * .62)
+    tail = (-.160, .016, 1.800, .165)
+    tassel(f, *tail)
+    drops(f, 3)
+    hair = strands()
+
+    def ink(p, n):
+        rgb, dye = hair(p, n)
+        shell = p[:, 2] > 1.706 - .01 * (np.abs(p[:, 0]) > .05)
+        rgb[shell], dye[shell] = np.outer(1 + .12 * noise(p[shell], 300, 2), hexed(0x17161c) * 1.25), 0
+        on = (np.abs(p[:, 2] - 1.752) < .0135) & (p[:, 1] > .0430) & (np.abs(p[:, 0]) < .130)
+        rgb[on], dye[on] = hexed(0x9ab89a), 0
+        return rgb, dye
+    gems = lambda p, n: trim(p, np.tile(hexed(0xb03a48), (len(p), 1)), np.zeros(len(p)), spots, tail)
+    return fuse('lachi', [P.sculpt(c, 'lachi', ink, 1), P.sculpt(f, 'gems', gems, 0)])
 
 
 def flower(c, at, size, face=(0, -1, .2)):
@@ -554,8 +653,8 @@ def carried(look):
 
 # 名字：(做法, 跟哪根骨头, 近看多少面, 远看多少面)
 THINGS = {
-    'nuan': (nuan, 2, 2000, 220), 'guan': (lambda: nuan(hexed(0x3a2318), 1., 1.35), 2, 2000, 220), 'ling': (ling, 2, 260, 40), 'guapi': (guapi, 2, 900, 130), 'zhan': (zhan, 2, 800, 130), 'dou': (dou, 2, 900, 140),
-    'kui': (kui, 2, 2200, 300), 'lamahat': (lamahat, 2, 1100, 160), 'erba': (erba, 2, 2400, 320), 'hua': (lambda: hua(False), 2, 520, 50), 'zhu': (lambda: hua(True), 2, 1500, 130), 'ji': (ji, 2, 2200, 280), 'zhuaji': (zhuaji, 2, 1800, 240),
+    'nuan': (nuan, 2, 2000, 220), 'guan': (lambda: nuan(hexed(0x3a2318), 1., 1.35), 2, 2000, 220), 'ling': (ling, 2, 260, 40), 'lanling': (lanling, 2, 260, 40), 'guapi': (guapi, 2, 900, 130), 'zhan': (zhan, 2, 800, 130), 'dou': (dou, 2, 900, 140),
+    'kui': (kui, 2, 2200, 300), 'lamahat': (lamahat, 2, 1100, 160), 'erba': (erba, 2, 2400, 320), 'hua': (lambda: hua(False), 2, 520, 50), 'zhu': (lambda: hua(True), 2, 1500, 130), 'jiazi': (jiazi, 2, 2600, 340), 'lachi': (lachi, 2, 2600, 340), 'ji': (ji, 2, 2200, 280), 'zhuaji': (zhuaji, 2, 1800, 240),
     'bian': (bian, 1, 1300, 110), 'chao': (lambda: chao('coat'), 1, 1700, 170), 'chaonv': (lambda: chao('dress'), 1, 1700, 170), 'dao': (dao, 0, 420, 70), 'pan': (pan, 1, 1500, 220), 'beads': (beads, 1, 900, 110), 'longhua': (longhua, 1, 420, 60),
     'tiao': (lambda: carried('yoke'), 1, 1700, 380), 'zhang': (zhang, 4, 200, 60), 'mao': (mao, 4, 460, 90),
 }

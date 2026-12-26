@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadKit, type Kit } from './walk-kit';
-import { faceOf, figure, maneOf, pivots, type Figure, type Folk, type Stroller } from './walk-people';
+import { faceOf, figure, maneOf, pivots, tuck, type Figure, type Folk, type Stroller } from './walk-people';
 import { FLESH, PART, TINGE, weave } from './walk-cloth';
 import { ghost } from './walk-shade';
 import { coat } from './walk-skin';
 
 export type QingRole = 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'yellow' | 'banner' | 'sentry' | 'maid' | 'consort' | 'dame'
-  | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'farmer' | 'elder' | 'boy' | 'girl' | 'lama' | 'monk' | 'player' | 'playerlady';
+  | 'bannerman' | 'bannerwoman' | 'scholar' | 'worker' | 'hanwoman' | 'vendor' | 'porter' | 'farmer' | 'elder' | 'boy' | 'girl' | 'lama' | 'monk' | 'player' | 'playerlady'
+  /** 晚清王府里的：王爷，福晋（光绪中期以后戴大拉翅；同治、光绪前期梳架子头），王府护卫，仆妇。太监用 eunuch。 */ | 'prince' | 'fujin' | 'fujinearly' | 'houseguard' | 'servant';
 
 // ---------- 颜色 ----------
 /** 八旗：甲的颜色、镶边的颜色。镶黄、镶白、镶蓝镶红边，镶红镶石青边（《皇朝礼器图式》卷十三，骁骑胄、骁骑甲）。 */
@@ -62,9 +63,15 @@ const LOOKS: Record<QingRole, Look> = {
   girl: { body: 'ao', female: true, heads: ['girl'], gear: ['zhuaji'], scalp: 'comb', main: [0xb04a4a, 0xc08a4a, 0x5f8fa0], second: [0x4f6a56, 0x7a4a56], size: .64, head: 1.26, swing: .9 },
   lama: { body: 'lama', heads: ['monk'], gear: ['lamahat', 'beads'], scalp: 'bald', main: [0x7a2a24, 0x6a2420], second: [0xb8862c], swing: .3 },
   monk: { body: 'people/monk', heads: ['monk'], scalp: 'bald', main: [0x8a7a5c, 0x6f6a5e, 0x7d6a4c], second: [0x5f4526], swing: .2 },
+  // 晚清王府（docs/清代人物依据.md「晚清王府」）。王爷：石青补褂，五爪金龙四团，红宝石顶，不戴花翎；护卫：二等以上花翎，三等蓝翎
+  prince: { body: 'gua', silk: true, heads: ['noble'], gear: ['nuan', 'chao'], scalp: 'shave', main: [0x2c4468, 0x33507e], second: [0xa3142a], deco: [6, 6], swing: .3 },
+  fujin: { body: 'chang', silk: true, female: true, heads: ['lady'], gear: ['lachi', 'longhua'], scalp: 'comb', main: [0x7f5f8f, 0x3f7a70, 0xa8485a, 0x4a6f94], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
+  fujinearly: { body: 'chang', silk: true, female: true, heads: ['lady'], gear: ['jiazi', 'longhua'], scalp: 'comb', main: [0x4a6f94, 0xa8485a, 0x7f5f8f, 0x3f7a70], second: [0x26304e, 0x1f2638], deco: [5, 5, 5, 5], swing: .2 },
+  houseguard: { body: 'ma', silk: true, heads: ['guard', 'ranger'], gear: ['nuan', ['ling', 'lanling', 'lanling'], 'dao'], scalp: 'shave', main: [0x4a5a6a, 0x3a5478], second: [0x2a3450], swing: .3 },
+  servant: { body: 'qi', female: true, heads: ['swords', 'lady'], gear: ['ji'], scalp: 'comb', main: [0x4a5f78, 0x5c6a72, 0x3f5266], second: [0x2a3036, 0x26303a], swing: .4 },
   // 戏装本来就从明朝衣冠变来，借明朝官员、女子的衣服穿
   player: { body: 'people/official-ming', silk: true, heads: ['noble', 'scholar'], scalp: 'bald', main: [0xa3302a, 0x2f4f8a], second: [0], swing: 0 },
-  playerlady: { body: 'people/woman-ming', silk: true, female: true, heads: ['lady'], scalp: 'comb', main: [0xc27a86, 0x6f9aae], second: [0], swing: 0 },
+  playerlady: { body: 'people/woman-ming', silk: true, female: true, heads: ['lady'], gear: ['ji'], scalp: 'comb', main: [0xc27a86, 0x6f9aae], second: [0], swing: 0 },
 };
 /** 走来走去的每一种人，在清朝是哪几种，各占多少。 */
 const CROWD: Partial<Record<Folk, Array<[QingRole, number]>>> & { man: Array<[QingRole, number]> } = {
@@ -106,7 +113,8 @@ const HEAD = `attribute vec4 bone; attribute vec4 load; attribute vec3 gait; att
     float way = i == 5 || i == 6 || i == 9 || i == 10 ? 3.14159 : 0.0; float s = sin(gait.x + way), go = gait.y;
     if (i == 8 || i == 10) p = tip(p, uPivot[i] * k, max(0.0, cos(gait.x + way + .5)) * ways.z * go);
     if (i >= 7) return tip(p, uPivot[i == 8 ? 7 : i == 10 ? 9 : i] * k, (s * .36 - .04) * go);
-    if (i == 4 || i == 6) { float f = (i == 4 ? -uFold : uFold) * (1.0 - go * (1.0 - ways.y)), c = cos(f), n = sin(f); vec3 o = uPivot[i] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x); p = tip(p, o, (-.08 - .2 * go) * ways.x); }
+    if (i == 4 || i == 6) { float f = (i == 4 ? -uFold : uFold) * (1.0 - go * (1.0 - ways.y)), c = cos(f), n = sin(f); vec3 o = uPivot[i] * k, q = p - o; p = o + vec3(c * q.x + n * q.z, q.y, c * q.z - n * q.x); p = tip(p, o, (-.08 - .2 * go) * ways.x);
+      if (uFold > 0.0) { vec3 r = position - uPivot[i]; float low = clamp(r.y + .32 * r.z + .05, -.35, 0.0) * k; p += vec3((i == 4 ? -.20 : .20) * low, 0.0, -.24 * low); } } // 宽袖垂着的一片往外让，不扎进袈裟、裙子
     if (i >= 3) return tip(p, uPivot[i == 4 ? 3 : i == 6 ? 5 : i] * k, -s * .36 * go * ways.x);
     return p; }
   /** 头模型的脖子根比清朝的窄领圈粗，往里收一点，后颈才不会穿出领子。uThin 是领圈的高度，0 是不收。 */
@@ -130,12 +138,13 @@ const DECO = `${DYED} uniform sampler2D uDeco;
     float cell = vDyeB.w; if (cell < -.5) return c; float way = vRest.z > 0.0 ? 1.0 : -1.0; vec4 s = vec4(0.0); vec3 p = vRest;
     if (cell < 3.5) s = stamp(cell, vec2(p.x * way, p.y - 1.205) / .096);
     else {
-      s = stamp(cell, vec2(p.x * way, p.y - 1.215) / .078);
-      if (abs(p.x) > .115 && p.y > 1.16) { vec4 t = stamp(cell, vec2(p.z + .005, p.y - 1.300) / .056); s = mix(s, t, t.a); }
-      vec4 t = stamp(cell, vec2(abs(p.x) - .088, p.y - .56) / .074); s = mix(s, t, t.a * step(abs(p.x), .165));
+      bool four = cell > 5.5; if (four) cell = 4.0; // 王爷的四团龙：前胸、后背、两肩，比便服上的团花大，底下没有
+      s = stamp(cell, vec2(p.x * way, p.y - 1.215) / (four ? .100 : .078));
+      if (abs(p.x) > .115 && p.y > 1.16) { vec4 t = stamp(cell, vec2(p.z + .005, p.y - 1.300) / (four ? .072 : .056)); s = mix(s, t, t.a); }
+      if (!four) { vec4 t = stamp(cell, vec2(abs(p.x) - .088, p.y - .56) / .074); s = mix(s, t, t.a * step(abs(p.x), .165)); }
     }
     if (cell < 4.5 && p.y < .36) { float turn = atan(p.x, p.z) / 6.28318 * 3.0; vec2 k = vec2(fract(turn), clamp((p.y - .105) / .25, .02, .98)); vec4 t = textureGrad(uDeco, vec2(.5 + k.x * .496 + .002, k.y * .49), vec2(dFdx(p.x), 0.0), vec2(0.0, dFdy(p.y))); s = mix(s, t, t.a * .86 * main_); }
-    s.a *= (vRest.z > 0.0 && cell < 3.5) ? smoothstep(.0010, .0024, abs(p.x)) : 1.0; return mix(c, s.rgb * .62, s.a * .94); }`;
+    s.a *= (vRest.z > 0.0 && (cell < 3.5 || vDyeB.w > 5.5)) ? smoothstep(.0010, .0024, abs(p.x)) : 1.0; return mix(c, s.rgb * .62, s.a * .94); }`;
 const RELIEF = '{ vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale; normal = normalize(tbn * mapN); }';
 /** 头皮：发际线以上。剃发的泛一层青，头顶后部留一块，头发往辫根梳；女子梳头，底下那层画黑，免得发髻边上露肉。 */
 const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh;
@@ -240,11 +249,11 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     return fleshes.get(name)!;
   };
   const HAND = new THREE.Color(0xc6946c); const SCALPS = { shave: 1, comb: 2, bald: 3 };
-  const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, ours = true) => pool(`face|${name}|${scalp}|${tint}|${ours}`, () => {
-    const head = set.heads[name]; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
-    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: !ours ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: !ours ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
-    return [[head.kit.parts['face~mid'], head.kit.parts['face~far'], skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
-  }, () => ({ ...standing(''), uThin: { value: !ours ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }));
+  const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, /** 穿以前各朝的衣服：照那件的领子收脖子。 */ like = '') => pool(`face|${name}|${scalp}|${tint}|${like}`, () => {
+    const head = set.heads[name]; const neck = (far: string) => (like ? keep(tuck(head.kit.parts[`face${far}`], set.bodies[like].kit.parts.body)) : head.kit.parts[`face${far}`]); const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
+    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uFlesh: { value: fleshOf(name) }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
+    return [[neck('~mid'), neck('~far'), skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
+  }, () => ({ ...standing(''), uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }));
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {
     const joined = (far: string) => {
       const list = names.filter((name) => name !== 'bare').map((name) => { const from = parts[`${name}${far}`]; if (!from || !MALE_HATS.includes(name)) return from; return keep(from.clone().applyMatrix4(HAT_UP)); }).filter(Boolean);
@@ -259,7 +268,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   type Ready = { look: Look; body: [Pool, Pool]; faces: Array<[Pool, Pool]>; gears: Array<[Pool, Pool]> }; const ready = new Map<QingRole, Ready | null>();
   const choices = (gear: Look['gear'] = []) => gear.reduce<string[][]>((lists, one) => lists.flatMap((list) => (Array.isArray(one) ? one : [one]).map((name) => [...list, name])), [[]]);
   const prepare = (role: QingRole): Ready | null => {
-    if (!ready.has(role)) { const look = LOOKS[role]; const have = set.bodies[look.body] && look.heads.every((name) => set.heads[name]); ready.set(role, have ? { look, body: bodyPool(look.body), faces: look.heads.map((name) => facePool(name, look.scalp, look.hair, !look.body.includes('/'))), gears: look.gear || look.scalp === 'shave' ? choices(look.gear).map((names) => gearPool(names, look)) : [] } : null); }
+    if (!ready.has(role)) { const look = LOOKS[role]; const have = set.bodies[look.body] && look.heads.every((name) => set.heads[name]); ready.set(role, have ? { look, body: bodyPool(look.body), faces: look.heads.map((name) => facePool(name, look.scalp, look.hair, look.body.includes('/') ? look.body : '')), gears: look.gear || look.scalp === 'shave' ? choices(look.gear).map((names) => gearPool(names, look)) : [] } : null); }
     return ready.get(role)!;
   };
   (Object.keys(LOOKS) as QingRole[]).forEach(prepare);
@@ -283,5 +292,5 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   return { group, casters, draw, dispose: () => { own.forEach((one) => one.dispose()); group.removeFromParent(); casters.removeFromParent(); } };
 }
 /** 每一种人的名字，陈列和测试用。 */
-export const QING_NAMES: Record<QingRole, string> = { civil: '文官', military: '武官', missionary: '传教士', eunuch: '太监', guard: '侍卫', yellow: '穿黄马褂的侍卫', banner: '八旗兵（布甲）', sentry: '守门的旗兵', maid: '宫女', consort: '后妃（吉服）', dame: '后妃（便服）', bannerman: '旗人男子', bannerwoman: '旗人女子', scholar: '汉人男子（长衫）', worker: '汉人男子（短打）', hanwoman: '汉人女子', vendor: '小贩', porter: '脚夫', farmer: '农人', elder: '老人', boy: '男孩', girl: '女孩', lama: '喇嘛', monk: '和尚', player: '戏班（生）', playerlady: '戏班（旦）' };
+export const QING_NAMES: Record<QingRole, string> = { civil: '文官', military: '武官', missionary: '传教士', eunuch: '太监', guard: '侍卫', yellow: '穿黄马褂的侍卫', banner: '八旗兵（布甲）', sentry: '守门的旗兵', maid: '宫女', consort: '后妃（吉服）', dame: '后妃（便服）', bannerman: '旗人男子', bannerwoman: '旗人女子', scholar: '汉人男子（长衫）', worker: '汉人男子（短打）', hanwoman: '汉人女子', vendor: '小贩', porter: '脚夫', farmer: '农人', elder: '老人', boy: '男孩', girl: '女孩', lama: '喇嘛', monk: '和尚', player: '戏班（生）', playerlady: '戏班（旦）', prince: '王爷', fujin: '福晋（大拉翅）', fujinearly: '福晋（架子头）', houseguard: '王府护卫', servant: '仆妇' };
 export const isQing = (kind: Folk) => FOLKS.includes(kind);

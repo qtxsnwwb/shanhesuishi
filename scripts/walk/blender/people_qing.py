@@ -29,18 +29,19 @@ wider = lambda table, k: [(z, a + k * float(st(-z, -1.44, -1.34)), b + k * float
 LADY = UPPER + [(1.35, .168, .100, .006), (1.28, .176, .112, .0), (1.18, .172, .114, .0), (1.05, .172, .118, .002), (.93, .182, .126, .002), (.75, .196, .142, .0), (.45, .222, .168, .0), (.05, .254, .200, .0)]
 SKIRT = UPPER + [(1.28, .150, .096, .0), (1.05, .146, .094, .002), (.93, .168, .116, .002), (.75, .200, .150, .0), (.45, .244, .194, .0), (.03, .296, .244, .004)]
 short_arm = lambda k: tuple(tuple(v) for v in (S_, E_, E_ + (W_ - E_) * k))
-CUTS = {'robe': MAN, 'coat': wider(MAN, .016), 'jacket': wider(MAN, .016), 'short': MAN, 'dress': LADY, 'skirt': SKIRT, 'tunic': wider(LADY, .012)}
+CUTS = {'robe': MAN, 'coat': wider(MAN, .016), 'jacket': wider(MAN, .016), 'short': MAN, 'dress': LADY, 'chang': wider(LADY, .010), 'skirt': SKIRT, 'tunic': wider(LADY, .012)}
 SEW = {
     'robe': dict(cut='robe', hem=.13, sleeve=.040, pleats=5, deep=.045, seed=61, collar='round', sash=0),
     'coat': dict(cut='coat', hem=.36, sleeve=.066, pleats=5, deep=.030, seed=62, collar='round', sash=0),
     'jacket': dict(cut='jacket', hem=.80, sleeve=.068, pleats=5, deep=.022, seed=63, collar='round', sash=0),
     'short': dict(cut='short', hem=.70, sleeve=.046, pleats=9, deep=.040, seed=64, collar='round', sash=.028),
     'dress': dict(cut='dress', hem=.085, sleeve=.062, pleats=5, deep=.040, seed=65, collar='round', sash=0),
+    'chang': dict(cut='chang', hem=.10, sleeve=.092, pleats=5, deep=.034, seed=68, collar='round', sash=0),
     'skirt': dict(step=.0125, frames=36, cut='skirt', hem=.035, sleeve=.040, pleats=20, deep=.075, seed=66, collar='round', sash=.02),
     'tunic': dict(step=.0125, frames=36, cut='tunic', hem=.52, sleeve=.090, pleats=5, deep=.030, seed=67, collar='round', sash=0),
 }
-ARM = {'coat': .62, 'jacket': .30, 'dress': .84, 'tunic': .74}  # 袖子到小臂的几成
-LADIES = ('dress', 'skirt', 'tunic')
+ARM = {'coat': .62, 'jacket': .30, 'dress': .84, 'chang': .70, 'tunic': .74}  # 袖子到小臂的几成
+LADIES = ('dress', 'chang', 'skirt', 'tunic')
 
 
 def crisp(ob, rest, cut):
@@ -501,6 +502,56 @@ def qi():
     return parts + two(shrink_foot(feet('shoes', hem, True, trouser=0xcfc8ba, shoe=0x8c3a34), .80, .092, .006), 'legL', 'legR', 260)
 
 
+def raised(ob, up=.052):
+    """花盆底：鞋底当中一截高木跟，外头糊白布。脚抬起来，裤脚往上收，个头不变。"""
+    p, c = points(ob), colours(ob).copy()
+    q = p.copy()
+    p[:, 2] += up * st(-p[:, 2], -.36, -.12)
+    place(ob, p)
+    k = Clay((.04, -.13, -.004), (.15, .08, .07), .0022)
+    mid = (q[q[:, 2] < .05, :2].max(0) + q[q[:, 2] < .05, :2].min(0)) / 2
+    t = np.clip(k.z / (up + .006), 0, 1)
+    wide, long_ = .026 + .010 * t ** 2 + .004 * (1 - t) ** 3, .034 + .030 * t ** 2 + .006 * (1 - t) ** 3
+    k.join(np.maximum((np.sqrt(((k.x - mid[0]) / wide) ** 2 + ((k.y - mid[1]) / long_) ** 2) - 1) * .026, np.maximum(k.z - up - .006, -k.z)))
+    sole = P.sculpt(k, 'sole', lambda p, n: (np.outer(1 + .05 * noise(p, 90, 1), A(.70, .68, .62)), np.zeros(len(p))), 1)
+    return fuse('leg', [ob, sole])
+
+
+def chang():
+    """氅衣：晚清旗人女子的便服。袖子宽、袖口翻出绣花的挽袖；领口、大襟、下摆、两边开衩镶好几道边，开衩顶上盘如意云头。第二种颜色是宽边。"""
+    c = Cloth('chang')
+    hem, neck, side = SEW['chang']['hem'], np.hypot(c.x, c.y - .02), np.minimum(np.abs(c.around - .298), np.abs(c.around + .298))
+    pale, thread = A(.70, .66, .55), GILT * .85
+    vine = lambda a, b: st(np.sin(a * 210 + np.sin(b * 160) * 1.6) * np.sin(b * 230 + np.sin(a * 120)), .10, .35)
+    c.seam(.0150, dye=SECOND, lift=.0030, side=-.013)
+    c.seam(.0045, pale, lift=.0034, side=-.0335)
+    c.seam(.0018, thread, lift=.0036, side=-.0285)
+    c.seam(.0018, INK, lift=.001)
+    c.put(st(.098 - neck, -.0015, .0015) * (c.z > 1.36), dye=SECOND, lift=.0032)
+    c.put(st(.0040 - np.abs(neck - .1035), -.001, .001) * (c.z > 1.36), pale, lift=.0034)
+    c.put(st(hem + .050 - c.z, -.001, .001) * c.body, dye=SECOND, lift=.003)
+    c.put(st(.0055 - np.abs(c.z - hem - .060), -.001, .001) * c.body, pale, lift=.0034)
+    c.put(st(.0018 - np.abs(c.z - hem - .052), -.001, .001) * c.body, thread, lift=.0036)
+    slit = c.body * (c.z < 1.06) * (c.z > hem)
+    c.put(st(.026 - side, -.0015, .0015) * slit, dye=SECOND, lift=.003)
+    c.put(st(.0045 - np.abs(side - .034), -.001, .001) * slit, pale, lift=.0034)
+    for dx, dz, r in ((0, .030, .030), (.030, .002, .024), (-.030, .002, .024)):  # 云头
+        for m in (1, -1):
+            c.put(st(r - np.hypot(c.around - m * .298 - dx, c.z - 1.060 - dz), -.0015, .0015) * c.body, dye=SECOND, lift=.0032)
+    c.put(st(.0018 - side, -.001, .001) * c.body * (c.z < 1.05), INK)
+    c.cuff(.075, pale, lift=.004)
+    a = np.arctan2(c.y, np.abs(c.x)) * .1
+    c.put(st(.066 + c.tip, -.001, .001) * st(-c.tip, .010, .012) * (c.arm > .5) * vine(a + c.z, c.tip), hexed(0x5f86a0), lift=.0045)
+    c.cuff(.009, dye=SECOND, lift=.005)
+    c.cuff(.012, dye=SECOND, lift=.0045, at=.075)
+    c.cuff(.004, pale, lift=.0045, at=.090)
+    c.dots(KNOTS, .0062, GILT)
+    c.dirt(hem)
+    parts = [(c.done(), 'robe', 3600), (ring(np.ones(3) * .8, SECOND, high=.012, r=(.064, .067)), 1, 140), (yoke(c, None, SECOND), 1, 200)]
+    parts += two(mouth(c, None, SECOND), 4, 6, 220) + two(sleeve_in(.62, .046), 4, 6, 90) + hands(True, .45)
+    return parts + two(raised(shrink_foot(feet('shoes', hem, True, trouser=0xcfc8ba, shoe=0x7a3a48), .80, .092, .006)), 'legL', 'legR', 380)
+
+
 def ao():
     """汉人女子：长袄到膝，下头百褶裙，前头一幅马面。第二种颜色是裙子。"""
     c = Cloth('skirt', SECOND)
@@ -529,7 +580,7 @@ def ao():
     return parts + two(shrink_foot(feet('shoes', .035, True, trouser=0xcfc8ba, shoe=0x7a2f34), .62, .080, -.010), 'legL', 'legR', 160)
 
 
-BODIES = {'gua': (gua, False), 'ma': (ma, False), 'pao': (pao, False), 'duan': (duan, False), 'jia': (jia, False), 'lama': (lama, False), 'qi': (qi, True), 'ao': (ao, True)}
+BODIES = {'gua': (gua, False), 'ma': (ma, False), 'pao': (pao, False), 'duan': (duan, False), 'jia': (jia, False), 'lama': (lama, False), 'qi': (qi, True), 'chang': (chang, True), 'ao': (ao, True)}
 LOOK = {'hem': .13, 'cut': 'long', 'sleeve': .04, 'belt': 1.0}
 
 
@@ -681,7 +732,7 @@ if __name__ == '__main__':
         clean()
         say('——', one)
         try:
-            if one in SEW:  # 只算布，存起来给后头用
+            if one in SEW and one not in BODIES:  # 只算布，存起来给后头用
                 Cloth(one)
             elif one == 'gear':
                 import qing_gear as G
