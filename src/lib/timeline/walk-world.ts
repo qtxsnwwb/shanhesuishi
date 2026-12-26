@@ -75,6 +75,7 @@ export type WalkWorld = { /** 找路时用细格子、记着脚有多高（见 w
   /** 街道比正南正北斜多少。 */
   lean: number;
   paints: Record<Paint, THREE.Material>;
+  /** 荷塘这类跟着镜头换粗细的花木：每帧叫一次，返回要不要重画影子。 */ grow?: (camera: THREE.Camera) => boolean;
   refine: (x: number, z: number, flying: boolean) => boolean; cull: (x: number, z: number, far: number) => void; dispose: () => void;
 };
 /** 石岸多高。 */

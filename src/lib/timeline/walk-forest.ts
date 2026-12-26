@@ -82,7 +82,7 @@ function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: 
 // ---------- 林子 ----------
 const CELL = 16;
 export function makeForest(small: boolean) {
-  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); const [NEAR, MID] = small ? [-20, 20] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
+  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); group.name = '林子'; const [NEAR, MID] = small ? [-20, 20] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
   const [nearBand, midBand, farBand] = [new THREE.Vector4(-2, -1, NEAR - 2, NEAR + 2), new THREE.Vector4(NEAR - 2, NEAR + 2, MID - 5, MID + 3), new THREE.Vector4(MID - 5, MID + 3, 0, 1e5)].map((value) => ({ value })); const [nearGate, midGate] = [new THREE.Vector2(-1, NEAR), new THREE.Vector2(NEAR, MID)].map((value) => ({ value }));
   const sharp = !small; const paints = { fine: { leaf: leafPaint(leaf, nearBand, reach, sharp), bark: barkPaint(leaf, nearBand, reach) }, mid: { leaf: leafPaint(leaf, midBand, reach, sharp), bark: barkPaint(leaf, midBand, reach) } }; const shades = { fine: { leaf: shadeOf(leaf, nearGate, eye), bark: shadeOf(null, nearGate, eye) }, mid: { leaf: shadeOf(leaf, midGate, eye), bark: shadeOf(null, midGate, eye) } };
   // 贴片

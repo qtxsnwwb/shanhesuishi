@@ -37,7 +37,7 @@ function patch(leaf: Leaf, { name, count, room, from, cell, kinds, planes, size,
 }
 /** bare：东西方向上中间多宽一段不长草（虹桥的河道比两岸低）。 */
 export function makeGrass(scene: THREE.Scene, small: boolean, bare = 0, /** 修过的草留几成高（园子里）。 */ mown = 1) {
-  const group = new THREE.Group(); scene.add(group); const uHere = { value: new THREE.Vector2() }; const uMown = { value: mown }; let made: Array<ReturnType<typeof patch>> | null = null; const keep = bare ? ` * step(${bare.toFixed(1)}, abs(at.x))` : '';
+  const group = new THREE.Group(); group.name = '草'; scene.add(group); const uHere = { value: new THREE.Vector2() }; const uMown = { value: mown }; let made: Array<ReturnType<typeof patch>> | null = null; const keep = bare ? ` * step(${bare.toFixed(1)}, abs(at.x))` : '';
   // 草地上成片；踩秃的地上只有墙根还有几丛。人走的地方（land.g 满格）不长。
   const turf = `grow = open * step(seed, .60 + patchy * .55); grow *= step(land.r, .42); /* 墙根的：贴着墙一两尺，门洞里（绿是九成）不长 */ grow += smoothstep(.30, .42, land.r) * step(land.r, .62) * step(.97, land.g) * step(seed, .13) * .5; grow *= step(land.b, .49)${keep};`; const height = 'tall = .72 + .55 * patchy * patchy + .75 * smoothstep(.16, .34, land.b) + .55 * smoothstep(.12, .28, land.r) * key;';
   const sorts = (): Sort[] => small ? [{ name: 'near', count: 1500, room: 26, from: 0, cell: 'cao1', kinds: 4, planes: 2, size: 1, grow: turf, tall: height }, { name: 'reed', count: 220, room: 50, from: 0, cell: 'wei', kinds: 1, planes: 2, size: .95, grow: `grow = smoothstep(.20, .30, land.b) * step(land.b, .50) * open * step(seed, patchy * 1.1 - .20) * step(land.r, .1)${keep};`, tall: 'tall = .42 + .26 * key;', lean: .42 }]
