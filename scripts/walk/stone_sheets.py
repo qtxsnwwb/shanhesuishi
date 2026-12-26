@@ -1,0 +1,30 @@
+"""石头的总图：python scripts/walk/stone_sheets.py taihu|qing 。每种一张颜色、一张法线（红绿朝向、蓝是凹处多暗）。"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+CACHE = Path('D:/Projects/myProject/虹桥试做/石头/cache')
+OUT = Path(__file__).resolve().parents[2] / 'public/walk/stone'
+for which in sys.argv[1:]:
+    plan = json.loads((CACHE / f'{which}.json').read_text(encoding='utf8'))
+    w, h = plan['w'], plan['h']
+    d, n = np.zeros((h, w, 3), 'f4'), np.full((h, w, 3), .5, 'f4')
+    fill = np.zeros((h, w), bool)
+    for name, (x, y, s) in plan['where'].items():
+        got = np.load(CACHE / f'{name}.npz')
+        at = np.s_[y:y + s, x:x + s]
+        ao = np.clip(got['ao'], 0, 1)
+        d[at] = got['d'] * (.62 + .38 * ao)[..., None]
+        n[at] = np.dstack([got['n'][..., 0], got['n'][..., 1], ao])
+        fill[at] = got['d'].sum(-1) > 1e-4
+    # 空白处填平均色，缩小看不出黑边
+    d[~fill] = d[fill].mean(0)
+    n[~fill] = (.5, .5, .8)
+    c = np.where(d <= .0031308, d * 12.92, 1.055 * np.maximum(d, 1e-6) ** (1 / 2.4) - .055)
+    byte = lambda a: Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype('u1'))
+    byte(c).save(OUT / f'{which}_d.webp', quality=88, method=6)
+    byte(n).save(OUT / f'{which}_n.webp', quality=86, method=6)
+    print(which, w, h, f'占用 {fill.mean():.0%}', {p.name: p.stat().st_size // 1024 for p in OUT.glob(f'{which}*')})

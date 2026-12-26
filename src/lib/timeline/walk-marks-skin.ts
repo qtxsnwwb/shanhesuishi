@@ -3,15 +3,16 @@
  *  没有显卡加速时（老料子那一套）只给一个颜色。贴图没下载到以前先用平均色顶着。 */
 import * as THREE from 'three';
 import { coat } from './walk-skin';
+import { stonePaint, type StoneKind } from './walk-stone';
 
-const FLAT: Record<string, number> = { 'q-wall': 0x8a3324, 'q-pave': 0x75726a, 'q-marble': 0xcfcbbf, 'q-paint': 0x3f6a72, 'q-door': 0x84301f, 'q-glaze': 0xffffff, 'q-lacquer': 0x8c2a1c, 'q-gilt': 0xd2a044, 'q-bronze': 0x5a4a32 };
+const FLAT: Record<string, number> = { 'q-wall': 0x8a3324, 'q-pave': 0x75726a, 'q-marble': 0xcfcbbf, 'q-paint': 0x3f6a72, 'q-door': 0x84301f, 'q-glaze': 0xffffff, 'q-lacquer': 0x8c2a1c, 'q-gilt': 0xd2a044, 'q-bronze': 0x5a4a32, 'q-taihu': 0x7c7f7d, 'q-qing': 0x666a6a };
 const files = new Map<string, { value: THREE.Texture }>(); const made = new Map<string, THREE.MeshStandardMaterial>();
 const plain = (rgb: [number, number, number], colour: boolean) => { const one = new THREE.DataTexture(new Uint8Array([...rgb, 255]), 1, 1); if (colour) one.colorSpace = THREE.SRGBColorSpace; one.needsUpdate = true; return one; };
 /** 一张贴图：先放一个平均色，下载完换上。 */
 function sheet(name: string, colour: boolean, rgb: [number, number, number]) {
   if (!files.has(name)) {
     const slot = { value: plain(rgb, colour) as THREE.Texture }; files.set(name, slot);
-    void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/${name}.webp`).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
+    void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/${name.includes('.') ? name : `beijing/${name}.webp`}`).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
   }
   return files.get(name)!;
 }
@@ -65,7 +66,10 @@ const WALL = `if (!qf) { float run = texture2D(qD, vec2(qp.x * .55, qp.y * .022)
         float foot = vWp.y - (big / own - .8) * 2.2; float wet = smoothstep(1.25, .1, foot) * step(-.3, vWp.y), salt = smoothstep(.45, .0, abs(foot - .95)) * step(0.0, vWp.y) * smoothstep(.95, 1.2, thin); c = mix(c, c * vec3(.70, .66, .62), wet * .75); c = mix(c, vec3(.52, .42, .36), salt * .16); c = mix(c, vec3(dot(c, vec3(.45, .40, .15))) * vec3(1.42, .74, .60), .30); /* 压掉一点艳红 */ }`;
 /** 白石：朝天的面落灰发黑，凹处和栏杆底下有雨水冲下来的黑道子，零星长苔。 */
 const STONE = `{ float spot = texture2D(qD, at * .41 + .19).g / own; float top = smoothstep(.55, .9, qn.y); c *= 1.0 - .24 * top * smoothstep(.9, 1.12, spot); if (!qf) { float run = texture2D(qD, vec2(qp.x * .9, qp.y * .06)).g / own; c = mix(c, c * vec3(.60, .60, .57), smoothstep(1.0, .90, run) * .6); } c = mix(c, c * vec3(.80, .86, .66), smoothstep(1.05, 1.16, spot) * .35); }`;
+/** 太湖石、青石：贴图在 public/walk/stone/。 */
+const rock = (kind: StoneKind) => stonePaint(kind, { d: sheet(`stone/${kind}_d.webp`, true, mid(FLAT[`q-${kind}`])), n: sheet(`stone/${kind}_n.webp`, false, [128, 128, 200]), slabD: sheet('slab_d.webp', true, [140, 139, 130]), slabN: sheet('slab_n.jpg', false, [128, 128, 200]) });
 const MAKE: Record<string, () => THREE.MeshStandardMaterial> = {
+  'q-taihu': () => rock('taihu'), 'q-qing': () => rock('qing'),
   'q-wall': () => laid('q-wall', 'wall', { unit: 3.1, bump: .9, dirt: .35, even: .12, extra: WALL }),
   'q-pave': () => laid('q-pave', 'pave', { unit: 3.84, bump: 1.1, dirt: 0, even: .6, extra: PAVE }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   'q-marble': () => laid('q-marble', 'marble', { unit: 3.4, bump: .9, dirt: .6, even: .5, rough: '1.05', extra: STONE }),
