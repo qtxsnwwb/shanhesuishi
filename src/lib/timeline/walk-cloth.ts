@@ -36,7 +36,7 @@ const GLOSS: Paint = ['#include <roughnessmap_fragment>', 'float roughnessFactor
 /** 夜里的人：衣服压暗一点，和月光下的地面相称；头发、帽子、肩头背着眼睛的边上有一线天光和月光，不然黑头发融进夜色，远看像没有头。白天这两句都不起作用。 */
 const NIGHT = '(1.0 - smoothstep(.7, 1.9, dot(uSunTint, vec3(.33))))';
 export const DUSKY = `diffuseColor.rgb *= 1.0 - .40 * ${NIGHT};`;
-export const RIM = (k: number): Paint => ['#include <opaque_fragment>', `{ float dim = ${NIGHT}; if (dim > .01) { float turn = 1.0 - min(1.0, abs(dot(normal, normalize(vViewPosition)))); vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += dim * ${k.toFixed(3)} * (.10 + turn * turn) * (.45 + .55 * max(0.0, wn.y)) * (skyLight(wn) + uSunTint * .20 * max(0.0, dot(wn, uSun) * .7 + .3)); } }\n#include <opaque_fragment>`];
+export const RIM = (k: number): Paint => ['#include <opaque_fragment>', `{ float dim = ${NIGHT}; if (dim > .01) { float turn = 1.0 - min(1.0, abs(dot(normal, normalize(vViewPosition)))); vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += dim * ${k.toFixed(3)} * (.02 + turn * turn * turn) * (.45 + .55 * max(0.0, wn.y)) * (skyLight(wn) + uSunTint * .20 * max(0.0, dot(wn, uSun) * .7 + .3)); } }\n#include <opaque_fragment>`];
 const HARD = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
 /** 反光还照硬面算：背着光的地方本来没有反光，跟着放宽会冒出一片刺白。绸子的反光带着绸子自己的颜色，也收着些，不然太阳一照，深色衣服的肩头就是一片白斑。 */
 const SHEEN = 'mix( vec3( 1.0 ), ( .30 + .70 * material.diffuseColor / max( max( material.diffuseColor.r, material.diffuseColor.g ), max( material.diffuseColor.b, .02 ) ) ) * .85, clothOn * step( .5, uSilk ) * step( uSilk, 1.5 ) )';
