@@ -93,7 +93,7 @@ export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, shar
     uniforms: { uBand: band, uShadeReach: reach, uSummer: SUMMER }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; float leafMip = 0.0; ${SIEVE} ${DULL}`,
     vertex: [...fadeVertex('color.g', true), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
     paint: [
-      ['#include <map_fragment>', `{ /* 贴到镜头跟前的叶子让开 */ float nigh = distance(vWp, cameraPosition); if (nigh < 2.2 && sieve() > smoothstep(.7, 2.2, nigh)) discard; }\n#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}`],
+      ['#include <map_fragment>', `#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}\n{ /* 贴到镜头跟前的叶子让开：每一片有自己的远近，叶边先收细再没有，不化成一粒粒黑点 */ float nigh = distance(vWp, cameraPosition); if (nigh < 4.2) { float gone = 1.1 + 2.1 * fract(vPart.w * 13.7); if (nigh < gone) discard; diffuseColor.a *= smoothstep(gone - .3, gone + .8, nigh); } }`],
       ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * spring(vMapUv) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
       ...(sharp ? [EDGE('smoothstep(.5, 2.0, leafMip)')] : []),
       ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = .85 * (1.0 - smoothstep(uShadeReach * .22, uShadeReach * .70, vPart.z));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),

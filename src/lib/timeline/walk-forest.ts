@@ -29,6 +29,8 @@ export function plant(name: string, matrix: THREE.Matrix4, water?: number): bool
 export type Crown = { x: number; z: number; wide: number; low: number; high: number };
 const BARE: Record<string, number> = { liu: .14, guan: 0, zhu: .05, guo: .25 };
 export const crownsNow = (): Crown[] => { const leaf = leafNow(); return leaf ? wood.list.map(({ name, x, y, z, size, tall }) => { const own = leaf.size[name]; const high = own.high * tall; return { x, z, wide: own.wide * size, low: y + high * (BARE[name.replace(/\d+$/, '')] ?? .32), high: y + high }; }) : []; };
+/** 每棵树的根：种在哪、树干最底下到多低（检查用）。 */
+export const rootsNow = () => { const leaf = leafNow(); return leaf ? wood.list.map(({ name, x, y, z, size, tall }) => { const low = Math.max(...['', '~mid'].map((far) => { const shape = leaf.kit.parts[`${name}${far}|bark`]; if (!shape) return -9; if (!shape.boundingBox) shape.computeBoundingBox(); return shape.boundingBox!.min.y; })); return { name, x, z, size, low: y + low * tall }; }) : []; };
 const face = (one: One, turn: number) => { one.turn = turn; one.matrix = new THREE.Matrix4().compose(new THREE.Vector3(one.x, one.y, one.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(one.size, one.tall, one.size)); };
 const lean = (one: One, water: number) => { one.name = 'liu3'; face(one, -water); };
 
