@@ -155,8 +155,11 @@ const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh;
     float front = (lady ? .070 : .073) - .006 * smoothstep(.014, .030, x) - .042 * smoothstep(.030, .064, x); float nape = back > .045 ? -.045 - .055 * smoothstep(.07, .12, back) : .9; float temple = x > .058 && back > .022 ? -.004 - .020 * smoothstep(.030, .045, back) : .9;
     float line = max(min(min(front, nape), temple), back > .045 && back < .085 && x > .062 ? .018 : -.9); float in_ = up - line + (speck(vRest * 900.0) - .5) * .006;
     vec3 hair = vec3(.020, .0155, .013) * (.6 + .8 * speck(vRest * vec3(1500.0, 260.0, 260.0)));
-    if (lady) return mix(c, hair, smoothstep(-.002, .005, in_));
-    if (up > -.034 && back > .012) c = mix(uFlesh * vec3(.86, .85, .84) * (.92 + .14 * speck(vRest * 2600.0)), c, smoothstep(.34, .62, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))); // 鬓角、耳朵上边原来画着的头发
+    if (lady) { float ring = .040 - .054 * smoothstep(.010, .036, back) + .034 * smoothstep(.042, .064, back) - .072 * smoothstep(.074, .100, back) - .050 * smoothstep(.100, .135, back); // 鬓角绕过耳朵落到脑后，和发髻的边（qing_gear.py 的 line_of）是同一条线
+      line = min(front, x > .050 ? ring : nape); in_ = up - line + (speck(vRest * 900.0) - .5) * .004;
+      if (x > .050 && back > .024 && up > -.085) c = mix(uFlesh * vec3(.90, .87, .85), c, max(smoothstep(.30, .55, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33))), smoothstep(-.006, 0.0, in_)));
+      return mix(c, hair, smoothstep(-.002, .005, in_)); }
+    if ((up > -.034 && back > .012) || (up > -.075 && back > .040)) c = mix(uFlesh * vec3(.86, .85, .84) * (.92 + .14 * speck(vRest * 2600.0)), c, smoothstep(.34, .62, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))); // 鬓角、耳朵上边、耳垂后头原来画着的头发
     c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
     if (uScalp > 2.5) return c; vec3 q = vRest - vec3(0.0, 1.655, -.088); float a = atan(q.x, q.y); return mix(c, hair, 1.0 - smoothstep(.051, .058, length(q) + (speck(vec3(a * 26.0, 0.0, 3.0)) - .5) * .008)); }`; // 脑后留的一块约十一二厘米宽，照乾隆时画像：四周剃净，不是只剃前半（docs/清代人物依据.md）
 type Dispose = { dispose: () => void };
@@ -164,7 +167,7 @@ type Dispose = { dispose: () => void };
 export function unshade(face: THREE.BufferGeometry): THREE.BufferGeometry {
   const [at, was] = [face.getAttribute('position'), face.getAttribute('color')]; const size = was.itemSize; const to = new Float32Array(at.count * size).fill(1); const ease = THREE.MathUtils.smoothstep;
   for (let i = 0; i < at.count; i += 1) {
-    const [x, y, z, c] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i), was.getX(i)]; const front = (1 - ease(x, .036, .050)) * ease(z, .050, .066) * (1 - ease(y, 1.612, 1.626)); const ear = ease(x, .066, .072) * (1 - ease(y, 1.606, 1.618)) * ease(y, 1.535, 1.548) * (1 - ease(z, .022, .034)); const keep = Math.max(front * .85, ear);
+    const [x, y, z, c] = [Math.abs(at.getX(i)), at.getY(i), at.getZ(i), was.getX(i)]; const front = (1 - ease(x, .036, .050)) * ease(z, .050, .066) * (1 - ease(y, 1.612, 1.626)); const ear = ease(x, .066, .072) * (1 - ease(y, 1.606, 1.618)) * ease(y, 1.535, 1.548) * (1 - ease(z, .022, .034)); const keep = Math.max(front * .85, ear * .7);
     const k = (1 + (c - 1) * keep) * (1 - .22 * ease(y, 1.612, 1.650)); for (let j = 0; j < Math.min(3, size); j += 1) to[i * size + j] = k;
   }
   const one = new THREE.BufferGeometry(); Object.entries(face.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setAttribute('color', new THREE.BufferAttribute(to, size)); one.setIndex(face.index); return one;
@@ -189,6 +192,7 @@ export function hangBraid(braid: THREE.BufferGeometry, body: THREE.BufferGeometr
   const back = backOf([{ geometry: body }, { geometry: head, grow }]); const top = 1.462 + (1.652 - 1.462) * grow; const step = .01; const line: number[] = []; let out = back(top) + .004;
   for (let y = top; y > .6; y -= step) { out = Math.max(back(y) + .013, out - step * (y > 1.44 ? .34 : .07)); line.push(out); }
   for (let turn = 0; turn < 5; turn += 1) for (let i = 1; i < line.length - 1; i += 1) line[i] = Math.max(back(top - i * step) + .012, (line[i - 1] + line[i] * 2 + line[i + 1]) / 4);
+  for (let i = 0; i < line.length; i += 1) line[i] -= .022 * THREE.MathUtils.smoothstep(1.462 + (top - i * step - 1.462) / grow, 1.596, 1.622); // 辫根埋在留的那块头发里，不从帽子后头顶出来
   const one = braid.clone(); const at = one.getAttribute('position'); const to = new Float32Array(at.count * 3); const span = grow > 1 ? .72 : 1;
   for (let i = 0; i < at.count; i += 1) { const down = Math.max(0, -at.getY(i)) * span * (.78 / long); const k = Math.min(line.length - 1.001, down / step); const j = Math.floor(k); const slope = Math.atan2(line[j + 1] - line[j], step); const thick = at.getZ(i); to.set([at.getX(i), top - down + Math.sin(slope) * thick + Math.max(0, at.getY(i)), -(line[j] + (line[j + 1] - line[j]) * (k - j)) + Math.cos(slope) * thick], i * 3); }
   one.setAttribute('position', new THREE.BufferAttribute(to, 3)); const bone = new Uint8Array(at.count * 4); const load = new Uint8Array(at.count * 4); for (let i = 0; i < at.count; i += 1) { bone[i * 4] = 11; bone[i * 4 + 1] = 11; load[i * 4] = 255; }

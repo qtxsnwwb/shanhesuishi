@@ -12,7 +12,7 @@ let stage: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Pe
 const ALL: Folk[] = ['man', 'woman', 'porter', 'guard', 'monk', 'elder', 'farmer', 'warden', 'official', 'eunuch', 'maid', 'consort', 'student'];
 
 async function open(roles?: QingRole[]) {
-  if (stage) return stage; const [set, hair] = await Promise.all([roles ? loadQing([], roles) : loadQing(ALL, ['player', 'playerlady', 'prince', 'fujin', 'fujinearly', 'houseguard', 'servant']), new THREE.TextureLoader().loadAsync('/walk/heads/hair.webp')]); if (!set) throw new Error('清朝的人没下载成'); hair.colorSpace = THREE.SRGBColorSpace; hair.anisotropy = 4;
+  if (stage) return stage; const [set, hair] = await Promise.all([roles ? loadQing([], roles) : loadQing(ALL, ['banner', 'player', 'playerlady', 'prince', 'fujin', 'fujinearly', 'houseguard', 'servant']), new THREE.TextureLoader().loadAsync('/walk/heads/hair.webp')]); if (!set) throw new Error('清朝的人没下载成'); hair.colorSpace = THREE.SRGBColorSpace; hair.anisotropy = 4;
   document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;background:#888;overflow:hidden;font:600 15px "Microsoft YaHei",sans-serif;color:#fff';
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(renderer.domElement); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; useTone(renderer);
   const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(30, 1, .1, 4000); const sky = makeSky({ name: '清', walk: {} } as unknown as City, false); scene.add(sky.group); sky.deepen(renderer, scene);
@@ -40,9 +40,10 @@ export async function folk({ dress, list, ...shot }: { dress: Dress; list: Array
 export async function hero(id: HeroId, walked = 0) { const { scene } = await open(); const cast = await loadCast('qing', id, []); const one = makeHero(cast!); one.step(walked, walked ? 1 : 0); scene.add(one.group); return one; }
 /** 主角排成一排，一人一个朝向：到清朝的正、侧、背。late 是嘉庆以后；pace 1 走、2 跑，walked 是走了几米。 */
 let cast: ReturnType<typeof makeHero>[] = [];
+/** 天空：换成素墙拍完头像，再换回来。 */ let plain: THREE.Scene['background'] = null;
 function paper() { const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 400 }); const pen = canvas.getContext('2d')!; const glow = pen.createRadialGradient(150, 170, 20, 150, 200, 270); glow.addColorStop(0, '#dcc293'); glow.addColorStop(1, '#8d6c44'); pen.fillStyle = glow; pen.fillRect(0, 0, 300, 400); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; return map; }
 export async function heroes({ ids, late = false, walked = 0, pace = 0, wall = false, list, ...shot }: { ids: HeroId[]; late?: boolean; walked?: number; pace?: number; /** 选人界面的头像：背后换成一面素墙。 */ wall?: boolean; list: Array<{ x: number; way: number }> } & Omit<Shot, 'list'>) {
-  const { scene, crowd, sky, ground } = await open(); crowd.group.visible = false; if (street) street.group.visible = false; sky.group.visible = ground.visible = !wall; scene.background = wall ? paper() : null; cast.forEach((one) => one.dispose()); cast = [];
+  const { scene, crowd, sky, ground } = await open(); crowd.group.visible = false; if (street) street.group.visible = false; sky.group.visible = ground.visible = !wall; plain ??= scene.background; scene.background = wall ? paper() : plain; cast.forEach((one) => one.dispose()); cast = [];
   for (const [i, { x, way }] of list.entries()) { const one = makeHero((await loadCast('qing', ids[i % ids.length], []))!, late); one.group.position.x = x; one.group.rotation.y = (way * Math.PI) / 180; one.step(walked, pace); scene.add(one.group); cast.push(one); }
   const said = await show({ ...shot, soft: wall, list: [] }); return said;
 }

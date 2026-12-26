@@ -286,9 +286,9 @@ RIGHT = [(-.1620, .85, -.003), (-.1610, .78, -.005), (-.1640, .69, -.007), (-.16
 LEFT = [(.1780, .45, -.015), (.1781, .42, -.015), (.1812, .33, -.016), (.1852, .24, -.018), (.1882, .15, -.019), (.1912, .04, -.022)]
 
 
-def slit(s, robe, sides=(LEFT,)):
+def slit(s, robe, sides=(LEFT,), knots=()):
     for line in sides:
-        s.seam(robe, line, '开衩线')
+        s.seam(robe, line, '开衩线', knots)
     main = robe & ~s.dyed()
     s.even(main & (s.y > .035) & (s.y < .13) & (s.z > .05) & (np.abs(s.x) < .17), '鞋面蹭黑', .10)
     s.even(main & (s.y > .035) & (s.y < .52) & (s.z < -.05) & (np.abs(s.x) < .10), '后衩两边', .16)
@@ -297,7 +297,7 @@ def slit(s, robe, sides=(LEFT,)):
 @job('qing/pao')
 def pao(s):
     s.seam(s.coat, CHEST, '大襟线', KNOTS)
-    slit(s, s.coat, (LEFT, RIGHT))
+    slit(s, s.coat, (LEFT, [(-.1553, .928, -.0052), (-.1576, .870, -.0050)] + RIGHT), [(-.1557, .938, -.0046)])  # 右边的线接到腰上的扣子
 
 
 @job('qing/duan')
@@ -335,6 +335,10 @@ def shoulders(s):
     s.paint[top & s.on & ~s.coat, :3] = 208  # 这几个小角的染色格存盘后会淡掉一些，底色压暗，免得发白
     s.crumbs(lambda p, own: (p[:, 1] > 1.27) & (p[:, 1] < 1.44) & np.where(own, (np.abs(p[:, 0]) > .13) & (np.abs(p[:, 2]) < .075), (np.abs(p[:, 0]) > .149) & (p[:, 1] > 1.33) & (np.abs(p[:, 2]) < .042)), clean, '肩上的白点')
     s.bracer('护腕上沿')
+    if s.file.name == 'guard-ming':
+        plate = ~s.coat & (s.z > .05) & (np.abs(s.y - 1.3015) < .0065)
+        spot = plate & (np.abs(s.x + .002) < .026) & (s.light() < np.median(s.light()[plate & s.on]) * .85)
+        s.fill(spot, plate & ~spot & (np.abs(s.x) < .06) & (s.y > 1.302), '胸甲上两点黑渍', 20)
 
 
 @job('people/official-ming')

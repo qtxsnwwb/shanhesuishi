@@ -55,6 +55,14 @@ def lathe(rows, n=36, wave=None, tilt=.13, round_=False):
     return colour(ob, c)
 
 
+def snug(p, low=1.624):
+    """剃了发的头比留着发的小一圈，也矮一截：小帽、便帽照原样做好以后，横着收到贴头，帽口以上压矮。"""
+    x, y = p[:, 0] * .079, (p[:, 1] - .012) / .116 * .1045
+    s = p[:, 2] + (p[:, 1] - .012) * .13
+    s = np.where(s > low, low + (s - low) * .80, s) - .005
+    return np.stack([x / .097, .012 + y, s - y * .13], 1)
+
+
 def dye_(ob, rgb, dye=0., vary=.2, scale=140):
     p = points(ob)
     c = np.ones((len(p), 4))
@@ -94,8 +102,8 @@ def liang(field=hexed(0xcdbb8e), rank=True):
     """凉帽：夏天的礼帽，没有檐，像扣着的锅。竹丝、藤丝编的胎，官员的外头绷一层罗或黄纱，沿口镶石青边，里子红纱；
     红缨从顶子底下往四面披下来。rank=False 是兵丁戴的：露着藤胎，缨子短，没有顶子。"""
     n = 64
-    out = [(.004, 1.773), (.030, 1.757), (.060, 1.739), (.090, 1.719), (.116, 1.698), (.137, 1.675), (.150, 1.657), (.158, 1.643)]
-    rows = [(r * .985, z - .0055) for r, z in out[2:]] + [(.1585, 1.6385)] + [(r, z) for r, z in out[::-1]]
+    out = [(.004, 1.763), (.030, 1.747), (.060, 1.729), (.090, 1.709), (.114, 1.688), (.134, 1.665), (.146, 1.647), (.153, 1.633)]
+    rows = [(r * .985, z - .0055) for r, z in out[2:]] + [(.1535, 1.6285)] + [(r, z) for r, z in out[::-1]]
     shell = lathe(rows, n, None, .13, True)
     p = points(shell)
     j = np.repeat(np.arange(len(rows)), n)
@@ -108,16 +116,17 @@ def liang(field=hexed(0xcdbb8e), rank=True):
     c[:, 3] = 0
     colour(shell, c)
     # 帽圈：箍在头上的一道，从帽底下看得见
-    ring = dye_(lathe([(.965, 1.640), (.985, 1.636), (.995, 1.641), (.995, 1.690)], 40), hexed(0x1f2a48), 0, .06)
+    ring = lathe([(.965, 1.640), (.985, 1.636), (.995, 1.641), (.995, 1.690)], 40)
+    ring = dye_(place(ring, snug(points(ring))), hexed(0x1f2a48), 0, .06)
     rnd = np.random.RandomState(7)
     ends = rnd.uniform(-1, 1, 72) * .5 + .5 * np.sin(np.arange(72) * 2.4)
     low = .127 if rank else .100
     over = lambda r: np.interp(r, [q[0] for q in out], [q[1] for q in out])
     spans = [.010, .030, .052, .074, low - .024, low - .009, low]
     wave = lambda a, j: 1 + (.012 + .012 * (j % 2)) * np.sin(a * 24 + j * .35) * (j < 6) + (.018 * ends if j == 0 else .008 * ends if j == 1 else 0)
-    tuft = lathe([(r, over(r) + (.0015 if r == low else .0050)) for r in spans[::-1]], 72, wave, .13, True)
+    tuft = lathe([(r, over(r) + (.0042 if r == low else .0056)) for r in spans[::-1]], 72, wave, .13, True)
     dye_(tuft, lambda p: np.outer(1 + .40 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .012) * 24 + 1.2) + .14 * noise(p, 200, 3), RED * (1.05 if rank else .86)))
-    return fuse('liang', [shell, ring, tuft] + (knob(1.772, WHITE * 1.1, Q.SECOND) if rank else knob(1.768, RED * 1.1, 0, .8, False)))
+    return fuse('liang', [shell, ring, tuft] + (knob(1.762, WHITE * 1.1, Q.SECOND) if rank else knob(1.758, RED * 1.1, 0, .8, False)))
 
 
 def ribbon(line, wides, ink, name='ribbon', m=6, fine=26, bow=.12):
@@ -149,13 +158,13 @@ def ling():
         for far, col in ((1., 0xa8843a), (.76, 0x2a8a92), (.46, 0x1a2a66)):
             rgb[q < far] = hexed(col) * 1.15
         return rgb
-    return ribbon([(.022, 1.757), (.055, 1.751), (.100, 1.728), (.140, 1.704), (.166, 1.672), (.172, 1.610), (.168, 1.535), (.160, 1.465)], [.007, .008, .009, .012, .020, .031, .036, .024], ink, 'ling', 6, 30)
+    return ribbon([(.022, 1.747), (.055, 1.741), (.100, 1.718), (.140, 1.694), (.166, 1.662), (.172, 1.604), (.168, 1.532), (.160, 1.462)], [.007, .008, .009, .012, .020, .031, .036, .024], ink, 'ling', 6, 30)
 
 
 def lanling():
     """蓝翎：鹖鸟尾羽染的，没有「眼」，比花翎细窄；六品以下在职的、王府护卫里三等以下戴。"""
     ink = lambda t, s, v: np.outer(1 + .40 * np.sin(t * 170 + np.abs(s) * 6), hexed(0x24344c)) * np.where(t < .20, 1.7, 1.)[:, None]
-    return ribbon([(.022, 1.757), (.055, 1.751), (.100, 1.728), (.140, 1.704), (.164, 1.672), (.170, 1.612), (.166, 1.545), (.160, 1.490)], [.006, .007, .009, .013, .017, .019, .017, .006], ink, 'lanling', 6, 30)
+    return ribbon([(.022, 1.747), (.055, 1.741), (.100, 1.720), (.142, 1.698), (.172, 1.662), (.178, 1.604), (.174, 1.540), (.168, 1.486)], [.006, .007, .009, .013, .017, .019, .017, .006], ink, 'lanling', 6, 30)
 
 
 def guapi():
@@ -170,7 +179,8 @@ def guapi():
     c[rim, :3] = np.outer(.62 * (1 + .06 * noise(p[rim], 120, 2)), np.ones(3))  # 帽檐是同一种纱，薄薄一道，不是皮沿
     c[~rim, :3] *= (.62 + .38 * np.abs(np.sin(np.arctan2(p[~rim, 0], p[~rim, 1] - .012) * 3)) ** .4)[:, None]
     colour(ob, c)
-    return fuse('guapi', [ob] + knob(1.741, RED * 1.15, 0, 1.0, False))
+    place(ob, snug(p))
+    return fuse('guapi', [ob] + knob(1.7115, RED * 1.15, 0, .9, False))
 
 
 def finer(rows, m):
@@ -197,8 +207,9 @@ def maotou():
     c[np.abs(np.abs(high) - .98) < .14, :3] = GILT * 1.0
     c[:, 3] = 0
     colour(band, c)
+    place(band, snug(p))
     top = guapi()
-    seat = (0, -.1085, 1.6525)
+    seat = tuple(snug(np.array([[0, -.1085, 1.6525]]))[0])
     base = colour(ball_(seat, .0085, (1, .4, 1)), np.append(GILT * 1.2, 0))
     pearl = colour(ball_((0, seat[1] - .0025, seat[2]), .0062, (1, .8, 1)), A(.86, .83, .76, 0))
     return fuse('maotou', [top, band, base, pearl])
@@ -228,15 +239,18 @@ def bianmao():
     colour(brim, c)
     crown = lathe([(1.03, 1.640), (1.02, 1.664), (.985, 1.684), (.90, 1.706), (.76, 1.724), (.56, 1.738), (.34, 1.747), (.10, 1.751), (.02, 1.751)], 48, lambda a, j: 1 - (.018 if 1 < j < 7 else 0) * (1 - np.abs(np.sin(a * 3)) ** .45))
     dye_(crown, lambda p: np.outer(1 + .18 * noise(p, 40, 3) + .10 * noise(p, 260, 5), hexed(0x18233c)))
-    line = [(0, .016, 1.760), (0, .050, 1.7545), (0, .088, 1.734), (0, .120, 1.704), (0, .141, 1.674), (0, .148, 1.650)]
+    p = points(brim)
+    place(brim, snug(p))
+    place(crown, snug(points(crown)))
+    line = [(0, .016, 1.7255), (0, .050, 1.7215), (0, .084, 1.706), (0, .114, 1.681), (0, .138, 1.656), (0, .147, 1.640)]
     k = Clay((-.03, -.01, 1.43), (.03, .18, 1.78), .0013)
     k.join(k.path(line, [.0030] * 6, (1, 1, 1), .001, 26))
-    k.join(k.ball((0, .149, 1.646), .0062), .001)
+    k.join(k.ball((0, .148, 1.636), .0062), .001)
     turn = np.arctan2(k.x, k.y - .147)
-    k.join(k.path([(0, .149, 1.642), (0, .150, 1.60), (0, .149, 1.52), (.002, .146, 1.452)], [.0045, .0085, .0105, .0118], (1, .72, 1), .001, 20) + .0016 * np.sin(turn * 9 + np.sin(k.z * 40) * .6), .0005)
-    ink = lambda p, n: (np.outer((.62 + .55 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 1] - .147) * 9 + p[:, 2] * 30))) * np.where(p[:, 2] < 1.64, 1, 1.1), RED * 1.2), np.zeros(len(p)))
+    k.join(k.path([(0, .148, 1.632), (0, .150, 1.595), (0, .149, 1.52), (.002, .146, 1.452)], [.0045, .0085, .0105, .0118], (1, .72, 1), .001, 20) + .0016 * np.sin(turn * 9 + np.sin(k.z * 40) * .6), .0005)
+    ink = lambda p, n: (np.outer((.62 + .55 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 1] - .147) * 9 + p[:, 2] * 30))) * np.where(p[:, 2] < 1.63, 1, 1.1), RED * 1.2), np.zeros(len(p)))
     cord = P.sculpt(k, 'cord', ink, 1)
-    return fuse('bianmao', [brim, crown, cord] + knob(1.748, RED * 1.2, 0, 1.0, False))
+    return fuse('bianmao', [brim, crown, cord] + knob(1.717, RED * 1.2, 0, .9, False))
 
 
 def zhan():
@@ -309,9 +323,8 @@ def line_of(c):
     x, y, z = np.abs(c.x), c.y + .063, c.z - 1.592
     front = .071 - .006 * st(x, .014, .030) - .044 * st(x, .030, .064)
     side = np.where(y > .045, -.052 - .050 * st(y, .07, .12), .9)
-    temple = np.where((x > .054) & (y > .022), -.002 - .020 * st(y, .030, .045), .9)
-    ear = np.where((y > .040) & (y < .088) & (x > .060), .020, -.9)
-    return np.maximum(np.minimum(np.minimum(front, side), temple), ear) - z
+    round_ = .040 - .054 * st(y, .010, .036) + .034 * st(y, .042, .064) - .072 * st(y, .074, .100) - .050 * st(y, .100, .135)  # 鬓角垂一点，绕过耳朵，再往脑后落下去；网页 SCALP 里是同一条线
+    return np.minimum(front, np.where(x > .050, round_, side)) - z
 
 
 def combed(c, knot, puff=0.):
