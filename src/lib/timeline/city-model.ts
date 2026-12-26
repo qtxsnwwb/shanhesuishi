@@ -28,6 +28,8 @@ export type CityZone = Span & {
   fence?: Point[];
   /** 走进城里时，这一处的矮院墙用什么砌，不写就照全城的。王府是灰砖墙，不能像宫里那样刷红、盖黄瓦。 */
   wall?: 'brick';
+  /** 庙里的瓦：green 是灰瓦绿边，不写照皇家的黄瓦。 */
+  roof?: 'green';
   /** 走进城里时，水边不自动栽一圈树。园子里的小池用，树自己一棵棵摆。 */
   bare?: boolean;
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
@@ -116,7 +118,7 @@ export type City = {
     /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
     climbs?: Climb[];
     /** 点名胜落在哪、朝哪看：自动挑的地方看不全时写死在这里。坐标是地图上的米。 */
-    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number }>;
+    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number; /** 往前多少米以内不种树，不写是 13（街景里的米）。 */ clear?: number }>;
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
