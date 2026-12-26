@@ -34,8 +34,8 @@ export const LEAF_LIGHT = `
   #if NUM_DIR_LIGHTS > 0
   float leafShade(vec2 jit) {
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      vec4 sc = vDirectionalShadowCoord[0]; vec3 p = sc.xyz / sc.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0; vec2 cell = 1.0 / directionalLightShadows[0].shadowMapSize;
-      return .5 * (texture2DCompare(directionalShadowMap[0], p.xy + jit * cell, p.z) + texture2DCompare(directionalShadowMap[0], p.xy - jit * cell, p.z));
+      vec4 sc = vDirectionalShadowCoord[0]; vec3 p = sc.xyz / sc.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0; vec3 way = vWp - cameraPosition;
+      return dot(way, way) < 576.0 ? sunSoft(directionalShadowMap[0], p) : sunQuick(directionalShadowMap[0], p, jit); /* 二十四米以内柔着取，树干、荷叶上不见方格 */
     #else
       return 1.0;
     #endif

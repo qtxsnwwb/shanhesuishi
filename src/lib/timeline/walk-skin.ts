@@ -7,6 +7,7 @@ import { BAKE, BAKE_AMBIENT, BAKE_PIXEL, BAKED } from './walk-bake';
 import { EAVE_PIXEL } from './walk-eaves';
 import { facadeSkin } from './walk-facade';
 import { FOLK, withFolk } from './walk-shade';
+import { SUNMAP, SUN_PIXEL } from './walk-sunmap';
 import type { Era, Paint } from './walk-parts';
 import { loadScan, restScan, scanPaints, type Scan, type Tier } from './walk-scan';
 
@@ -72,15 +73,13 @@ const softShade = () => {
   const whole = THREE.ShaderChunk.shadowmap_pars_fragment; const from = whole.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); const to = whole.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', from); if (from < 0 || to < 0) return withFolk(whole);
   const head = whole.slice(0, from).replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = eaveSun(vWp, normalize(vWn).y);\n\t\tif ( frustumTest ) {');
   return withFolk(`${head}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-      vec2 cell = vec2(1.0) / shadowMapSize; vec2 at = shadowCoord.xy * shadowMapSize; vec2 f = fract(at); vec2 mid = (floor(at) + .5) * cell; vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y); shadow = 0.0;
-      for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i] * wy[j] * texture2DCompare(shadowMap, mid + vec2(float(i) - 1.0, float(j) - 1.0) * cell, shadowCoord.z);
-      shadow *= .25;
-    ${whole.slice(to)}`);
+      shadow = sunSoft(shadowMap, shadowCoord.xyz);
+    ${whole.slice(to)}`.replace('float getShadow(', `${SUN_PIXEL}\n\tfloat getShadow(`));
 };
 /** 给一种料子套上共用的雾和世界坐标，再加上它自己的画法。name 要各不相同，不然显卡程序会串。 */
 export function coat<T extends THREE.Material>(material: T, name: string, { head = '', vertex = [], pixel = '', paint = [], uniforms = {} }: Coat = {}): T {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, AIR, FOLK, BAKE.on && BAKED, uniforms);
+    Object.assign(shader.uniforms, AIR, FOLK, SUNMAP, BAKE.on && BAKED, uniforms);
     shader.vertexShader = `varying vec3 vWp; varying vec3 vWn; uniform float uTime;\n${head}\n${shader.vertexShader}`;
     for (const [from, to] of vertex) shader.vertexShader = shader.vertexShader.replace(from, to);
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>

@@ -46,7 +46,7 @@ const VERTEX = `attribute vec4 foot; attribute vec4 rise; attribute vec4 fall; v
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0); vec3 nearer = at + normalize(cameraPosition - at) * .13; vec4 lift = projectionMatrix * viewMatrix * vec4(nearer, 1.0); gl_Position.z = lift.z / lift.w * gl_Position.w; }`;
 const PIXEL = `#include <packing>
   varying vec2 vAt; varying vec4 vCast; varying vec3 vPos; varying float vSun, vTouch; uniform sampler2D uSunMap; uniform mat4 uSunAt; uniform vec3 uSunOn; uniform vec2 uFog;
-  float lit(vec2 p, float z) { return step(z, unpackRGBAToDepth(texture2D(uSunMap, p))); }
+  float lit(vec2 p, float z) { return step(z, unpackRGBAToDepth(texture2D(uSunMap, vec2(p.x * uSunOn.z, p.y)))); }
   void main() { float s = vAt.x, t = vAt.y, len = vCast.z, k = clamp(s / len, 0.0, 1.0);
     float half_ = mix(.21, .14, smoothstep(.1, .8, k)), blur = mix(.06, .15, k); float body = (1.0 - smoothstep(half_ - blur, half_ + blur, abs(t))) * smoothstep(-.16, .04, s) * (1.0 - smoothstep(len - .22, len + .14, s)) * mix(1.0, .74, k);
     float seen = 1.0; if (vSun > .5 && uSunOn.x > .5) { vec3 q = (uSunAt * vec4(vPos, 1.0)).xyz; q.z -= .0012; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0) { float e = uSunOn.y; seen = (lit(q.xy + vec2(e, 0.0), q.z) + lit(q.xy - vec2(e, 0.0), q.z) + lit(q.xy + vec2(0.0, e), q.z) + lit(q.xy - vec2(0.0, e), q.z)) * .25; } }
@@ -91,7 +91,7 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
       const slip = (air * flatLong) / fy; foot.setXYZW(n, one.x + dx * slip * sunny, one.y, one.z + dz * slip * sunny, DARK.touch * Math.max(0, 1 - air) * (now.night ? .7 : 1)); rise.setXYZW(n, at.mid, at.tip, at.side, sunny); cast.setXYZW(n, dx, dz, len, at.inside && sunny ? 0 : dark); n += 1;
     };
     if (now.hero) put(now.hero, now.hero.air); now.people.forEach((one) => put(one, 0)); now.beasts.forEach((one) => { if (n >= most || Math.hypot(one.x - now.me.x, one.z - now.me.z) > 50) return; const [dx, dz] = [Math.sin(one.way), Math.cos(one.way)]; foot.setXYZW(n, one.x - dx * one.long * .5, one.y, one.z - dz * one.long * .5, 0); rise.setXYZW(n, 0, 0, 0, 0); cast.setXYZW(n, dx, dz, one.long, now.night ? .22 : DARK.belly); n += 1; }); shape.instanceCount = n; soft.visible = n > 0; buffers.forEach((one) => { one.needsUpdate = true; });
-    const big = sun.shadow.map?.texture ?? null; uniforms.uSunMap.value = big; uniforms.uSunOn.value.set(big ? 1 : 0, 1.2 / sun.shadow.mapSize.x, 0);
+    const big = sun.shadow.map?.texture ?? null; uniforms.uSunMap.value = big; uniforms.uSunOn.value.set(big ? 1 : 0, 1.2 / sun.shadow.mapSize.x, 1 / sun.shadow.getFrameExtents().x);
   };
   return { /** 软影那一层；画倒影时要藏起来。 */ mesh: soft, /** 每帧画正图之前调一次。 */ draw: (now: ShadeNow) => lay(now, film(now)), /** 只用软影（量快慢时对比用）。 */ simple: (on: boolean) => { plain = on; }, real: () => FOLK.uFolkOn.value.w > 0, dispose: () => { FOLK.uFolkOn.value.w = 0; FOLK.uFolkMap.value = BLANK; stage.clear(); map?.depthTexture?.dispose(); map?.dispose(); shape.dispose(); flat.dispose(); paint.dispose(); soft.removeFromParent(); } };
 }

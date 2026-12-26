@@ -24,6 +24,7 @@ import { loadBuild, type Build } from './walk-build';
 import { herd, loadProps, type Props } from './walk-props';
 import { makePlaces } from './walk-places';
 import { makeShade } from './walk-shade';
+import { makeSunMap } from './walk-sunmap';
 import type { Sight } from './walk-sights';
 import { guessTier, savedTier, saveTier, scanned, TIERS, type Tier } from './walk-scan';
 import { AIR, loadSkins, mist, restSkins, useTone, type Skins } from './walk-skin';
@@ -166,7 +167,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const enrich = () => { useTone(renderer); sky.deepen(renderer, scene); scene.fog = null; grass = makeGrass(scene, small, isHongqiao(city) ? 15.5 : 0); MIRROR.uSilt.value = city.name === '汴京' || isHongqiao(city) ? 1 : 0; /* 只有汴京、虹桥的水浑，都只有一处城址，换城址不用改 */ river = makeRiver(renderer, scene, skins!, small, (x) => (isYmy(city) ? ymyLevel(x) : (isHongqiao(city) && x > -80 ? TIDE : 0) + .06)); if (!small) { mirror = makeMirror(renderer, scene, isYmy(city) ? ymyLevel : (isHongqiao(city) ? TIDE : 0) + .06); mirror.size(wide * ratio, high * ratio); } };
   const fade = (part: THREE.Object3D) => part.traverse((item) => { const own = (item as THREE.Mesh).material; if (own) [own].flat().forEach(mist); });
   const LAMP = new THREE.Color(0xffc27a); const air = new THREE.HemisphereLight(0xdfeaf0, 0xb89b6c, 1.55); scene.add(air);
-  const sun = new THREE.DirectionalLight(0xffe3b4, 3.3); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1536 : tier === 'fine' ? 4096 : 3072); sun.shadow.normalBias = .09; sun.shadow.bias = -.0002; scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(0xffe3b4, 3.3); sun.castShadow = true; const sunMap = makeSunMap(sun); const seatAt = new THREE.Vector3(1e9, 0, 0); sun.shadow.normalBias = .09; sun.shadow.bias = -.0002; scene.add(sun, sun.target);
   const dressOf = (at: number) => (Array.isArray(walk.dress) ? walk.dress[at] : walk.dress) ?? 'tang'; let dress = dressOf(step); let person: ReturnType<typeof makeHero> = makePerson(dress); scene.add(person.group); let folks: Cast | null = null; let props: Props | null = null; let build: Build | null = null; /** 虹桥不是一座城，单独有一套模型。 */ let sample: Awaited<ReturnType<typeof loadHongqiao>> = null; /** 提前算好的柔光，现在只有虹桥有。 */ let baked: Light | null = null;
   cast.hidden = weak;
   /** 除了街上常见的几种人，这一步还要请谁来：宫里人、僧人、老人、农人。 */
@@ -178,7 +179,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   /** 换画质：大图选了才下载，下好了把城重搭一遍，人还在原地。 */
   let stale: Skins | null = null; const setTier = async (next: Tier) => {
     if (!tier || next === tier || !skins || !wait.hidden) return; wait.textContent = next === 'fine' ? '正在下载高画质的贴图…' : '正在换回普通画质…'; wait.hidden = false; const got = await loadSkins(small, next, !isHongqiao(city), 60_000); if (closed) return; wait.hidden = true; if (!got?.scan) { showTier(tier); return; }
-    stale = skins; skins = got; tier = next; wait.textContent = '正在把城搭起来…'; saveTier(next); showTier(next); sun.shadow.mapSize.setScalar(small ? 1536 : next === 'fine' ? 4096 : 3072); sun.shadow.map?.dispose(); sun.shadow.map = null;
+    stale = skins; skins = got; tier = next; wait.textContent = '正在把城搭起来…'; saveTier(next); showTier(next); shadowAt.x = 1e9;
     arrive = { view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
   };
 
@@ -482,8 +483,10 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
      grass?.follow(me.x, me.z, mode !== 'fly'); world.cull(camera.position.x, camera.position.z, sight);
     // 影子只罩住身边一圈，走远了再重画。
     const shadeReach = mode === 'fly' ? clamp(view.height * 2.6, 90, 420) : small ? 60 : 85 + Math.round(lift * 4) * 45; const [px, pz] = mode === 'fly' ? [me.x + sy * shadeReach * .7, me.z + cy * shadeReach * .7] : [me.x + sy * shadeReach * .45, me.z + cy * shadeReach * .45];
-    if (Math.hypot(px - shadowAt.x, pz - shadowAt.z) > shadeReach * .2 || Math.abs(shadowAt.y - shadeReach) > 12) {
-      shadowAt.set(px, shadeReach, pz); sun.target.position.set(px, 0, pz); { const [sx, sh, sz] = sunFrom(city, hour); sun.position.set(px + sx, sh, pz + sz); } const box = sun.shadow.camera; Object.assign(box, { left: -shadeReach, right: shadeReach, top: shadeReach, bottom: -shadeReach, near: 1, far: 900 }); box.updateProjectionMatrix(); person.group.visible = false; renderer.shadowMap.needsUpdate = true;
+    const fineReach = mode === 'fly' ? shadeReach * .45 : small ? 22 : 30; const [nx, nz] = mode === 'fly' ? [px, pz] : [me.x, me.z]; // 细的那张跟着人走
+    if (Math.hypot(px - shadowAt.x, pz - shadowAt.z) > shadeReach * .2 || Math.abs(shadowAt.y - shadeReach) > 12 || Math.hypot(nx - seatAt.x, me.y - seatAt.y, nz - seatAt.z) > fineReach * .25) {
+      seatAt.set(nx, me.y, nz); sunMap.lay(small ? 'small' : tier === 'fine' ? 'fine' : 'plain', Boolean(skins), shadeReach, fineReach, nx, me.y, nz);
+      shadowAt.set(px, shadeReach, pz); sun.target.position.set(px, 0, pz); { const [sx, sh, sz] = sunFrom(city, hour); sun.position.set(px + sx, sh, pz + sz); } person.group.visible = false; renderer.shadowMap.needsUpdate = true;
       const shown = mode === 'follow' && view.back2 > 1.2; if (!weak) renderer.render(scene, camera); person.group.visible = shown;
     }
     shade ??= makeShade(renderer, scene, sun, AIR.uFog, { most: 200, small: small || weak, real: !weak });
