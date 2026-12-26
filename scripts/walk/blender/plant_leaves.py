@@ -18,7 +18,7 @@ blade = lambda t: math.sin(math.pi * min(1, t ** .72 * .985 + .015)) ** .85  # �
 def leaflet(s, at, way, face, long, wide, col, lobes):
     """牡丹的一片小叶：顶上那片裂成三瓣，旁边的裂两瓣或不裂。几瓣连成一整片，算出外轮廓再铺开。"""
     way = unit(way); side = unit(np.cross(way, face)); up = np.cross(side, way); r = s.r; col = np.asarray(col) * (1 + r.normal(0, .08)); curl = r.uniform(.10, .35)
-    parts = [(0., 0., 1., 1.)] + [(f * r.uniform(.44, .58), .10, r.uniform(.70, .80), .64) for f in lobes]; mid = .36; n, m = 60, 6  # 每瓣：偏多少、从哪长起、多长、多宽
+    parts = [(0., 0., 1., 1.)] + [(f * r.uniform(.38, .48), .20, r.uniform(.56, .64), .46) for f in lobes]; mid = .38; n, m = 60, 6  # 每瓣：偏多少、从哪长起、多长、多宽
 
     def inside(x, y):
         for a, y0, l, w in parts:
@@ -38,19 +38,20 @@ def leaflet(s, at, way, face, long, wide, col, lobes):
             x, y = d[0] * far * i / m, mid + d[1] * far * i / m; vein = 0
             for a, y0, l, w in parts:
                 vein = max(vein, math.exp(-((x * math.cos(a) - (y - y0) * math.sin(a)) / .012) ** 2) * (y > y0))
-            P.append(np.asarray(at) + (way * y + side * x) * long + up * long * (.10 * abs(x) - curl * .55 * y * y - .06 * abs(math.sin(x * 14)) * (y > .4))); C.append(col * (1 + .30 * vein + .14 * (y - .4) - .10 * (i / m) ** 3))
+            P.append(np.asarray(at) + (way * y + side * x) * long + up * long * (.10 * abs(x) - curl * .55 * y * y - .10 * abs(math.sin(x * 14)) * max(0, y - .35))); C.append(col * (1 + .30 * vein + .14 * (y - .4) - .10 * (i / m) ** 3))
     s.add(np.array(P), [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m) for j in range(n)], np.array(C))
 
 
 def mudan(seed):
     """牡丹的一片复叶：叶柄分三枝，每枝三片小叶（二回三出）。"""
-    s = Sprig(seed); r = s.r; red = (.16, .085, .045); col = (.050, .100, .034)
+    s = Sprig(seed); r = s.r; red = (.16, .085, .045); col = (.066, .102, .056)
     stem = s.line((0, 0, .0), (r.normal(0, .06), 0, 1), .085, (0, 0, 0), 6, .15); s.twig(stem, .0028, .0019, red, 5); top = stem[-1]
-    for a, long, size in ((0, .115, 1.0), (-1.02, .10, .86), (1.02, .10, .86), ):
+    for a, long, size in ((0, .15, 1.0), (-.98, .135, .88), (.98, .135, .88)):
         a += r.normal(0, .07); arm = s.line(top, (math.sin(a), r.uniform(-.25, .1), math.cos(a)), long, (0, 0, -.1), 5, .12); s.twig(arm, .0018, .0011, red, 4); p, w = arm[-1], unit(arm[-1] - arm[-2])
-        for b, k, lobes in ((0, 1.0, (-1, 1)), (-.95, .84, (1,) if a > .3 else (-1,) if r.random() < .6 else ()), (.95, .84, (-1,) if a < -.3 else (1,) if r.random() < .6 else ())):
-            c = a + b + r.normal(0, .08); way = np.array([math.sin(c), r.uniform(-.30, .12), math.cos(c)]); q = p - w * (0 if b == 0 else .018); L = .150 * size * k * r.uniform(.92, 1.08)
-            leaflet(s, q + unit(way) * (.012 if b == 0 else .004), way, unit((r.normal(0, .22), -1, r.normal(.12, .22))), L, L * r.uniform(.48, .56), np.array(col) * r.uniform(.86, 1.16) if r.random() > .06 else (.090, .110, .036), lobes)
+        for b, k, lobes in ((0, 1.0, (-1, 1)), (-1.05, .80, (-1, 1) if r.random() < .45 else (-1,) if r.random() < .7 else ()), (1.05, .80, (-1, 1) if r.random() < .45 else (1,) if r.random() < .7 else ())):
+            c = a + b + r.normal(0, .08); way = np.array([math.sin(c), r.uniform(-.30, .12), math.cos(c)]); q = p - w * (0 if b == 0 else .040); L = .162 * size * k * r.uniform(.92, 1.08)
+            foot = q + unit(way) * (.022 if b == 0 else .010); s.twig(np.array([q, (q + foot) / 2 + (0, .001, 0), foot + unit(way) * .004]), .0012, .0009, red, 4)
+            leaflet(s, foot, way, unit((r.normal(0, .22), -1, r.normal(.12, .22))), L, L * r.uniform(.42, .48), np.array(col) * r.uniform(.86, 1.16) , lobes)
     return s
 
 
@@ -100,6 +101,6 @@ def zan(seed):
     return s
 
 
-base.CELLS = {'mudan1': (lambda: mudan(3), .42, .42), 'mudan2': (lambda: mudan(11), .42, .42), 'teng1': (lambda: teng(5), .62, .62), 'teng2': (lambda: teng(17), .62, .62), 'xuan': (lambda: xuan(23), .62, .62), 'zan': (lambda: zan(29), .62, .62)}
+base.CELLS = {'mudan1': (lambda: mudan(3), .46, .46), 'mudan2': (lambda: mudan(11), .46, .46), 'teng1': (lambda: teng(5), .62, .62), 'teng2': (lambda: teng(17), .62, .62), 'xuan': (lambda: xuan(23), .62, .62), 'zan': (lambda: zan(29), .62, .62)}
 if __name__ == '__main__':
     base.main(args())

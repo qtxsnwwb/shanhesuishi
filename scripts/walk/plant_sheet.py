@@ -1,5 +1,5 @@
 """园林花木的贴图：荷叶、荷瓣、花蕊、莲蓬在这里一笔笔画；牡丹、紫藤、萱草、玉簪的叶子用 blender/plant_leaves.py 拍好的。
-python scripts/walk/plant_sheet.py 小图文件夹 → public/walk/plants/plants.webp（2048×2048）
+python scripts/walk/plant_sheet.py 小图文件夹 树的小图文件夹 → public/walk/plants/plants.webp（2048×2048）
 荷叶、花瓣这几格，透明度六成以上当「满」，再往上的四成记叶脉的高低，网页里拿它算凹凸。"""
 import math
 import sys
@@ -72,11 +72,11 @@ def lotus(main, fine, side):
     """side：面 / 背 / 老。面是蓝绿带粉，背浅、脉鼓起来，老的边上发黄起褐斑。"""
     n = 2048; x, y, p, a = disc(n); soft = blur(main, 5); wide = blur(main, 16); net = blur(fine, 1.2); fog = cloud(n, 5, 3 if side != '老' else 9); grit = cloud(n, 60, 7, 3)
     if side == '背':
-        base = mix(rgb(0x93a878), rgb(0xa9b98c), fog[..., None]); base = mix(base, rgb(0xa58a78), (.20 * step(.55, 1, p) * fog)[..., None]); c = base * (1 - .16 * np.clip(wide - soft * .5, 0, 1))[..., None]; c = mix(c, rgb(0xc3cda2), np.clip(main * .62 + soft * .16, 0, 1)[..., None]); c = c * (1 - .10 * net[..., None]); high = np.clip(soft * .9 + net * .15, 0, 1)
+        base = mix(rgb(0x86a27c), rgb(0x9cb492), fog[..., None]); base = mix(base, rgb(0xa58a78), (.20 * step(.55, 1, p) * fog)[..., None]); c = base * (1 - .16 * np.clip(wide - soft * .5, 0, 1))[..., None]; c = mix(c, rgb(0xc3cda2), np.clip(main * .62 + soft * .16, 0, 1)[..., None]); c = c * (1 - .10 * net[..., None]); high = np.clip(soft * .9 + net * .15, 0, 1)
     else:
-        base = mix(rgb(0x3f6f3c), rgb(0x5d8a52), fog[..., None]); base = mix(base, rgb(0x7a9f72), (.38 * step(.45, .9, cloud(n, 3, 21)))[..., None])  # 粉霜
-        base = mix(base, rgb(0x84a552), (.55 * step(.80, 1.0, p))[..., None]); base = mix(base, rgb(0xa7bd7e), (.8 * (1 - step(.0, .16, p)))[..., None]); base = mix(base, rgb(0xd3d9a6), (1 - step(.022, .040, p))[..., None])
-        c = base * (1 - .17 * np.clip(wide * 1.5 - soft, 0, 1))[..., None] * (1 + .10 * (grit - .5))[..., None]; c = mix(c, rgb(0xa9c088), np.clip(main * .44 + soft * .10, 0, 1)[..., None] * (1 - .35 * step(.7, 1, p))[..., None]); c = mix(c, rgb(0x8dac78), .42 * net[..., None]); high = np.clip(.75 - soft * .75 + (1 - net) * .12, 0, 1)  # 正面的脉是陷下去的
+        base = mix(rgb(0x33644a), rgb(0x4f7f60), fog[..., None]); base = mix(base, rgb(0x6f9a80), (.38 * step(.45, .9, cloud(n, 3, 21)))[..., None])  # 粉霜
+        base = mix(base, rgb(0x6d9458), (.42 * step(.84, 1.0, p))[..., None]); base = mix(base, rgb(0xa7bd7e), (.8 * (1 - step(.0, .16, p)))[..., None]); base = mix(base, rgb(0xd3d9a6), (1 - step(.022, .040, p))[..., None])
+        c = base * (1 - .17 * np.clip(wide * 1.5 - soft, 0, 1))[..., None] * (1 + .10 * (grit - .5))[..., None]; c = mix(c, rgb(0x9dbb92), np.clip(main * .44 + soft * .10, 0, 1)[..., None] * (1 - .35 * step(.7, 1, p))[..., None]); c = mix(c, rgb(0x7fa684), .42 * net[..., None]); high = np.clip(.75 - soft * .75 + (1 - net) * .12, 0, 1)  # 正面的脉是陷下去的
         if side == '老':
             edge = step(.62, 1.02, p + .30 * (cloud(n, 7, 31) - .5) + .10 * np.sin(a * 2 + 1)); c = mix(c, rgb(0xb7a24e), .75 * edge[..., None]); c = mix(c, rgb(0x8a6236), .8 * step(.86, 1.02, p + .22 * (cloud(n, 12, 33) - .5))[..., None]); spot = step(.86, .95, cloud(n, 44, 35, 2)) * step(.3, .8, p); c = mix(c, rgb(0x7a5a34), .6 * spot[..., None])
     rim = .985 - .012 * (.5 + .5 * np.sin(a * 21)) - .010 * cloud(n, 9, 41 if side != '老' else 43) - (.10 * step(.70, .80, cloud(n, 8, 45, 2)) * step(.0, .3, np.sin(a * 3 + 2)) if side == '老' else 0); inside = np.clip((rim - p) * n / 2 / 1.5 + .5, 0, 1)
@@ -94,7 +94,7 @@ def petal(white, inner, seed):
     if white:
         c = mix(rgb(0xf4f1e4), rgb(0xfbf9f2), step(.1, .7, t)[..., None]); c = mix(c, rgb(0xe9ecc4), (.75 * (1 - step(0, .30, t)))[..., None]); c = mix(c, rgb(0xf3d9dc), (.35 * step(.88, 1, t))[..., None]); c = mix(c, rgb(0xd8dcc0), .30 * line[..., None])
     else:
-        deep = np.clip(step(.18, 1.0, t + .16 * edge ** 2 + .045 * (fog - .5)) * (1.0 if not inner else .82), 0, 1); c = mix(rgb(0xf7ebe2), rgb(0xefa9bb), step(0, .62, deep)[..., None]); c = mix(c, rgb(0xd9557f), step(.55, 1.0, deep)[..., None]); c = mix(c, rgb(0xeae6b8), (.7 * (1 - step(0, .20, t)))[..., None]); c = mix(c, rgb(0xc8406e), (.42 * line * step(.12, .6, t))[..., None])
+        deep = np.clip(step(.18, 1.0, t + .16 * edge ** 2 + .045 * (fog - .5)) * (1.0 if not inner else .82), 0, 1); c = mix(rgb(0xf7ebe2), rgb(0xf0b6c4), step(0, .62, deep)[..., None]); c = mix(c, rgb(0xe2789a), step(.55, 1.0, deep)[..., None]); c = mix(c, rgb(0xeae6b8), (.7 * (1 - step(0, .20, t)))[..., None]); c = mix(c, rgb(0xd4648a), (.34 * line * step(.12, .6, t))[..., None])
     c = c * (1 - .05 * (fog - .5))[..., None]; high = .5 + .5 * np.clip(line, 0, 1); return small(np.concatenate([c, (.6 + .4 * high)[..., None]], 2), 2)
 
 
@@ -136,9 +136,11 @@ def wood(n=256):
     fog = cloud(n * 2, 9, 95); g = np.linspace(-1, 1, n * 2)[None].repeat(n * 2, 0); wob = cloud(n * 2, 5, 96) - .5; c = mix(rgb(0x5b4a3a), rgb(0x8a7863), fog[..., None]) * (1 - .30 * (np.abs(np.sin((g + wob * .25) * 17)) ** 6))[..., None]; return small(np.concatenate([c, np.ones((n * 2, n * 2, 1))], 2), 2)
 
 
-def young(n=256):
-    """刚出水、还卷着的嫩叶：两边往中间卷，浅绿带一点红。"""
-    g = np.linspace(-1, 1, n * 2)[None].repeat(n * 2, 0); t = 1 - np.linspace(0, 1, n * 2)[:, None].repeat(n * 2, 1); fog = cloud(n * 2, 7, 91); c = mix(rgb(0x8fae68), rgb(0xb3c587), fog[..., None]); c = mix(c, rgb(0xa8785c), (.35 * step(.7, 1, t))[..., None]); line = np.abs(np.sin((g * (1 + .3 * t)) * 9)) ** 8; c = mix(c, rgb(0xd0d9a4), .5 * line[..., None]); return small(np.concatenate([c, np.ones((n * 2, n * 2, 1))], 2), 2)
+def greens(n=256):
+    """青菜叶：中间一道白绿的帮子，越往上越细，侧脉斜着出去，叶面黄绿。"""
+    k = n * 2; g = np.linspace(-1, 1, k)[None].repeat(k, 0); t = 1 - np.linspace(0, 1, k)[:, None].repeat(k, 1); fog = cloud(k, 7, 91)
+    c = mix(rgb(0x4c7a30), rgb(0x77a045), fog[..., None]); side = np.abs(np.sin((t * 1.0 - np.abs(g) * .42) * 26)) ** 14 * np.clip(1.1 - np.abs(g), 0, 1); c = mix(c, rgb(0xa9c47c), (.55 * side)[..., None])
+    rib = np.clip(1 - np.abs(g) / (.03 + .30 * (1 - t) ** 1.6), 0, 1) ** .6; c = mix(c, rgb(0xd9e2bd), (np.clip(rib * 1.3, 0, 1) * .72)[..., None]); return small(np.concatenate([c, (.6 + .4 * np.clip(.35 + .5 * rib + .4 * side, 0, 1))[..., None]], 2), 2)
 
 
 def main(cells):
@@ -153,7 +155,9 @@ def main(cells):
         path = Path(cells) / f'{name}.png'
         if path.exists():
             paste(sheet, path, i % 4 * 512, 1024 + i // 4 * 512, 512, 512)
-    lay(stamens(), 1024, 1536); lay(podtop(), 1536, 1536); lay(stalk(), 1792, 1536); lay(podside(), 1024, 1792); lay(young(), 1280, 1792); lay(wood(), 1536, 1792)
+    lay(stamens(), 1024, 1536); lay(podtop(), 1536, 1536); lay(stalk(), 1792, 1536); lay(podside(), 1024, 1792); lay(greens(), 1280, 1792); lay(wood(), 1536, 1792)
+    if len(sys.argv) > 2:  # 黄杨一类的小叶枝，用做树时拍好的那张
+        paste(sheet, Path(sys.argv[2]) / 'guan1.png', 1792, 1792, 256, 256)
     Image.fromarray(np.round(np.clip(sheet, 0, 1) * 255).astype('u1'), 'RGBA').save(OUT / 'plants.webp', quality=82, alpha_quality=100, exact=True, method=6); print('plants.webp', (OUT / 'plants.webp').stat().st_size // 1024, 'KB')
 
 
