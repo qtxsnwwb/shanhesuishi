@@ -33,7 +33,7 @@ export type CityZone = Span & {
 };
 /** 整齐的坊：列、行各给起点和宽度，skip 写「列,行」表示那一格不是坊。 */
 export type CityGrid = Span & { name: string; text: string; cols: Point[]; rows: Point[]; skip?: string[]; rough?: boolean };
-export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
+export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 走进城里时：只有这一圈外面包砖。 */ brick?: boolean; /** 只在平面图上画，走进城里时不砌（那里是一堆残土，见 walk.stumps）。 */ flat?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
 export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' | 'w' };
 /** 穿城的河渠。 */
 export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
@@ -104,6 +104,10 @@ export type City = {
     dress?: Dress | Dress[];
     /** 有名字的桥，保证在这里架一座。 */
     bridges?: Array<Span & { name: string; at: Point; text: string; /** 石梁石柱的低平桥，不写就照各城通行的样子架。 */ beam?: true }>;
+    /** 这条河上没名字的桥都是浮桥：用哪件地标零件、中间拱多高（见 walk-marks.ts）。 */
+    floats?: Array<Span & { river: string; part: string; rise: number }>;
+    /** 高台塌剩的土堆：at 是正中（图上的坐标），size 是东西、南北多宽，high 多高，都按街上的米数。 */
+    stumps?: Array<Span & { at: Point; size: [number, number]; high: number }>;
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;

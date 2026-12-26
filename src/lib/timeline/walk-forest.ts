@@ -25,6 +25,10 @@ export function plant(name: string, matrix: THREE.Matrix4, water?: number): bool
   if (name.startsWith('broad') && size > .5 && size < .76 && luck < .42) { kind = 'guo'; size *= 1.5; tall *= 1.5; } // 院子里的小树，有的是果树
   const n = 1 + Math.floor(luckAt(z, x, 2.3) * (kind === 'liu' ? 2 : 3)); const one: One = { name: `${kind}${n}`, matrix, x, y, z, size, tall, turn: Math.atan2(e[8], e[0]) }; if (kind === 'guo') face(one, one.turn); if (kind === 'liu' && water !== undefined) lean(one, water); wood.list.push(one); return true;
 }
+/** 种下的树各占多大一团枝叶：半宽、最低、最高。柳条垂得低，灌木贴着地。 */
+export type Crown = { x: number; z: number; wide: number; low: number; high: number };
+const BARE: Record<string, number> = { liu: .14, guan: 0, zhu: .05, guo: .25 };
+export const crownsNow = (): Crown[] => { const leaf = leafNow(); return leaf ? wood.list.map(({ name, x, y, z, size, tall }) => { const own = leaf.size[name]; const high = own.high * tall; return { x, z, wide: own.wide * size, low: y + high * (BARE[name.replace(/\d+$/, '')] ?? .32), high: y + high }; }) : []; };
 const face = (one: One, turn: number) => { one.turn = turn; one.matrix = new THREE.Matrix4().compose(new THREE.Vector3(one.x, one.y, one.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(one.size, one.tall, one.size)); };
 const lean = (one: One, water: number) => { one.name = 'liu3'; face(one, -water); };
 
