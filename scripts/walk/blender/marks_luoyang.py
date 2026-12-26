@@ -79,7 +79,7 @@ def flame(S, r, y, color=0xe8a63a):
         S.put('gold', _plain(f), Y(a) @ A(0, y - r * .2, r * .95), a)
 
 
-DIR = [0x9a3324, 0x2f6a63, 0x22252a, 0xd9d2c2]  # 南赤 东青 北黑 西白
+DIR = [0x9a3324, 0x2f6a63, 0x5e6165, 0xd9d2c2]  # 南赤 东青 北黑 西白；黑的提亮一些，纯黑看不出木纹，像没画完
 
 
 def mingtang(S):
