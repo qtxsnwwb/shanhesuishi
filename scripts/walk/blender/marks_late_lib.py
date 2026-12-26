@@ -3,6 +3,8 @@
 一座地标是一个函数 fn(S)，用 S.put / hall / base 这些往里添，挡路和能踩的用 S.block。"""
 from contextlib import contextmanager
 
+import overlap
+
 from buildings_lib import *  # noqa: F401,F403
 from buildings_timber import bracket, column, footing, window, doorframe  # noqa: F401
 from buildings_roof import ending, hipbeast, hipline, ridge, runner  # noqa: F401
@@ -993,8 +995,26 @@ def tidy(part):
     return p
 
 
+# 齐平叠着时谁露在外面：木头压着墙，瓦、斗栱压着木头，石头压着砖
+FRONT = {'dou': 3, 'tile': 3, 'ridge': 3, 'dark': 2, 'wood': 2, 'timber': 2, 'stone': 1}
+
+
+def uncover(S, name):
+    """出网格以前，把同平面叠在一起的面裁掉（见 overlap.py），网页上才不会抢着显示、一闪一闪。"""
+    fine = lambda key: 125 if key[0] in ('pot', 'lime', 'stone', 'gold', 'white', 'brick') else 64
+    new, gone = overlap.cover({k: p for k, p in S.bag.items() if p.f}, fine, rank=lambda key: FRONT.get(key[0], 0))
+    for key, list_ in new.items():
+        p = Part()
+        for q, uv in list_:
+            p.face(q, uv)
+        S.bag[key] = p
+    if gone > .02:
+        say(name, f'裁掉叠着的面 {gone:.2f} 平方米')
+
+
 def finish(S, name):
     """一座地标的各种料子 → 网格属性。同一种料子里不同颜色的写进顶点颜色。"""
+    uncover(S, name)
     groups, shows = {}, []
     for (paint, color), part in S.bag.items():
         if not part.f:

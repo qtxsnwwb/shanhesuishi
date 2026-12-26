@@ -40,9 +40,9 @@ def _minus(small, big):
     return out
 
 
-def cover(parts, grid=lambda key: 125, least=4e-5):
+def cover(parts, grid=lambda key: 125, least=4e-5, rank=lambda key: 0):
     """parts：{键: 零件}，零件有 v（点）、f（面，三到六个点）、t（逐角贴图坐标）。先把点收到 grid 那么细（和导出时一样），
-    再逐个平面找重叠。返回 {键: 新的面表 [(点, 贴图坐标), …]} 只含改过的键，和裁掉的总面积。"""
+    再逐个平面找重叠。rank 大的先留（比如木柱压着白墙，柱子小也留柱子），一样的留大的。返回 {键: 新的面表 [(点, 贴图坐标), …]} 只含改过的键，和裁掉的总面积。"""
     faces, planes = [], {}
     for key, part in parts.items():
         k, i = grid(key), 0
@@ -61,9 +61,17 @@ def cover(parts, grid=lambda key: 125, least=4e-5):
             if np.ptp(d) > .003:  # 不平的面不管
                 continue
             faces[-1][4] = [(q, uv)]
-            planes.setdefault((*np.round(n, 2).tolist(), round(float(d.mean()) / .004)), []).append((len(faces) - 1, n))
+            planes.setdefault(tuple(np.round(n, 2).tolist()), []).append((len(faces) - 1, n, float(d.mean())))
     gone, touched = 0., set()
-    for list_ in planes.values():
+    def layers():  # 同朝向的按远近排开，挨着不到 3 毫米的算一层：按格子分会把贴着的两张隔到两格里
+        for list_ in planes.values():
+            list_.sort(key=lambda one: one[2])
+            at = 0
+            for i in range(1, len(list_) + 1):
+                if i == len(list_) or list_[i][2] - list_[i - 1][2] > .003:
+                    yield [one[:2] for one in list_[at:i]]
+                    at = i
+    for list_ in layers():
         if len(list_) < 2:
             continue
         n = list_[0][1]
@@ -71,7 +79,7 @@ def cover(parts, grid=lambda key: 125, least=4e-5):
         u /= np.linalg.norm(u)
         w = np.cross(n, u)
         flat = [(i, np.stack([faces[i][1] @ u, faces[i][1] @ w], 1)) for i, _ in list_]
-        flat.sort(key=lambda one: -faces[one[0]][3])
+        flat.sort(key=lambda one: (-rank(faces[one[0]][0]), -faces[one[0]][3]))
         lo, hi = np.array([q.min(0) for _, q in flat]), np.array([q.max(0) for _, q in flat])
         for s in range(1, len(flat)):
             near = np.where(np.all((lo[:s] < hi[s] - 1e-3) & (hi[:s] > lo[s] + 1e-3), 1))[0]

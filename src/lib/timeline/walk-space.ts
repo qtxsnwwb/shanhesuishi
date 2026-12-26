@@ -254,7 +254,7 @@ export const onAvenue = (city: City, step: number, ring: Point[]) => { const axi
 export function wallRuns(city: City, step: number): Run[] {
   const runs: Run[] = []; const inner: Run[][] = []; const rivers = city.rivers.filter((river) => isLive(river, step)).map((river) => ({ line: river.points.map(toWalk), half: river.width / SHRINK / 2 }));
   const along = (run: Run, near: number, slack: number) => runs.some((old) => { const [p, q] = [project(old, run.a), project(old, run.b)]; return p.off < near && q.off < near && Math.min(p.along, q.along) > -slack && Math.max(p.along, q.along) < p.length + slack; });
-  city.walls.filter((wall) => isLive(wall, step) && !wall.old).sort((p, q) => Number(Boolean(p.inner)) - Number(Boolean(q.inner))).forEach((wall) => {
+  city.walls.filter((wall) => isLive(wall, step) && !wall.old && !wall.flat).sort((p, q) => Number(Boolean(p.inner)) - Number(Boolean(q.inner))).forEach((wall) => {
     const ring = ringRuns(straighten(wall.points.map(toWalk), wall.closed ?? false), wall.inner ? 'palace' : 'outer', wall.closed ?? false).filter((run) => !along(run, 2, 3));
     runs.push(...ring); if (wall.inner && wall.closed) inner.push(ring);
   });

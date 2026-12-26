@@ -7,7 +7,7 @@ export function enlarge(city: City, times: number): City {
   const far = <T extends number[]>(list: T) => list.map((v) => v * times) as T; const { walk } = city;
   return { ...city, box: far(city.box), walls: city.walls.map((wall) => ({ ...wall, points: wall.points.map(far) })),
     zones: city.zones.map((zone) => ({ ...zone, ...(zone.rect ? { rect: far(zone.rect) } : {}), ...(zone.poly ? { poly: zone.poly.map(far) } : {}), ...(zone.label ? { label: far(zone.label) } : {}) })),
-    ...(walk ? { walk: { ...walk, real: undefined, start: Array.isArray(walk.start[0]) ? (walk.start as Point[]).map(far) : far(walk.start as Point), marks: walk.marks?.map((mark) => (mark.at ? { ...mark, at: far(mark.at) } : mark)) } } : {}) };
+    ...(walk ? { walk: { ...walk, real: undefined, start: Array.isArray(walk.start[0]) ? (walk.start as Point[]).map(far) : far(walk.start as Point), marks: walk.marks?.map((mark) => (mark.at ? { ...mark, at: far(mark.at) } : mark)), ...(walk.views ? { views: walk.views.map((view) => ({ ...view, at: far(view.at), face: far(view.face) })) } : {}) } } : {}) };
 }
 /** 立体模型里 1 格是 100 米，园子放大十倍才看得清。 */
 export const forModel = (city: City) => (isReal(city) ? enlarge(city, 10) : city);

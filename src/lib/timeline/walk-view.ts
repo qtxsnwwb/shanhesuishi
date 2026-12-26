@@ -1,6 +1,6 @@
 /** 去一处名胜，站在哪儿看得最清楚：塔要退到能看见刹顶，殿要让开挡眼的墙，市场要站在街口、两边都是铺子。 */
 import type { Point } from './city-model';
-import { gatePoint, inRing } from './walk-space';
+import { inRing, lineGap } from './walk-space';
 import type { WalkWorld } from './walk-world';
 
 type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet' | 'crowns'> & { runs?: WalkWorld['runs'] };
@@ -25,11 +25,18 @@ export function vantage(world: Look, base: Point, at: Point, { high, skip, near 
   return best;
 }
 
+/** 正对着大殿往后退，退到离它 want 米，屋顶才看得全；身后得留出镜头的地方，退不动就停。 */
+export function backOff(world: Look, stand: Point, at: Point, want: number, ok: (x: number, z: number) => boolean): Point {
+  const now = Math.hypot(stand[0] - at[0], stand[1] - at[1]); if (now < 1) return stand; const [ux, uz] = [(stand[0] - at[0]) / now, (stand[1] - at[1]) / now]; let best = stand;
+  for (let d = now + 1; d <= want; d += 1) { const spot = (more: number): Point => [at[0] + ux * (d + more), at[1] + uz * (d + more)]; if (![0, 3, 6].every((more) => { const p = spot(more); return world.blocks.free(...p, .9) && !world.wet(...p); }) || !ok(...spot(0)) || Math.abs(world.height(...spot(0)) - world.height(...stand)) > 1.5) break; best = spot(0); }
+  return best;
+}
+
 /** 一片宫院里最大的一座房子在哪、多高、有多大（半径）：正中是空地的，人就看它。没有像样的返回空。 */
 export function grandest(world: Look, [x, z]: Point, inside: (x: number, z: number) => boolean): { at: Point; high: number; half: number; front: Point } | null {
-  let best: { at: Point; high: number; half: number; front: Point } | null = null; let top = 0; const doors = (world.runs ?? []).flatMap((run) => run.openings.map((opening) => gatePoint(run, opening))); // 城门楼不算殿
+  let best: { at: Point; high: number; half: number; front: Point } | null = null; let top = 0; const walls = (world.runs ?? []).filter((run) => Math.min(Math.hypot(run.a[0] - x, run.a[1] - z), Math.hypot(run.b[0] - x, run.b[1] - z)) < 220); // 贴着墙的是城门楼、角楼，不算殿
   for (const one of world.blocks.all()) {
-    const d = Math.hypot(one.x - x, one.z - z); if (d > 60 || one.crowd || one.low > 3 || one.top < 4 || Math.min(one.hw, one.hd) < 1.8 || Math.max(one.hw, one.hd) > Math.min(one.hw, one.hd) * 6 || !inside(one.x, one.z) || doors.some(([a, b]) => Math.hypot(a - one.x, b - one.z) < 10)) continue;
+    const d = Math.hypot(one.x - x, one.z - z); if (d > 60 || one.crowd || one.low > 3 || one.top < 4 || Math.min(one.hw, one.hd) < 1.8 || Math.max(one.hw, one.hd) > Math.min(one.hw, one.hd) * 6 || !inside(one.x, one.z) || walls.some((run) => lineGap([run.a, run.b], one.x, one.z) < 8)) continue;
     const now = (one.hw * one.hd * Math.min(14, one.top)) / (1 + d / 45); if (now <= top) continue; top = now; const wide = one.hw >= one.hd; const [s, c] = wide ? [one.sin, one.cos] : [one.cos, -one.sin]; const out = Math.min(one.hw, one.hd) + Math.max(14, one.top * 1.6); const side = c >= 0 ? 1 : -1; /* 正面朝南的那一边 */
     best = { at: [one.x, one.z], high: one.top, half: Math.min(one.hw, one.hd), front: [one.x + s * side * out, one.z + c * side * out] };
   }

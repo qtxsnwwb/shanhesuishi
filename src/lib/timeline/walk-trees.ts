@@ -86,10 +86,10 @@ export const leafPaints = (skins: Skins) => ({
   needle: leafy(skins.needle, 'pine', .1, 'diffuseColor.rgb *= vColor.r * mix(vec3(.78, .86, .74), vec3(1.0, 1.0, .82), vColor.b);', .3, [1024, 512]),
   blade: leafy(null, 'blade', .09, 'diffuseColor.rgb = mix(mix(vec3(.10, .115, .028), vec3(.22, .205, .058), vColor.b), vec3(.34, .27, .13), smoothstep(.72, .92, vColor.b)) * vColor.r;', .7, [1, 1]),
 });
-/** 一丛草：十来片弯叶。 */
-export function tuftShape(blades: number, high: number, spread: number, seed = 7) {
+/** 一丛草：十来片弯叶。thin 是叶子收窄到几成，dry 是枯黄的占多少（0 到 1）。 */
+export function tuftShape(blades: number, high: number, spread: number, seed = 7, thin = 1, dry = 0) {
   const r = luck(seed); const leaves = new Leaves([0, -1, 0]); const { position, normal, color, index, uv } = leaves;
-  for (let i = 0; i < blades; i += 1) { const a = r() * 6.283; const [c, s] = [Math.cos(a), Math.sin(a)]; const root = Math.sqrt(r()) * spread * .45; const b = r() * 6.283; const [px, pz] = [Math.cos(b) * root, Math.sin(b) * root]; const h = high * (.45 + r() * .65); const lean = h * (.25 + r() * .55); const w = .007 + r() * .006; const seedy = r(); const base = position.length / 3; for (const [t, k] of [[0, 1], [.5, .85], [1, 0]]) { const [x, y, z] = [px + c * lean * t * t, h * t * (1 - .15 * t), pz + s * lean * t * t]; for (const e of k ? [1, -1] : [0]) { position.push(x - s * w * k * e, y, z + c * w * k * e); normal.push(c * .3, 1, s * .3); uv.push(0, 0); color.push(.5 + .75 * t, t, seedy); } } index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4); }
+  for (let i = 0; i < blades; i += 1) { const a = r() * 6.283; const [c, s] = [Math.cos(a), Math.sin(a)]; const root = Math.sqrt(r()) * spread * .45; const b = r() * 6.283; const [px, pz] = [Math.cos(b) * root, Math.sin(b) * root]; const h = high * (.45 + r() * .65); const lean = h * (.25 + r() * .55); const w = (.007 + r() * .006) * thin; const seedy = dry + r() * (1 - dry); const base = position.length / 3; for (const [t, k] of [[0, 1], [.5, .85], [1, 0]]) { const [x, y, z] = [px + c * lean * t * t, h * t * (1 - .15 * t), pz + s * lean * t * t]; for (const e of k ? [1, -1] : [0]) { position.push(x - s * w * k * e, y, z + c * w * k * e); normal.push(c * .3, 1, s * .3); uv.push(0, 0); color.push(.5 + .75 * t, t, seedy); } } index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4); }
   return leaves.build();
 }
 

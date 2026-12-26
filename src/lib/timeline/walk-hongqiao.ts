@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { City, Point, Sign, WalkView } from './city-model';
+import { wineFlag } from './walk-wineflag';
 import { roofGrass, stockClutter, strew } from './walk-clutter';
-import { setGlims } from './walk-glims';
+import { addGlims, type Glim } from './walk-bake';
 import { loadKit, type Kit } from './walk-kit';
 import { landMap } from './walk-land';
 import { coatHongqiao, fillShop, splitFront } from './walk-hongqiao-coat';
@@ -64,7 +65,7 @@ export const HONGQIAO: City = {
   steps: [{ time: '1102—1125 年', title: '《清明上河图》里的汴京城外和街市', text: '样子照《清明上河图》，名字和规矩照《东京梦华录》。从郊外往西走，过虹桥，进城门，一路走到城里的街市。' }],
   walk: {
     ...TOWN.walk!, steps: ['北宋末年'],
-    gates: [{ ...always, name: '城门', at: [GATE * SHRINK, 0], text: WALL }],
+    gates: [{ ...always, name: '城门', at: [GATE * SHRINK, 0], text: WALL }], views: [{ ...always, name: '粮船码头', at: far([[15.6, 21.5]])[0], face: far([[6.5, 15]])[0] }],
     bridges: [{ ...always, name: '虹桥', at: [0, 0], text: '桥下没有柱子，大船放倒桅杆就能直接穿过去。桥长约 21 米、宽约 7.8 米，是今人按画推算的，不是实测。《清明上河图》里的大桥是不是它，学者看法不一。' }],
     notes: { 城里大街: '城门里的街市。画里的店一家挨着一家，酒楼、香铺、药铺、客店都有。认得出招牌的几家照画里的先后摆，其余的铺子是示意。', 街上: '城门里的街巷，房屋的疏密是示意。', 城外: '虹桥一带的河岸和村路。画里是春天还是秋天，学者有争论，这里按春天做。房屋、树木和摊子是示意。画把路程压缩过，这里也是。' },
   },
@@ -108,7 +109,7 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   // ---- 桥、桩、石阶、酒楼 ----
   const [plank, red] = real ? [true, false].map((deck1) => hue(bridgeWood(rich!.skins.scan!, { half: HALF, wide: WIDE, deck: deck1 }))) : []; if (real) own.push(plank, red);
   pieces('bridge-').forEach(({ name, paint, shape }) => { solid(new THREE.Mesh(shape, real && paint === 'timber' ? (name === '桥板' ? plank : red) : paintOf(paint, shape))).position.y = TIDE; }); [...pieces('piles'), ...pieces('steps')].forEach(({ paint, shape }) => { solid(new THREE.Mesh(shape, paintOf(paint, shape))).position.y = TIDE; });
-  const [sx, sy] = spots.shop; const sz = -sy; pieces('shop-').forEach(({ paint, shape }) => { solid(new THREE.Mesh(shape, paintOf(paint, shape))).position.set(sx, BANK, sz); });
+  const [sx, sy] = spots.shop; const sz = -sy; pieces('shop-').forEach(({ name, paint, shape }) => { if (name === '旗' && shape.attributes.uv) { wineFlag(shape, real).forEach((face) => { own.push(face.geometry, face.material as THREE.Material); solid(face).position.set(sx, BANK, sz); }); return; } solid(new THREE.Mesh(shape, paintOf(paint, shape))).position.set(sx, BANK, sz); });
   const slab = ([a, b, c, d]: number[], top: number) => blocks.add(sx + (a + b) / 2, sz - (c + d) / 2, b - a, d - c, top);
   [[-4.95, 4.95, 3, 3.2], [-5.05, -4.85, -3.1, 3.1], [4.85, 5.05, -3.1, 3.1], [-4.95, -1.65, -3.2, -3], [1.65, 4.95, -3.4, -2.7]].forEach((wall) => slab(wall, BANK + 3.5)); [[-3.8, -2.6, -2, -.4], [-.6, .6, -.3, 1.3], [-3.95, -2.75, -5.7, -4.8], [2.1, 3.4, -5.95, -4.95]].forEach((table) => slab(table, FLOOR + .8)); slab([1.9, 4.7, 2.5, 3.1], FLOOR + 1.9);
   const floor = blocks.add(sx, sz, 11, 7.6, FLOOR); floor.lip = true; [[-1.65, 0], [1.65, 0], [-4.85, -6.25], [-1.65, -6.25], [1.55, -6.25]].forEach(([x, y]) => blocks.add(sx + x, sz - y, .3, .3, BANK + 3.4));
@@ -153,12 +154,12 @@ export function buildHongqiao(kit: Kit, rich?: Rich): WalkWorld & { footing: Foo
   const barge = (x: number, z: number, turn: number, tilt: number) => { const at = place(x, TIDE + .04, z, turn); const home = chunk(x, z); setProp(home, 'barge', at); setProp(home, 'barge-rudder', new THREE.Matrix4().multiplyMatrices(at, place(0, 1.7, -8.88))); setProp(home, 'barge-mast', new THREE.Matrix4().multiplyMatrices(at, place(0, 2.92, 1.55)).multiply(new THREE.Matrix4().makeRotationX(tilt))); if (!tilt) setProp(home, 'barge-stays', at); blocks.add(x, z, 3.5, 15.5, TIDE + 1, turn, TIDE - 1); };
   barge(7.4, 14.5, 0, 0); barge(7.5, 34, Math.PI, 0); barge(-1.4, 13.5, Math.PI, -1.28); barge(-7.4, -30, 0, 0); setProp(chunk(-6.6, 24), 'skiff', place(-6.6, TIDE + .04, 24, .2)); blocks.add(-6.6, 24, 1.5, 6.6, TIDE + .6, .2, TIDE - 1);
 
-  // ---- 桥上、船上、码头的灯 ---- 摊棚前檐、船篷口、卸粮处的竹竿上各挂一盏。算光的时候还没有它们，光由 walk-glims.ts 补。
-  const hung: Array<[number, number, number, number?]> = []; const hang = (at: THREE.Matrix4, x: number, y: number, z: number, power = 1) => { const spot = new THREE.Vector3(x, y, z).applyMatrix4(at); hung.push([spot.x, spot.y, spot.z, power]); };
-  [[-5.1, 2.5, Math.PI], [5.1, 2.5, Math.PI], [-5.3, -2.5, 0]].forEach(([x, z, turn]) => hang(place(x, height(x, z), z, turn), .85, 1.98, .98));
+  // ---- 桥上、船上、码头的灯 ---- 摊棚前檐、船篷口、卸粮处的竹竿上各挂一盏。算光的时候还没有它们，光由 walk-bake.ts 的 addGlims 补。
+  const hung: Glim[] = []; const hang = (at: THREE.Matrix4, x: number, y: number, z: number, power = 1, under?: number) => { const spot = new THREE.Vector3(x, y, z).applyMatrix4(at); hung.push([spot.x, spot.y, spot.z, power, under]); };
+  [[-5.1, 2.5, Math.PI], [5.1, 2.5, Math.PI], [-5.3, -2.5, 0]].forEach(([x, z, turn]) => hang(place(x, height(x, z), z, turn), .85, 1.98, .98, 1, height(x, z) - .5));
   [[7.4, 14.5, 0], [7.5, 34, Math.PI], [-1.4, 13.5, Math.PI]].forEach(([x, z, turn]) => hang(place(x, TIDE + .04, z, turn), x < 0 ? .95 : -.95 * Math.cos(turn), 1.98, 1.72, .7)); hang(place(-6.6, TIDE + .04, 24, .2), 0, .93, 1.02, .3);
   { const [x, z] = [13.7, 13.2]; const y = height(x, z); const pole = mergeGeometries([new THREE.CylinderGeometry(.028, .042, 3, 7).translate(0, 1.5, 0), new THREE.CylinderGeometry(.018, .022, .62, 6).rotateZ(Math.PI / 2).translate(.26, 2.78, 0)])!; own.push(pole); solid(new THREE.Mesh(pole, paints.timber)).position.set(x, y, z); hung.push([x + .5, y + 2.33, z]); }
-  hung.forEach(([x, y, z]) => lamps.push([x, y, z, 1])); setGlims(hung);
+  hung.forEach(([x, y, z]) => lamps.push([x, y, z, 1])); addGlims(hung);
 
   if (real) {
     /** 路和水边不摆：桥头两条街、沿河的纤道、码头、去酒楼门口的一段。 */ const road = (x: number, z: number) => Math.abs(z) < 4.9 || (Math.abs(x) > 12 && Math.abs(x) < 18.3) || Math.abs(x) <= 12 || soil(x, z) < -.3;
