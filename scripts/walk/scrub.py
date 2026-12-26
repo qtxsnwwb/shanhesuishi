@@ -345,6 +345,10 @@ def buzi(s):
         d = np.maximum(np.abs(s.x - x0) - half, np.maximum(low - s.y, s.y - high))
         s.fill(side & (d > .008) & (d < .0165), side & (d > .018) & (d < .04), '补子外圈毛边')
         s.band(side, d, 0, .0095, (187, 160, 108), soft=.0012)
+    line = np.zeros_like(s.on)
+    line[823:836, 1015:1019] = True  # 乌纱帽正面有一条细三角，贴图取到了这块没人用的浅灰上，漏出一道白
+    line &= ~s.on
+    s.paint[line, :3], s.bump[line], s.others = (29, 24, 24), (127, 128, 1), s.others | line
 
 
 for name in ('guard-han', 'guard-tang', 'guard-ming'):
