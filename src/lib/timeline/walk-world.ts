@@ -803,7 +803,10 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const climb: WalkWorld['climb'] = (x0, z0, x1, z1, feet) => { if (!decks.length) return true; const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .25)); let last = deckAt(x0, z0); for (let i = 1; i <= n; i += 1) { const now = deckAt(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (Math.abs(now - last) > .45 && !(feet !== undefined && feet > Math.max(now, last) + .7)) return false; last = now; } return true; };
   /** 往石台、台阶边上凑（walk-edge.ts）；在桥上往栏杆边上凑。已经挨着的不推开。 */
   const rim = rimOf(decks); const brush: NonNullable<WalkWorld['brush']> = (x0, z0, x1, z1, feet) => { if (rim(x0, z0, x1, z1, feet)) return true; const bridge = bridges.length ? onBridge(x1, z1) : undefined; if (!bridge || onBridge(x0, z0) !== bridge || (feet !== undefined && Math.abs(feet - height(x1, z1)) > .6)) return false; const [c, s] = [Math.cos(bridge.turn), Math.sin(bridge.turn)]; const off = (x: number, z: number) => Math.abs((x - bridge.x) * s + (z - bridge.z) * c); return off(x1, z1) > bridge.wide / 2 - .55 && off(x1, z1) > off(x0, z0) + 1e-6; };
-  const water = (x: number, z: number) => inWater(x, z) || rivers.some(({ line, half, box }) => inBox(box, x, z) && lineGap(line, x, z) < half);
+  /** 每 24 米见方记一次附近有哪几段河，查水时不用把整条河量一遍。 */
+  const reaches = new Map<number, Array<{ river: (typeof rivers)[number]; part: Point[] }>>();
+  const reachesAt = (x: number, z: number) => { const [i, k] = [Math.floor(x / 24), Math.floor(z / 24)]; const id = (i + 4000) * 10000 + k + 4000; let list = reaches.get(id); if (!list) { list = rivers.flatMap((river) => river.line.slice(1).map((p, n) => ({ river, part: [river.line[n], p] })).filter(({ part }) => lineGap(part, i * 24 + 12, k * 24 + 12) < river.half + 17.1)); reaches.set(id, list); } return list; };
+  const water = (x: number, z: number) => inWater(x, z) || reachesAt(x, z).some(({ river, part }) => inBox(river.box, x, z) && lineGap(part, x, z) < river.half);
   fine?.shore(water);
   /** 河边那道石岸：高出地面一截，人踩在上面。 */
   const curb = (x: number, z: number) => (!onBridge(x, z) && !water(x, z) && nearRiver(x, z, .65) ? CURB : 0);
@@ -814,7 +817,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     crowns, trees: rich ? crownsNow() : [], acres: rich ? acresNow() : [], paths: [...trodden, ...(other?.bare ?? [])],
     group, blocks, signs: [...signs.list, ...stood], runs, bridges, rooms, towers, fronts, lamps, flames, paints, posts: posts.filter(([x, z]) => blocks.free(x, z, .4) && !nearRiver(x, z, 0) && !inWater(x, z)),
     stalls, drivers, left: leftOf(city, step), area: remember((x, z) => zoned(x, z) ?? (other ? null : !floors.some((ring) => inRing(ring, x, z)) ? 'country' : rivers.some(({ line, half, box }) => half > 2 && inBox(box, x, z, 12) && lineGap(line, x, z) < half + 10) ? 'dock' : null)), streams: rivers.map(({ line, half }) => ({ line, half })), lakes: waters, inside: (x, z) => floors.some((ring) => inRing(ring, x, z)), lean: axis ? Math.atan2(axis[1][0] - axis[0][0], axis[1][1] - axis[0][1]) : 0,
-    wet: (x, z) => !onBridge(x, z) && water(x, z), water, height, climb, brush, terraces: decks,
+    wet: (x, z) => water(x, z) && !onBridge(x, z), water, height, climb, brush, terraces: decks,
     ground: (x, z, feet) => (beneath(x, z, feet) ? 0 : Math.max(height(x, z), curb(x, z))),
     ways: climbs, above: (x, z, feet) => (beneath(x, z, feet) ? height(x, z) - .35 : Infinity),
     plank: (x, y, z) => bridges.length > 0 && Boolean(onBridge(x, z)) && Math.abs(y - height(x, z) + .1) < .45,
