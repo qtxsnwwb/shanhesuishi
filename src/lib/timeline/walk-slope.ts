@@ -2,6 +2,13 @@
 import * as THREE from 'three';
 import { coat, type Skins } from './walk-skin';
 
+/** 盛夏的草皮：明暗照原样，颜色往绿里收。 */
+const SUMMER_TURF = (c: string, much: string) => `{ float lum = min(.16, dot(${c}, vec3(.30, .60, .10))); ${c} = mix(${c}, lum * vec3(.78, 1.22, .32), .82 * (${much})); }`;
+/** 在现成的草地料子上再收一道夏天的绿：踩秃的路边、湿泥岸不动，别处的黄土也盖上草。 */
+export function lawnOf(base: THREE.Material): THREE.Material {
+  const lawn = base.clone(); lawn.onBeforeCompile = (shader, renderer) => { base.onBeforeCompile(shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `{ vec3 ground = landAt(vWp.xz); float turf = max(smoothstep(.78, .95, diffuseColor.g / max(diffuseColor.r, .001)), .9 * (1.0 - smoothstep(.30, .75, ground.g))) * (1.0 - smoothstep(.34, .50, ground.b)); ${SUMMER_TURF('diffuseColor.rgb', 'turf')} }\n#include <alphamap_fragment>`); };
+  lawn.customProgramCacheKey = () => `${base.customProgramCacheKey()}+lawn`; return lawn;
+}
 /** lush：园林里养护过的土山，草皮盖满，不露土也不露石头。 */
 export const slopePaint = (skins: Skins, lush = false) => coat(new THREE.MeshStandardMaterial({ roughness: 1 }), lush ? 'soil-slope-lush' : 'soil-slope', {
   pixel: `uniform sampler2D uEarthD, uEarthN, uGrassD, uGrassN, uStoneD;
@@ -15,7 +22,7 @@ export const slopePaint = (skins: Skins, lush = false) => coat(new THREE.MeshSta
       vec3 e = mix(three(uEarthD, at / 2.6, w), three(uEarthD, at.yzx / 6.7, w), .4), gr = mix(three(uGrassD, at / 2.2, w), three(uGrassD, at.yzx / 5.3, w), .4) * vec3(.86, 1.06, .70);
       vec3 c = mix(e * vec3(1.06, .98, .86), gr, g) * (.46 + .66 * big);
       float rock = smoothstep(.80, .90, three(uEarthD, at.yzx * .37 + .23, w).g * .9 + big * .28) * (1.0 - g * .6); ${lush ? '' : 'c = mix(c, three(uStoneD, at / 1.7, w) * vec3(.56, .54, .48) * (.55 + clod * .8), rock * .8);'}
-      diffuseColor.rgb *= mix(vec3(dot(c, vec3(.33))), c, .9);`],
+      ${lush ? SUMMER_TURF('c', '1.0') : ''} diffuseColor.rgb *= mix(vec3(dot(c, vec3(.33))), c, .9);`],
     ['#include <normal_fragment_maps>', `{ vec3 k = mix(three(uEarthN, at / 2.6, w), three(uGrassN, at / 2.2, w), g) * 2.0 - 1.0; normal = normalize(normal + (viewMatrix * vec4(k.x, 0.0, -k.y, 0.0)).xyz * .7); }`],
   ],
 });
