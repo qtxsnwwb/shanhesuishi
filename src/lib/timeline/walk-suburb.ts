@@ -81,9 +81,10 @@ export function planSuburb(city: City, step: number, { box: [bx, bz, bw, bd], do
 
 /** 一圈水面里外怎么查。补的河一圈几百个点，每查一处都整圈算太慢：先按 z 每 4 米一格，记下哪些边经过，查时只算那一格的边。结果和 inRing 一样。 */
 export const ringTest = (ring: Point[]): ((x: number, z: number) => boolean) => {
-  if (ring.length < 60) return (x, z) => inRing(ring, x, z); let [low, high] = [Infinity, -Infinity]; ring.forEach(([, z]) => { low = Math.min(low, z); high = Math.max(high, z); });
+  let [low, high, west, east] = [Infinity, -Infinity, Infinity, -Infinity]; ring.forEach(([x, z]) => { low = Math.min(low, z); high = Math.max(high, z); west = Math.min(west, x); east = Math.max(east, x); });
+  if (ring.length < 60) return (x, z) => x >= west && x <= east && z >= low && z <= high && inRing(ring, x, z);
   const cells: number[][] = Array.from({ length: Math.floor((high - low) / 4) + 1 }, () => []); ring.forEach(([, a], i) => { const b = ring[i ? i - 1 : ring.length - 1][1]; for (let k = Math.floor((Math.min(a, b) - low) / 4); k <= Math.floor((Math.max(a, b) - low) / 4); k += 1) cells[k].push(i); });
-  return (x, z) => { let hit = false; for (const i of cells[Math.floor((z - low) / 4)] ?? []) { const [xi, zi] = ring[i]; const [xj, zj] = ring[i ? i - 1 : ring.length - 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit; } return hit; };
+  return (x, z) => { if (x < west || x > east || z < low || z > high) return false; let hit = false; for (const i of cells[Math.floor((z - low) / 4)] ?? []) { const [xi, zi] = ring[i]; const [xj, zj] = ring[i ? i - 1 : ring.length - 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit; } return hit; };
 };
 
 export type SuburbTools = {

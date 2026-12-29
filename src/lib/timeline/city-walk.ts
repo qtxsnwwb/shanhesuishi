@@ -518,7 +518,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     // 接着往外搭城：站着不动时搭得快些，走动、转头、划船时只用一点点工夫，画面不卡。
     if (wait.hidden && spin < 0 && (world.rest?.() || (small && world.shed))) { const had = world.rest?.(); const calm = !speed && !me.air && now - looked > 500 && !(punts?.mine && Math.abs(punts.mine.speed) > .1); if (small && now - shedAt > 2000) { shedAt = now; world.shed?.(me.x, me.z, seeing * 1.5 + 200); } /* 手机显存小：只搭看得见的一圈再多一点，走远了的拆掉，回来再搭 */
       raise(world.raise!(me.x, me.z, { ms: calm ? 9 : 2, way: speed ? Math.atan2(going.x, going.z) : null, within: small ? seeing + 120 : undefined })); if (had && !world.rest?.()) performance.mark('进城:全城搭好'); }
-    if (places.busy() || !call.hidden) dirty = true;
+    places.think(speed || punts?.mine ? 7 : 14); /* 找路：走着的时候少算一点，画面不卡 */ if (places.busy() || !call.hidden) dirty = true;
     if (!dirty && Math.abs(view.back2 - view.back) < .01) return;
     dirty = false; drewAt = now; punts?.draw(now, me.x, me.z);
     person.group.visible = mode === 'follow'; const feet = me.foot; if (mode !== 'fly') { me.y += (feet - me.y) * Math.min(1, dt * (me.air ? 34 : 14)); if (Math.abs(feet - me.y) > .01) dirty = true; else me.y = feet; } person.group.position.set(me.x, me.y, me.z); person.group.rotation.y = me.face; if (!still || speed || me.air) person.step(me.walked, Math.min(1.8, me.pace), me.air, me.wet > .01 ? { k: me.wet, go: me.go, beat: me.beat, low: me.low } : undefined, row ?? undefined);
