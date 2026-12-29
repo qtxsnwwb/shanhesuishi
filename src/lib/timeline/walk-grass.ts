@@ -29,7 +29,7 @@ function patch(leaf: Leaf, { name, count, room, from, cell, kinds, planes, size,
       float big = smoothstep(0.0, .25, grow) * (.55 + .45 * min(1.0, grow)) * ${f(size)} * (.72 + .56 * key); if (big > .06) { float c = cos(spot.z), s = sin(spot.z); vec3 p = position * vec3(1.0, tall, 1.0) * big; p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);${lean ? ` { vec2 to = vec2(.55, .25) + vec2(cos(key * 39.0), sin(key * 39.0)) * .9; float bow = p.y * p.y * ${f(lean)} * (.4 + fract(key * 17.3)); p.xz += to * bow; p.y -= bow * bow * .5 / max(p.y, .2); }` : ''}
         vec3 go = windAt(vec3(at.x, p.y, at.y), at, 0.0, clamp(p.y * 1.3, 0.0, .8), key); transformed = p + vec3(at.x + go.x, -.02, at.y + go.z); } vBlade = vec4(key, patchy, uv.y, position.y * tall * big); }`]],
     paint: [
-      ['#include <map_fragment>', '#include <map_fragment>\n{ vec2 td = vMapUv * vec2(3072.0, 2048.0); float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .28; }'],
+      ['#include <map_fragment>', '#include <map_fragment>\n{ vec2 td = vMapUv * vec2(3072.0, 2560.0); float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .28; }'],
       ['#include <color_fragment>', 'diffuseColor.rgb = dull(diffuseColor.rgb) * mix(vec3(.74, .92, .58), vec3(1.02, 1.04, .66), vBlade.x) * mix(1.0, .82 + .30 * vBlade.y, .8);'],
       ['#include <normal_fragment_begin>', 'float deep = .30 + .70 * smoothstep(0.0, .20, vBlade.w); float blend = 1.0; vec3 nw = normalize(vec3(.12 * sin(vBlade.x * 40.0), 1.0, .12 * cos(vBlade.x * 40.0)));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('.55'),
     ],

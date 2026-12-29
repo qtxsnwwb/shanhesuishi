@@ -56,6 +56,18 @@ class Sprig:
             F += [(1 + i * (n + 1) + j, 2 + i * (n + 1) + j, 2 + (i + 1) * (n + 1) + j, 1 + (i + 1) * (n + 1) + j) for j in range(n)]
         self.tri(P, F, C)
 
+    def palm(self, at, way, face, long, lobes, col):
+        """梧桐叶：叶柄接在心形的凹口上，掌状三到五裂，裂到一半深，每裂两肩鼓、头上收成一个尖。lobes 是（偏多少弧度, 多长）。long 是从凹口到顶尖。"""
+        way = unit(way); side = unit(np.cross(way, face)); up = np.cross(side, way); r = self.r; col = np.asarray(col) * (1 + r.normal(0, .10)) * (1 + r.normal(0, .04, 3)); n = 60; droop = r.uniform(.10, .30); cup = r.uniform(.02, .14); ph = r.uniform(0, 6)
+        q = (np.arange(n + 1) / n * 2 - 1) * math.pi; edge = np.zeros(n + 1); rib = np.zeros(n + 1)
+        for a, k in lobes:
+            d = np.abs(q - a); edge = np.maximum(edge, k * (1 - .17 * np.clip(d / .13, 0, 1) ** .8 - .36 * np.clip((d - .10) / .40, 0, None) ** 1.7)); rib = np.maximum(rib, np.clip(1 - d / .07, 0, 1))
+        back = np.clip((math.pi - np.abs(q)) / .75, 0, 1); edge = np.maximum(edge, .43 * (1 - .35 * np.clip((np.abs(q) - 2.2) / .9, 0, 1))) * (.16 + .84 * back ** .55); P, C = [np.asarray(at, float)], [col * 1.25]; rows = (.30, .62, .86, 1.)
+        for f in rows:
+            for j in range(n + 1):
+                g = edge[j] * f * long; P.append(np.asarray(at) + (way * math.cos(q[j]) + side * math.sin(q[j])) * g + up * (cup * g * abs(math.sin(q[j])) - droop * g * g / long + .016 * long * f * f * math.sin(q[j] * 7 + ph) - .035 * long * rib[j] * f)); C.append(col * (1 + .62 * rib[j] * (1.1 - f) - .05 * f))
+        F = [(0, 2 + j, 1 + j) for j in range(n)] + [(1 + i * (n + 1) + j, 2 + i * (n + 1) + j, 2 + (i + 1) * (n + 1) + j, 1 + (i + 1) * (n + 1) + j) for i in range(len(rows) - 1) for j in range(n)]; self.tri(P, F, C)
+
     def tri(self, P, F, C):
         self.add(np.array(P), np.array([f if len(f) == 4 else (*f, f[-1]) for f in F]), np.array(C))
 
@@ -184,6 +196,16 @@ def ginkgo(seed):
     return s
 
 
+def wutong(seed, leaves=14):
+    """青桐的枝头：绿皮的粗枝，叶子轮着长、往枝头挤，叶柄和叶片差不多长，大叶子平摊开、尖头略垂。"""
+    s = Sprig(seed); r = s.r; bark = (.085, .125, .055); stem = s.line((0, 0, .005), (r.normal(0, .1), 0, 1), .60, (r.normal(0, .3), 0, 0), 8, .2); s.twig(stem, .0095, .0060, bark, 6)
+    for i in range(leaves):
+        t = .22 + .78 * (i / (leaves - 1)) ** .75; p, w = along(stem, t); a = i * 2.39996 + r.uniform(-.3, .3); f = math.cos(a); way = unit(np.array([f * 1.15, math.sin(a) * .55 - .15, .35 + .75 * t ** 2 + r.normal(0, .15)])); stalk = r.uniform(.15, .24) * (1.05 - .45 * t); tip = p + way * stalk; long = r.uniform(.19, .27) * (1.08 - .30 * t)
+        s.twig(np.array([p, (p + tip) / 2 + (0, 0, .012), tip]), .0024, .0017, (.13, .17, .06), 4)
+        five = r.random() < .68; lobes = ((0, 1.), (-.86, .88), (.86, .88), (-1.72, .60), (1.72, .60)) if five else ((0, 1.), (-.92, .84), (.92, .84)); s.palm(tip, way + (r.normal(0, .15), 0, -.35), unit((r.normal(0, .28), -1, r.normal(.30, .28))), long, lobes, (.056, .112, .030))
+    return s
+
+
 def pine(seed):
     """油松的枝头：两针一束，一束束朝前斜着长。几根小枝叉开，枝和枝之间要漏天光——画满了远看就成一片鱼鳞。"""
     s = Sprig(seed); r = s.r
@@ -293,6 +315,7 @@ CELLS = {
     'bai1': (lambda: cypress(41), .42, .42), 'bai2': (lambda: cypress(47), .42, .42),
     'zhu1': (lambda: bamboo(43), .58, .58), 'zhu2': (lambda: bamboo(53), .58, .58),
     'guan1': (lambda: simple(59, .030, .017, egg, (.056, .098, .024), 9, .0125, .002, .36, .1, spread=1.0, reach=.17), .42, .42), 'guan2': (lambda: simple(61, .042, .020, oval, (.075, .120, .032), 8, .017, .003, .36, .15, spread=1.0, reach=.17), .42, .42),
+    'wu1': (lambda: wutong(103), .95, .95), 'wu2': (lambda: wutong(109, 10), .95, .95),
     'liu1': (lambda: willow(67), .285, 3.4), 'liu2': (lambda: willow(71), .285, 3.4), 'liu3': (lambda: willow(73), .285, 3.4),
     'cao1': (lambda: grass(79, 150, .34, .72, (.085, .125, .030)), .72, .36), 'cao2': (lambda: grass(83, 120, .30, .72, (.080, .118, .030), .0026, .75, .2), .72, .36),
     'cao3': (lambda: grass(89, 90, .34, .72, (.090, .125, .034), .004, .45, .1, seedy=9), .72, .36), 'cao4': (lambda: grass(97, 60, .24, .72, (.080, .118, .030), .003, .6, .1, broad=15), .72, .36),
