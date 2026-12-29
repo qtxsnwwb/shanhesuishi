@@ -531,7 +531,7 @@ export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, 
     top += high * (last ? 1 : .72); ww *= .82; dd *= .74;
   }
   if (blocks) {
-    const plinth1 = blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y); if (!both && !shell && y < 3) plinth1.hall = true; // 殿自己记着正面朝哪边
+    const plinth1 = blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y); if (!both && !shell && y < 3) plinth1.hall = y + top; // 殿自己记着正面朝哪边
     // 台基前面的台阶：两边另有大台阶的（base 高过 1.9）不加。
     if (!shell && base > .35 && (base < 1.9 || w <= 20)) for (const f of base > 1.3 ? [1, -1] : [1]) { const [run, count, wide1] = [base * 1.7, Math.max(2, Math.round(base / .18)), Math.min(w, Math.max(2.6, (w / n) * wide))]; const lz = f * (d / 2 + over * .65 + run / 2); for (let q = 0; q < count; q += 1) chunk.weld('stone', boxOf(wide1, (base * (count - q)) / count, run / count, 4).translate(0, 0, lz + f * (-run / 2 + ((q + .5) * run) / count)), at); if (built) flight(kit, 0, lz - (f * run) / 2, f > 0 ? 0 : Math.PI, wide1, run, 0, base, count); const spot = V(0, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, wide1, run, y + base, turn + (f > 0 ? 0 : Math.PI), y, true); }
   }

@@ -7,7 +7,7 @@ export const SHRINK = 7;
 export const toWalk = ([x, y]: Point): Point => [x / SHRINK, y / SHRINK];
 
 /** 一块挡路的东西：可以转角度的长方形；low、top 是离地高度，镜头要避开它，人只管脚下。 */
-export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean; /** 楼梯和楼梯口：一步能多跨一些，陡梯子也走得顺。 */ lip?: boolean; /** 一座殿的台基：正面朝自己的 +z，也就是 (sin, cos)。 */ hall?: boolean; pitch?: Pitch };
+export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean; /** 楼梯和楼梯口：一步能多跨一些，陡梯子也走得顺。 */ lip?: boolean; /** 一座殿的台基，记着整座殿多高；正面朝自己的 +z，也就是 (sin, cos)。 */ hall?: number; pitch?: Pitch };
 /** 带坡的屋面：四边从 eave 往上，到正脊是 top。half、core 是脊的半长、半宽；round 是圆的（攒尖顶、圆台）；thin 是空心屋面有多厚，屋里抬头到 ceil；cap 是墙头瓦。 */
 export type Pitch = { eave: number; half?: number; core?: number; bend?: number; lift?: number; round?: boolean; thin?: number; ceil?: number; cap?: boolean; /** 中间空着多大（半宽或半径）：塔檐只有一圈，里面是楼梯。 */ hole?: number };
 /** 一步能跨上多高；站着有多高。 */
