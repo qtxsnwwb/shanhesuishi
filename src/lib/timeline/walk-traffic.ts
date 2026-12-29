@@ -14,10 +14,10 @@ const HABIT: Record<Era, { pull: Beast[]; carry: Beast[]; barrow: boolean }> = {
   han: { pull: ['ox'], carry: ['horse', 'horse', 'ox'], barrow: false }, jin: { pull: ['ox'], carry: ['ox', 'horse', 'donkey'], barrow: true },
   tang: { pull: ['ox'], carry: ['horse', 'horse', 'donkey', 'camel'], barrow: true }, song: { pull: ['ox', 'donkey'], carry: ['donkey'], barrow: true }, ming: { pull: ['donkey', 'ox'], carry: ['donkey', 'donkey', 'horse'], barrow: true },
 };
-type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean; /** 宫里、衙门里，不停车马，不摆摊。 */ closed: (x: number, z: number) => boolean };
+type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; /** 开庙会的寺：院子里两边摆摊，正中的甬道空着。 */ fairs?: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean; /** 宫里、衙门里，不停车马，不摆摊。 */ closed: (x: number, z: number) => boolean };
 
 /** 返回新摆的摊子（站在哪、朝哪边，行人会往那里凑），和车把式、牵牲口的人该站的地方。 */
-export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, plot, level, closed }: Ask): { stalls: Array<[number, number, number]>; drivers: Array<[number, number, number]> } {
+export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, fairs = [], plot, level, closed }: Ask): { stalls: Array<[number, number, number]>; drivers: Array<[number, number, number]> } {
   const stalls: Array<[number, number, number]> = []; const drivers: Array<[number, number, number]> = []; if (!hasProps()) return { stalls, drivers }; const habit = HABIT[era]; const one = <T>(list: T[], luck: number) => list[Math.floor(luck * list.length)]; const ROOM = 1.15;
   /** 顺着大街摆的长东西：两边贴树近一点不要紧，大街正中总是空的。 */
   const along = (x: number, z: number, turn: number, back: number, front: number, r: number) => !closed(x, z) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 25) && Math.hypot(start[0] - x, start[1] - z) > 12 && Array.from({ length: 7 }, (_, i) => -back + ((back + front) * i) / 6).every((far) => { const [px, pz] = ahead(x, z, turn, far); return blocks.free(px, pz, r) && level(px, pz, r); });
@@ -52,6 +52,13 @@ export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, mar
     if (luck < .40) { put('booth', 0, 0); put(wares, 0, 0, .757); if (luck < .2) put('basket', 1.7, .5); if (luck < .1) put('sack-pile', -1.9, -.2, 0, 1); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
     else if (luck < .62) { ['basket-fruit', 'tray', 'basket-greens', 'cloth-bolts'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .75) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
     else { ['jar', 'vat', 'jar', 'pot', 'sack-open'].forEach((name, i) => { if (luckAt(x, z + i, 8) < .8) put(name, (i % 3 - 1) * .85, i > 2 ? .75 : 0, 0, i * 2); }); blocks.add(x, z + 0, 2.4, 1.5, .7, turn); }
+  } });
+  // 庙会：「百货摆满院子」。棚子、地摊沿甬道两边朝里摆，贴着殿和树的不摆；大殿背后那一进从山门看不见，也不摆
+  fairs.forEach((f) => { for (let lz = -f.d / 2 + 2.5; lz < f.d / 2 - 2; lz += 4.2) if (lz > 0) for (const side of [-1, 1]) for (const out of [4.2, 7.6]) {
+    const lx = side * out; if (Math.abs(lx) > f.w / 2 - 2) continue; const [x, z] = f.at(lx, lz); const luck = luckAt(x, z, 1.7); if (luck > .9 || closed(x, z) || !blocks.free(x, z, 1.75) || !level(x, z, 1.75)) continue; const turn = f.turn - side * (Math.PI / 2) + (luckAt(x, z, 5) - .5) * .14; const chunk = plot(x, z);
+    const put = (name: string, along_: number, deep: number, y = 0, spin = 0) => { const [px, pz] = [x + Math.cos(turn) * along_ + Math.sin(turn) * deep, z - Math.sin(turn) * along_ + Math.cos(turn) * deep]; setProp(chunk, name, place(px, y, pz, turn + spin)); };
+    if (luck < .5) { put('booth', 0, 0); put(['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(x, z, 6) * 3)], 0, 0, .757); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
+    else { ['basket-fruit', 'cloth-bolts', 'tray', 'basket-greens'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .85) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
   } });
   return { stalls, drivers };
 }
