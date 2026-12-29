@@ -24,6 +24,10 @@ export const marksFiles = (city: City, step = 99) => (city.walk?.marks?.length &
 export const joinKits = (kits: Kit[]): Kit | null => (kits.map(unfold).length < 2 ? kits[0] ?? null : { parts: Object.assign({}, ...kits.map(({ parts }) => parts)), extra: Object.fromEntries([...new Set(kits.flatMap(({ extra }) => Object.keys(extra)))].map((key) => { const all = kits.map(({ extra }) => extra[key]).filter((one) => one !== undefined); return [key, all.length > 1 && all.every((one) => typeof one === 'object' && !Array.isArray(one)) ? Object.assign({}, ...all) : all[0]]; })) });
 export const loadMarks = async (city: City, step?: number) => joinKits((await Promise.all(marksFiles(city, step).map(loadKit))).filter((kit): kit is Kit => Boolean(kit)));
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
+/** 再添一份（四十景里走近了才下载的）：同名的用新的，匾上的字也用新的那张。原来一份都没有就不添。 */
+export const addMarks = (kit: Kit) => { if (!shelf.now) return; const names = kit.extra.names ?? shelf.now.extra.names; const all = joinKits([shelf.now, kit])!; shelf.now = { ...all, extra: { ...all.extra, ...(names ? { names } : {}) } }; };
+/** 临时换成这一份来立东西，立完换回去。 */
+export const withMarks = (kit: Kit, work: () => void) => { const was = shelf.now; shelf.now = unfold(kit); try { work(); } finally { shelf.now = was; } };
 
 /** 一件零件的各种料子，没有这件就是空的。 */
 const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));

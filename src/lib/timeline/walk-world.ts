@@ -78,7 +78,7 @@ export type WalkWorld = { /** 找路时用细格子、记着脚有多高（见 w
   lean: number;
   paints: Record<Paint, THREE.Material>;
   /** 荷塘这类跟着镜头换粗细的花木：每帧叫一次，返回要不要重画影子。 */ grow?: (camera: THREE.Camera) => boolean;
-  refine: (x: number, z: number, flying: boolean) => boolean; cull: (x: number, z: number, far: number) => void; dispose: () => void;
+  /** 站在这里看多远：平常的几倍（四十景的福海边）。 */ open?: (x: number, z: number) => number; /** 要坐船才到得了的地方：从 from 去 to，先走到哪个码头。不用坐船就是 null。 */ ferry?: (from: Point, to: Point) => Point | null; refine: (x: number, z: number, flying: boolean) => boolean; cull: (x: number, z: number, far: number) => void; dispose: () => void;
 };
 /** 石岸多高。 */
 export const CURB = .34;

@@ -1,10 +1,13 @@
-// 圆明园四十景（后湖九景，加大宫门到西南角六景）：房子、名胜走得到，人站的地方是空地，桥两头接得上，话都有出处。
+// 圆明园四十景（后湖九景，大宫门到西南角六景，福海一圈十一景）：房子、名胜走得到，人站的地方是空地，桥两头接得上，话都有出处。
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES, SITES, movedHash, walkPath, walkStart } from '../../src/lib/timeline/cities';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
+import { moorings } from '../../src/lib/timeline/walk-boat';
+import { LATE_FILE } from '../../src/lib/timeline/walk-sijing-hai';
+import LATE from '../../src/lib/timeline/walk-sijing-late.json';
 import { heapAt, SIJING_FIRST, SIJING_POSTS, SIJING_WORDS } from '../../src/lib/timeline/walk-sijing';
 import PLAN from '../../src/lib/timeline/walk-sijing-plan.json';
 import { inRing, toWalk } from '../../src/lib/timeline/walk-space';
@@ -23,31 +26,40 @@ describe('圆明园四十景', () => {
     const home = SITES.find(({ name }) => name === '圆明园')!; expect(home.parts.map(({ tag }) => tag)).toEqual(['西洋楼', '四十景']); expect(home.move).toBeUndefined();
     expect(walkPath(home)).toBe('/c/圆明园/#walk-3'); expect(movedHash('#walk-3', 0, 3)).toBe('#walk-3'); expect(SITES.filter(({ name }) => name === '圆明园四十景')).toEqual([]);
   });
-  it('名胜从起点走得到，十五景都在', async () => {
+  it('名胜从起点走得到或坐船到，二十六景都在', async () => {
     const list = sightsOf(city, 0, world); const lost: string[] = [];
-    for (const sight of list) { await new Promise((done) => { setTimeout(done, 1); }); const way = findWay(world, toWalk(walkStart(city, 0)), sight).work(9e9); if (!way?.length) lost.push(sight.name); }
+    // 一处接一处往外找：从已经走到的最近一处出发，不必每次都从起点翻遍全园。三个小岛从岛上的码头算起
+    const start = toWalk(walkStart(city, 0)); const home = world.ferry!([686, -390], start)!; const been = [start, home]; const far = ([x, z]: [number, number]) => Math.hypot(x - start[0], z - start[1]); expect(world.ferry!(start, [686, -384])).not.toBeNull();
+    for (const sight of [...list].sort((p, q) => far(p.stand) - far(q.stand))) { await new Promise((done) => { setTimeout(done, 1); }); const from = been.filter((at) => !world.ferry!(at, sight.stand)).sort((p, q) => Math.hypot(p[0] - sight.stand[0], p[1] - sight.stand[1]) - Math.hypot(q[0] - sight.stand[0], q[1] - sight.stand[1]))[0]; const way = findWay(world, from, sight).work(9e9); if (way?.length) been.push(sight.stand); else lost.push(sight.name); }
     expect(new Set(list.map(({ name }) => name)).size).toBe(list.length); expect(list.length).toBeGreaterThan(20); expect(lost).toEqual([]);
-  }, 240_000);
+  }, 480_000);
   it('留给人物的地方都是空地，头一眼也没站在墙里', () => {
     const bad = SIJING_POSTS.flatMap(({ doing, at, walk = [] }) => [at, ...walk].filter(([x, z]) => !world.blocks.free(x, z, .3) || !world.inside(x, z)).map((spot) => [doing, spot]));
     expect(bad).toEqual([]); expect(world.blocks.free(SIJING_FIRST.x, SIJING_FIRST.z, .3)).toBe(true);
   });
   it('土山走得上去，山脚接着平地', () => { let steep = 0; let high = 0; for (let x = -250; x < 235; x += 1) for (let z = -230; z < 200; z += 1) { const y = heapAt(x, z); high = Math.max(high, y); steep = Math.max(steep, Math.abs(heapAt(x + 1, z) - y)); } expect(high).toBeGreaterThan(6); expect(high).toBeLessThan(9.5); /* 遗址上实测约 4 到 9 米 */ expect(steep).toBeLessThan(1.3); });
-  it('史书上没有名字的不挂牌，也不进名胜', () => { const mute = city.zones.filter((zone) => zone.mute).map(({ name }) => name); expect(new Set(mute)).toEqual(new Set(['小池', '土山', '万方安和水池'])); const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => mute.includes(name) || /[东西南北]山/.test(name))).toEqual([]); });
+  it('史书上没有名字的不挂牌，也不进名胜', () => { const mute = city.zones.filter((zone) => zone.mute).map(({ name }) => name); expect(new Set(mute)).toEqual(new Set(['小池', '土山', '万方安和水池', '曲院荷池', '廓然大公水池', '廓然大公南池', '四宜书屋水池', '北岛', '东岛'])); const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => mute.includes(name) || /[东西南北]山/.test(name))).toEqual([]); });
   it('湖和水道连成一整片，路、房子、石头、树都在岸上', () => {
     const wet = (x: number, z: number) => PLAN.net.some(({ ring, holes }) => inRing(ring as Array<[number, number]>, x, z) && !holes.some((hole) => inRing(hole as Array<[number, number]>, x, z)));
-    expect(PLAN.net.length).toBe(1); expect(PLAN.net[0].holes.length).toBe(15); expect(wet(0, 0)).toBe(true); expect(world.wet(0, 0)).toBe(true); expect(PLAN.shrubs.filter(([x, z]) => wet(x, z))).toEqual([]); expect(PLAN.trees.filter(([x, z]) => wet(x as number, z as number))).toEqual([]);
-    const halls = CITIES.find((item) => item.name === '圆明园四十景')!.walk!.marks!.filter(({ at, part }) => at && part !== '楼三' && !/^(卍字|万方)/.test(part) /* 建在水里 */ && wet(...at)); expect(halls).toEqual([]);
+    expect(PLAN.net.map(({ holes }) => holes.length)).toEqual([24, 0]); /* 曲院荷池西边隔着路，自成一片 */ expect(wet(0, 0)).toBe(true); expect(world.wet(0, 0)).toBe(true); expect(PLAN.shrubs.filter(([x, z]) => wet(x, z))).toEqual([]); expect(PLAN.trees.filter(([x, z]) => wet(x as number, z as number))).toEqual([]);
+    const halls = CITIES.find((item) => item.name === '圆明园四十景')!.walk!.marks!.filter(({ at, part }) => at && part !== '楼三' && !/^(卍字|万方|方壶|船坞)/.test(part) /* 建在水里 */ && wet(...at)); expect(halls).toEqual([]);
     // 水道最窄的地方也不断流：沿每条水道的中线走，步步都是水
     CITIES.find((item) => item.name === '圆明园四十景')!.rivers.forEach(({ points }) => points.slice(1, -1).forEach(([x, z]) => { if (x > -255) expect(wet(x, z)).toBe(true); }));
   });
-  it('自己起的房名不挂牌，十五景都写了站在哪、看哪', () => { const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => ['镂月开云殿', '碧桐书院正殿', '慈云普护楼', '上下天光楼', '茹古涵今殿', '道士庐', '方亭', '钟楼'].includes(name))).toEqual([]); expect(city.walk!.views!.map(({ name }) => name).every((name) => names.includes(name))).toBe(true); expect(['九州清晏', '镂月开云', '天然图画', '碧桐书院', '慈云普护', '上下天光', '杏花春馆', '坦坦荡荡', '茹古涵今', '正大光明', '勤政亲贤', '洞天深处', '长春仙馆', '万方安和', '山高水长'].filter((name) => !city.walk!.views!.some((view) => view.name === name))).toEqual([]); });
+  it('自己起的房名不挂牌，二十六景都写了站在哪、看哪', () => { const names = sightsOf(city, 0, world).map(({ name }) => name); expect(names.filter((name) => ['镂月开云殿', '碧桐书院正殿', '慈云普护楼', '上下天光楼', '茹古涵今殿', '道士庐', '方亭', '钟楼'].includes(name))).toEqual([]); expect(city.walk!.views!.map(({ name }) => name).every((name) => names.includes(name))).toBe(true); expect(['九州清晏', '镂月开云', '天然图画', '碧桐书院', '慈云普护', '上下天光', '杏花春馆', '坦坦荡荡', '茹古涵今', '正大光明', '勤政亲贤', '洞天深处', '长春仙馆', '万方安和', '山高水长', '蓬岛瑶台', '方壶胜境', '平湖秋月', '接秀山房', '澡身浴德', '别有洞天', '四宜书屋', '廓然大公', '曲院风荷', '夹镜鸣琴', '涵虚朗鉴'].filter((name) => !city.walk!.views!.some((view) => view.name === name))).toEqual([]); });
   it('六景的主要殿堂走得进去，屋里站得住人', () => {
     // 门口往里两米：正大光明殿、勤政亲贤殿、长春仙馆殿、前垂天贶、斯文在兹、山高水长楼
     const halls = CITIES.find((item) => item.name === '圆明园四十景')!.walk!.marks!; const deep: Record<string, [front: number, floor: number]> = { 正大光明殿: [4.6, .8], 勤政亲贤殿: [3.2, .6], 长春仙馆殿: [2.9, .5], 前垂天贶殿: [2.5, .42], 斯文在兹殿: [2.2, .42], 山高水长楼: [2.8, .6] };
     Object.entries(deep).forEach(([part, [front, floor]]) => { const mark = halls.find((one) => one.part === part)!; const turn = mark.turn ?? 0; const at = ([1.9, 0, -1.2] as const).map((d): [number, number] => [mark.at![0] + Math.sin(turn) * (front + d), mark.at![1] + Math.cos(turn) * (front + d)]);
       at.forEach(([x, z]) => { expect([part, world.blocks.floor(x, z, floor + .1)]).toEqual([part, expect.closeTo(floor, 1)]); const [px, pz] = world.blocks.push(x, z, .3, floor); expect([part, Math.hypot(px - x, pz - z)]).toEqual([part, expect.closeTo(0, 2)]); }); });
   });
+  it('福海的大殿走得进去，占地和零件文件对得上，走近了才下载', async () => {
+    const deep: Record<string, [front: number, floor: number]> = { 敞殿七: [3.6, .75], 敞殿五: [2.9, .6], 敞殿三: [2.4, .5] };
+    CITIES.find((item) => item.name === '圆明园四十景')!.walk!.marks!.filter(({ part }) => part in deep).forEach(({ part, name, at, turn = 0 }) => { const [front, floor] = deep[part]; ([1.9, 0, -1.2] as const).forEach((d) => { const [x, z] = [at![0] + Math.sin(turn) * (front + d), at![1] + Math.cos(turn) * (front + d)]; expect([name, world.blocks.floor(x, z, floor + .1)]).toEqual([name, expect.closeTo(floor, 1)]); const [px, pz] = world.blocks.push(x, z, .3, floor); expect([name, Math.hypot(px - x, pz - z)]).toEqual([name, expect.closeTo(0, 2)]); }); });
+    const path = `public/walk/${LATE_FILE}.bin`; const raw = readFileSync(path); const kit = readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); expect(LATE.solid).toEqual(kit.extra.solid); expect(LATE.names).toEqual(kit.extra.names); expect(LATE.parts.filter((part) => !Object.keys(kit.parts).some((full) => full.split('|')[0] === part))).toEqual([]);
+    expect(statSync(path).size).toBeLessThan(1.05e6); expect(marksFiles(city)).not.toContain(LATE_FILE);
+  });
+  it('湖边有船可划，窄河上没有大船', () => { expect(PLAN.quays.length).toBeGreaterThan(15); expect(PLAN.quays.filter(({ line }) => !world.wet(line[0][0], line[0][1]))).toEqual([]); const boats = moorings(world); const near = (x0: number, z0: number, x1: number, z1: number) => boats.filter(({ x, z }) => x > x0 && x < x1 && z > z0 && z < z1).length; expect(near(-125, -110, 125, 110)).toBeGreaterThan(3); expect(near(410, -700, 960, -85)).toBeGreaterThan(8); expect(world.streams.every(({ half }) => half <= 7)).toBe(true); });
   it('荷花留出行船的水道，不长到岸上', () => {
     const far = ([x, z]: number[], line: number[][]) => Math.min(...line.slice(1).map((b, i) => { const a = line[i]; const [dx, dz] = [b[0] - a[0], b[1] - a[1]]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));
     expect(PLAN.lotus.length).toBeGreaterThan(60); expect(PLAN.lotus.filter((at) => PLAN.boatways.some((line) => far(at, line) < 9))).toEqual([]);

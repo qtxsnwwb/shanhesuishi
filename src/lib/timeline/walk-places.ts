@@ -13,7 +13,7 @@ type Here = { x: number; z: number };
 
 export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, act: { jumpTo: (sight: Sight) => void; /** 要带路了：飞着的先落地。 */ ground: () => void; opened: () => void; here: () => Here }) {
   const seen = visited(city.name); let world: WalkWorld | null = null; let list: Sight[] = []; let goal: Sight | null = null; let chosen: Sight | null = null;
-  let search: ReturnType<typeof findWay> | null = null; let way: Point[] = []; let lost = false; let at = 0; let asked = 0; let stale = false; /** 名牌上该写哪一处：刚点的，或者刚走到的。 */ let named: Asked = null; const ask = (sight: Sight) => { const { x, z } = act.here(); named = { sight, x, z }; };
+  let search: ReturnType<typeof findWay> | null = null; let way: Point[] = []; let lost = false; /** 要去的在岛上，先带到码头。 */ let ferried = false; let at = 0; let asked = 0; let stale = false; /** 名牌上该写哪一处：刚点的，或者刚走到的。 */ let named: Asked = null; const ask = (sight: Sight) => { const { x, z } = act.here(); named = { sight, x, z }; };
   // ---- 小地图下面那一行 ----
   const row = el('div', 'cw-goal'); const open = press('', 'cw-sights'); const label = el('span', '', '名胜'); const count = el('b'); open.append(label, count); open.setAttribute('aria-expanded', 'false'); const drop = press('不去了', 'cw-drop'); drop.hidden = true; row.append(open, drop);
   // ---- 清单 ----
@@ -34,7 +34,7 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   };
   const toggle = (on: boolean) => { if (on === !panel.hidden) return; panel.hidden = !on; open.setAttribute('aria-expanded', String(on)); if (on) { act.opened(); fill(); items.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus(); } };
   const stop = () => { stale = true; goal = null; search = null; way = []; lost = false; dots.count = 0; mark.hidden = true; drop.hidden = true; pin(sheet, null); showCount(); };
-  const seek = () => { const me = act.here(); search = goal && world ? findWay(world, [me.x, me.z], goal) : null; at = 0; asked = performance.now(); };
+  const seek = () => { const me = act.here(); const pier = goal && world?.ferry?.([me.x, me.z], goal.stand); ferried = Boolean(pier); /* 岛上：先带到码头；已经在水上就不用带了 */ search = goal && world && !(pier && world.water(me.x, me.z)) ? findWay(world, [me.x, me.z], pier ? { ...goal, stand: pier, away: (x, z) => Math.max(0, Math.hypot(x - pier[0], z - pier[1]) - 2.5) } : goal) : null; at = 0; asked = performance.now(); };
   const go = (sight: Sight) => { stop(); goal = sight; drop.hidden = false; seek(); pin(sheet, sight); };
   open.addEventListener('click', () => toggle(panel.hidden !== false)); shutButton.addEventListener('click', () => { toggle(false); open.focus(); }); drop.addEventListener('click', () => { stop(); open.focus(); });
   lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); act.jumpTo(sight); /* 落点可能被墙挤开一两步，点了就算到了 */ seen.add(sight.name); showCount(); say(`到了：${sight.name}`, performance.now()); });
@@ -50,13 +50,14 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
       list.forEach((sight) => { if (sight.away(me.x, me.z) > 0) return; const fresh = seen.add(sight.name); if (sight === goal) { ask(sight); stop(); say(`到了：${sight.name}`, now); } if (fresh) showCount(); });
       if (!goal) return; const d = Math.max(0, goal.away(me.x, me.z)); label.textContent = goal.name; let rest = d;
       if (way.length) { let [best, gap] = [at, Infinity]; for (let i = Math.max(0, at - 6); i < Math.min(way.length, at + 60); i += 1) { const g = Math.hypot(way[i][0] - me.x, way[i][1] - me.z); if (g < gap) { gap = g; best = i; } } at = best; rest = (way.length - at) * 2.5; if (gap > 15 && now - asked > 4000) seek(); }
+      if (ferried && !way.length && !search && now - asked > 4000) seek(); // 点的时候人在船上：上了岸再带
       count.textContent = far(Math.max(rest, d));
     },
     /** 拍照时把地上的记号收起来。 */ clean: (on: boolean) => { dots.visible = !on; },
     /** 路还没算完，或者记号刚变过，站着不动也要重画。 */ busy: () => { const now = stale || Boolean(search); stale = false; return now; },
     /** 每帧：算一点路，摆记号和标。 */
     draw(camera: THREE.Camera, w: number, h: number, top: number, me: Here & { foot: number }, flying: boolean) {
-      if (search) { const got = search.work(7); if (got) { way = got; lost = !got.length; search = null; at = 0; if (goal) pin(sheet, goal, way); if (lost) say('这里走不过去，顺着红标翻墙，或者点「名胜」直接到', performance.now()); stale = true; } }
+      if (search) { const got = search.work(7); if (got) { way = got; lost = !got.length; search = null; at = 0; if (goal) pin(sheet, goal, way); if (ferried && !lost) say('那里要坐船去，红点先带到码头', performance.now()); if (lost) say('这里走不过去，顺着红标翻墙，或者点「名胜」直接到', performance.now()); stale = true; } }
       if (!goal || !world || flying) { if (dots.count) { dots.count = 0; stale = true; } mark.hidden = true; return; }
       let n = 0; if (way.length) for (let i = at + 2; i < way.length && n < 16; i += 2) { const [x, z] = way[i]; const y = Math.max(world.height(x, z), world.blocks.floor(x, z, .5)); dots.setMatrixAt(n, matrix.makeTranslation(x, y + .05, z)); n += 1; } dots.count = n; dots.instanceMatrix.needsUpdate = true;
       const spot = new THREE.Vector3(goal.at[0], goal.high, goal.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = spot.z > -.1; const clip = spot.clone().applyMatrix4(camera.projectionMatrix); let [x, y] = [(clip.x * .5 + .5) * w, (-clip.y * .5 + .5) * h]; if (behind) { x = spot.x < 0 ? 0 : w; y = h * .45; }
