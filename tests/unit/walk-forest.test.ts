@@ -9,7 +9,7 @@ const KINDS = ['huai', 'yu', 'xing', 'liu', 'song', 'bai', 'guo', 'sang', 'zhu',
 describe('树', () => {
   it('每种三个样子，细的和省面的都有枝干和叶子，省面的确实省', () => {
     const size = kit.extra.size as Record<string, { high: number; low: number; wide: number }>;
-    for (const kind of KINDS) for (const n of [1, 2, 3]) {
+    for (const kind of [...KINDS, 'wu']) for (const n of kind === 'wu' ? [1, 2] : [1, 2, 3]) {
       const faces = (level: string) => ['bark', 'leaf'].reduce((sum, paint) => { const part = kit.parts[`${kind}${n}${level}|${paint}`]; expect(part, `${kind}${n}${level}|${paint}`).toBeTruthy(); return sum + part.index!.count / 3; }, 0);
       expect(faces('~mid')).toBeLessThan(faces('')); expect(size[`${kind}${n}`].high).toBeGreaterThan(1);
     }

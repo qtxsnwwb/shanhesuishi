@@ -1,4 +1,4 @@
-"""船和车。blender -b --factory-startup -P props_boats.py -- [look=1] [set=boats|carts]
+"""船和车。blender -b --factory-startup -P props_boats.py -- [look=1] [set=boats|carts|punt]
 船：船头朝 -y（网页 +z），吃水线在 z=0（网页 y=0）。车：车辕朝 -y，轮子单独一个零件，轮心就是零件原点，绕左右方向的轴转。"""
 import math
 import sys
@@ -144,6 +144,37 @@ def skiff():
     t.rod(T, [(-.52, -2.2, .47), (-.50, 2.1, .52)], [.022, .028], 0x9a8048, 6)
     t.rod('cloth', [(math.cos(a) * .15 + .1, -2.35 + math.sin(a) * .13, .30 + a * .006) for a in np.linspace(0, 18.8, 34)], .014, ROPE, 4, False)
     return [t], h
+
+
+def punt():
+    """人能上去划的小平船，长 4.4 米、宽 1.3 米：没有篷，船头一块坐板铺着席，船尾留一块站人摇橹的地方。橹另做一件，原点在橹支上。"""
+    t = Thing('punt', 8)
+    h = Hull(4.4, 1.3, .16, .30, .56, .66, (.24, .20))
+    h.build(t, 4, 16, .035)
+    h.deck(t, .03, .97, .15)  # 舱板抬高些，免得水面从板缝里透上来
+    qs = [float(q) for q in np.linspace(.012, .988, 15)]  # 舱板底下再垫一层暗的，宽到贴着船帮，不留缝
+    under = [(s * (float(h.half(q)) - .022), float(h.y(q)), float(h.rail(q)) - .168) for q in qs for s in (-1, 1)]
+    t.raw(T, under, [f for i in range(14) for f in ((i * 2, i * 2 + 1, i * 2 + 3), (i * 2, i * 2 + 3, i * 2 + 2))], [(p[1], p[0]) for p in under], 0x3c2a1c, 0)
+    for q, w in ((.24, .30), (.47, .26)):  # 两道坐板
+        y, z = float(h.y(q)), float(h.rail(q)) - .02
+        t.box(T, (0, y, z), (float(h.half(q)) * 2 - .07, w, .035), 0x8a6844, bevel=.008)
+        t.box(T, (0, y + w * .38, z - .07), (float(h.half(q)) * 2 - .12, .03, .11), 0x5e432e)
+    t.box('cloth', (0, float(h.y(.24)), float(h.rail(.24)) + .008), (.74, .29, .014), 0xa58a55, bevel=.004)
+    for q in (.36, .60, .78):  # 船底的肋
+        t.box(T, (0, float(h.y(q)), float(h.rail(q)) - .185), (float(h.half(q)) * 2 - .10, .045, .035), 0x5e432e)
+    y, z = float(h.y(.965)), float(h.rail(.965))
+    t.rod(T, [(.17, y, z - .05), (.17, y, z + .17)], .020, 0x5e432e, 7)  # 橹支：船尾一根短桩，橹架在上头
+    t.rod('cloth', [(.17 + math.cos(a) * .028, y + math.sin(a) * .028, z + .10 + a * .0022) for a in np.linspace(0, 18.8, 30)], .008, ROPE, 4, False)
+    t.rod(T, [(-.49, -1.55, .30), (-.50, 1.35, .33)], [.017, .024], 0x9a8048, 6)  # 靠边放着一根篙
+    t.rod('cloth', [(math.cos(a) * .12 - .02, -1.86 + math.sin(a) * .11, .30 + a * .005) for a in np.linspace(0, 18.8, 34)], .011, ROPE, 4, False)
+    o = Thing('punt-oar', 9)
+    w = unit((0, 1., -.60))
+    o.rod(T, [-w * 1.38, w * 1.15], [.021, .030], 0x86663f, 8)
+    a, b = w * 1.0, w * 2.35
+    side = np.array([1., 0, 0])
+    o.box(T, (a + b) / 2, (.135, .026, float(np.linalg.norm(b - a))), 0x86663f, np.stack([side, np.cross(w, side), w], 1), taper=(1.25, .7))
+    o.at0 = (.17, y, z + .15)
+    return [t, o], h
 
 
 def ferry():
@@ -294,6 +325,9 @@ def plain(name, h):
     if name == 'skiff':
         h.deck(t, .02, .97, .17, 2)
         arch(t, -.95, 1.35, 1.46, .42, .98, 5, 1, ribs=0)
+    elif name == 'punt':
+        h.deck(t, .03, .97, .20, 2)
+        t.box(T, (0, float(h.y(.24)), float(h.rail(.24))), (.95, .28, .05), 0x8a6844)
     elif name == 'ferry':
         h.deck(t, .02, .98, .30, 3)
         for s in (1, -1):
@@ -453,14 +487,14 @@ web = lambda p: [round(float(v), 3) for v in (p[0], p[2], -p[1])]
 def main(opt):
     for key in opt.get('set', 'boats,carts').split(','):
         clean()
-        groups = [skiff(), barge(), ferry()] if key == 'boats' else [(wagon(), None), (barrow(), None)]
+        groups = [skiff(), barge(), ferry()] if key == 'boats' else [punt()] if key == 'punt' else [(wagon(), None), (barrow(), None)]
         parts, info = {}, {}
         Thing.plain = True
         rough = {t.name: t for q in (wagon(), barrow()) for t in q} if key == 'carts' else {}
         Thing.plain = False
         for things, h in groups:
             for t in things:
-                t.shade(.8 if key == 'boats' else .5, 22, key != 'boats' and 'wheel' not in t.name)
+                t.shade(.5 if key == 'carts' else .8, 22, key == 'carts' and 'wheel' not in t.name)
                 t.bare(False)
                 parts.update(t.parts())
                 if t.name == 'barge-mast':
@@ -485,13 +519,18 @@ def main(opt):
                 if at is not None:
                     info[t.name]['at'] = [web(q) for q in at] if isinstance(at, list) else web(at)
                 say(t.name, sum(t.faces().values()), info[t.name])
-        note = {'boats': '船头朝 +z，吃水线 y=0。barge-mast 装在 at，绕 x 轴转 -1.52 弧度就往船尾放倒（rotation.x），放倒时把 barge-stays 藏起来；barge-rudder 装在 at，绕 y 轴小幅转',
+        note = {'punt': '船头朝 +z，吃水线 y=0。punt-oar 是橹，装在 at（船尾的橹支），绕 y 轴左右摆、绕自己转就是摇橹',
+                'boats': '船头朝 +z，吃水线 y=0。barge-mast 装在 at，绕 x 轴转 -1.52 弧度就往船尾放倒（rotation.x），放倒时把 barge-stays 藏起来；barge-rudder 装在 at，绕 y 轴小幅转',
                 'carts': '车辕朝 +z（独轮车是车头朝 +z，人在 -z 推），原点在地面。wheel 装在 at 列出的位置，绕 x 轴转，走 s 米转 s/半径 弧度；半径就是 at 的高。load 是货，可不放'}[key]
         write(PROPS / f'{key}.bin', parts, {'info': info, 'note': note + '。零件名「东西|料子」，color 是染色乘暗部'})
         if opt.get('look'):
-            stage((.075, .085, .055) if key == 'boats' else (.30, .235, .17))
+            stage((.075, .085, .055) if key != 'carts' else (.30, .235, .17))
             put = lambda t, base, turn=0.: [t.show(np.array(base) + rot('z', turn) @ np.array(q, float), turn) for q in (t.at0 if isinstance(getattr(t, 'at0', None), list) else [getattr(t, 'at0', (0, 0, 0))])]
-            if key == 'boats':
+            if key == 'punt':
+                for t in groups[0][0]:
+                    put(t, (0, 0, 0), -.9)
+                shoot('punt', (1.2, -6.4, 2.5), (.1, 0, .15), (1300, 760), 40, 20)
+            elif key == 'boats':
                 for (things, h), at in zip(groups, ((-6.4, -5, 0), (0, 0, 0), (7.2, -2.5, 0))):
                     for t in things:
                         if opt.get('down') and t.name == 'barge-stays':
