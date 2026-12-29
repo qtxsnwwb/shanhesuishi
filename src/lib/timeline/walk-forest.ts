@@ -84,12 +84,12 @@ function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: 
 // ---------- 林子 ----------
 const CELL = 16;
 export function makeForest(small: boolean) {
-  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); group.name = '林子'; const [NEAR, MID] = small ? [-20, 32] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
+  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); group.name = '林子'; const [NEAR, MID] = small ? [-20, 24] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
   const [nearBand, midBand, farBand] = [new THREE.Vector4(-2, -1, NEAR - 2, NEAR + 2), new THREE.Vector4(NEAR - 2, NEAR + 2, MID - 5, MID + 3), new THREE.Vector4(MID - 5, MID + 3, 0, 1e5)].map((value) => ({ value })); const [nearGate, midGate] = [new THREE.Vector2(-1, NEAR), new THREE.Vector2(NEAR, MID)].map((value) => ({ value }));
   const sharp = !small; const paints = { fine: { leaf: leafPaint(leaf, nearBand, reach, sharp), bark: barkPaint(leaf, nearBand, reach) }, mid: { leaf: leafPaint(leaf, midBand, reach, sharp), bark: barkPaint(leaf, midBand, reach) } }; const shades = { fine: { leaf: shadeOf(leaf, nearGate, eye), bark: shadeOf(null, nearGate, eye) }, mid: { leaf: shadeOf(leaf, midGate, eye), bark: shadeOf(null, midGate, eye) } };
   // 贴片
   const quad = new THREE.InstancedBufferGeometry(); /* 平看的一张、俯看的一张：俯看那张横坐标多加十，好认 */ quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 9, -1, 0, 11, -1, 0, 11, 1, 0, 9, 1, 0], 3)); quad.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3)); quad.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(16).fill(0), 2)); quad.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const pixels: [number, number] = small ? [136, 168] : [160, 192]; const sheet = { value: null as THREE.Texture | null }; const rows = { value: 1 }; const cardPaint = farPaint(sharp, sheet, rows, farBand, midGate, eye); const cards = new THREE.Mesh(quad, cardPaint.material); cards.customDepthMaterial = cardPaint.shade; cards.frustumCulled = false; cards.castShadow = cards.receiveShadow = true; group.add(cards);
+  const pixels: [number, number] = small ? [200, 240] /* 手机上贴片离得近，拍细些；树种多的城按 4096 的上限压矮 */ : [160, 192]; const sheet = { value: null as THREE.Texture | null }; const rows = { value: 1 }; const cardPaint = farPaint(sharp, sheet, rows, farBand, midGate, eye); const cards = new THREE.Mesh(quad, cardPaint.material); cards.customDepthMaterial = cardPaint.shade; cards.frustumCulled = false; cards.castShadow = cards.receiveShadow = true; group.add(cards);
   let plate: THREE.WebGLRenderTarget | null = null; let kinds: string[] = []; let known = -1; let stale = false; const cells = new Map<string, One[]>();
   /** 树多了（又开了一座院子）就重排一遍。 */
   const settle = () => {
@@ -99,7 +99,7 @@ export function makeForest(small: boolean) {
     ([['spot', spot], ['form', form], ['body', body]] as const).forEach(([name, value]) => quad.setAttribute(name, new THREE.InstancedBufferAttribute(value, 4))); quad.instanceCount = list.length; cards.visible = list.length > 0;
   };
   cards.onBeforeRender = (renderer) => {
-    if (!stale) return; stale = false; plate?.dispose(); const [w, h] = pixels; plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, pixels); sheet.value = plate.texture; renderer.shadowMap.needsUpdate = true; // 头一回影子里还没有贴片，下一帧补画
+    if (!stale) return; stale = false; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; renderer.shadowMap.needsUpdate = true; // 头一回影子里还没有贴片，下一帧补画
   };
   // 近处的
   type Row = { mesh: THREE.InstancedMesh; room: number }; const meshes = new Map<string, Row>();

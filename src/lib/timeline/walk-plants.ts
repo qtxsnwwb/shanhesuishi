@@ -124,7 +124,7 @@ const gloomPaint = () => new THREE.ShaderMaterial({ transparent: true, depthWrit
 const share = (from: THREE.BufferGeometry) => { const to = new THREE.BufferGeometry(); Object.entries(from.attributes).forEach(([key, value]) => to.setAttribute(key, value)); to.setIndex(from.index); const [index, kind] = [from.index!, from.getAttribute('color')]; if (!kind) return to; let cut = index.count; while (cut > 0 && Math.abs(kind.getW(index.getX(cut - 1)) - .375) < .25) cut -= 3; if (cut) to.addGroup(0, cut, 0); if (cut < index.count) to.addGroup(cut, index.count - cut, 1); return to; };
 /** 哪一级从几米画到几米。 */
 const RINGS = { big: [5.2, 14], small: [-20, 9] } as const;
-/** 手机画质画不画荷花。没在手机那一档量过、或量了超标，就关着。 */
+/** 手机画质画不画荷花。先关着：手机那一档只用电脑的显卡量过（多 1.6 到 2.2 毫秒），没在真手机上量过。 */
 export const phoneLotus = { on: false };
 export function makePlants(all: Stand[], small: boolean) {
   const list = small && !phoneLotus.on ? all.filter(({ kind }) => !kind.startsWith('荷')) : all;
