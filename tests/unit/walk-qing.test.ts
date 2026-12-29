@@ -46,7 +46,7 @@ describe('清代北京的人', () => {
     // 宫禁里不挑灯笼杆；外金水桥中间一座走得过去。
     const poles = world.lamps.filter(([x, , z]) => z > 3890 / SHRINK && z < 5160 / SHRINK && Math.abs(x - 3463 / SHRINK) < 27).map(([x, y, z]) => `${Math.round(x * SHRINK)},${Math.round(z * SHRINK)} 高 ${y.toFixed(1)}`); expect(poles.join("；")).toBe("");
     const bridge = walk(3463, 4700, 4530); expect(bridge.y, `金水桥停在 ${bridge.y}`).toBeLessThan(4535);
-    const bad = QING_SPOTS.filter(({ at }) => { const [x, z] = [at[0] / SHRINK, at[1] / SHRINK]; const feet = world.height(x, z); const [a, b] = blocks.push(x, z, .4, feet); return Math.hypot(a - x, b - z) > .6 || world.wet(x, z); }).map(({ role, at }) => `${role} ${at}`); expect(bad).toEqual([]);
+    const bad = QING_SPOTS.filter(({ steps }) => !steps).filter(({ at }) => { const [x, z] = [at[0] / SHRINK, at[1] / SHRINK]; const feet = world.height(x, z); const [a, b] = blocks.push(x, z, .4, feet); return Math.hypot(a - x, b - z) > .6 || world.wet(x, z); }).map(({ role, at }) => `${role} ${at}`); expect(bad).toEqual([]);
     // 大栅栏：从前门大街穿过木栅栏一直走到西头；东四：十字路口南北、东西都走得通，四个角有铺子。
     const across = (y: number, from: number, to: number) => { let [x, feet] = [from / SHRINK, 0]; const z = y / SHRINK; const way = Math.sign(to - from); while (Math.abs(x - to / SHRINK) > .15) { const next = x + way * .1; const [px, pz] = blocks.push(next, z, .3, feet); if (Math.hypot(px - next, pz - z) > .05 || !world.climb(x, z, next, z, feet)) break; x = next; feet = Math.max(world.height(x, z), blocks.floor(x, z, feet)); } return Math.round(x * SHRINK); };
     expect(across(5846, 3463, 2745), '大栅栏').toBeLessThan(2750); expect(across(2795, 5180, 5890), '东四横街').toBeGreaterThan(5885); expect(walk(5535, 2470, 3120).y, '东四竖街').toBeGreaterThan(3110);

@@ -101,6 +101,7 @@ export type City = {
     /** 大街：半宽（缩小后的米），种不种树、挖不挖沟、铺不铺砖石。 */
     avenue?: { half?: number; trees?: boolean; ditch?: boolean; paved?: boolean };
     /** 宫禁里的地方：不走大车，不压车辙，门洞不踩成土路，门口不挑灯笼。rect 和地块一样写。 */
+    /** 另外几条走车马的街，half 是半宽几米（街景里的）。 */ carts?: Array<Span & { line: Point[]; half: number }>;
     clean?: Array<Span & { rect: [number, number, number, number]; /** 整块铺砖。 */ pave?: true }>;
     /** 大街两边一间挨一间的铺面：竖街写街心 x，横街写街心 y，span 是从哪到哪一段（见 walk-qianmen.ts）。 */
     rows?: Array<Span & { x?: number; y?: number; span: [number, number]; /** 只排一边：1 是西边、北边，-1 是东边、南边。 */ side?: 1 | -1; /** 铺面离街心几米（街景米）。 */ edge?: number; /** 门前支摊子的占几成。 */ stalls?: number; /** 不盖铺子，只沿墙根摆摊。 */ bare?: true }>;

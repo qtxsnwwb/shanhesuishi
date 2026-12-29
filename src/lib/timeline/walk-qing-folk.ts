@@ -50,7 +50,7 @@ export function qingFolk(city: City, step: number): QingFolk | null {
   const rows = (city.walk?.rows ?? []).filter((row) => isLive(row, step));
   const books = city.zones.filter((item) => /^琉璃厂/.test(item.name) && item.kind === 'market' && isLive(item, step) && item.rect).map((item) => item.rect as [number, number, number, number]); const shopCalled = (x: number, z: number) => shopAt(books, inner(x * SHRINK, z * SHRINK), x * SHRINK, z * SHRINK);
   return {
-    shopCalled, standers: standersOf(QING_SPOTS.filter(({ role }) => step < 5 || (role !== 'envoy' && role !== 'missionary')) /* 朝鲜 1895 年以后不再派使团；洋人 1838 年以后不再管时宪书 */).map((one) => (one.as ? { ...one, called: shopCalled(one.x, one.z) } : one)),
+    shopCalled, standers: standersOf(QING_SPOTS.filter(({ steps }) => !steps || (step >= steps[0] && step <= steps[1])).filter(({ role }) => step < 5 || (role !== 'envoy' && role !== 'missionary')) /* 朝鲜 1895 年以后不再派使团；洋人 1838 年以后不再管时宪书 */).map((one) => (one.as ? { ...one, called: shopCalled(one.x, one.z) } : one)),
     roleAt: (kind, x, z, luck) => {
       const [mx, my] = [x * SHRINK, z * SHRINK];
       if (kind === 'man' || kind === 'woman') return pickFrom((inner(mx, my) ? INNER : OUTER)[kind], luck);
