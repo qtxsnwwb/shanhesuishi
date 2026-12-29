@@ -106,7 +106,9 @@ for n, a, f in views:
 for b in sorted(bad): print('!!', b)
 
 # ---------- 合到一起 ----------
-taken = U([P(corners(m, 1.6)) for m in marks] + [L(r['line']).buffer({'游廊': 2.4, '藤架': 2.4}.get(r['part'], 1.6)) for r in runs] + [L(p['line']).buffer(p['wide'] / 2 + .9) for p in paths + [P1[-1]]] + [L(c['line']).buffer(1.6) for c in climbs] + [B(*c).buffer(.8) for c in courts] + [D(q[1], q[2]).buffer(1.7) for q in rocks] + [D(q[0], q[1]).buffer(2.4) for q in yard] + [D(296, 688).buffer(6), deck.buffer(1.5)] + [P(g).buffer(.5) for g in groves] + [h.buffer(.5) for h in newh.values()] + [B(441, 396, 486, 468), L([(438, 420), (438, 444)]).buffer(4)])
+old_b = json.load(open(HERE + '二/base-plan.json', encoding='utf8'))['bridges']  # 第一批自己的桥不再让一遍，免得削掉旁边的旧荷塘、旧树
+newdeck = U([L([(b['x'] - math.cos(b['turn']) * b['length'] / 2, b['z'] + math.sin(b['turn']) * b['length'] / 2), (b['x'] + math.cos(b['turn']) * b['length'] / 2, b['z'] - math.sin(b['turn']) * b['length'] / 2)]).buffer(b['wide'] / 2 + 1.4) for b in allb if b not in old_b] + OWN)
+taken = U([P(corners(m, 1.6)) for m in marks] + [L(r['line']).buffer({'游廊': 2.4, '藤架': 2.4}.get(r['part'], 1.6)) for r in runs] + [L(p['line']).buffer(p['wide'] / 2 + .9) for p in paths + [P1[-1]]] + [L(c['line']).buffer(1.6) for c in climbs] + [B(*c).buffer(.8) for c in courts] + [D(q[1], q[2]).buffer(1.7) for q in rocks] + [D(q[0], q[1]).buffer(2.4) for q in yard] + [D(296, 688).buffer(6), newdeck.buffer(1.5)] + [P(g).buffer(.5) for g in groves] + [h.buffer(.5) for h in newh.values()] + [B(441, 396, 486, 468), L([(438, 420), (438, 444)]).buffer(4)])
 wetnew = water.difference(wet0.buffer(.2)).buffer(.8)
 def crown(v):
     d = math.dist(v[1], v[2]); g = L([v[1], v[2]]); return g.buffer(2.6).union(D(v[1]).buffer(4))
@@ -135,7 +137,7 @@ for i in range(1500):
 print('去掉', {k: n0[k] - len(plan[k]) for k in n0}, '新灌木', len(shrubs), '新石', len(rocks))
 plan['trees'] = [[x, z, k, s] for x, z, k, s in yard] + plan['trees']; plan['shrubs'] += shrubs; plan['rocks'] += rocks
 plan['pits'] += []
-pond_no = U([wetnew.buffer(1), deck.buffer(3), D(-296, 686).buffer(9)] + [D(v[1]).buffer(3) for v in views] + [P(corners(m, 3)) for m in marks if m['part'] in SEA])
+pond_no = U([wetnew.buffer(1), newdeck.buffer(3), D(-296, 686).buffer(9)] + [D(v[1]).buffer(3) for v in views] + [P(corners(m, 3)) for m in marks if m['part'] in SEA])
 new_ponds = []
 for ring in plan['ponds']:
     g = P(ring).buffer(0)
