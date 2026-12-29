@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { loadKit, type Kit } from './walk-kit';
 import { faceOf, figure, maneOf, pivots, tuck, type Figure, type Folk, type Stroller } from './walk-people';
 import { FLESH, PART, TINGE, weave } from './walk-cloth';
-import { ghost } from './walk-shade';
+import { ghost, slimmer } from './walk-shade';
 import { coat } from './walk-skin';
 
 export type QingRole = 'civil' | 'military' | 'missionary' | 'eunuch' | 'guard' | 'yellow' | 'banner' | 'sentry' | 'maid' | 'consort' | 'dame'
@@ -161,8 +161,8 @@ const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh, uLocks;
       line = min(front, x > .050 ? ring : nape); in_ = up - line + (speck(vRest * 900.0) - .5) * .004;
       if (x > .050 && back > .024 && up > -.085) c = mix(uFlesh * vec3(.90, .87, .85), c, max(smoothstep(.30, .55, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33))), smoothstep(-.006, 0.0, in_)));
       return mix(c, hair, smoothstep(-.002, .005, in_)); }
-    if ((up > -.034 && back > .012) || (up > -.075 && back > .040)) c = mix(uFlesh * vec3(.86, .85, .84) * (.92 + .14 * speck(vRest * 2600.0)), c, smoothstep(.34, .62, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))); // 鬓角、耳朵上边、耳垂后头原来画着的头发
-    float side = smoothstep(.050, .058, x) * smoothstep(-.052, -.036, up) * smoothstep(.060, .052, vRest.z); c = mix(c, mix(uFlesh * vec3(.86, .85, .84) * (.94 + .10 * speck(vRest * 2600.0)), c, smoothstep(.74, .98, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))), side); // 太阳穴上剩的几绺，一条条发灰
+    float plain = dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)); float beside = max(smoothstep(-.050, -.034, up) * smoothstep(-.014, -.004, back) * smoothstep(.044, .051, x), smoothstep(-.080, -.070, up) * smoothstep(.036, .044, back));
+    c = mix(c, mix(uFlesh * vec3(.93, .915, .90) * (.95 + .08 * speck(vRest * 2600.0)), c, smoothstep(.62, .92, plain)), beside); // 鬓角、太阳穴、耳朵上边、耳垂后头原来画着的头发：换成肤色，边上放软，不留一道道灰条
     float ash = smoothstep(.62, .40, (c.r - c.b) / max(c.r, .02)) * smoothstep(.044, .056, x) * smoothstep(-.075, -.055, up) * smoothstep(.070, .058, vRest.z); c = mix(c, uFlesh * clamp(dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)), .55, .95), ash); // 老人脸上原来画的白鬓角，剃了就换成肤色，耳朵也不发青
     c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
     if (uScalp > 2.5) return c; // 僧人光头
@@ -239,7 +239,7 @@ const MALE_HATS = ['liang', 'teng', 'ling', 'guapi', 'maotou', 'bianmao', 'kui',
 export const FAIR = ['girl', 'lady', 'swords'];
 const fleshes = new WeakMap<Figure, THREE.Color>();
 /** 街上女子的脸原来画得太白，站在日头底下像瓷的：压到和书生差不多的浅肤色，带点血色。返回贴图上要乘的颜色；手跟着脸走。 */
-export const ROSY = new THREE.Color(0xdfad8e);
+export const ROSY = new THREE.Color(0xe4b495);
 export function rosy(head: Figure): THREE.Color { const c = fleshOf(head); return new THREE.Color(Math.min(1, ROSY.r / c.r), Math.min(1, ROSY.g / c.g), Math.min(1, ROSY.b / c.b)); }
 export function fleshOf(head: Figure): THREE.Color {
   if (!fleshes.has(head)) { const { kit, map } = head; const shape = kit.parts['face~mid']; const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')]; let [best, far] = [0, 9]; for (let i = 0; i < at.count; i += 1) { const d = Math.hypot(at.getX(i) - .018, at.getY(i) - 1.636, at.getZ(i) - .085); if (d < far) { far = d; best = i; } }
@@ -283,7 +283,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       const room = far ? most : Math.min(14, most); const four = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(room * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const row: Pool = { dark: [], room, n: 0, meshes: [], gait: four(3), ways: four(4), dyeA: four(3), dyeB: four(4), palm: four(4) };
       for (const [close, away, material] of shapes) { const from = far ? away : close; if (!from) continue; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB', 'palm'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = keep(new THREE.InstancedMesh(shape, material, room)); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); row.meshes.push(mesh); }
       if (!far) { const night = ghost(); night.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace(...VERTEX[1]); }; fit(night, bones(), 'qing-ghost');
-        shapes.forEach(([close, away]) => { const from = away ?? close; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB', 'palm'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = new THREE.InstancedMesh(shape, night, 1); mesh.instanceMatrix = row.meshes[0].instanceMatrix; mesh.count = 0; mesh.frustumCulled = false; casters.add(mesh); row.dark.push(mesh); }); }
+        shapes.forEach(([close, away], n) => { const from = n === 0 && key.startsWith('face|') ? keep(slimmer(away ?? close)) : away ?? close; const shape = keep(new THREE.InstancedBufferGeometry()); shape.index = from.index; Object.entries(from.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); (['gait', 'ways', 'dyeA', 'dyeB', 'palm'] as const).forEach((name) => shape.setAttribute(name, row[name])); const mesh = new THREE.InstancedMesh(shape, night, 1); mesh.instanceMatrix = row.meshes[0].instanceMatrix; mesh.count = 0; mesh.frustumCulled = false; casters.add(mesh); row.dark.push(mesh); }); }
       return row;
     }) as [Pool, Pool]; pools.set(key, pair); return pair;
   };
@@ -306,7 +306,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       return list.length > 1 ? keep(mergeGeometries(list)!) : list[0];
     };
     const old = new THREE.Color(look.hair ?? 0xffffff).multiplyScalar(look.hair ? 44 : 1);
-    const material = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'qing-gear', { head: HEAD, vertex: VERTEX, pixel: `#define FOLK_SELF\n${PIXEL} ${TINT} uniform vec3 uHair;`, uniforms: { uHair: { value: old } }, paint: [['#include <color_fragment>', 'float mark = vColor.a; float strand = 1.0 - smoothstep(.10, .16, abs(mark - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, mark) * mix(vec3(1.0), uHair, strand);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
+    const material = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'qing-gear', { head: HEAD, vertex: VERTEX, pixel: `#define FOLK_SELF\n${PIXEL} ${TINT} uniform vec3 uHair;`, uniforms: { uHair: { value: old } }, paint: [['#include <color_fragment>', 'float mark = vColor.a; float strand = 1.0 - smoothstep(.10, .16, abs(mark - .5)); diffuseColor.rgb = uHair.r > 1.5 ? mix(dyed(vColor.rgb * vColor.rgb, mark), dot(vColor.rgb * vColor.rgb, vec3(.33)) * uHair, strand) : dyed(vColor.rgb * vColor.rgb, mark);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
     return [[joined(''), joined('~far'), fit(material, standing(look.body), 'qing-gear')]];
   }, () => standing(look.body));
   // 用得着的先建好，免得走着走着卡一下

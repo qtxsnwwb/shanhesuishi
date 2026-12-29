@@ -14,6 +14,8 @@ const FOLK_PIXEL = `uniform mediump sampler2DShadow uFolkMap; uniform mat4 uFolk
     vec3 q = (uFolkAt * vec4(vWp, 1.0)).xyz;
     #ifdef FOLK_SELF /* 人身上：贴身的自己不算，只接一拃开外的，不然胸口、袖子上会有一道道硬边 */
       q.z -= .0018;
+    #elif defined(FOLK_FACE) /* 脸上：接得到帽檐的影子，自己的不算，不然太阳穴上有几道竖的灰条 */
+      q.z -= .0009;
     #else
       q.z -= .0004;
     #endif
@@ -25,6 +27,11 @@ const LAST = 'return mix( 1.0, shadow, shadowIntensity );';
 export const withFolk = (chunk: string) => (chunk.includes(LAST) ? chunk.replace('float getShadow(', `${FOLK_PIXEL}\n\tfloat getShadow(`).replace(LAST, 'return mix( 1.0, shadow, shadowIntensity ) * folkShade();') : chunk);
 
 /** 只往影子图里画的料子：不上颜色，只留远近。 */
+/** 投影子用的脸比画出来的小一圈：省面的脸有的地方鼓出来，会在自己脸上投出一道道灰条。 */
+export function slimmer(face: THREE.BufferGeometry): THREE.BufferGeometry {
+  const from = face.getAttribute('position'); const to = new Float32Array(from.count * 3); const one = new THREE.BufferGeometry(); one.setIndex(face.index); Object.entries(face.attributes).forEach(([name, value]) => one.setAttribute(name, value));
+  for (let i = 0; i < from.count; i += 1) to.set([from.getX(i) * .90, 1.56 + (from.getY(i) - 1.56) * .95, .01 + (from.getZ(i) - .01) * .90], i * 3); one.setAttribute('position', new THREE.BufferAttribute(to, 3)); return one;
+}
 export const ghost = () => new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
 
 /** 一双脚：站在哪；real 是已经进了影子图的。 */

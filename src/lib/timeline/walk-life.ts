@@ -157,7 +157,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   /** 谁家的铺子有人守着：站在门边朝外，门口有柜台的站在柜台后头，摆摊的站在摊子后头。 */
   const keeperOf = (front: Front): Walker | null => {
     if (!kept.has(front)) { const [x, z, turn] = front; const luck = luckAt(x, z, 9.3); let found: Walker | null = null;
-      if (luck < (world.area(x, z) === 'market' ? .9 : .7)) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !(world.footing?.(px, pz, true) ?? true) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop', role: undefined, called: qing?.shopCalled(px, pz) }; break; }
+      if (luck < (['market', 'fair'].includes(world.area(x, z) ?? '') ? .9 : .7)) for (const [out, side] of stalls.has(front) ? [[-1.7, 0], [-1.4, .5], [.7, 1.5]] : [[.75, .9], [.75, -.9], [1, 0], [-.5, 0]]) { const [px, pz] = [x + Math.sin(turn) * out + Math.cos(turn) * side, z + Math.cos(turn) * out - Math.sin(turn) * side]; if (!open(px, pz, .3) || !(world.footing?.(px, pz, true) ?? true) || !may('man', px, pz)) continue; found = { ...make(luck < .44 ? 'man' : 'woman', px, pz, turn, 1e9), fixed: true, as: 'shop', role: undefined, called: qing?.shopCalled(px, pz) }; break; }
       kept.set(front, found); }
     return kept.get(front)!;
   };
@@ -185,7 +185,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   const CHAT: Partial<Record<Area | 'street', number>> = { ward: .5, street: .16, office: .4, front: .3, school: .55, yard: .2, temple: .16, park: .35, inner: .22, garden: .25, altar: .4, country: .12 };
   const TALKERS: Kind[] = ['man', 'woman', 'elder', 'official', 'student', 'maid', 'eunuch', 'monk', 'farmer'];
   /** 站在哪种地方，眼前有几成人是围着铺子的：集市多，寺里、宫里少（那些铺子在墙外）。 */
-  const TRADE: Partial<Record<Area | 'street', number>> = { market: .74, fair: .42, street: .5, ward: .36, dock: .36, park: .22, temple: .16, country: .25 }; let trade = .5; let aim = 0; let spot0: Area | null = null;
+  const TRADE: Partial<Record<Area | 'street', number>> = { market: .74, fair: .62, street: .5, ward: .36, dock: .36, park: .22, temple: .16, country: .25 }; let trade = .5; let aim = 0; let spot0: Area | null = null;
   const buyers = () => walkers.reduce((n, one) => n + Number(one.as === 'buyer' && Boolean(one.why)), 0);
   const bustle = (x: number, z: number) => shops.reduce((n, front) => n + Number(Math.abs(front[0] - x) < 15 && Math.abs(front[1] - z) < 15), 0);
   /** 一堆人围着一家：有看货的，有跟店家讨价还价的。没人看店就不围。 */
@@ -200,7 +200,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
       if (close.length > 3 && random() < .7 && buyers() < aim * trade) { const found = gather(pickOne(close)); if (found.length) return found; continue; }
       else if (random() < .75) { const way = Math.floor(random() * 4) * (Math.PI / 2) + world.lean; const long = reach(me.x, me.z, way, 72); if (long < near + 4) continue; const r = near + random() * (long - near); const off = (random() - .5) * 16; x = me.x + Math.sin(way) * r + Math.cos(way) * off; z = me.z + Math.cos(way) * r - Math.sin(way) * off; }
       else { const a = random() * Math.PI * 2; const r = near + random() * (72 - near); x = me.x + Math.cos(a) * r; z = me.z + Math.sin(a) * r; }
-      if (!open(x, z, .7) || tooClose(x, z, 1) || (!filled && !roomy(x, z))) continue; const area = world.area(x, z); if (area !== spot0 && (spot0 === 'temple' || isClosed(spot0)) && random() < .6) continue; /* 寺庙、宫里地方不大，先顾着眼前这一处 */ if (shops.length > 6 && !isClosed(area) && random() > .22 + .15 * bustle(x, z)) continue; // 铺子多的地方人多，背街小巷人少
+      if (!open(x, z, .7) || tooClose(x, z, 1) || (!filled && !roomy(x, z))) continue; const area = world.area(x, z); if (area !== spot0 && (spot0 === 'temple' || spot0 === 'fair' || isClosed(spot0)) && random() < .6) continue; /* 寺庙、宫里地方不大，先顾着眼前这一处 */ if (shops.length > 6 && !isClosed(area) && random() > .22 + .15 * bustle(x, z)) continue; // 铺子多的地方人多，背街小巷人少
       const kind = whoIn(area, random(), have); const shopper = SHOPPERS.includes(kind);
       const one = make(kind, x, z, pickOne(DIRS) + world.lean, 0); if (shopper && kind !== 'elder') one.as = area === 'temple' || (area === 'fair' && random() < .5) ? 'pilgrim' : area === 'market' || area === 'fair' ? 'buyer' : undefined;
       if (RESTS.includes(kind) && random() < (kind === 'elder' ? .3 : .13)) { const at = nook(x, z, kind); if (at) { Object.assign(one, at, { pause: 8 + random() * 20, why: 'rest', go: 0, y: world.height(at.x, at.z) }); return [one]; } }
