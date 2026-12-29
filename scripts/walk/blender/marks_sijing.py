@@ -181,9 +181,70 @@ def sash(S, a, b, y, h, z, kind, look='红绿步', turn=0., board=False):
             S.box('timber', .13, h, .13, Y(turn) @ A(x, y, z), turn, color=frame, skip='tbk')
 
 
+# ---------- 能走进去的屋子 ----------
+GAPE = 2.0  # 敞着的两扇隔扇一共多宽
+
+
+def doorway(S, a, b, h, z, look='红绿步', gape=GAPE):
+    """正中一间：当中两扇隔扇往里开，贴着门框站住；两边各留一两扇关着，顶上照旧一溜横披。"""
+    col, _, frame = WOODS[look[1]]
+    row, w, m, e = 0 if look[2] == '步' else 1, b - a, (a + b) / 2, .004
+    top = min(.62, h * .16)
+    tall, half = h - top, gape / 2
+    uv = lambda v0, v1: [(col / 4 + e, (1 - row) / 2 + v0 / 2 + e), ((col + 1) / 4 - e, (1 - row) / 2 + v0 / 2 + e), ((col + 1) / 4 - e, (1 - row) / 2 + v1 / 2 - e), (col / 4 + e, (1 - row) / 2 + v1 / 2 - e)]
+    p = Part()
+    for s, x0, x1 in ((-1, a, m - half), (1, m + half, b)):
+        k = max(1, round((x1 - x0) / .78))
+        for i in range(k):
+            u, v = x0 + (x1 - x0) * i / k, x0 + (x1 - x0) * (i + 1) / k
+            p.quad((u, 0, z), (v, 0, z), (v, tall, z), (u, tall, z), uv(0, 1))
+        x = m + s * (half - .05)
+        p.quad((x, .06, z - .06), (x, .06, z - .06 - half * .92), (x, tall - .04, z - .06 - half * .92), (x, tall - .04, z - .06), uv(0, 1))
+        S.block(x, z - half / 2, .08, half, tall)
+        S.box('timber', .12, tall, .13, (m + s * half, 0, z), color=frame, skip='tb')
+    k = max(1, round(w / 1.56))
+    for i in range(k):
+        u, v = a + w * i / k, a + w * (i + 1) / k
+        p.quad((u, tall + .08, z), (v, tall + .08, z), (v, h, z), (u, h, z), uv(.52, .80))
+    S.put('q-lattice', p)
+    S.box('timber', w, .12, .14, (m, tall - .03, z), color=frame, skip='lr')
+    for x in (a, b):
+        S.box('timber', .13, h, .13, (x, 0, z), color=frame, skip='tb')
+
+
+def shell(S, X, n, w, d, h, porch, inner, doors=None, back=True, panel=None, rear=None, wood=WOODS['红'][2]):
+    """屋子的壳：四面墙各挡各的路，只留门口；里头铺方砖，糊纸的顶棚，窗下的坎墙朝里也有一面。doors：哪几间敞着门；panel、rear：前后檐哪几间是落地隔扇（底下没有坎墙）。"""
+    doors = [n // 2] if doors is None else doors
+    z = d / 2 - porch
+    for s in (1, -1):
+        S.block(s * w / 2, -porch / 2, .44, d - porch, h)
+    if back:
+        S.block(0, -d / 2, w, .34, h)
+    cuts = [-w / 2] + [v for i in doors for v in ((X[i] + X[i + 1]) / 2 - GAPE / 2, (X[i] + X[i + 1]) / 2 + GAPE / 2)] + [w / 2]
+    for a, b in zip(cuts[::2], cuts[1::2]):
+        S.block((a + b) / 2, z, b - a, .3, h)
+    S.block(0, -porch / 2, w + .4, d - porch, h + .3, h)
+    if S.far:
+        return
+    S.box('brick', w - .4, .03, d - porch - .1, (0, 0, -porch / 2), color=0x7d7a72, skip='bflrk')
+    S.box('white', w - .42, .05, d - porch - .1, (0, inner - .02, -porch / 2), color=0xd9d2c0, skip='tlrfk')
+    sill = (inner - min(.62, inner * .16)) * .32
+    high = inner - min(.62, inner * .16) - .05  # 门窗和横披当中那根横木朝里的一面，不补上会漏一道光
+    for i in range(n):
+        a, b = X[i], X[i + 1]
+        if i not in doors:
+            S.box('timber', b - a, .16, .03, ((a + b) / 2, high, z - .06), color=wood, skip='lrf')
+        S.box('timber', b - a, .16, .03, ((a + b) / 2, high, -d / 2 + .10), color=wood, skip='lrk')
+        if i not in ({n // 2} | ({n // 2 - 1, n // 2 + 1} if n > 5 else set()) if panel is None else panel):
+            S.box('white', b - a, sill, .03, ((a + b) / 2, 0, z - .22), color=WALLW, skip='tblrf')
+        if i not in ({n // 2} if rear is None else rear):
+            S.box('white', b - a, sill, .03, ((a + b) / 2, 0, -d / 2 + .22), color=WALLW, skip='tblrk')
+
+
 # ---------- 房子 ----------
-def lodge(S, n, w, d, h, top='xie', porch=1.3, base=.48, front='wd', back='w', tile='tile', color=None, tcolor=None, wood=None, open_=False, steps_=True, over=None, look='红绿步'):
-    """园子里的一座房：n 间，w、d 是柱子的宽深，h 柱高。前檐一溜廊子，隔扇退在里头；top：xie 歇山、ying 硬山。返回屋檐多高。"""
+def lodge(S, n, w, d, h, top='xie', porch=1.3, base=.48, front='wd', back='w', tile='tile', color=None, tcolor=None, wood=None, open_=False, steps_=True, over=None, look='红绿步', room=None):
+    """园子里的一座房：n 间，w、d 是柱子的宽深，h 柱高。前檐一溜廊子，隔扇退在里头；top：xie 歇山、ying 硬山。返回屋檐多高。
+    room：能走进去的，给一个摆屋里东西的函数 room(S, w, d, h, porch, X)，正中一间敞着两扇隔扇。"""
     over = over or h * .30  # 小式出檐占柱高十分之三
     pole = pole_of(look)
     X = bays(w, n, 1.12)
@@ -203,6 +264,8 @@ def lodge(S, n, w, d, h, top='xie', porch=1.3, base=.48, front='wd', back='w', t
             kind = (front[-1] if mid or (n > 5 and abs(i - n // 2) == 1) else front[0])
             if open_ and mid:
                 S.box('timber' if pole else 'q-lacquer', b - a, .16, .16, ((a + b) / 2, inner - .16, z), color=pole)
+            elif room and mid and not S.far:
+                doorway(S, a, b, inner, z + .03, look)
             else:
                 sash(S, a, b, 0, inner, z + .03, 'door' if kind == 'd' else 'window', look)  # 往前三厘米，别和山墙的端面齐平
             if back == 'w' and not (open_ and mid):
@@ -221,7 +284,11 @@ def lodge(S, n, w, d, h, top='xie', porch=1.3, base=.48, front='wd', back='w', t
                 S.box('brick', .48, .9, d - porch + .04, (s * w / 2, 0, -porch / 2), color=0xb9bab4, skip='b')
             elif porch > .5:
                 S.box(side, .40, h, porch * .3, (s * w / 2, 0, f - porch * .15), skip='tb')
-        if not open_:
+        if room:
+            shell(S, X, n, w, d, h, porch, inner, wood=WOODS[look[1]][2])
+            if not S.far:
+                room(S, w, d, h, porch, X)
+        elif not open_:
             S.block(0, -porch / 2, w + .4, d - porch, h)
         else:
             for s in (1, -1):

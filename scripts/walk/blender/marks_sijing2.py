@@ -6,15 +6,306 @@
 万方安和 立在水里，平面是「卍」字；今天水里还看得出基址，东西约六十米、南北约五十米（开放街道地图上量，约数）。分成当中的十字和四条拐出去的长屋，各间多宽是推测。
 十字亭 在万方安和水池南岸，两层，尖顶上一只金凤，照画；书里没写。
 山高水长楼 九间、朝西、两层，楼前一块石板月台，照画。
-鸣玉溪桥 长春仙馆北面的石拱桥，桥上有亭，照画。
+亭桥 长春仙馆北面的石拱桥，桥上有亭，照画；桥名没查到可靠的出处，不写。
+屋里 正大光明殿、勤政亲贤殿、长春仙馆殿、前垂天贶、斯文在兹、山高水长楼（楼下）、万方安和走得进去。匾上的字、正大光明殿东墙挂《无逸》西墙挂《豳风图》、勤政亲贤宝座屏风写《无逸》、
+斯文在兹供孔子的神龛、山高水长楼左边一间横放的石碣，都见《钦定日下旧闻考》卷八十到八十二；桌椅、书架、坐榻、香炉的样子和摆法是示意。屏风、挂轴、石碣上不写假字。
 坐标同 marks_late_lib：x 东、y 上、z 南，正面朝 +z。"""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from marks_sijing import *  # noqa: E402,F401,F403
+from marks_ymy_garden import throne  # noqa: E402
 
 RED = 0x9a3324
+HUA, TAN, SILK, CLOTH = 0x5a3320, 0x3d2116, 0xe6dcc0, 0xc9992c  # 花梨木、紫檀、旧绢、黄缎
+BOARDS = ['正大光明', '勤政親賢', '長春仙館', '萬方安和', '前垂天貺', '斯文在茲', '山高水長']  # 匾上的字，网页里现写（walk-marks-skin.ts 的 nameSheet）
+
+
+# ---------- 屋里的东西 ----------
+def board_(S, words, y, z, high=.8, turn=0., x=0.):
+    """匾：蓝地金字，金边，字从右往左。字照书，底色和边框是示意。"""
+    if S.far:
+        return
+    i, n = BOARDS.index(words), len(words)
+    w, u, v, k = high * n * .92, i % 4 / 4, 1 - i // 4 / 12, 1 / 12
+    with S.at(x, y, z, turn):
+        S.box('q-gilt', w + .2, high + .2, .07, (0, -.1, 0), skip='k')
+        p = Part()
+        for j in range(n):
+            a, b, x1 = u + j / 16, u + (j + 1) / 16, w / 2 - w * j / n
+            p.quad((x1 - w / n, 0, .07), (x1, 0, .07), (x1, high, .07), (x1 - w / n, high, .07), [(a, v - k), (b, v - k), (b, v), (a, v)])
+        S.put('q-name', p)
+
+
+def table(S, x, z, w, d, h=.84, turn=0., color=HUA, solid=True):
+    with S.at(x, 0, z, turn):
+        S.box('timber', w, .05, d, (0, h - .05, 0), color=color, skip='')
+        S.box('timber', w - .10, .08, d - .10, (0, h - .13, 0), color=color, skip='tb')
+        for a in (1, -1):
+            for b in (1, -1):
+                S.box('timber', .06, h - .05, .06, (a * (w / 2 - .07), 0, b * (d / 2 - .07)), color=color, skip='tb')
+        if solid:
+            S.block(0, 0, w, d, h)
+
+
+def chair_(S, x, z, turn=0., color=HUA):
+    """扶手椅：直背、直扶手。坐的人朝 +z。"""
+    with S.at(x, 0, z, turn):
+        S.box('timber', .56, .05, .48, (0, .45, 0), color=color, skip='')
+        for a in (1, -1):
+            S.box('timber', .045, 1.02, .045, (a * .25, 0, -.21), color=color, skip='b')
+            S.box('timber', .045, .72, .045, (a * .25, 0, .21), color=color, skip='b')
+            S.box('timber', .04, .04, .42, (a * .25, .69, 0), color=color, skip='')
+        S.box('timber', .54, .05, .04, (0, .98, -.21), color=color, skip='')
+        S.box('timber', .15, .50, .02, (0, .49, -.21), color=color, skip='tb')
+        S.box('tint', .48, .03, .40, (0, .50, .01), color=0x8a2f28, skip='b')
+        S.block(0, 0, .56, .5, .95)
+
+
+def book(S, x, y, z, n=4, turn=0., seed=0):
+    """一摞线装书：蓝布书套，纸白的书口。"""
+    with S.at(x, y, z, turn):
+        for i in range(n):
+            S.box('tint', .19, .035, .27, (.012 * ((i * 7 + seed) % 3 - 1), i * .036, 0), color=(0x2f4560, 0x2a3c52, 0x3b5068)[(i + seed) % 3], skip='b')
+
+
+def shelf_(S, x, z, w=1.5, h=1.95, turn=0., seed=1):
+    """书架：四层，搁一函函的书。"""
+    rng = np.random.default_rng(seed)
+    with S.at(x, 0, z, turn):
+        for a in (1, -1):
+            S.box('timber', .05, h, .34, (a * w / 2, 0, 0), color=HUA, skip='b')
+        S.box('timber', w, h - .1, .02, (0, .1, -.16), color=TAN, skip='kb')
+        for i in range(5):
+            S.box('timber', w, .035, .34, (0, .12 + i * (h - .16) / 4, 0), color=HUA, skip='lr')
+        for i in range(4):
+            u, y = -w / 2 + .08, .12 + i * (h - .16) / 4 + .035
+            while u < w / 2 - .25:
+                k = .20 + .16 * rng.random()
+                if rng.random() < .82:
+                    S.box('tint', k - .02, .10 + .18 * rng.random(), .25, (u + k / 2, y, .01), color=(0x2f4560, 0x3b5068, 0x54493a, 0x2a3c52)[int(rng.random() * 4)], skip='bk')
+                u += k
+        S.block(0, 0, w + .1, .38, h)
+
+
+def couch(S, x, z, w=2.4, turn=0.):
+    """坐榻：三面矮围子，铺席和黄缎垫，当中一张小几。坐的人朝 +z。"""
+    with S.at(x, 0, z, turn):
+        S.box('timber', w, .10, 1.1, (0, .38, 0), color=HUA, skip='')
+        S.box('timber', w - .14, .30, .98, (0, .08, 0), color=TAN, skip='tb')
+        S.box('timber', w, .08, 1.1, color=HUA, skip='b')
+        S.box('timber', w, .52, .06, (0, .48, -.52), color=HUA, skip='b')
+        for a in (1, -1):
+            S.box('timber', .06, .36, .98, (a * (w / 2 - .03), .48, 0), color=HUA, skip='b')
+            S.box('tint', w / 2 - .46, .07, .78, (a * (w / 4 + .16), .48, .02), color=CLOTH, skip='b')
+            S.box('tint', w / 2 - .52, .30, .14, (a * (w / 4 + .16), .55, -.38), color=CLOTH, skip='b')
+        S.box('timber', .56, .04, .72, (0, .72, .02), color=TAN, skip='')
+        for a in (1, -1):
+            S.box('timber', .04, .24, .66, (a * .25, .48, .02), color=TAN, skip='tb')
+        S.put('tint', once(('room', 'cup'), lambda: Part().lathe([(.02, 0), (.045, .06), (.05, .07), (.035, .065), (0, .02)], 8)), (.08, .76, .12), color=0xd9dfe2)
+        S.block(0, 0, w, 1.1, .5)
+        S.block(0, -.52, w, .1, 1.)
+
+
+def hanging(S, x, y, z, w, h, turn=0.):
+    """墙上的大幅贴落：绢本，锦边。上头不画假画、不写假字。"""
+    with S.at(x, y, z, turn):
+        S.box('tint', w, h, .02, color=0x6d5a3c, skip='k')
+        S.box('tint', w - .24, h - .30, .02, (0, .15, .012), color=SILK, skip='k')
+        S.box('timber', w + .06, .05, .05, (0, h, 0), color=TAN, skip='k')
+
+
+def censer(S, x, z, k=1.):
+    """香几上一只三足铜香炉。"""
+    with S.at(x, 0, z):
+        S.box('timber', .46, .05, .46, (0, .80, 0), color=TAN, skip='')
+        S.box('timber', .40, .05, .40, (0, .05, 0), color=TAN, skip='')
+        for a in (1, -1):
+            for b in (1, -1):
+                S.box('timber', .05, .8, .05, (a * .18, 0, b * .18), color=TAN, skip='tb')
+        S.put('pot', once(('room', 'ding'), lambda: Part().lathe([(.05, .05), (.15, .09), (.19, .18), (.17, .27), (.20, .30), (.20, .32), (.15, .32), (.14, .24), (0, .16)], 14).box(.035, .10, .035, (0, 0, .11)).box(.035, .10, .035, (.10, 0, -.06)).box(.035, .10, .035, (-.10, 0, -.06)).box(.03, .12, .06, (.19, .30, 0)).box(.03, .12, .06, (-.19, .30, 0))), (0, .85, 0), color=0x8a6a35)
+        S.block(0, 0, .46, .46, 1.1)
+
+
+def vase(S, x, y, z, k=1., color=0x5d7f92):
+    S.put('tint', once(('room', 'vase'), lambda: Part().lathe([(.07, 0), (.11, .06), (.135, .16), (.10, .27), (.045, .34), (.05, .42), (.065, .44), (.05, .43), (0, .30)], 12)), (x, y, z), scale=(k, k, k), color=color)
+
+
+def folds(S, z, w, h, y=0., n=5):
+    """宝座后头的屏风：n 扇，两边往前收，绢面，紫檀框。"""
+    k = w / n
+    x, y0, zz = -w / 2, y, z
+    for i in range(n):
+        a = (i - (n - 1) / 2) / n * -.55
+        tall = h - abs(i - (n - 1) / 2) * h * .07
+        cx = (i - (n - 1) / 2) * k * .97
+        with S.at(cx, y0, zz + abs(i - (n - 1) / 2) ** 2 * .11, a):
+            S.box('timber', k, tall, .06, color=TAN, skip='b')
+            S.box('tint', k - .18, tall - .42, .02, (0, .24, .03), color=SILK, skip='k')
+            S.box('q-gilt', k - .12, .03, .02, (0, .20, .03), skip='k')
+            S.box('q-gilt', k - .12, .03, .02, (0, tall - .17, .03), skip='k')
+    S.block(0, z + .1, w, .3, y + h)
+
+
+def posts_in(S, xs, z, h, r=.17):
+    for x in xs:
+        post(S, x, z, h - .45, r)
+        S.block(x, z, r * 2, r * 2, h - .45)
+
+
+def dais(S, z, w, d, h):
+    """地平台：两三级木踏步，铺红毡。"""
+    S.box('q-lacquer', w, h - .05, d, (0, 0, z), skip='b')
+    S.box('q-gilt', w + .06, .05, d + .06, (0, h - .05, z), skip='b')
+    S.box('tint', w - .3, .012, d - .3, (0, h, z), color=0x8c2b22, skip='b')
+    S.block(0, z, w, d, h)
+    n = max(1, round(h / .18) - 1)
+    for i in range(n):
+        top = h * (n - i) / (n + 1)
+        S.box('q-lacquer', 1.6, top, .30, (0, 0, z + d / 2 + .15 + i * .30), skip='bk')
+        S.block(0, z + d / 2 + .15 + i * .30, 1.6, .30, top)
+
+
+def seat_of_state(S, z, h=.36, w=4.6, tall=2.5):
+    """宝座一组：地平台、屏风、宝座、脚踏。"""
+    dais(S, z, w, 3.0, h)
+    folds(S, z - 1.05, w - .8, tall, h)
+    with S.at(0, h + .012, z - .25):
+        throne(S)
+    S.block(0, z - .25, 2.1, 1.3, h + 1.1)
+    for s in (1, -1):
+        with S.at(0, h, 0):
+            censer(S, s * (w / 2 - .45), z + .95)
+
+
+def room_zheng(S, w, d, h, porch, X):
+    """正大光明殿里：宝座朝南，顶上「正大光明」匾；东墙《无逸》，西墙《豳风图》。"""
+    z = -d / 2 + 2.6
+    seat_of_state(S, z, .54, 5.4, 2.7)
+    board_(S, '正大光明', 3.45, -d / 2 + .5, .82)
+    posts_in(S, X[1:-1], -d / 2 + 4.9, h)
+    for s in (1, -1):
+        hanging(S, s * (w / 2 - .24), 1.0, -porch / 2 - .6, 4.6, 2.6, -s * math.pi / 2)
+        for i in (0, 1):
+            table(S, s * (6.6 + i * 4.4), -d / 2 + .75, 2.2, .5, .86, color=TAN)
+            vase(S, s * (6.6 + i * 4.4) - .5, .86, -d / 2 + .75, 1.1, (0x5d7f92, 0xb9c4bd)[i])
+            book(S, s * (6.6 + i * 4.4) + .5, .86, -d / 2 + .75, 4, 0, i)
+
+
+def room_qin(S, w, d, h, porch, X):
+    """勤政亲贤殿里：宝座和屏风，前头一张批折子的长案。"""
+    z = -d / 2 + 1.95
+    dais(S, z, 4.2, 2.6, .18)
+    folds(S, z - .85, 3.6, 2.2, .18)
+    with S.at(0, .192, z - .1):
+        throne(S)
+    S.block(0, z - .1, 2.1, 1.3, 1.2)
+    board_(S, '勤政親賢', 2.72, -d / 2 + 1.95, .50)  # 往前挂一点，不叫宝座的靠背挡住
+    with S.at(0, 0, 0):
+        table(S, 0, z + 2.05, 1.9, .62, .84, color=TAN)
+    for i in range(5):
+        S.box('tint', .11, .02, .24, (-.72 + i * .15, .84 + .02 * (i % 2), z + 2.05), color=(0xd8b04a, 0xe6dcc0)[i % 2], skip='b')
+    vase(S, .55, .84, z + 2.0, .55, 0xb9c4bd)
+    book(S, .82, .84, z + 2.05, 3)
+    for s in (1, -1):
+        shelf_(S, s * (w / 2 - 1.5), -d / 2 + .42, 1.7, 2.0, 0, 3 + s)
+        shelf_(S, s * (w / 2 - .45), -d / 2 + 2.4, 1.7, 2.0, -s * math.pi / 2, 8 + s)
+        table(S, s * (w / 2 - 2.6), .9, 1.5, .6, .84, s * math.pi / 2)
+        chair_(S, s * (w / 2 - 1.8), .9, -s * math.pi / 2)
+        book(S, s * (w / 2 - 2.6), .84, 1.2, 4, .4, 2)
+
+
+def room_chang(S, w, d, h, porch, X):
+    """长春仙馆殿里：给太后歇息的屋子，坐榻、方桌、花瓶。"""
+    couch(S, 0, -d / 2 + .95, 2.8)
+    board_(S, '長春仙館', 2.55, -d / 2 + .36, .52)
+    for s in (1, -1):
+        table(S, s * 2.2, -d / 2 + .8, .9, .5, .84, color=TAN)
+        vase(S, s * 2.2, .84, -d / 2 + .8, 1.15, (0x5d7f92, 0xb65b4a)[s > 0])
+        for z in (-.6, 1.0):
+            chair_(S, s * (w / 2 - .75), z, -s * math.pi / 2)
+        table(S, s * (w / 2 - .75), .2, .5, .5, .76)
+        hanging(S, s * (w / 2 - .24), 1.0, -porch / 2 + .2, 1.5, 2.0, -s * math.pi / 2)
+        couch(S, s * (w / 2 - 2.6), -d / 2 + .95, 2.2)
+
+
+def room_du(S, w, d, h, porch, X):
+    """前垂天贶里：先生一张桌，皇子们几张小桌，两头书架。"""
+    board_(S, '前垂天貺', 2.05, -d / 2 + .3, .46)
+    table(S, 0, -d / 2 + 1.35, 1.5, .6, .82, color=TAN)
+    chair_(S, 0, -d / 2 + .72)
+    book(S, -.45, .82, -d / 2 + 1.35, 5)
+    vase(S, .5, .82, -d / 2 + 1.35, .5, 0x5d7f92)
+    for x in (-5.2, -3.4, 3.4, 5.2):
+        table(S, x, .1, 1.0, .5, .70)
+        S.box('timber', .42, .04, .30, (x, .40, .72), color=HUA, skip='')
+        for a in (1, -1):
+            S.box('timber', .04, .40, .28, (x + a * .18, 0, .72), color=HUA, skip='tb')
+        S.box('tint', .36, .012, .26, (x - .1, .70, .1), color=0xefe8d6, skip='b')
+        book(S, x + .33, .70, .06, 3, .2, int(x))
+    for s in (1, -1):
+        shelf_(S, s * (w / 2 - 1.2), -d / 2 + .40, 1.6, 1.85, 0, 11 + s)
+        shelf_(S, s * (w / 2 - 3.0), -d / 2 + .40, 1.6, 1.85, 0, 15 + s)
+
+
+def room_si(S, w, d, h, porch, X):
+    """斯文在兹里：供孔子的神龛，前头供桌。龛里挂黄帘，不塑像。"""
+    z = -d / 2 + .85
+    S.box('timber', 2.0, .75, 1.0, (0, 0, z), color=TAN, skip='b')
+    S.box('timber', 1.7, 1.55, .06, (0, .75, z - .42), color=TAN, skip='b')
+    for a in (1, -1):
+        S.box('q-lacquer', .10, 1.55, .10, (a * .82, .75, z + .36), skip='tb')
+        S.box('timber', .06, 1.55, .74, (a * .85, .75, z - .04), color=TAN, skip='tb')
+        S.box('tint', .34, 1.40, .04, (a * .60, .80, z + .34), color=CLOTH, skip='tb')
+    S.box('q-gilt', 1.9, .10, .98, (0, 2.24, z), skip='b')
+    S.box('q-lacquer', 1.74, .20, .06, (0, 2.04, z + .38), skip='tb')
+    S.box('q-lacquer', .26, .72, .05, (0, .93, z - .1), skip='b').box('q-gilt', .34, .10, .12, (0, .83, z - .1), skip='b').box('q-gilt', .34, .10, .07, (0, 1.63, z - .1), skip='')
+    S.block(0, z, 2.0, 1.0, 2.3)
+    board_(S, '斯文在茲', 2.34, -d / 2 + .30, .30)
+    table(S, 0, z + 1.1, 1.8, .5, .88, color=TAN)
+    S.put('pot', once(('room', 'lu'), lambda: Part().lathe([(.06, 0), (.13, .05), (.14, .13), (.12, .14), (0, .10)], 12)), (0, .88, z + 1.1), color=0x8a6a35)
+    for a in (1, -1):
+        S.put('pot', once(('room', 'stick'), lambda: Part().lathe([(.07, 0), (.03, .04), (.02, .22), (.055, .25), (.012, .26), (.012, .42), (0, .43)], 10)), (a * .5, .88, z + 1.1), color=0x8a6a35)
+        vase(S, a * .78, .88, z + 1.1, .6, 0x5d7f92)
+        shelf_(S, a * (w / 2 - 1.1), -d / 2 + .40, 1.4, 1.85, 0, 21 + a)
+
+
+def room_lou(S, w, d, h, porch, X):
+    """山高水长楼下：当中宝座。左边（南头，+x）第二间空着，石碣另摆进去。"""
+    z = -d / 2 + 1.75
+    dais(S, z, 3.0, 2.4, .18)
+    folds(S, z - .8, 2.7, 2.05, .18, 3)
+    with S.at(0, .192, z - .1):
+        throne(S)
+    S.block(0, z - .1, 2.1, 1.3, 1.2)
+    board_(S, '山高水長', 2.54, -d / 2 + 1.75, .40)
+    for s in (1, -1):
+        for x in (4.6, 7.6):
+            table(S, s * x, -d / 2 + .72, 1.9, .5, .84, color=TAN)
+            vase(S, s * x, .84, -d / 2 + .72, .9, (0x5d7f92, 0xb9c4bd)[x > 5])
+
+
+def room_wan(S):
+    """南面那间「万方安和」里：朝南的坐榻，匾，两边方几、花瓶，靠窗的书桌和椅子。只摆在南面，北面那条转过来用的不摆。原点是「卍」的正中。"""
+    x, z = 3.5 * U, 5 * U + INNER
+    with S.at(x, .75, z):
+        if S.far:
+            S.box('timber', 2.6, .5, 1.1, (0, 0, .8), color=HUA)
+            return
+        couch(S, 0, .85, 2.6)
+        board_(S, '萬方安和', 2.06, .16, .46)
+        for s in (1, -1):
+            table(S, s * 2.1, .55, .8, .46, .84, color=TAN)
+            vase(S, s * 2.1, .84, .55, 1., (0x5d7f92, 0xb9c4bd)[s > 0])
+            chair_(S, s * 3.3, .5)
+            table(S, s * 4.1, .5, .5, .5, .76)
+            chair_(S, s * 4.9, .5)
+        shelf_(S, 9.4, .4, 1.6, 1.85, 0, 31)
+        shelf_(S, 11.2, .4, 1.6, 1.85, 0, 32)
+        table(S, 10.2, 3.2, 1.5, .6, .82)
+        chair_(S, 10.2, 2.6)
+        book(S, 9.8, .82, 3.2, 4)
 
 
 def gatehouse(S, n=5, w=19., d=8.4, h=4.3, base=.60, look='红红步'):
@@ -104,8 +395,8 @@ def redrail(S, L=4.):
     S.block(0, 0, L, .2, 1.1)
 
 
-def longlou(S, n=9, w=32., d=8.4, h1=3.5, h2=3.1, look='红红步', base=.6, terrace=0.):
-    """一长条的两层楼：前檐上下都有廊子，后檐安窗，山墙实砌。terrace 是楼前石板月台伸出多远。"""
+def longlou(S, n=9, w=32., d=8.4, h1=3.5, h2=3.1, look='红红步', base=.6, terrace=0., room=None):
+    """一长条的两层楼：前檐上下都有廊子，后檐安窗，山墙实砌。terrace 是楼前石板月台伸出多远。room：楼下走得进去。"""
     X = bays(w, n, 1.1)
     plinth(S, w + 1.6, d + 1.9, base, wide=X[n // 2 + 1] - X[n // 2] + .3, steps_=not terrace)
     if terrace:
@@ -126,7 +417,10 @@ def longlou(S, n=9, w=32., d=8.4, h1=3.5, h2=3.1, look='红红步', base=.6, ter
                     post(S, x, back, h, .16, pole_of(look), foot=not up)
                 for i in range(n):
                     a, b = X[i], X[i + 1]
-                    sash(S, a, b, 0, h - .42, front - porch, 'door' if i == n // 2 or (n > 5 and abs(i - n // 2) == 2) else 'window', look, board=up)
+                    if room and not up and i == n // 2 and not S.far:
+                        doorway(S, a, b, h - .42, front - porch, look)
+                    else:
+                        sash(S, a, b, 0, h - .42, front - porch, 'door' if i == n // 2 or (n > 5 and abs(i - n // 2) == 2) else 'window', look, board=up)
                     S.box('timber', b - a, .42, .08, ((a + b) / 2, h - .42, front - porch), color=WOODS[look[1]][2], skip='tblrk')
                     sash(S, -b, -a, 0, h - .42, d / 2 - .03, 'window', look, math.pi, board=up)
                     if not S.far:
@@ -137,7 +431,12 @@ def longlou(S, n=9, w=32., d=8.4, h1=3.5, h2=3.1, look='红红步', base=.6, ter
                     S.box('white', .40, h + (.22 if not up else 0), d - porch, (s * w / 2, 0, -porch / 2), color=WALLW, skip='tb')
                     if not up:
                         S.box('brick', .48, .9, d - porch + .04, (s * w / 2, 0, -porch / 2), color=0xb9bab4, skip='b')
-                S.block(0, -porch / 2, w + .4, d - porch, h)
+                if room and not up:
+                    shell(S, X, n, w, d, h, porch, h - .42, panel={n // 2, n // 2 - 2, n // 2 + 2}, rear=set())
+                    if not S.far:
+                        room(S, w, d, h, porch, X)
+                else:
+                    S.block(0, -porch / 2, w + .4, d - porch, h)
                 if not up:
                     S.box('q-lacquer', w + .2, .22, d + .3, (0, h, 0), skip='')
                     balcony(S, (-w / 2, front), (w / 2, front), h + .22)
@@ -153,7 +452,7 @@ def longlou(S, n=9, w=32., d=8.4, h1=3.5, h2=3.1, look='红红步', base=.6, ter
 
 
 def bridge_pavilion(S, L=17., wide=4.6, rise=2.6):
-    """鸣玉溪桥：一孔石拱桥，桥面当中一座三间的方亭，两边石栏板。桥面高低和走路用的弧线一样：rise ×（1 −（2x ÷ L）²）。"""
+    """长春仙馆北面的桥：一孔石拱桥，桥面当中一座三间的方亭，两边石栏板。桥面高低和走路用的弧线一样：rise ×（1 −（2x ÷ L）²）。"""
     deck = lambda x: rise * (1 - (2 * x / L) ** 2)
     n = 10 if S.far else 28
     xs = np.linspace(-L / 2, L / 2, n + 1)
@@ -301,13 +600,26 @@ def wan_part(S, cells, roofs, steps_=()):
                         strip(S, -U / 2, U / 2, U / 2 - .02, HWAN)
                         p, q = -U / 2 + (INNER if open_l else 0), U / 2 - (INNER if open_r else 0)
                         p, q = p - (INNER if in_l else 0), q + (INNER if in_r else 0)
-                        sash(S, p, q, 0, HWAN - .42, U / 2 - INNER, 'door' if go or (i + k) % 3 == 0 else 'window', look)
+                        full = go or (i + k) % 3 == 0
+                        if go and not S.far:
+                            doorway(S, p, q, HWAN - .42, U / 2 - INNER, look, 1.7)
+                        else:
+                            sash(S, p, q, 0, HWAN - .42, U / 2 - INNER, 'door' if full else 'window', look)
+                        for u, v in ((p, (p + q) / 2 - .85), ((p + q) / 2 + .85, q)) if go else ((p, q),):
+                            S.block((u + v) / 2, U / 2 - INNER, v - u, .24, HWAN)
+                        if not full and not S.far:  # 坎墙朝里的一面
+                            S.box('white', q - p, (HWAN - .42) * .84 * .32, .03, ((p + q) / 2, 0, U / 2 - INNER - .22), color=WALLW, skip='tblrf')
                         S.box('timber', q - p, .42, .06, ((p + q) / 2, HWAN - .42, U / 2 - INNER), color=WOODS['绿'][2], skip='tblrk')
+                        if not S.far:  # 门窗和横披当中那根横木朝里的一面，不补上会漏一道光
+                            high = HWAN - .42
+                            S.box('timber', q - p, .16, .03, ((p + q) / 2, high - min(.62, high * .16) - .05, U / 2 - INNER - .06), color=WOODS['绿'][2], skip='lrf')
             S.box('q-lacquer', U, .05, U, (0, base + HWAN - .06, 0), skip='tlrkf')
-            S.block(0, 0, U - 2 * INNER, U - 2 * INNER, base + HWAN)
+            S.block(0, 0, U, U, base + HWAN + .3, base + HWAN)
+            if not S.far:
+                S.box('white', U, .04, U, (0, base + HWAN - .11, 0), color=0xd9d2c0, skip='tlrkf')
     for x, z, w, turn, kind in roofs:
         with S.at(x * U, base + HWAN + .16, z * U, turn):
-            juan(S, w * U - (.1 if kind == 'xie' else 0), 2 * U, kind, .85, gable='white', gcolor=0xddd8cc, step=.40, rafters=False, **({} if kind == 'xie' else {'run': True}))
+            juan(S, w * U - (.1 if kind == 'xie' else 0), 2 * U, kind, .85, gable='white', gcolor=0xddd8cc, step=.40 if kind == 'xie' else .50, rafters=False, **({} if kind == 'xie' else {'run': True}))
 
 
 def wan_mid(S):
@@ -343,19 +655,26 @@ if __name__ == '__main__':
     M = Marks('sijing-b', '圆明园四十景：大宫门到西南角', 'ming')
     big = lambda w, h=6: ((w * .62, h * .85, w * 1.15), (0, h * .42, 0))
     side = lambda w, h=6: ((w * 1.2, h * .6, w * .5), (0, h * .42, 0))
-    M.add('正大光明殿', lodge, [big(34, 10), ((8, 2.6, 17), (3, 3, 0))], n=7, w=31., d=13., h=5.0, porch=1.9, base=.80, look='红红步')
+    into = lambda d, h=1.7: ((0, h, d), (0, h * .9, 0))  # 站在门口往里看
+    M.add('正大光明殿', lodge, [big(34, 10), into(6.6, 2.6)], n=7, w=31., d=13., h=5.0, porch=1.9, base=.80, look='红红步', room=room_zheng)
+    M.add('勤政亲贤殿', lodge, [big(18, 7), into(4.4, 2.2)], n=5, w=17., d=9.2, h=3.9, porch=1.4, base=.60, look='红红步', room=room_qin)
+    M.add('长春仙馆殿', lodge, [big(18, 7), into(4.2, 2.)], n=5, w=16.5, d=8.4, h=3.7, porch=1.3, base=.50, look='红绿步', room=room_chang)
+    M.add('前垂天贶殿', lodge, [big(18, 6), into(3.8, 1.9)], n=5, w=15.6, d=7.2, h=3.3, top='ying', porch=1.1, base=.42, look='红绿步', room=room_du)
+    M.add('斯文在兹殿', lodge, [big(11, 6), into(3.4, 1.9)], n=3, w=9.6, d=6.4, h=3.2, top='ying', porch=1.0, base=.42, look='红绿步', room=room_si)
     M.add('宫门', gatehouse, [big(22, 8), ((3, 2.2, 13), (0, 2.2, 0))])
     M.add('影壁', screen, big(18, 5))
     M.add('红栏', redrail, ((1.6, 1.8, 5), (0, .5, 0)))
-    M.add('山高水长楼', longlou, [big(36, 10), ((8, 3, 18), (3, 4, 0))], terrace=9.)
+    M.add('山高水长楼', longlou, [big(36, 10), into(5., 2.)], terrace=9., room=room_lou)
     M.add('富春楼', longlou, big(26, 9), n=7, w=23., d=7.6, h1=3.3, h2=2.9, look='绿红步')
     M.add('排房九', lodge, big(28, 6), n=9, w=27., d=5.6, h=3.0, top='ying', porch=.9, base=.36, look='褐褐锦')
-    M.add('亭桥', bridge_pavilion, [big(17, 8), side(17, 8)])
+    M.add('亭桥', bridge_pavilion, [big(20, 8), side(20, 8)], L=20.5, wide=4.6)
     M.add('十字亭', cross_pavilion, [big(13, 9), ((9, 10, 9), (0, 5, 0))])
     M.add('卍字中', wan_mid, ((30, 26, 42), (0, 1, 0)))
     M.add('卍字长臂', wan_long, ((30, 9, 48), (12, 2, 21)))
     M.add('卍字短臂', wan_short, ((-60, 10, 30), (-24, 2, 10)))
+    M.add('万方安和里', room_wan, ((12.25, 2.4, 25.5), (12.25, 1.8, 18)))
     M.add('石碣', stele, ((2, 2, 4.5), (0, .9, 0)))
     if 'join' in args():
         M.only = None
+    M.more = {'names': BOARDS}
     M.save({})
