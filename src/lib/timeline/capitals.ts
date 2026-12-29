@@ -50,6 +50,10 @@ const JOINED: Record<string, Omit<Capital, 'parts'> & { parts: Array<[name: stri
     name: '圆明园', title: '圆明园', within: '北京', show: { part: 0, step: 2 }, parts: [['圆明园', '西洋楼'], ['圆明园四十景', '四十景'], ['长春园', '长春园'], ['绮春园', '绮春园']],
     lead: '清代的皇家园林，不是都城。分成四片来走：长春园北边的西洋楼，石头砌的欧洲样式宫殿和喷泉；圆明园的四十景，一处一处都能走到；长春园，湖岛当中的含经堂、海岳开襟这些；绮春园，约1814年的样子，比前三片晚二三十年。',
   },
+  颐和园: {
+    name: '颐和园', title: '颐和园', within: '北京', show: { part: 0, step: 0 }, parts: [['颐和园', '颐和园']],
+    lead: '清代的皇家园林，不是都城。背靠万寿山，前临昆明湖，前身是乾隆皇帝建的清漪园。这里是约1896到1898年的样子：前山的排云殿、佛香阁能一路登上去，长廊从邀月门走到石丈亭，东边是仁寿殿、玉澜堂、乐寿堂和德和园。',
+  },
 };
 const joinedIn = (city: City) => Object.values(JOINED).find(({ parts }) => parts.some(([name]) => name === city.name));
 /** 每一页一座：七座都城，加上圆明园。 */

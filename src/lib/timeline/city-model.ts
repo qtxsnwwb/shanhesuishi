@@ -133,7 +133,7 @@ export type City = {
     /** 什么季节的样子，不写是春天；写一个就每一步都是，写一串就一步一个（null 是春天）。现在只管柳条的颜色。 */
     season?: 'summer' | Array<'summer' | null>;
     /** 点名胜落在哪、朝哪看：自动挑的地方看不全时写死在这里。坐标是地图上的米。 */
-    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number; /** 往前多少米以内不种树，不写是 13（街景里的米）。 */ clear?: number; /** 看过图定下来的：就站这儿，改规则也不跟着挪。 */ still?: boolean }>;
+    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number; /** 带路要带到离落脚点多近才算到，不写就看这处有多大。山上一层压一层，只走到近旁还差着一层台子。 */ near?: number; /** 往前多少米以内不种树，不写是 13（街景里的米）。 */ clear?: number; /** 看过图定下来的：就站这儿，改规则也不跟着挪。 */ still?: boolean }>;
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
