@@ -9,6 +9,7 @@ import type { Court } from './walk-precinct';
 import { loadQing, makeQingCrowd, restQing, rosy, ROSY, shaven, unshade, type QingSet } from './walk-people-qing';
 import { ghost, slimmer } from './walk-shade';
 import { coat } from './walk-skin';
+import { handAt, reach, TOWARD, type Rowing } from './walk-row';
 
 export type HeroId = 'scholar' | 'ranger' | 'noble' | 'lady' | 'swords' | 'girl';
 /** skin 是脸的肤色，手跟着它走；dye 是衣服染什么颜色；hat 是戴不戴当朝的帽子；qing 是到了清朝的样子（男子一律剃发留辫、戴帽）。 */
@@ -215,7 +216,13 @@ export function makeHero(cast: Cast, late = false) {
     own.push(shorn.cloth, shorn.skin, shorn.strand); wear(dressed.kit.parts.body, cloth); wear(shorn.gear, shorn.cloth); wear(under(unshade(tuck(head.kit.parts.face, dressed.kit.parts.body)), shorn.hat), shorn.skin); if (shorn.lash) wear(shorn.lash, shorn.strand);
   } else { wear(dressed.kit.parts.body, cloth); if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) { const gear = gearOf('hero'); own.push(gear); wear(head.kit.parts.gear, gear); } wear(tuck(head.kit.parts.face, dressed.kit.parts.body), face); wear(hem(head.kit.parts.mane), mane).setAttribute('position', drape(head.kit.parts.mane, dressed.kit.parts.body)); }
   const [neck, arms, fores, thighs, shins] = [bones[2], [bones[3], bones[5]], [bones[4], bones[6]], [bones[7], bones[9]], [bones[8], bones[10]]]; const loose = wide ? .45 : .95; /** 清朝的长衫、旗袍窄，步子、抬脚都小些，不然小腿从后下摆戳出来。 */ const [stride, kick] = cast.qing ? [.66, .16] : [1, 1];
-  const step = (walked: number, pace: number, air = false, wet?: { k: number; go: number; beat: number; low: number }) => {
+  /** 摇橹：先摆好身子，再把两手放到橹把上。胳膊挂在胸上，手的位置要换到胸的坐标里算。 */
+  const scull = (row: Rowing) => {
+    const { beat, effort, low } = row; const push = Math.sin(beat) * effort; body.position.set(push * .035, -.8 * low, 0); const chest = bones[1]; chest.rotation.set(.12 + Math.cos(beat) * .05 * effort + .74 * low, .38 * (1 - low) + push * .12, 0); neck.rotation.set(-.04 - .4 * low, -chest.rotation.y * .8 - TOWARD * .6, 0);
+    thighs[0].rotation.set(-.13, 0, .07); thighs[1].rotation.set(.12, 0, -.07); shins[0].rotation.x = .08; shins[1].rotation.x = .05; const back = chest.quaternion.clone().invert();
+    ([1, -1] as const).forEach((s, i) => { const k = 3 + i * 2; const hand = handAt(s, row).sub(body.position).sub(spots[1]).applyQuaternion(back).add(spots[1]); reach(arms[i], fores[i], spots[k], hand, s, spots[k + 1].clone().sub(spots[k]).normalize(), spots[k].distanceTo(spots[k + 1])); });
+  };
+  const step = (walked: number, pace: number, air = false, wet?: { k: number; go: number; beat: number; low: number }, row?: Rowing) => {
     body.position.set(0, 0, 0); body.rotation.x = 0; bones.forEach((bone) => bone.rotation.set(0, 0, 0)); shorn?.uGait.value.set(walked * 2.1, air || wet ? 0 : Math.min(1.6, pace));
     if (air) { thighs[0].rotation.x = -.42; thighs[1].rotation.x = .16; shins[0].rotation.x = .5; shins[1].rotation.x = .3; arms.forEach((arm, i) => { arm.rotation.set(wide ? -.12 : -.4, 0, (i ? -1 : 1) * (wide ? .22 : .5)); fores[i].rotation.x = wide ? -.05 : -.5; }); body.rotation.x = .06; }
     else {
@@ -224,7 +231,7 @@ export function makeHero(cast: Cast, late = false) {
       if (wide) fores.forEach((fore, i) => { fore.rotation.y = (i ? 1 : -1) * FOLD * (1 - go); }); // 宽袖站着时两手拢在身前
       bones[1].rotation.y = Math.sin(beat) * .07 * go; bones[0].rotation.y = -Math.sin(beat) * .05 * go; neck.rotation.y = -Math.sin(beat) * .05 * go; body.position.y = (Math.abs(Math.cos(beat)) - .5) * .034 * go; body.rotation.x = .03 * go + .07 * run;
     }
-    if (!wet) return;
+    if (row) { scull(row); return; } if (!wet) return;
     // 不动时直着身子踩水，只露肩膀和头；往前游时放平身子，两臂往前伸、往两边划。
     const { k, go, beat, low } = wet; const lean = mix(.1, 1.3, go); const pull = (1 - Math.cos(beat)) / 2; body.rotation.x = mix(body.rotation.x, lean, k); body.position.y = mix(body.position.y, mix(-1.2, -.25, go) + Math.sin(beat) * mix(.025, .04, go) - low, k); body.position.z = -.8 * go * k; neck.rotation.x = -lean * .62 * k;
     arms.forEach((arm, i) => { const s = i ? -1 : 1; arm.rotation.x = mix(arm.rotation.x, mix(-.55, 0, go), k); arm.rotation.z = mix(0, s * mix(1.05 + Math.sin(beat) * .3, mix(2.6, 1, pull), go), k); fores[i].rotation.x = mix(fores[i].rotation.x, 0, k); });

@@ -10,7 +10,7 @@ import CityAfter from '../../components/CityAfter.astro';
 import '../../styles/event-page.css';
 import '../../styles/city.css';
 import '../../styles/city-walk.css';
-import { SITES, capitalPath, KIND_LABEL, moveSvg, partSpan, stepCount, stepsBefore, type Capital, type City, type CityKind } from '../../lib/timeline/cities';
+import { CAPITALS, SITES, capitalPath, gardensOf, walkPath, KIND_LABEL, moveSvg, partSpan, stepCount, stepsBefore, type Capital, type City, type CityKind } from '../../lib/timeline/cities';
 import { eventPagePath } from '../../lib/timeline/event-link';
 import { hasPlacePage, placeIndex, placePagePath } from '../../lib/timeline/place-page';
 import { cityForPlace, riverPagePath } from '../../lib/timeline/rivers';
@@ -47,14 +47,14 @@ const enterWord = real ? '走进园里' : '走进城里';
 ---
 
 <BaseLayout title={`${capital.title} · 都城布局 · 山河岁时`} description={`${capital.title}：${capital.lead}`}>
-  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '都城布局', href: '/c/' }, { name: capital.title }]} />
+  <SiteBar width="list" crumbs={[{ name: '目录', href: '/catalog/' }, { name: '都城布局', href: '/c/' }, ...(capital.within ? [{ name: capital.within, href: capitalPath(capital.within) }] : []), { name: capital.title }]} />
   <article class="ep cp" data-city={capital.name}>
     <header class="ep-head">
       <h1>{capital.title}</h1>
       <p class="ep-lead">{capital.lead}</p>
     </header>
     <nav class="cp-pick" aria-label="换一座城">
-      {SITES.map((other) => <a href={capitalPath(other.name)} aria-current={other === capital ? 'page' : undefined}>{other.name}</a>)}
+      {CAPITALS.map((other) => <a href={capitalPath(other.name)} aria-current={other === capital ? 'page' : other.name === capital.within ? 'true' : undefined}>{other.name}</a>)}
     </nav>
 
     <CapitalLine capital={capital} />
@@ -131,6 +131,14 @@ const enterWord = real ? '走进园里' : '走进城里';
         </div>
       </section>
     )}
+
+    {gardensOf(capital.name).map((garden) => (
+      <section class="ep-section" id="garden">
+        <h2>走进{garden.name}<span>不在城里，在{capital.name}城外西北</span></h2>
+        <p>{garden.lead}</p>
+        <p class="cp-doors"><a class="cp-enter" href={walkPath(garden)}>走进{garden.name}</a><a href={capitalPath(garden.name)}>看{garden.name}的平面图和来历</a></p>
+      </section>
+    ))}
 
     <section class="ep-section">
       <h2>图上的地方<span>点名字，回到图上看它在哪</span></h2>

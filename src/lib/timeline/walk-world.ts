@@ -34,7 +34,7 @@ import { gardenRock } from './walk-rock';
 import { jinmingBank } from './walk-jinming';
 import { avenueHalf, Blocks, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
 
-export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string; /** 石梁石柱的低平桥（walk-beam-bridge.ts）。 */ beam?: boolean };
+export type Bridge = { x: number; z: number; turn: number; length: number; wide: number; rise: number; name?: string; /** 石梁石柱的低平桥（walk-beam-bridge.ts）。 */ beam?: boolean; /** 桥底下的木桩或桥墩：顺着桥身离桥心多远、半厚多少，船要从中间的桥洞走。 */ piers?: { off: number; half: number } };
 /** 借这套程序搭一段街，再接上自己做的地方（虹桥）：put 在动工前把那边的东西摆好，返回那边的地面情况。 */
 export type Guest = (tools: { blocks: Blocks; group: THREE.Group; paints: Record<Paint, THREE.Material>; plot: (x: number, z: number) => Chunk; fronts: WalkWorld['fronts']; lamps: WalkWorld['lamps']; posts: WalkWorld['posts'] }) => { box: [number, number, number, number]; bare: Point[][]; rivers: Array<{ line: Point[]; half: number }>; /** 可以零散长树、种菜、盖村舍的地方。 */ wild: Point[][]; /** 草房和庄稼地。 */ cottages: Array<[x: number, z: number, w: number, d: number, turn: number]>; fields: Array<[x: number, z: number, w: number, d: number]>; /** 这里已经占了。 */ keep: (x: number, z: number, r: number) => boolean; /** 花木自己排好了，占了的地方不再零散种灌木。 */ tidy?: boolean };
 export type WalkWorld = { /** 有名字的店。 */ signs?: Signed[]; /** 大街行道树的位置，找站处时好让开树冠。 */ crowns?: Point[];
@@ -63,7 +63,7 @@ export type WalkWorld = { /** 有名字的店。 */ signs?: Signed[]; /** 大街
   posts: Array<[number, number, number]>;
   /** 夜里挂灯的地方。 */
   lamps: Array<[number, number, number, /** 1 是店铺和人家的灯，夜禁时不点；0 是城门的灯。 */ number]>; /** 点的是火把和油灯，不是灯笼。 */ flames: boolean;
-  streams: Array<{ line: Point[]; half: number }>; lakes: Point[][];
+  streams: Array<{ line: Point[]; half: number }>; lakes: Point[][]; /** 不在 streams 里、也能划船的河（虹桥那条汴河，水面比岸低）。 */ quays?: WalkWorld['streams'];
   /** 是不是在城里。 */
   inside: (x: number, z: number) => boolean;
   /** 这一点是什么地方：宫里、寺庙、集市、坊里……街上是 null。 */
@@ -645,7 +645,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   bridges.forEach((bridge) => {
     const mine = marks.filter((mark) => bridge.name && mark.bridge === bridge.name); if (mine.length) { mine.forEach((mark) => stand(mark, bridge.x, bridge.z, bridge.turn)); return; }
     if (bridge.beam) { const own = fresh(); beamBridge(own, place(bridge.x, 0, bridge.z, bridge.turn), bridge, bits); finish(own); return; }
-    const chunk = fresh(); const n = 14; const at = place(bridge.x, 0, bridge.z, bridge.turn); const wood = (open && bridge.name !== '高梁桥') || city.name === '建康' ? 'dark' : 'stone';
+    const chunk = fresh(); const n = 14; const at = place(bridge.x, 0, bridge.z, bridge.turn); const wood = (open && bridge.name !== '高梁桥') || city.name === '建康' ? 'dark' : 'stone'; { const off = Math.max(1.8, (bridge.length - 7) * .2); if (deck(bridge, off) - (wood === 'dark' ? .42 : .38) >= .7) bridge.piers = { off, half: wood === 'dark' ? .2 : .57 }; }
     for (let i = 0; i < n; i += 1) { const [p, q] = [-bridge.length / 2 + (bridge.length * i) / n, -bridge.length / 2 + (bridge.length * (i + 1)) / n]; const [hp, hq] = [deck(bridge, p), deck(bridge, q)]; const tilt = new THREE.Matrix4().makeRotationZ(Math.atan2(hq - hp, q - p)); const seat = new THREE.Matrix4().multiplyMatrices(at, new THREE.Matrix4().makeTranslation((p + q) / 2, (hp + hq) / 2, 0)).multiply(tilt); const long = Math.hypot(q - p, hq - hp) + .06; chunk.weld(wood, boxOf(long, .4, bridge.wide, 4).translate(0, -.4, 0), seat); for (const s of [1, -1]) { chunk.weld('wood', boxOf(long, built ? .1 : .14, built ? .1 : .14).translate(0, built ? .88 : .95, (s * bridge.wide) / 2), seat); if (!built) chunk.weld('wood', boxOf(.16, 1.05, .16).translate(0, 0, (s * bridge.wide) / 2), seat); else if (i % 2 === 0) chunk.weld('wood', boxOf(.12, 1.05, .12), new THREE.Matrix4().multiplyMatrices(at, place(p, hp, (s * bridge.wide) / 2))); } }
     if (built) for (const s of [1, -1]) { // 桥底下：木桥是一排排木桩加横木，石桥是桥墩，迎水背水两头做成尖的
       const l = s * Math.max(1.8, (bridge.length - 7) * .2); const top = deck(bridge, l) - (wood === 'dark' ? .42 : .38); if (top < .7) continue; const kit = (name: string, matrix: THREE.Matrix4) => bits(name).forEach(({ paint, shape }) => chunk.weld(paint, shape, new THREE.Matrix4().multiplyMatrices(at, matrix)));
