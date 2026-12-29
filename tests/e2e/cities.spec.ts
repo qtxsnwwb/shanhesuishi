@@ -269,7 +269,7 @@ test.describe('都城布局', () => {
     await expect(page.locator('#garden').getByRole('link', { name: '走进圆明园', exact: true })).toHaveAttribute('href', /\/c\/圆明园\/#walk-\d+$/);
     await page.locator('#garden').getByRole('link', { name: '看圆明园的平面图和来历' }).click();
     await expect.poll(() => decodeURIComponent(page.url())).toContain('/c/圆明园/'); await expect(pick.getByRole('link', { name: '北京' })).toHaveAttribute('aria-current', 'true');
-    await expect(page.getByRole('button', { name: '走进园里' })).toBeVisible(); await expect(page.locator('[data-site-bar]').getByRole('link', { name: '北京', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '走进园里' })).toBeVisible(); await expect(page.getByRole('navigation', { name: '当前位置' }).getByRole('link', { name: '北京', exact: true })).toBeVisible();
   });
 
   test('旧网址带着步数、位置跳到新页；汉长安、汉魏洛阳的步数不变', async ({ page }) => {

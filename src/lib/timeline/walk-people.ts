@@ -8,7 +8,7 @@ import { loadKit, type Kit } from './walk-kit';
 import type { Court } from './walk-precinct';
 import { loadQing, makeQingCrowd, restQing, shaven, unshade, type QingSet } from './walk-people-qing';
 import { ghost } from './walk-shade';
-import { coat } from './walk-skin';
+import { coat } from './walk-skin';
 import { handAt, reach, TOWARD, type Rowing } from './walk-row';
 
 export type HeroId = 'scholar' | 'ranger' | 'noble' | 'lady' | 'swords' | 'girl';

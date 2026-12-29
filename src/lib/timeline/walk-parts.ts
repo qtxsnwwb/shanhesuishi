@@ -8,7 +8,7 @@ import type { CityZone, Dress } from './city-model';
 import { detailAll, hasBuild, houseDetail, parts as bits, roofDetail, upClose, type Draw } from './walk-build';
 import { hasProps, setProp, setTree } from './walk-props';
 import { JADE, TITLE, titlePlane, VERDANT } from './walk-coats';
-import { PASS, type Blocks, type Door, type GateKind } from './walk-space';
+import { PASS, type Blocks, type Door, type GateKind } from './walk-space';
 import { handAt, reach, type Rowing } from './walk-row';
 
 export const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
