@@ -2,11 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
-import { isLive, walkLook, walkStart, zoneRing, type City, type Point } from '../../src/lib/timeline/city-model';
+import { isLive, isSummer, walkLook, walkStart, zoneRing, type City, type Point } from '../../src/lib/timeline/city-model';
 import { calledAt, facingOf } from '../../src/lib/timeline/walk-called';
 import { loadBuild } from '../../src/lib/timeline/walk-build';
 import { buildGongwangfu, GONGWANGFU, isGongwangfu } from '../../src/lib/timeline/walk-gongwangfu';
 import { buildHongqiao, FIRST, HONGQIAO, loadHongqiao } from '../../src/lib/timeline/walk-hongqiao';
+import { SUMMER } from '../../src/lib/timeline/walk-leaf';
 import { loadMarks, useMarks } from '../../src/lib/timeline/walk-marks';
 import { eraOf } from '../../src/lib/timeline/walk-parts';
 import { loadProps } from '../../src/lib/timeline/walk-props';
@@ -64,7 +65,7 @@ describe('名胜和起点的落脚点', () => {
   it.each(cities.map((city) => [city.name, city] as const))('%s', async (name, city) => {
     const wrong: string[] = []; const named: string[] = []; const swept = [0, 0, 0, 0];
     for (const step of stepsOf(city)) {
-      const world = await build(city, step); const poles = polesOf(world); const first = name === HONGQIAO.name; const start: Point = first ? [FIRST.x, FIRST.z] : toWalk(walkStart(city, step)); const look = first ? (FIRST.yaw * Math.PI) / 180 : walkLook(city, step);
+      const world = await build(city, step); expect(SUMMER.value, '柳条的季节跟着城和年代换').toBe(isSummer(city, step) ? 1 : 0); const poles = polesOf(world); const first = name === HONGQIAO.name; const start: Point = first ? [FIRST.x, FIRST.z] : toWalk(walkStart(city, step)); const look = first ? (FIRST.yaw * Math.PI) / 180 : walkLook(city, step);
       const spots = [{ name: '起点', stand: start, face: [start[0] + Math.sin(look) * 20, start[1] + Math.cos(look) * 20] as Point, high: 6, tip: undefined as number | undefined }, ...sightsOf(city, step, world)];
       for (const spot of spots) {
         const list = faults(world, nearby(world, poles, spot.stand), spot); if (spot.name === '起点' && !onPath(world, spot.stand)) list.push({ what: `起点不在路上，最近的路在 ${roadNear(world, spot.stand)}`, bad: 1 }); const sum = list.reduce((all, { bad }) => all + bad, 0);

@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, cityIndex, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
+import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, cityIndex, isSummer, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
+import { GONGWANGFU } from '../../src/lib/timeline/walk-gongwangfu';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 
 describe('都城布局数据', () => {
@@ -14,6 +15,11 @@ describe('都城布局数据', () => {
     });
   });
   it('每座城都有封面图', () => { CITIES.forEach((city) => expect(existsSync(resolve(`public${walkCover(city)}`)), city.name).toBe(true)); });
+  it('季节：北京 1790、1898 年和恭王府、圆明园是夏天，别的都是春天', () => {
+    const summer = CITIES.flatMap((city) => Array.from({ length: city.steps.length }, (_, step) => (isSummer(city, step) ? `${city.name}${step}` : '')).filter(Boolean));
+    expect(summer.filter((one) => !one.startsWith('圆明园'))).toEqual(['北京4', '北京5']); expect(isSummer(GONGWANGFU, 0)).toBe(true);
+    const garden = CITIES.find((city) => city.name === '圆明园'); if (garden) expect(isSummer(garden, 0)).toBe(true);
+  });
   it('顺序不重复', () => { expect(new Set(CITIES.map((city) => city.order)).size).toBe(CITIES.length); });
   it('隋唐长安：按尺寸算出的面积约 84 平方公里，坊数在 108 上下', () => {
     const city = CITIES.find((item) => item.name === '隋唐长安')!;

@@ -4,7 +4,7 @@ import { STREET } from './walk-skin';
 import { courtsOf } from './walk-courts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { isLive, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type Mark, type PalacePlan, type Point } from './city-model';
+import { isLive, isSummer, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type Mark, type PalacePlan, type Point } from './city-model';
 import { makeRooms, type House, type Rooms, type Site } from './walk-rooms';
 import { leaning, hideSlot, hue, skipTree, massed, bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, flight, plinth, roofBlock, tentBlock, trimHouse, wedge, flatQuad } from './walk-parts';
 import { detail, hasBuild, makeDetails, parts as bits, useBuild, type Build } from './walk-build';
@@ -97,7 +97,7 @@ const pick = <T>(value: T | T[] | undefined, step: number, or: T): T => (Array.i
 const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
 export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest): WalkWorld {
-  SUMMER.value = city.walk?.season === 'summer' ? 1 : 0; // 数据里写了夏天的，柳条是绿的；没写的照旧是春天的嫩黄绿
+  SUMMER.value = isSummer(city, step) ? 1 : 0; // 数据里写了夏天的，柳条是绿的；没写的照旧是春天的嫩黄绿
   const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null, era); useBuild(rich?.build ?? null); const built = hasBuild(); const fresh = () => new Chunk(era); const open = openStreets(city, step);
   const group = new THREE.Group(); const blocks = new Blocks(); const crowns: Point[] = []; const runs = wallRuns(city, step); const random = seeded(977);
   const worn: THREE.Material[] = []; const lofty = climbsOf(city, step).length > 0; const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number; fades: Fade[] }> = [];

@@ -122,8 +122,8 @@ export type City = {
     marks?: Mark[];
     /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
     climbs?: Climb[];
-    /** 什么季节的样子，不写是春天。现在只管柳条的颜色。 */
-    season?: 'summer';
+    /** 什么季节的样子，不写是春天；写一个就每一步都是，写一串就一步一个（null 是春天）。现在只管柳条的颜色。 */
+    season?: 'summer' | Array<'summer' | null>;
     /** 点名胜落在哪、朝哪看：自动挑的地方看不全时写死在这里。坐标是地图上的米。 */
     views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number; /** 往前多少米以内不种树，不写是 13（街景里的米）。 */ clear?: number }>;
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
@@ -230,3 +230,6 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   if (/[“”]/.test(JSON.stringify(city))) bad.push('引号用「」');
   return bad;
 }
+
+/** 这一步是不是夏天。 */
+export const isSummer = (city: City, step: number) => { const season = city.walk?.season; return (Array.isArray(season) ? season[step] : season) === 'summer'; };
