@@ -19,14 +19,17 @@ const LANES = { name: '街巷人家', kind: '居民区', text: '王府四周的�
 export const stillAsked = (asked: Asked, me: { x: number; z: number }) => (asked && Math.hypot(asked.x - me.x, asked.z - me.z) < 5 ? asked.sight : null);
 
 /** 这些是一大片地方，不是一座房子：正对着的墙落在里头，也不拿来当房子的名字。 */
-const WIDE = new Set([KIND_LABEL.market, KIND_LABEL.ward, KIND_LABEL.water, KIND_LABEL.hill, KIND_LABEL.garden, '大街', '桥']); const SEE = 45;
+const WIDE = new Set([KIND_LABEL.market, KIND_LABEL.ward, KIND_LABEL.water, KIND_LABEL.hill, KIND_LABEL.garden, '大街', '桥']); const SEE = 45; /** 整片的宫院、坛庙：里头有名有姓的那座殿排在前面。 */ const YARD = new Set<string>(Object.values(KIND_LABEL));
 const turned = (way: number, yaw: number) => Math.abs(Math.atan2(Math.sin(way - yaw), Math.cos(way - yaw)));
 
 /** 画面正中先碰到的是哪一座：顺着看的方向一步步探，碰到房子、墙、石头，就问它归谁。没碰到、碰到没名字的，返回空。 */
 export function facingOf(list: Sight[], blocks: Pick<WalkWorld['blocks'], 'hits'>, { x, z, foot, yaw }: Me): Sight | undefined {
   if (yaw === undefined) return undefined; const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+  /** 门洞、亭子是空的，视线会穿过去：正中顺路经过的也算。 */
+  const near = (item: Sight, d: number) => { const [ax, az] = [item.at[0] - x, item.at[1] - z]; const along = ax * s + az * c; return !YARD.has(item.kind) && !WIDE.has(item.kind) && along > 3 && along < d && Math.abs(ax * c - az * s) < 3 ? along : Infinity; };
+  const through = (d: number) => list.map((item) => ({ item, far: near(item, d) })).filter(({ far }) => far < Infinity).sort((p, q) => p.far - q.far)[0]?.item;
   for (let d = 1.5; d < SEE; d += .5) { const [px, pz] = [x + s * d, z + c * d]; if (!blocks.hits(px, foot + 2.6, pz, .05)) continue; /* 两人高：越过栏杆、石凳、矮墙 */
-    const gap = (item: Sight) => Math.hypot(item.at[0] - px, item.at[1] - pz); return list.filter((item) => !WIDE.has(item.kind) && gap(item) < 40 && item.away(px, pz) <= 0 && turned(Math.atan2(item.at[0] - x, item.at[1] - z), yaw) < 1.05).sort((p, q) => gap(p) - gap(q))[0]; }
+    const gap = (item: Sight) => Math.hypot(item.at[0] - px, item.at[1] - pz); return through(d) ?? list.filter((item) => !WIDE.has(item.kind) && gap(item) < 40 && item.away(px, pz) <= 0 && turned(Math.atan2(item.at[0] - x, item.at[1] - z), yaw) < 1.05).sort((p, q) => Number(YARD.has(p.kind)) - Number(YARD.has(q.kind)) || gap(p) - gap(q))[0]; }
   return undefined;
 }
 
@@ -34,8 +37,8 @@ export function facingOf(list: Sight[], blocks: Pick<WalkWorld['blocks'], 'hits'
 export function frontOf(list: Sight[], me: Me, all: boolean, blocks?: Pick<WalkWorld['blocks'], 'hits'>) {
   const { x, z, yaw } = me; const gap = (item: Sight, p: 'stand' | 'at' | 'face') => Math.hypot(item[p][0] - x, item[p][1] - z); const here = list.filter((item) => (item.exact || all || gap(item, 'stand') < 3.2) && item.away(x, z) <= 0); /* 桥没有写死站位，站到桥头也要写桥名，别写河名 */
   const off = (item: Sight, p: 'face' | 'at') => (yaw === undefined || gap(item, p) < 2 ? 0 : turned(Math.atan2(item[p][0] - x, item[p][1] - z), yaw));
-  const mine = here.filter((item) => gap(item, 'stand') < 3.2 && off(item, 'face') < .6).sort((p, q) => gap(p, 'stand') - gap(q, 'stand') || gap(p, 'at') - gap(q, 'at'))[0]; if (mine) return mine;
-  const seen = blocks && facingOf(list, blocks, me); if (seen) return seen;
+  const seen = blocks && facingOf(list, blocks, me); const mine = here.filter((item) => gap(item, 'stand') < 3.2 && off(item, 'face') < .6 && (!seen || gap(item, 'face') > 2)).sort((p, q) => gap(p, 'stand') - gap(q, 'stand') || gap(p, 'at') - gap(q, 'at'))[0]; if (mine && !(seen && YARD.has(mine.kind) && !YARD.has(seen.kind))) return mine; /* 站在国子监的看点上看着辟雍，写辟雍 */
+  if (seen) return seen;
   return here.filter((item) => WIDE.has(item.kind) || off(item, 'at') < 1.4).sort((p, q) => gap(p, 'at') - gap(q, 'at'))[0];
 }
 
