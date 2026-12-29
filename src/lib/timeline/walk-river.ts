@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { BAKE } from './walk-bake';
 import { AIR, asScreen, coat, drawRaw, type Skins } from './walk-skin';
+import { REHEARSAL } from './walk-warm';
 
 /** 算过光的地方才写进去的几句：桥洞里、船边上的水面映不到整片天，也照不到整片天光。 */
 const lit = (words: string) => (BAKE.on ? words : '');
@@ -97,7 +98,7 @@ export const riverPaint = (skins: Skins, lake = false) => coat(new THREE.MeshSta
 export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, level: number, size = 384, /** 补画前后各叫一次：先把远处的收起来，画完再放出来。 */ around: (start: boolean) => void = () => {}) {
   const tall = Math.round(size * .8); const target = asScreen(new THREE.WebGLRenderTarget(size * 4, tall, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size * 4, tall, THREE.FloatType) })); target.scissorTest = true;
   const eye = new THREE.PerspectiveCamera(); const [plane, clip, corner, UP, ahead, seat] = [new THREE.Plane(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Vector3()];
-  const whole = new THREE.Matrix4(); let rest = -1; /* 哪一面还差右半边 */ const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; const taken = WAYS.map(() => ({ at: new THREE.Vector3(1e6, 0, 0), when: -1e9 })); let last = -1e9; let on = false; let spent = 4; /* 画半面，处理器大约花几毫秒 */ const light = new THREE.Color(); /* 存图那会儿的天光 */
+  const whole = new THREE.Matrix4(); let rest = -1; /* 哪一面还差右半边 */ const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; const taken = WAYS.map(() => ({ at: new THREE.Vector3(1e6, 0, 0), when: -1e9 })); let last = -1e9; let on = false; let acts = REHEARSAL.done; let spent = 4; /* 画半面，处理器大约花几毫秒 */ const light = new THREE.Color(); /* 存图那会儿的天光 */
   const off = () => { on = false; rest = -1; if (WATER.uMirrorOn.value === 2) WATER.uMirrorOn.value = 0; };
   /** 一面分左右两半，隔一帧画一半，免得卡那一下。half1：0 左半，1 右半。 */
   const paint = (f: number, half1: number, hidden: THREE.Object3D[]) => { const stars = scene.getObjectByName('stars'); const hide = [...hidden, ...(stars ? [stars] : []), ...scene.getObjectsByProperty('name', 'halo')]; /* 星星放大了会在水上拖出一长条白点；灯笼外头那圈光晕映下去，水上会烧成一大片 */
@@ -112,6 +113,7 @@ export function makeGlance(renderer: THREE.WebGLRenderer, scene: THREE.Scene, le
     on: () => on, off,
     /** 每帧叫一次；真要补画时才花工夫，返回画了没有。hide 是倒影里不用画的（草、水花）。 */
     look: (camera: THREE.PerspectiveCamera, now: number, hide: THREE.Object3D[], fresh = false): boolean => {
+      if (acts !== REHEARSAL.done) { acts = REHEARSAL.done; off(); taken.forEach((one) => { one.when = -1e9; }); } /* 空演时存的倒影是一张白纸，重来 */
       if (!light.equals(AIR.uSunTint.value)) { light.copy(AIR.uSunTint.value); taken.forEach((one) => { one.when = -1e9; }); rest = -1; } /* 换了时辰，旧倒影作废 */ camera.updateMatrixWorld(); const { x, y, z } = camera.position; seat.set(x, Math.min(level - .3, 2 * level - y), z); WATER.uPanoEye.value.copy(seat); if (rest >= 0) { paint(rest, 1, hide); rest = -1; return true; } camera.getWorldDirection(ahead); const yaw = Math.atan2(ahead.x, ahead.z); const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + .06;
       let [best, worst] = [-1, 0]; let missing = 0; WAYS.forEach(([dx, dz], f) => { const gap = Math.abs(Math.atan2(Math.sin(yaw - Math.atan2(dx, dz)), Math.cos(yaw - Math.atan2(dx, dz)))); if (gap > half + Math.PI / 4) return; const one = taken[f]; const age = now - one.when; const moved = one.at.distanceTo(seat); const never = moved > 12 || age > 20000; if (never) missing += 1; const want = (never ? 100 : 0) + moved * .125 + age / 3400; if (want > worst) { worst = want; best = f; } });
       const due = fresh || missing > 0 ? 0 : (620 + spent * 70) * (taken[best < 0 ? 0 : best].at.distanceTo(seat) < .5 ? 2.5 : 1); /* 站着不动，只是柳条和船在动，少补几回 */ if (best < 0 || worst < .5 || now - last < due) return false; do { const known = now - taken[best].when < 20000 && taken[best].at.distanceTo(seat) < 12; taken[best].at.copy(seat); paint(best, 0, hide); if (on && known && !fresh) rest = best; else paint(best, 1, hide); taken[best].when = now; last = now; missing -= 1; best = -1; if (missing > 0 && !on) WAYS.forEach(([dx, dz], f) => { const gap = Math.abs(Math.atan2(Math.sin(yaw - Math.atan2(dx, dz)), Math.cos(yaw - Math.atan2(dx, dz)))); if (gap <= half + Math.PI / 4 && now - taken[f].when > 20000) best = f; }); } while (best >= 0);

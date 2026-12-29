@@ -19,8 +19,8 @@ const compile = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THRE
 };
 /** 空演一遍：照常走完每一步，只是到了真要画的那一下不画，记下用的是哪种画法、画到哪里。影子、倒影、草、远树、脚下的影子各有各的画法，光看场景里有什么是数不全的。 */
 type Shot = { object: THREE.Object3D; material: THREE.Material; side: THREE.Side; scene: THREE.Scene | null; camera: THREE.Camera; target: THREE.WebGLRenderTarget | null; tone: THREE.ToneMapping };
-/** 正在空演：只画一次的东西（远树的贴片）这时候画了不算数，正式画时要再来。 */
-export const REHEARSAL = { on: false };
+/** 正在空演：只画一次、存着用的东西（远树的贴片、水里的倒影）这时候画了不算数，正式画时要再来。done 是演完过几回。 */
+export const REHEARSAL = { on: false, done: 0 };
 export function rehearse(renderer: THREE.WebGLRenderer) {
   const real = renderer.renderBufferDirect; const seen = new Set<string>(); let fresh: Shot[] = []; const all: THREE.Object3D[] = []; REHEARSAL.on = true;
   renderer.renderBufferDirect = ((camera: THREE.Camera, scene: THREE.Scene | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: Drawn) => {
@@ -35,7 +35,7 @@ export function rehearse(renderer: THREE.WebGLRenderer) {
       fresh = []; renderer.setRenderTarget(back); renderer.toneMapping = tone;
     },
     /** 演完了，往后真画；返回用到的都有哪些。 */
-    stop: () => { renderer.renderBufferDirect = real; REHEARSAL.on = false; return all; },
+    stop: () => { renderer.renderBufferDirect = real; REHEARSAL.on = false; REHEARSAL.done += 1; return all; },
   };
 }
 async function settle(renderer: THREE.WebGLRenderer, alive: () => boolean, until: number, step: number, tell?: (done: number) => void) {
