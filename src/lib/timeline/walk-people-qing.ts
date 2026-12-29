@@ -40,7 +40,7 @@ export const LOOKS: Record<QingRole, Look> = {
   // 顶子：一二品珊瑚、三品蓝宝石、四品青金石。补子：文一品仙鹤、二品锦鸡，武二品狮、四品虎。
   civil: { body: 'gua', silk: true, heads: MEN, gear: ['liang', 'chao'], scalp: 'shave', main: [0x33507e, 0x6a3a2c, 0x2c4468], second: [CORAL, CORAL, CORAL], deco: [0, 1, 0], swing: .35 },
   military: { body: 'gua', silk: true, heads: ['guard', 'ranger'], gear: ['liang', 'chao', 'ling'], scalp: 'shave', main: [0x2c4468, 0x33507e], second: [CORAL, LAPIS], deco: [2, 3], swing: .4 },
-  missionary: { body: 'gua', silk: true, heads: ['elder'], gear: ['liang'], scalp: 'shave', main: [0x3a4a66], second: [0x2a4a9a], hair: 0x9a5c34, swing: .35 },
+  missionary: { body: 'gua', silk: true, heads: ['elder'], gear: ['liang'], scalp: 'shave', main: [0x3a4a66], second: [0x2a4a9a], hair: 0x9c978e, swing: .35 },
   eunuch: { body: 'pao', silk: true, heads: ['scholar', 'noble'], gear: ['liang'], scalp: 'shave', main: [0x3f5674, 0x5a6470, 0x54404e, 0x3f5674], second: [0xa87a34], swing: .25 },
   guard: { body: 'ma', silk: true, heads: ['guard', 'ranger'], gear: ['liang', 'ling', 'dao'], scalp: 'shave', main: [0x3a5478, 0x4a5a6a], second: [0x2a3450], swing: .3 },
   yellow: { body: 'ma', silk: true, heads: ['ranger', 'guard'], gear: ['liang', 'ling', 'dao'], scalp: 'shave', main: [0x33507e], second: [0xd9a628], swing: .3 },
@@ -162,6 +162,8 @@ const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh, uLocks;
       if (x > .050 && back > .024 && up > -.085) c = mix(uFlesh * vec3(.90, .87, .85), c, max(smoothstep(.30, .55, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33))), smoothstep(-.006, 0.0, in_)));
       return mix(c, hair, smoothstep(-.002, .005, in_)); }
     if ((up > -.034 && back > .012) || (up > -.075 && back > .040)) c = mix(uFlesh * vec3(.86, .85, .84) * (.92 + .14 * speck(vRest * 2600.0)), c, smoothstep(.34, .62, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))); // 鬓角、耳朵上边、耳垂后头原来画着的头发
+    float side = smoothstep(.050, .058, x) * smoothstep(-.052, -.036, up) * smoothstep(.060, .052, vRest.z); c = mix(c, mix(uFlesh * vec3(.86, .85, .84) * (.94 + .10 * speck(vRest * 2600.0)), c, smoothstep(.74, .98, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)))), side); // 太阳穴上剩的几绺，一条条发灰
+    float ash = smoothstep(.62, .40, (c.r - c.b) / max(c.r, .02)) * smoothstep(.044, .056, x) * smoothstep(-.075, -.055, up) * smoothstep(.070, .058, vRest.z); c = mix(c, uFlesh * clamp(dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)), .55, .95), ash); // 老人脸上原来画的白鬓角，剃了就换成肤色，耳朵也不发青
     c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
     if (uScalp > 2.5) return c; // 僧人光头
     // 前半边和鬓角剃光，后半边留发：上头从两耳之间分开，两侧到耳后，下头到后颈，都拢向辫根。边上一绺长一绺短，不是一刀切
@@ -234,8 +236,12 @@ export function easeSkirt(shape: THREE.BufferGeometry): THREE.BufferGeometry {
 const HAT_UP = new THREE.Matrix4().makeTranslation(0, 1.585, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(new THREE.Matrix4().makeTranslation(0, -1.585, 0));
 const MALE_HATS = ['liang', 'teng', 'ling', 'guapi', 'maotou', 'bianmao', 'kui', 'lamahat'];
 /** 额头正中是什么颜色：头皮、手都照它来，换了新脸也跟着变。 */
+export const FAIR = ['girl', 'lady', 'swords'];
 const fleshes = new WeakMap<Figure, THREE.Color>();
-function fleshOf(head: Figure): THREE.Color {
+/** 街上女子的脸原来画得太白，站在日头底下像瓷的：压到和书生差不多的浅肤色，带点血色。返回贴图上要乘的颜色；手跟着脸走。 */
+export const ROSY = new THREE.Color(0xdfad8e);
+export function rosy(head: Figure): THREE.Color { const c = fleshOf(head); return new THREE.Color(Math.min(1, ROSY.r / c.r), Math.min(1, ROSY.g / c.g), Math.min(1, ROSY.b / c.b)); }
+export function fleshOf(head: Figure): THREE.Color {
   if (!fleshes.has(head)) { const { kit, map } = head; const shape = kit.parts['face~mid']; const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')]; let [best, far] = [0, 9]; for (let i = 0; i < at.count; i += 1) { const d = Math.hypot(at.getX(i) - .018, at.getY(i) - 1.636, at.getZ(i) - .085); if (d < far) { far = d; best = i; } }
     const color = new THREE.Color(.62, .42, .30); const image = map.image as HTMLImageElement; const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); if (pen && image?.width) { pen.drawImage(image, Math.floor(uv.getX(best) * image.width) - 2, Math.floor((map.flipY ? 1 - uv.getY(best) : uv.getY(best)) * image.height) - 2, 5, 5, 0, 0, 1, 1); const [r, g, b] = pen.getImageData(0, 0, 1, 1).data; color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); } fleshes.set(head, color); }
   return fleshes.get(head)!;
@@ -289,7 +295,8 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
   const HAND = new THREE.Color(0xc6946c); const SCALPS = { shave: 1, comb: 2, bald: 3 };
   const facePool = (name: string, scalp: Look['scalp'], tint = 0x3a322c, /** 穿以前各朝的衣服：照那件的领子收脖子。 */ like = '') => pool(`face|${name}|${scalp}|${tint}|${like}`, () => {
     const head = set.heads[name]; const neck = (far: string) => { const from = like ? keep(tuck(head.kit.parts[`face${far}`], set.bodies[like].kit.parts.body)) : head.kit.parts[`face${far}`]; return scalp === 'comb' ? from : keep(unshade(from)); }; const extra = { head: HEAD, vertex: VERTEX, tone: true }; const bones = standing(''); const lash = lashOf(head.kit.parts['mane~mid']); const beard = lashOf(head.kit.parts['mane~far']); [lash, beard].forEach((one) => one && own.push(one));
-    const skin = fit(faceOf(head, 'qing', extra), { ...bones, uScalp: { value: SCALPS[scalp] }, uLocks: { value: tint === 0x3a322c ? INKY : new THREE.Color(tint).multiplyScalar(.42) }, uFlesh: { value: fleshOf(head) }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
+    const face = faceOf(head, 'qing', extra); const flesh = fleshOf(head).clone(); if (FAIR.includes(name)) { face.color.copy(rosy(head)); flesh.multiply(face.color); }
+    const skin = fit(face, { ...bones, uScalp: { value: SCALPS[scalp] }, uLocks: { value: tint === 0x3a322c ? INKY : new THREE.Color(tint).multiplyScalar(.42) }, uFlesh: { value: flesh }, uNeck: { value: like ? -9 : scalp === 'comb' ? 1.434 : 1.440 }, uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }, 'qing-face', `varying vec3 vRest; ${SCALP}`, [['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = scalp(diffuseColor.rgb);']]); const strand = fit(maneOf(hair, 'qing', tint, extra), bones, 'qing-lash');
     return [[neck('~mid'), neck('~far'), skin], ...(lash ? [[lash, beard, strand] as [THREE.BufferGeometry, THREE.BufferGeometry | null, THREE.Material]] : [])];
   }, () => ({ ...standing(''), uThin: { value: like ? 0 : scalp === 'comb' ? 1.434 : 1.440 } }));
   const gearPool = (names: string[], look: Look) => pool(`gear|${look.body}|${names.join('+')}|${look.head ?? 1}|${look.hair ?? 0}`, () => {
@@ -298,7 +305,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       if (look.scalp === 'shave') list.push(keep(hangBraid(parts[`bian${far}`], set.bodies[look.body].kit.parts.body, set.heads[look.heads[0]].kit.parts['face~mid'], long, look.head)));
       return list.length > 1 ? keep(mergeGeometries(list)!) : list[0];
     };
-    const old = new THREE.Color(look.hair ?? 0xffffff).multiplyScalar(look.hair ? 14 : 1);
+    const old = new THREE.Color(look.hair ?? 0xffffff).multiplyScalar(look.hair ? 44 : 1);
     const material = coat(new THREE.MeshStandardMaterial({ roughness: .74, vertexColors: true, side: THREE.DoubleSide }), 'qing-gear', { head: HEAD, vertex: VERTEX, pixel: `#define FOLK_SELF\n${PIXEL} ${TINT} uniform vec3 uHair;`, uniforms: { uHair: { value: old } }, paint: [['#include <color_fragment>', 'float mark = vColor.a; float strand = 1.0 - smoothstep(.10, .16, abs(mark - .5)); diffuseColor.rgb = dyed(vColor.rgb * vColor.rgb, mark) * mix(vec3(1.0), uHair, strand);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .40, strand);']] });
     return [[joined(''), joined('~far'), fit(material, standing(look.body), 'qing-gear')]];
   }, () => standing(look.body));
@@ -322,7 +329,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
       const role = one.role ?? roleOf(one.kind, luckOf(one, 1), one.as); const got = prepare(role); if (!got) continue; const { look, body, faces, gears } = got; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13;
       const k = role === 'banner' ? post.bannerAt(one.x, one.z) % 8 : Math.floor(luckOf(one, 2) * look.main.length); const j = look.second.length === look.main.length ? k : Math.floor(luckOf(one, 3) * look.second.length); a.setHex(look.main[k]); b.setHex(look.second[j]);
       turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size * (look.size ?? 1))); const tone = .92 + one.look * .13; const cell = look.deco?.[k] ?? -1;
-      const who = Math.floor(luckOf(one, 4) * faces.length); hand.copy(fleshOf(set.heads[look.heads[who]])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);
+      const who = Math.floor(luckOf(one, 4) * faces.length); hand.copy(fleshOf(set.heads[look.heads[who]])); if (FAIR.includes(look.heads[who])) hand.multiply(rosy(set.heads[look.heads[who]])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);
       one.real = place(body, near, one, look, cell, tone); place(faces[who], near, one, look, -1, tone); if (gears.length) place(gears[Math.floor(luckOf(one, 5) * gears.length)], near, one, look, -1, tone);
     }
     pools.forEach((pair) => pair.forEach((row) => { [row.gait, row.ways, row.dyeA, row.dyeB, row.palm].forEach((one) => { one.needsUpdate = true; }); row.meshes.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; mesh.instanceMatrix.needsUpdate = true; }); row.dark.forEach((mesh) => { mesh.count = row.n; mesh.visible = row.n > 0; }); }));

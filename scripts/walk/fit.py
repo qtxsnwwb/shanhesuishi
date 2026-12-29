@@ -148,6 +148,8 @@ def tidy(name):
             p, ajar, still = nape(q, p, tag, spot)
             say.append(f'{part} 领子里层露着 {ajar} → {still}')
         if name in COLLAR and part == 'body':  # 省面版点太少，一挪就起尖；十三米外也看不出
+            p, moved = neckline(q, p, tag, spot, own)
+            say.append(f'{part} 领口的台阶抹平，最多挪 {moved * 1000:.1f} 毫米')
             p, ajar, still = collar(q, p, tag, own)
             say.append(f'{part} 白领子戳出来 {ajar} → {still}')
         if name == 'qing/duan':
@@ -323,6 +325,36 @@ def nape(q, p, tag, spot):
 
 
 COLLAR = ['qing/pao', 'qing/duan', 'qing/gua', 'qing/ma', 'qing/jia']
+
+
+def neckline(q, p, tag, spot, coat):
+    """袍子的领口是顺着布的格子剪出来的，一级一级像台阶：把边上的点挪到一条平滑的曲线上，三厘米以内的布和里子跟着匀过去。"""
+    p, size = p.copy(), spot.max() + 1
+    side = np.sort(np.concatenate([spot[q['index']][:, k] for k in ([0, 1], [1, 2], [2, 0])]), 1)
+    line, many = np.unique(side, axis=0, return_counts=True)
+    where, own = np.zeros((size, 3)), np.zeros(size, bool)
+    where[spot], own[spot] = p, coat
+    rim = np.unique(line[many == 1])
+    rim = rim[own[rim] & (where[rim, 1] > 1.435) & (np.abs(where[rim, 0]) < .1)]
+    if len(rim) < 12:
+        return p, 0.
+    at = where[rim]
+    a = np.arctan2(at[:, 0], -at[:, 2])
+    o = np.argsort(a)
+    grid = np.linspace(-np.pi, np.pi, 361)[:-1]
+    bell = np.exp(-.5 * (np.angle(np.exp(1j * grid)) / .20) ** 2)
+    bell = np.fft.fft(np.fft.ifftshift(bell / bell.sum()))
+    even = lambda v: np.interp(a, grid, np.fft.ifft(np.fft.fft(np.interp(grid, a[o], v[o], period=2 * np.pi)) * bell).real, period=2 * np.pi)
+    r = np.hypot(at[:, 0], at[:, 2])
+    to = np.stack([np.sin(a) * even(r), even(at[:, 1]), -np.cos(a) * even(r)], 1)
+    move = to - at
+    band = [t for t in np.unique(tag) if 1.405 < p[tag == t, 1].min() < 1.43 and p[tag == t, 1].max() < 1.53]
+    for i in np.where((p[:, 1] > 1.38) & ~np.isin(tag, band))[0]:
+        d = np.linalg.norm(at - p[i], axis=1)
+        w = np.exp(-.5 * (d / .006) ** 2) + 1e-12
+        ease = np.clip(1 - d.min() / .03, 0, 1)
+        p[i] += (move * w[:, None]).sum(0) / w.sum() * ease * ease * (3 - 2 * ease) if d.min() > 1e-6 else move[d.argmin()]
+    return p, float(np.linalg.norm(move, axis=1).max())
 
 
 def collar(q, p, tag, coat):
