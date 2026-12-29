@@ -34,6 +34,8 @@ export type CityZone = Span & {
   roof?: 'green';
   /** 走进城里时，水边不自动栽一圈树。园子里的小池用，树自己一棵棵摆。 */
   bare?: boolean;
+  /** 走进城里时，水面一直满到石头砌的岸边，不留土岸。 */
+  stony?: boolean;
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
   tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang'; /** 塔身用什么：黄砖、佛像砖、白墙，不写按 look 来。 */ skin?: 'tawny' | 'buddha' | 'white'; /** 每层每面几间，写几层算几层，后面的照最后一个。 */ bays?: number[]; /** 木塔每面几个门，默认一个。 */ doors?: number; /** 塔刹拉四条铁链到顶层檐角。 */ chains?: boolean; /** 底层外面有一圈副阶（回廊）。 */ skirt?: boolean };
   /** 山：立体模型里堆多高（示意，1 约等于一座城墙的一半多一点），不写按大小算。 */

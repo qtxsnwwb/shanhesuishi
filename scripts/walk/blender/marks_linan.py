@@ -107,7 +107,7 @@ def fengle(S):
 
 
 def deshou(S):
-    """小西湖、假山飞来峰、冷泉堂。"""
+    """小西湖、冷泉堂。假山飞来峰是 stones_taihu.py 的 feilai 叠的，网页里拼到一起。"""
     n = 14 if S.far else 40
     rng = lambda a: 1 + .12 * math.sin(a * 2 + .6) + .06 * math.sin(a * 5)
     ring = lambda r, y: [(math.sin(a) * r * 1.35 * rng(a), y, math.cos(a) * r * .8 * rng(a) + 3.4) for a in np.linspace(0, 2 * math.pi, n + 1)]
@@ -121,7 +121,7 @@ def deshou(S):
     S.put('water', w).put('stone', c)
     S.block(0, 3.4, 11.4, 6.2, .9)
     for i, (seed, x, z, h, wide) in enumerate(((11, -1.2, -1.9, 5.4, 2.1), (12, 1.6, -1.5, 4.3, 1.8), (13, 4., -1.2, 2.9, 1.4), (12, -3.8, -1.4, 3.1, 1.3))):
-        rock(S, seed, h, wide, 1500, (x, 0, z), i * .8, 0x929388)
+        S.block(x, z, wide * 1.05, wide * .8, h * .8, 0, i * .8)
     with S.at(0, 0, -6.4):  # 池边的小堂
         base(S, 8.6, 4.4, .5)
         stairs(S, 0, 2.2, 2.4, .5, .9)

@@ -735,105 +735,15 @@ def arbor(S):
 
 
 # ---------- 山石 ----------
-def boulder(i):
-    """一块太湖石：揉皱、掏窝的石头，约一米大。"""
-    rng = np.random.default_rng(40 + i)
-    n, m = 9, 6
-    wave = [(rng.normal(size=3) * rng.uniform(1.5, 5), rng.uniform(0, 6)) for _ in range(9)]
-    grid = []
-    for b in range(m + 1):
-        t = math.pi * b / m
-        row = []
-        for a in range(n):
-            u = 2 * math.pi * a / n + (b % 2) * math.pi / n
-            v = A(math.sin(t) * math.cos(u), math.cos(t), math.sin(t) * math.sin(u))
-            k = 1 + .07 * sum(math.sin(v @ q + c) for q, c in wave)
-            k *= .74 if (a * 3 + b * 5 + i) % 7 == 0 and 0 < b < m else 1
-            row.append(v * k * A(.5, .62, .46))
-        grid.append(row)
-    p = Part()
-    for b in range(m):
-        for a in range(n):
-            q = [grid[b + 1][a], grid[b][a], grid[b][(a + 1) % n], grid[b + 1][(a + 1) % n]]
-            q = [q[0], q[1], q[3]] if b == 0 else [q[0], q[1], q[2]] if b == m - 1 else q
-            p.face([tuple(v) for v in q], [(v[0] + v[2], v[1]) for v in q])
-    return p
-
-
-TONES = (0x8d8b82, 0x7c7b74, 0x9b978b, 0x86857f)
-
-
-def pile(S, spots, seed=1):
-    """堆石头：spots 是 (x, y, z, 大小, 高矮)。"""
-    rng = np.random.default_rng(seed)
-    for x, y, z, k, tall in spots:
-        i = int(rng.integers(6))
-        S.put('stone', stamp(f'rock{i}', lambda: boulder(i)), (x, y, z), rng.uniform(0, 6.28), (k * rng.uniform(.85, 1.2), k * tall, k * rng.uniform(.85, 1.2)), color=TONES[rng.integers(4)])
-
-
-def dule(S):
-    """独乐峰：园门里迎面一块太湖石，高约五米。"""
-    rng = np.random.default_rng(9)
-    pile(S, [(0, 1.5, 0, 2.6, 1.5), (.35, 2.9, .1, 2., 1.5), (-.3, 4., -.05, 1.5, 1.35), (.1, 4.75, 0, .95, 1.2), (-.7, 1., .3, 1.6, 1.2), (.8, 1., -.2, 1.6, 1.1)] + [(1.7 * math.cos(t), .25, 1.4 * math.sin(t), rng.uniform(.7, 1.2), .8) for t in np.linspace(0, 6.28, 11)[:-1]], 9)
-    S.block(0, 0, 2.4, 2., 5.2)
-
-
-def ridge_hill(S, L_=30., high=3.2, seed=3):
-    """园门两边的青石假山：一溜土坡，外头叠石。"""
-    rng = np.random.default_rng(seed)
-    n = 8 if S.far else 22
-    p = Part()
-    top = [high * (.62 + .38 * math.sin(i * 1.7 + seed) * math.cos(i * .6)) * min(1, 3.2 * min(i, n - i) / n + .12) for i in range(n + 1)]
-    for i in range(n):
-        x0, x1 = -L_ / 2 + L_ * i / n, -L_ / 2 + L_ * (i + 1) / n
-        for f in (1, -1):
-            for (a, b), (c, e) in (((2.9, 0), (1.6, .62)), ((1.6, .62), (0, 1))):
-                q = [(x0, top[i] * b, f * a), (x1, top[i + 1] * b, f * a), (x1, top[i + 1] * e, f * c), (x0, top[i] * e, f * c)]
-                q = q if f > 0 else q[::-1]
-                p.face(q, [(v[0] / 3, v[2] / 3) for v in q])
-        S.block((x0 + x1) / 2, 0, x1 - x0, 4.4, max(top[i], top[i + 1]) * .9)
-    S.put('hill', p)
-    spots = []
-    for i in range(24 if S.far else 150):
-        x, f, t = rng.uniform(-L_ / 2, L_ / 2), rng.choice((1, -1)), rng.random()
-        h = np.interp(x, np.linspace(-L_ / 2, L_ / 2, n + 1), top)
-        spots.append((x, h * t * .95 + .1, f * (2.75 * (1 - t) + .15), rng.uniform(.7, 1.5) * (1.5 if S.far else 1), rng.uniform(.7, 1.3)))
-    pile(S, spots, seed)
-
-
 def dicui(S):
-    """滴翠岩：太湖石大假山，肚子里是秘云洞，山前一汪小水。山上三间敞厅叫绿天小隐，厅前平台叫邀月台。两边斜廊上去。"""
+    """滴翠岩上头和里头能走的：山顶平台（邀月台）、三间敞厅绿天小隐、两边斜廊。石头是 stones_taihu.py 的 dicui 叠的，存在 stone/taihu.bin，网页里拼到一起。"""
     W, D, H = 24., 13., 4.6
-    c = 1.15  # 洞的半宽
+    c = 1.05  # 洞里能走的半宽：两壁的石头往里探一点
     for s in (1, -1):
-        S.box('stone', W / 2 - c, H, D - 1.4, (s * (W / 2 + c) / 2, 0, 0), color=0x7a786f, skip='b').block(s * (W / 2 + c) / 2, 0, W / 2 - c, D - 1.4, H)
-    S.box('stone', 2 * c + .1, H - 2.5, D - 1.4, (0, 2.5, 0), color=0x7a786f, skip='').block(0, 0, 2 * c, D - 1.4, H, 2.5)
+        S.block(s * (W / 2 + c) / 2, 0, W / 2 - c, D - .9, H)
+    S.block(0, 0, 2 * c, D - .9, H, 2.45)
     S.box('q-pave', W - 2.4, .04, D - 2.4, (0, H, 0), skip='b')
-    rng = np.random.default_rng(12)
-    spots = []
-    for i in range(40 if S.far else 230):
-        side_, up = rng.random(), rng.uniform(0, H + .25)
-        if side_ < .74:
-            x, z = rng.uniform(-W / 2, W / 2), (1 if side_ < .5 else -1) * (D / 2 - .75 + rng.uniform(-.1, .55) * (1.4 - up / H))
-            if abs(x) < c + .85 and up < 3.1:
-                continue
-        else:
-            x, z = rng.choice((1, -1)) * (W / 2 + rng.uniform(-.2, .5)), rng.uniform(-D / 2, D / 2)
-            if abs(z - 1.) < 2.2:
-                continue
-        spots.append((x, up, z, rng.uniform(1.1, 2.1), rng.uniform(.8, 1.35)))
-    for s in (1, -1):  # 洞口两边、洞顶
-        spots += [(s * (c + .75), .8, D / 2 - .5, 1.6, 1.3), (s * (c + .7), 2.1, D / 2 - .5, 1.4, 1.1)]
-    spots += [(0, 3.25, D / 2 - .5, 2.2, .8)]
-    if not S.far:  # 台边矮石当栏杆
-        spots += [(x, H + .3, D / 2 - .9, .9, .8) for x in np.arange(-W / 2 + .8, W / 2, .9)]
-    if S.far:  # 远处只留分得最开的十七块，放大些补上空当
-        keep = [max(range(len(spots)), key=lambda i: spots[i][1])]
-        while len(keep) < 17:
-            keep.append(max((i for i in range(len(spots)) if i not in keep), key=lambda i: min(math.dist(spots[i][:3], spots[j][:3]) for j in keep)))
-        spots = [(*spots[i][:3], spots[i][3] * 1.35, spots[i][4]) for i in sorted(keep)]
-    pile(S, spots, 12)
-    S.block(0, D / 2 - .8, W, .5, H + .8, H)
+    S.block(0, D / 2 - .95, W, .8, H + .8, H)
     with S.at(0, H, -2.6):
         S.box('stone', 11.6, .3, 5.8, (0, 0, 0), skip='b').block(0, 0, 11.6, 5.8, .3)
         with S.at(0, .3, 0):
@@ -1036,7 +946,7 @@ POND = [(-71, -82), (-43, -82), (-43, -45), (-71, -45)]
 
 
 def rim(S, ring, wide, smooth, high=.07):
-    """池沿：贴着水边铺一圈石板，免得露着泥岸。青石驳岸等新石头来了再换。"""
+    """池沿：贴着水边铺一圈石板，免得露着泥岸。"""
     pts = [A(*p) for p in ring]
     if smooth:  # 和网页里一样，过每个点的圆滑曲线（city-model.ts 的 smoothRing）
         n, out = len(pts), []
@@ -1077,10 +987,10 @@ def paths(S):
     """花园里的方砖路、房前屋后的方砖地、池沿。位置和 walk-gongwangfu.ts 的 PATHS 是同一份数。"""
     for x, z, w, d in PATHS:
         flags(S, w, d, .03, at=(x, z))
-    rim(S, BAT, 1.3, True), rim(S, POND, 1.1, False)
+    rim(S, POND, 1.1, False)  # 蝠池的岸是青石叠的，见 stones_qing.py 的 bat_bank
 
 
-PATHS = ((0, -18, 3, 14), (0, -47, 34, 6), (0, -73, 22, 8), (0, -112, 30, 10), (54, -26, 3, 28), (54, -42, 22, 3), (-55, -28, 3, 16), (-55, -99, 26, 5),
+PATHS = ((0, -15.4, 3, 8.8), (0, -47, 34, 6), (0, -73, 22, 8), (0, -112, 30, 10), (54, -26, 3, 28), (54, -42, 22, 3), (-55, -28, 3, 16), (-55, -99, 26, 5),
          (15.6, -25.5, 28.2, 1.8), (-15.6, -25.5, 28.2, 1.8), (17.8, -46, 3, 14), (-17.8, -46, 3, 14), (66.6, -54, 3, 14), (54, -70, 24, 3), (-40, -30.5, 14, 2))
 
 
@@ -1095,7 +1005,7 @@ def small_yard(S):
 
 for name, fn in {'王府小院': small_yard, '一宫门': gate1, '二宫门': gate2, '银安殿': yinan, '五间配殿': side5, '嘉乐堂': jiale, '多福轩': duofu, '正房五间': main5, '厢房三间': side3, '下房七间': row7, '锡晋斋': xijin,
                  '西洋门': west_gate, '垂花门': hua_gate, '安善堂': anshan, '明道堂': side3g, '蝠厅': fu_hall, '大戏楼': theatre, '湖心亭': pool_hall, '澄怀撷秀': chenghuai, '沁秋亭': octagon, '妙香亭': miaoxiang,
-                 '榆关': yuguan, '龙王庙': shrine, '藤萝架': arbor, '独乐峰': dule, '青石山': ridge_hill, '滴翠岩': dicui, '土山': earth, '影壁': screen_wall, '廊十二': corridor(12.), '廊二十': corridor(20.),
+                 '榆关': yuguan, '龙王庙': shrine, '藤萝架': arbor, '滴翠岩': dicui, '土山': earth, '影壁': screen_wall, '廊十二': corridor(12.), '廊二十': corridor(20.),
                  '府墙': walls_fu, '园墙': walls_yuan, '府地': paving, '园路': paths}.items():
     M.add(name, fn)
 for k, name in enumerate(('后罩楼西', '后罩楼中', '后罩楼东')):

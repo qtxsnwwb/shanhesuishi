@@ -19,9 +19,10 @@ export const sitsLow = (era: Era) => era !== 'song' && era !== 'ming';
 export const instead = (era: Era): Record<string, string> => (era === 'han' ? { 'rack-books': 'rack-slips', armrest: 'armrest-han' } : sitsLow(era) ? { 'rack-books': 'rack-scrolls' } : {});
 /** 汉晋用火把和油灯，不挂灯笼。 */
 export const usesFlames = (era: Era) => era === 'han' || era === 'jin';
-export async function loadProps(era: Era): Promise<Props | null> {
-  const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'punt', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
-  return packProps(kits as Kit[], era);
+/** rocks：这座城有园林，唐以后的另下载太湖石。没下载到就用老的。 */
+export async function loadProps(era: Era, rocks = false): Promise<Props | null> {
+  const low = sitsLow(era); const stone = rocks && era !== 'han' && era !== 'jin' ? loadKit('stone/taihu') : null; const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'punt', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
+  const more = await stone; return packProps([...(kits as Kit[]), ...(more ? [more] : [])], era);
 }
 /** 把下载来的几包零件按名字分好：细的、省面的。 */
 export function packProps(kits: Kit[], era: Era): Props {
