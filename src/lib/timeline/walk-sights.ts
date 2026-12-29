@@ -1,6 +1,8 @@
 /** 名胜：一座城这个年代有哪些地方值得去、离多远、怎么走。去过的记在浏览器里。这里不碰界面，界面在 walk-places.ts。 */
 import { isLive, KIND_LABEL, ringCenter, zoneRing, type City, type Point } from './city-model';
 import { climbsOf } from './walk-hill';
+import { byBridge } from './walk-tiles';
+import { Queue, roughMap } from './walk-rough';
 import { gatePoint, inRing, lineGap, SHRINK, STEP, toWalk } from './walk-space';
 import { ahead, besideBridge, better, betterBit, facadeAt, hallAt, polesOf } from './walk-spot';
 import { backOff, grandest, mainHall, streetView, vantage } from './walk-view';
@@ -71,31 +73,51 @@ export function visited(city: string) {
 /** 找路用的格子账本：按 32×32 一片现用现开，存在整块的数组里。远路要翻十来万格，比一格一条地记省一半时间。 */
 class Ledger {
   private first = new Int32Array(251 * 251).fill(-1); private used = 0; private room = 16;
-  cost = new Float64Array(this.room << 10).fill(Infinity); back = new Int32Array(this.room << 10).fill(-1); open = new Int8Array(this.room << 10); done = new Uint8Array(this.room << 10); i = new Int16Array(this.room << 10); k = new Int16Array(this.room << 10); count = 0;
+  cost = new Float64Array(this.room << 10).fill(Infinity); back = new Int32Array(this.room << 10).fill(-1); open = new Int8Array(this.room << 10); done = new Uint8Array(this.room << 10); i = new Int16Array(this.room << 10); k = new Int16Array(this.room << 10); /** 离目的地还有多远，量过就记住。 */ rest = new Float64Array(this.room << 10).fill(-1); hint = new Float64Array(this.room << 10).fill(-1); count = 0;
   /** 第 i 列第 k 行记在第几格。 */
   at(i: number, k: number) {
     const [u, v] = [i + 4000, k + 4000]; const tile = (u >> 5) * 251 + (v >> 5); let base = this.first[tile];
     if (base < 0) {
-      if (this.used === this.room) { this.room *= 2; const grow = <T extends Float64Array | Int32Array | Int16Array | Int8Array | Uint8Array>(old: T, fresh: T) => { fresh.set(old); return fresh; }; const n = this.room << 10; this.cost = grow(this.cost, new Float64Array(n).fill(Infinity)); this.back = grow(this.back, new Int32Array(n).fill(-1)); this.open = grow(this.open, new Int8Array(n)); this.done = grow(this.done, new Uint8Array(n)); this.i = grow(this.i, new Int16Array(n)); this.k = grow(this.k, new Int16Array(n)); }
+      if (this.used === this.room) { this.room *= 2; const grow = <T extends Float64Array | Int32Array | Int16Array | Int8Array | Uint8Array>(old: T, fresh: T) => { fresh.set(old); return fresh; }; const n = this.room << 10; this.cost = grow(this.cost, new Float64Array(n).fill(Infinity)); this.back = grow(this.back, new Int32Array(n).fill(-1)); this.open = grow(this.open, new Int8Array(n)); this.done = grow(this.done, new Uint8Array(n)); this.i = grow(this.i, new Int16Array(n)); this.k = grow(this.k, new Int16Array(n)); this.rest = grow(this.rest, new Float64Array(n).fill(-1)); this.hint = grow(this.hint, new Float64Array(n).fill(-1)); }
       base = this.used << 10; this.used += 1; this.first[tile] = base; const [i0, k0] = [(u & ~31) - 4000, (v & ~31) - 4000]; for (let n = 0; n < 1024; n += 1) { this.i[base + n] = i0 + (n >> 5); this.k[base + n] = k0 + (n & 31); }
     }
     return base + ((u & 31) << 5) + (v & 31);
   }
 }
 
-/** 找一条走得通的路：格子上找，分很多小段算，不卡画面。work 返回 null 是还没算完，空数组是走不过去。 */
-export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number) {
+/** 细找时翻过这么多格还没到，就回头看看是不是目的地自己被围死了；真找不着，翻到 MOST 格也该停了。 */
+const DOUBT = 30_000; const MOST = 150_000;
+type Search = { work: (ms: number) => Point[] | null; /** 翻了多少格。 */ count: () => number; /** 是不是翻够了数才停的（那就不敢说一定走不到）。 */ gave: () => boolean };
+/** 找一条走得通的路：格子上找，分很多小段算，不卡画面。work 返回 null 是还没算完，空数组是走不过去。foot 是这会儿脚有多高（站在台子上时要紧）。 */
+export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number, foot?: number, /** 这一趟是从目的地往回探的，不再另探。 */ back = false): Search {
   /** 王府里门都在台基上、门洞窄：用细格子，一步步记着脚有多高，和真走路一样判断。 */
   const feet = world.fine ? new Map<number, number>() : null;
-  let cell = size ?? (feet ? (to.away(...from) > 600 ? 1.1 : .7) : 2.2); const hilly = to.kind === '能登顶';
-  const book = new Ledger(); const key = (i: number, k: number) => book.at(i, k); book.cost[key(0, 0)] = 0; const heap: Array<[number, number]> = [];
+  let cell = size ?? (feet ? .7 : 2.2); const hilly = to.kind === '能登顶';
+  const book = new Ledger(); const key = (i: number, k: number) => book.at(i, k); book.cost[key(0, 0)] = 0; const heap = new Queue();
   /** 远路朝着目的地多赶一点，少翻不相干的街巷；近路照旧找最短的。 */
   const pull = to.away(...from) > 600 ? 1.8 : 1.35;
-  const at = (i: number, k: number): Point => [from[0] + i * cell, from[1] + k * cell]; const guess = (i: number, k: number) => to.away(...at(i, k)) * pull;
-  const step = (x0: number, z0: number, x1: number, z1: number, from: number, next: number) => { const f = feet!.get(from) ?? world.height(x0, z0); const [px, pz] = world.blocks.push(x1, z1, .4, f); if (world.wet(x1, z1) || Math.hypot(px - x1, pz - z1) > 1e-6 || !world.pass(x0, z0, x1, z1, f)) return false; const g = Math.max(world.ground(x1, z1, f), world.blocks.floor(x1, z1, f)); if (Math.abs(g - f) > STEP) return false; if (!feet!.has(next)) feet!.set(next, g); return true; };
-  const push = (item: [number, number]) => { heap.push(item); let i = heap.length - 1; while (i > 0) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
-  const pop = () => { const top = heap[0]; const last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const [l, r] = [i * 2 + 1, i * 2 + 2]; let best = i; if (l < heap.length && heap[l][0] < heap[best][0]) best = l; if (r < heap.length && heap[r][0] < heap[best][0]) best = r; if (best === i) break; [heap[best], heap[i]] = [heap[i], heap[best]]; i = best; } } return top; };
-  push([guess(0, 0), key(0, 0)]);
+  const at = (i: number, k: number): Point => [from[0] + i * cell, from[1] + k * cell]; const rest = (id: number) => { let far = book.rest[id]; if (far < 0) { far = to.away(from[0] + book.i[id] * cell, from[1] + book.k[id] * cell); book.rest[id] = far; } return far; };
+  /** 是水，也没有露出水面的板桥可踩（有的板桥不算桥，只是一串能踩的木板）。 */ const sunk = (x: number, z: number) => world.wet(x, z) && world.blocks.floor(x, z, 1) < .3;
+  if (feet && foot !== undefined) feet.set(key(0, 0), Math.max(world.ground(...from, foot), world.blocks.floor(...from, foot)));
+  /** 在不在桥上、桥头边上：栏杆薄，步子大了会一下跨过去，这里要走小碎步。 */ const span = feet ? byBridge(world.bridges.map(({ x, z, turn, length, wide }) => ({ x, z, turn, length: length + 2, wide: wide + 2.6 }))) : () => undefined;
+  /** 一小段一小段走过去，和真走路一样：每段看身子碰不碰墙、下不下水、坎高不高。返回走到时脚有多高，过不去是 null。 */
+  const stroll = (x0: number, z0: number, x1: number, z1: number, f: number, parts: number, thin: number) => {
+    for (let q = 1; q <= parts; q += 1) {
+      const [ax, az, x, z] = [x0 + ((x1 - x0) * (q - 1)) / parts, z0 + ((z1 - z0) * (q - 1)) / parts, x0 + ((x1 - x0) * q) / parts, z0 + ((z1 - z0) * q) / parts]; const [px, pz] = world.blocks.push(x, z, q === parts ? .42 : thin, f); if (Math.hypot(px - x, pz - z) > 1e-6 || (q < parts && sunk(x, z)) || sunk((ax + x) / 2, (az + z) / 2) || !world.pass(ax, az, x, z, f)) return null;
+      const g = Math.max(world.ground(x, z, f), world.blocks.floor(x, z, f)); if (Math.abs(g - f) > STEP || /* 从岸边钻到桥底下就是下水了 */ (g < .3 && world.water(x, z) && (world.wet(x, z) || g < world.height(x, z) - STEP))) return null; f = g;
+    }
+    return f;
+  };
+  const step = (x0: number, z0: number, x1: number, z1: number, from: number, next: number) => {
+    if (!book.open[next]) book.open[next] = sunk(x1, z1) ? -1 : 1; if (book.open[next] < 0) return false; const f = feet!.get(from) ?? world.height(x0, z0);
+    const rail = Boolean(span(x0, z0) ?? span(x1, z1)); let g = stroll(x0, z0, x1, z1, f, rail ? Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15) : 3, .3); if (g === null) { /* 窄踏步一大步跨不上去：不是墙的话，改成碎步再试 */ const [px, pz] = world.blocks.push(x1, z1, .42, f + .6); if (Math.hypot(px - x1, pz - z1) < 1e-6) g = stroll(x0, z0, x1, z1, f, rail ? 7 : 5, .42); }
+    if (g === null) return false; if (!feet!.has(next)) { feet!.set(next, g); const [px, pz] = world.blocks.push(x1, z1, .85, g); if (Math.hypot(px - x1, pz - z1) > 1e-6 || (rail && [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([a, b]) => !world.pass(x1, z1, x1 + a, z1 + b, g!)))) book.open[next] = 2; /* 挨着墙、栏杆：能走，但宁可离开些 */ } return true;
+  };
+  /** 园子里先看个大概（walk-rough.ts）：绕着水过去还有多远。大概图上走不到的不作数，照直线远近从头找。 */ let rough = feet && !back ? roughMap(sunk, world.bridges, world.blocks, world.height, from, to) : null;
+  /** 从目的地往回探一小片：漫不出去就是真的走不到，不用翻遍全园；漫到了人跟前，倒过来就是路。 */ let probe: Search | null = null; let probed = back || !feet;
+  const look = () => { probed = true; probe = findWay(world, to.stand, { ...to, stand: from, away: (x, z) => Math.max(0, Math.hypot(x - from[0], z - from[1]) - 1) }, cell, to.up ?? world.height(...to.stand), true); };
+  const hint = (id: number) => { if (!rough) return rest(id) * pull; let far = book.hint[id]; if (far < 0) { far = rough.far(from[0] + book.i[id] * cell, from[1] + book.k[id] * cell) * 1.2; book.hint[id] = far; } return far; };
+  heap.push(0, key(0, 0));
   /** 起点可能在屋里、台子上：头几步放宽，先走出来再说。 */
   const open = (i: number, k: number) => { const id = key(i, k); const known = book.open[id]; if (known) return known > 0; const [x, z] = at(i, k); const ok = !world.wet(x, z) && (Math.hypot(i, k) * cell < 7 || world.blocks.free(x, z, .75)); book.open[id] = ok ? 1 : -1; return ok; };
   /** 三四米宽的木桥，大格子踩不上去：这种桥单算一截，从这头直直走到那头。桥宽的城里一条也没有，算法不变。 */
@@ -110,25 +132,29 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number)
     for (let n = 0; n < queue.length; n += 1) { if (seen.size > 2_400 || seen.has(key(0, 0))) return false; const [i, k] = queue[n]; if (links.some(([a]) => beside(at(i, k), a))) return false; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [u, v] = [i + a, k + c]; if (seen.has(key(u, v)) || !open(u, v) || !world.climb(...at(u, v), ...at(i, k))) continue; seen.add(key(u, v)); queue.push([u, v]); } }
     return true;
   };
-  let fitted = size !== undefined || Boolean(feet); let blocked = false;
+  let spent = false; let fitted = size !== undefined || Boolean(feet); let blocked = false;
   /** 挑一种走得通的格子，从粗到细；都不通就不用满城找了。 */
-  const fit = () => { fitted = true; for (const one of [2.2, 1.5, 1.1]) { cell = one; book.open.fill(0); if (!sealed()) return; } blocked = true; };
+  const fit = () => { fitted = true; for (const one of [2.2, 1.5, 1.1]) { cell = one; book.open.fill(0); book.rest.fill(-1); if (!sealed()) return; } blocked = true; };
   return {
+    count: () => book.count, gave: () => spent,
     work(ms: number): Point[] | null {
       const until = performance.now() + ms; const shut = world.blocks.doors.filter((door) => !door.block.off); shut.forEach((door) => { door.block.off = true; }); // 门推得开，不算挡路
       try {
         if (!fitted) fit(); if (blocked) return [];
-        for (let n = 0; heap.length; n += 1) {
-          if (n % 24 === 23 && performance.now() > until) return null; if (book.count > 260_000) return [];
-          const [, id] = pop(); if (book.done[id]) continue; book.done[id] = 1; book.count += 1; const [i, k] = [book.i[id], book.k[id]];
-          if (to.away(...at(i, k)) <= 0) { const path: Point[] = []; for (let now = id; now >= 0; now = book.back[now]) path.push(at(book.i[now], book.k[now]), ...(via.get(now) ?? [])); return path.reverse(); }
+        if (rough) { const seen = rough.work(until); if (!seen) return null; if (seen < 0) { rough = null; if (!probed) look(); } }
+        for (let n = 0; heap.size; n += 1) {
+          if (n % 24 === 23 && performance.now() > until) return null; if (book.count > (back ? DOUBT : feet ? MOST : 260_000)) { spent = true; return []; }
+          if (!probed && book.count > DOUBT) look();
+          if (probe) { const got = probe.work(until - performance.now()); if (!got) return null; const sure = !probe.gave() && probe.count() > 8; probe = null; if (got.length) return got.reverse(); if (sure) return []; }
+          const id = heap.pop(); if (book.done[id]) continue; book.done[id] = 1; book.count += 1; const [i, k] = [book.i[id], book.k[id]];
+          if ((!rough || hint(id) < 18) && rest(id) <= 0) { const path: Point[] = []; for (let now = id; now >= 0; now = book.back[now]) path.push(at(book.i[now], book.k[now]), ...(via.get(now) ?? [])); return path.reverse(); }
           for (let a = -1; a < 2; a += 1) for (let c = -1; c < 2; c += 1) {
             if (!a && !c) continue; const [u, v] = [i + a, k + c]; if (Math.abs(u) > 3900 || Math.abs(v) > 3900) continue; const next = key(u, v); if (book.done[next] || (!feet && (!open(u, v) || (a && c && (!open(i, v) || !open(u, k)))))) continue; const [x0, z0] = at(i, k); const [x1, z1] = at(u, v); if (feet ? !step(x0, z0, x1, z1, id, next) : !world.climb(x0, z0, x1, z1)) continue;
-            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = book.cost[id] + long * (1 + Math.max(0, rise - .75) * 9); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= book.cost[next]) continue; book.cost[next] = sum; book.back[next] = id; via.delete(next); push([sum + guess(u, v), next]);
+            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = book.cost[id] + long * (1 + Math.max(0, rise - .75) * 9) * (book.open[next] === 2 ? 1.6 : 1); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= book.cost[next]) continue; book.cost[next] = sum; book.back[next] = id; via.delete(next); heap.push(sum + hint(next), next);
           }
           for (const [a, b] of links) { // 到了窄桥头：直接接到对岸桥头旁边的格子
             const here = at(i, k); if (!beside(here, a) || !walkable(here, a)) continue; const [ci, ck] = [Math.round((b[0] - from[0]) / cell), Math.round((b[1] - from[1]) / cell)]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.ceil(long / 2.2); const over = Array.from({ length: n + 1 }, (_, q): Point => [b[0] + ((a[0] - b[0]) * q) / n, b[1] + ((a[1] - b[1]) * q) / n]);
-            for (let u = ci - 1; u <= ci + 1; u += 1) for (let v = ck - 1; v <= ck + 1; v += 1) { const next = key(u, v); const there = at(u, v); if (book.done[next] || !open(u, v) || !walkable(b, there)) continue; const sum = book.cost[id] + Math.hypot(here[0] - a[0], here[1] - a[1]) + long + Math.hypot(there[0] - b[0], there[1] - b[1]); if (sum >= book.cost[next]) continue; book.cost[next] = sum; book.back[next] = id; via.set(next, over); push([sum + guess(u, v), next]); }
+            for (let u = ci - 1; u <= ci + 1; u += 1) for (let v = ck - 1; v <= ck + 1; v += 1) { const next = key(u, v); const there = at(u, v); if (book.done[next] || !open(u, v) || !walkable(b, there)) continue; const sum = book.cost[id] + Math.hypot(here[0] - a[0], here[1] - a[1]) + long + Math.hypot(there[0] - b[0], there[1] - b[1]); if (sum >= book.cost[next]) continue; book.cost[next] = sum; book.back[next] = id; via.set(next, over); heap.push(sum + hint(next), next); }
           }
         }
         return [];
