@@ -7,7 +7,7 @@ import { REHEARSAL } from './walk-warm';
 import { SUNMAP } from './walk-sunmap';
 
 /** 还没有真影子图时顶替的一格空图。料子里认的是能比远近的深度图，留空的话 three 会绑一张普通彩色图上去，显卡嫌对不上，整件东西就不画了。 */
-const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.needsUpdate = true;
+export const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.needsUpdate = true;
 /** 真影子图，和怎么从世界位置找到图上的位置。uFolkOn：图的中心、管多远、多浓。 */
 export const FOLK = { uFolkMap: { value: BLANK as THREE.Texture }, uFolkAt: { value: new THREE.Matrix4() }, uFolkOn: { value: new THREE.Vector4(0, 0, 0, 0) } };
 /** 接在各种料子算影子的那一步后面：离主角太远就不查，靠近边上慢慢淡掉。要用到料子里的世界位置 vWp。 */

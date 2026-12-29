@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { riverPaint, WATER } from './walk-river';
 import { AIR, asScreen, drawRaw, type Skins } from './walk-skin';
 
-const NOTHING = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); NOTHING.needsUpdate = true;
+export const NOTHING = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); NOTHING.needsUpdate = true;
 /** 水面共用的一份（画法在 walk-river.ts）。 */
 export const MIRROR = WATER;
 /** muddy 是土岸的湖塘，水清一些；另一种是有流向的河。 */

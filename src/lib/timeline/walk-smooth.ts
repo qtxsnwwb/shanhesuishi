@@ -2,7 +2,10 @@
  *  一、料子没换的连续几批走近路（quicken）；二、成批的小件各配一个外壳（sole）；三、不会动的东西不再每帧重算位置（still）；四、远处的院子并成更大的片（flock）。 */
 import * as THREE from 'three';
 import { plainOf } from './walk-parts';
+import { NOTHING as NO_RIVER } from './walk-river';
+import { BLANK } from './walk-shade';
 import { gather } from './walk-sijing-far';
+import { NOTHING as NO_MIRROR } from './walk-water';
 import type { WalkWorld } from './walk-world';
 
 /** 上一批是怎么画的。vao 是三维库自己以为正绑着的那份顶点读法。 */
@@ -40,7 +43,7 @@ export function quicken(renderer: THREE.WebGLRenderer) {
    *  进出一回多占一百八十多兆。叫一声扔掉就摘了，东西本身还在，下回进城重新上传。 */
   /** 有的只上传、没画过（一直在镜头外），城要扔之前整个数一遍才不漏。 */ const notice = (root: THREE.Object3D) => root.traverse((node) => { const { geometry, material } = node as THREE.Mesh; if (geometry) meet(geometry); if (material) [material].flat().forEach(meet); });
   return { notice, letGo: () => {
-    const sheets = new Set<THREE.Texture>(); const pick = (value: unknown) => { if (Array.isArray(value)) value.forEach(pick); else if ((value as THREE.Texture | null)?.isTexture) sheets.add(value as THREE.Texture); };
+    /* 占位的空贴图全程共用：倒影关着时用过它，关门那一刻却多半换成了真倒影，从料子上数不到，得单列（四十景每进出一回因此多占一百四十兆） */ const sheets = new Set<THREE.Texture>([NO_RIVER, NO_MIRROR, BLANK]); const pick = (value: unknown) => { if (Array.isArray(value)) value.forEach(pick); else if ((value as THREE.Texture | null)?.isTexture) sheets.add(value as THREE.Texture); };
     met.forEach((one) => { if (!(one as THREE.Material).isMaterial) return; Object.values(one).forEach((value) => { if ((value as THREE.Texture | null)?.isTexture) sheets.add(value as THREE.Texture); }); const { uniforms } = properties.get(one); if (uniforms) Object.values(uniforms).forEach(({ value }) => pick(value)); });
     [...met].forEach((one) => one.dispose()); sheets.forEach((one) => one.dispose()); met.clear(); last = null; renderer.renderBufferDirect = real;
   } };

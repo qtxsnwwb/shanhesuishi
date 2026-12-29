@@ -11,7 +11,7 @@ import { REHEARSAL } from './walk-warm';
 const lit = (words: string) => (BAKE.on ? words : '');
 
 const plain = (r: number, g: number, b: number) => { const one = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); one.needsUpdate = true; return one; };
-const NOTHING = plain(0, 0, 0);
+export const NOTHING = plain(0, 0, 0);
 /** 全城的水面共用的一份。uSilt 是 1 的河引的是黄河水。 */
 export const WATER = {
   uSilt: { value: 0 }, /** 0 只映天，1 每帧重画的倒影，2 存下来的倒影。 */ uMirrorOn: { value: 0 }, uMirror: { value: NOTHING as THREE.Texture }, uMirrorAt: { value: new THREE.Matrix4() },
