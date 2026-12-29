@@ -229,14 +229,14 @@ def broad(name, seed, high, wide, fork, lobes, base, names, col, count=820, size
     P, up, first = t.grow(trunk, inside(r, dots, blobs), step, wide * .75, .42, lift); R, kids = t.radii(up, .0055, base); t.size_up(P[first:]); t.limbs(P, up, R, kids, col); leafy(t, P, up, R, kids, names, size, count, thinner, hang=hang, deep=deep); return t, (P, up, R, kids, col)
 
 
-def wutong(name, seed, high, wide, bare, leaders=1, count=430):
+def wutong(name, seed, high, wide, bare, leaders=1, count=640):
     """梧桐（青桐）：主干笔直、皮青绿光滑，枝一轮一轮地分，叶大，一层层摊开，层间漏天光。leaders 大于一是矮些、分成几股往上的那种。"""
     t = Tree(name, seed); t.skin = .75; r = t.r; tilt = r.normal(0, .05, 2); line = lambda z: A(tilt[0] * z * .3 + .04 * math.sin(z * .9), tilt[1] * z * .3 + .04 * math.sin(z * .7 + 1), z); blobs = []; tiers = 5 if leaders == 1 else 4
     for i in range(tiers):  # 一轮四五枝
         k = i / (tiers - 1); z = bare + .5 + (high - bare - 1.3) * k; n = 5 if i < tiers - 1 else 3; d = wide * (.78 - .50 * k ** 1.5) * (.86 if i == 0 and leaders == 1 else 1)
         for j in range(n):
-            a = j / n * TAU + i * .7 + r.uniform(-.25, .25); e = d * r.uniform(.80, 1.12); q = wide * r.uniform(.27, .36); blobs.append((line(z) * (1, 1, 0) + A(math.cos(a) * e, math.sin(a) * e, z + .28 * e + r.uniform(-.15, .15)), A(q, q, q * .62)))
-    blobs.append((line(high - .6), A(wide * .34, wide * .34, .5))); trunk = [A(0, 0, -.12)] + [line(z) for z in ((.6, high * .22, high * .42, high * .62, high * .80) if leaders == 1 else (.6, bare * .55, bare))]; col = lambda z: A(.58, .74, .50) + A(-.06, .06, -.06) * min(1, max(0, z) / high)
+            a = j / n * TAU + i * .7 + r.uniform(-.25, .25); e = d * r.uniform(.80, 1.12); q = wide * r.uniform(.32, .42); blobs.append((line(z) * (1, 1, 0) + A(math.cos(a) * e, math.sin(a) * e, z + .28 * e + r.uniform(-.15, .15)), A(q, q, q * .62)))
+    blobs.append((line(high - .6), A(wide * .34, wide * .34, .5))); trunk = [A(0, 0, -.12)] + [line(z) for z in ((.6, high * .22, high * .42, high * .62, high * .80) if leaders == 1 else (.6, bare * .55, bare))]; col = lambda z: A(.60, .64, .40) + A(-.10, .02, -.08) * min(1, max(0, z) / high)
     P, up, first = t.grow(trunk, inside(r, 620, blobs), .26, wide * .8, .50, .20); R, kids = t.radii(up, .0085, .185 if leaders == 1 else .20, 2.3); t.size_up(P[first:]); t.limbs(P, up, R, kids, col, flare=.32, bump=.018); leafy(t, P, up, R, kids, ('wu1', 'wu2'), 1.0, count, .020, .75, .02, .05, (.10, .42), 1.0, .42); return t, (P, up, R, kids, col)
 
 
@@ -335,7 +335,7 @@ KINDS = {
     'huai1': lambda n: broad(n, 3, 7.7, 4.0, 2.1, 11, .25, HUAI, GREY, 900, 1.16), 'huai2': lambda n: broad(n, 14, 7.1, 4.2, 1.9, 10, .27, HUAI, DUSK, 900, 1.16, lean=.28), 'huai3': lambda n: broad(n, 27, 8.6, 3.7, 2.4, 12, .25, HUAI, GREY, 900, 1.16, squash=.9),
     'yu1': lambda n: broad(n, 5, 8.3, 3.5, 2.1, 11, .245, YU, DUSK, 940, 1.15, .95, .3, lift=.28, hang=.22), 'yu2': lambda n: broad(n, 18, 7.6, 3.8, 1.9, 10, .25, YU, GREY, 940, 1.15, .85, .2, .35, .22, .22), 'yu3': lambda n: broad(n, 33, 9.0, 3.3, 2.4, 12, .25, YU, DUSK, 940, 1.15, 1.05, .3, .2, .3, .2),
     'xing1': lambda n: broad(n, 7, 9.6, 2.5, 2.0, 14, .24, XING, PALE, 900, 1.05, 1.0, 0, .08, .30, .05), 'xing2': lambda n: broad(n, 21, 8.6, 2.8, 1.8, 12, .25, XING, PALE, 900, 1.05, .9, 0, .12, .28, .05), 'xing3': lambda n: broad(n, 40, 10.4, 2.6, 2.3, 15, .26, XING, PALE, 900, 1.05, 1.0, 0, .1, .30, .05),
-    'wu1': lambda n: wutong(n, 9, 10.6, 2.9, 3.3), 'wu2': lambda n: wutong(n, 26, 8.4, 3.5, 2.5, 3, 440),
+    'wu1': lambda n: wutong(n, 9, 10.6, 2.9, 3.3), 'wu2': lambda n: wutong(n, 26, 8.4, 3.5, 2.5, 3, 660),
     'liu1': lambda n: willow(n, 5), 'liu2': lambda n: willow(n, 23, 6.8, 3.1, (-.45, .25)), 'liu3': lambda n: willow(n, 37, 7.1, 3.5, (1.05, .10), True),
     'song1': lambda n: pine(n, 7), 'song2': lambda n: pine(n, 29, 7.2, 3.3, .9), 'song3': lambda n: pine(n, 41, 9.2, 2.6, .2),
     'bai1': lambda n: cypress(n, 8), 'bai2': lambda n: cypress(n, 19, 8.0, 1.9, 2.0, .8), 'bai3': lambda n: cypress(n, 31, 9.4, 1.6, 1.6, .5),

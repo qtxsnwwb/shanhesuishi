@@ -57,11 +57,11 @@ class Sprig:
         self.tri(P, F, C)
 
     def palm(self, at, way, face, long, lobes, col):
-        """梧桐叶：叶柄接在心形的凹口上，掌状三到五裂，裂到一半深，每裂一个尖。lobes 是（偏多少弧度, 多长）。long 是从凹口到顶尖。"""
+        """梧桐叶：叶柄接在心形的凹口上，掌状三到五裂，裂到一半深，每裂两肩鼓、头上收成一个尖。lobes 是（偏多少弧度, 多长）。long 是从凹口到顶尖。"""
         way = unit(way); side = unit(np.cross(way, face)); up = np.cross(side, way); r = self.r; col = np.asarray(col) * (1 + r.normal(0, .10)) * (1 + r.normal(0, .04, 3)); n = 60; droop = r.uniform(.10, .30); cup = r.uniform(.02, .14); ph = r.uniform(0, 6)
         q = (np.arange(n + 1) / n * 2 - 1) * math.pi; edge = np.zeros(n + 1); rib = np.zeros(n + 1)
         for a, k in lobes:
-            d = np.abs(q - a); edge = np.maximum(edge, k * (1 - .56 * (d / .50) ** .92)); rib = np.maximum(rib, np.clip(1 - d / .07, 0, 1))
+            d = np.abs(q - a); edge = np.maximum(edge, k * (1 - .17 * np.clip(d / .13, 0, 1) ** .8 - .36 * np.clip((d - .10) / .40, 0, None) ** 1.7)); rib = np.maximum(rib, np.clip(1 - d / .07, 0, 1))
         back = np.clip((math.pi - np.abs(q)) / .75, 0, 1); edge = np.maximum(edge, .43 * (1 - .35 * np.clip((np.abs(q) - 2.2) / .9, 0, 1))) * (.16 + .84 * back ** .55); P, C = [np.asarray(at, float)], [col * 1.25]; rows = (.30, .62, .86, 1.)
         for f in rows:
             for j in range(n + 1):
@@ -196,7 +196,7 @@ def ginkgo(seed):
     return s
 
 
-def wutong(seed, leaves=11):
+def wutong(seed, leaves=14):
     """青桐的枝头：绿皮的粗枝，叶子轮着长、往枝头挤，叶柄和叶片差不多长，大叶子平摊开、尖头略垂。"""
     s = Sprig(seed); r = s.r; bark = (.085, .125, .055); stem = s.line((0, 0, .005), (r.normal(0, .1), 0, 1), .60, (r.normal(0, .3), 0, 0), 8, .2); s.twig(stem, .0095, .0060, bark, 6)
     for i in range(leaves):

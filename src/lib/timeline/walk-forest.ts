@@ -2,7 +2,7 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
-import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, TINT, WIND, AIR, type Leaf } from './walk-leaf';
+import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
@@ -25,6 +25,12 @@ export function plant(name: string, matrix: THREE.Matrix4, water?: number): bool
   if (name.startsWith('broad') && size > .5 && size < .76 && luck < .42) { kind = 'guo'; size *= 1.5; tall *= 1.5; } // 院子里的小树，有的是果树
   const n = 1 + Math.floor(luckAt(z, x, 2.3) * (kind === 'liu' || kind === 'wu' ? 2 : 3)); const one: One = { name: `${kind}${n}`, matrix, x, y, z, size, tall, turn: Math.atan2(e[8], e[0]) }; if (kind === 'guo') face(one, one.turn); if (kind === 'liu' && water !== undefined) lean(one, water); wood.list.push(one); return true;
 }
+/** 种下的树各占多大一团枝叶：半宽、最低、最高。柳条垂得低，灌木贴着地。 */
+export type Crown = { x: number; z: number; wide: number; low: number; high: number };
+const BARE: Record<string, number> = { liu: .14, guan: 0, zhu: .05, guo: .25 };
+export const crownsNow = (): Crown[] => { const leaf = leafNow(); return leaf ? wood.list.map(({ name, x, y, z, size, tall }) => { const own = leaf.size[name]; const high = own.high * tall; return { x, z, wide: own.wide * size, low: y + high * (BARE[name.replace(/\d+$/, '')] ?? .32), high: y + high }; }) : []; };
+/** 每棵树的根：种在哪、树干最底下到多低（检查用）。 */
+export const rootsNow = () => { const leaf = leafNow(); return leaf ? wood.list.map(({ name, x, y, z, size, tall }) => { const low = Math.max(...['', '~mid'].map((far) => { const shape = leaf.kit.parts[`${name}${far}|bark`]; if (!shape) return -9; if (!shape.boundingBox) shape.computeBoundingBox(); return shape.boundingBox!.min.y; })); return { name, x, z, size, low: y + low * tall }; }) : []; };
 const face = (one: One, turn: number) => { one.turn = turn; one.matrix = new THREE.Matrix4().compose(new THREE.Vector3(one.x, one.y, one.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(one.size, one.tall, one.size)); };
 const lean = (one: One, water: number) => { one.name = 'liu3'; face(one, -water); };
 
@@ -35,7 +41,7 @@ const COLS = RING + TOP;
 function shoot(renderer: THREE.WebGLRenderer, leaf: Leaf, names: string[], sheet: THREE.WebGLRenderTarget, [w, h]: [number, number]) {
   const strip = new THREE.WebGLRenderTarget(w * COLS, h, { samples: 4, minFilter: THREE.LinearFilter }); const eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 80); const scene = new THREE.Scene();
   const bare = (vertex: string, pixel: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `attribute vec4 color; varying vec4 vC; varying vec2 vU; varying float vN; void main() { vC = color; vU = uv; vN = normal.y; ${vertex} gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec4 vC; varying vec2 vU; varying float vN; ${pixel}` });
-  const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb) * spring(vU); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); /* 朝上的亮些、朝下的暗些，远看一团团的才分得出来 */ gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r) * (.56 + .62 * smoothstep(-.6, .9, vN))), 1.0); }`, { uMap: { value: leaf.map } });
+  const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb) * spring(vU); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); /* 朝上的亮些、朝下的暗些，远看一团团的才分得出来 */ gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r) * (.56 + .62 * smoothstep(-.6, .9, vN))), 1.0); }`, { uMap: { value: leaf.map }, uSummer: SUMMER });
   const bough = bare('', 'uniform sampler2D uA, uB; void main() { vec3 c = (vC.a > .5 && vC.a < .9 ? vec3(.30) : vC.a > .5 ? texture2D(uA, vU).rgb : texture2D(uB, vU).rgb) * vC.rgb; gl_FragColor = vec4(sqrt(c), 1.0); }', { uA: { value: leaf.bark[0] }, uB: { value: leaf.bark[1] } });
   const flat = new THREE.PlaneGeometry(2, 2); const copy = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uFrom: { value: strip.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vU; uniform sampler2D uFrom; void main() { gl_FragColor = texture2D(uFrom, vU); }' }); const board = new THREE.Scene(); board.add(new THREE.Mesh(flat, copy));
   const [target, auto, colour, alpha] = [renderer.getRenderTarget(), renderer.autoClear, renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()]; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
@@ -78,7 +84,7 @@ function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: 
 // ---------- 林子 ----------
 const CELL = 16;
 export function makeForest(small: boolean) {
-  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); const [NEAR, MID] = small ? [-20, 20] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
+  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); group.name = '林子'; const [NEAR, MID] = small ? [-20, 32] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
   const [nearBand, midBand, farBand] = [new THREE.Vector4(-2, -1, NEAR - 2, NEAR + 2), new THREE.Vector4(NEAR - 2, NEAR + 2, MID - 5, MID + 3), new THREE.Vector4(MID - 5, MID + 3, 0, 1e5)].map((value) => ({ value })); const [nearGate, midGate] = [new THREE.Vector2(-1, NEAR), new THREE.Vector2(NEAR, MID)].map((value) => ({ value }));
   const sharp = !small; const paints = { fine: { leaf: leafPaint(leaf, nearBand, reach, sharp), bark: barkPaint(leaf, nearBand, reach) }, mid: { leaf: leafPaint(leaf, midBand, reach, sharp), bark: barkPaint(leaf, midBand, reach) } }; const shades = { fine: { leaf: shadeOf(leaf, nearGate, eye), bark: shadeOf(null, nearGate, eye) }, mid: { leaf: shadeOf(leaf, midGate, eye), bark: shadeOf(null, midGate, eye) } };
   // 贴片
