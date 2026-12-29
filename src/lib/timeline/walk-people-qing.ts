@@ -154,17 +154,17 @@ const SCALP = `uniform float uScalp, uNeck; uniform vec3 uFlesh, uLocks;
   vec3 scalp(vec3 c) {
     if (vRest.y < uNeck + (.05 - vRest.z) * .36) discard; // 领子里头的脖子不画，免得从后领露出来
     float x = abs(vRest.x), back = .063 - vRest.z, up = vRest.y - 1.592; bool lady = uScalp > 1.5 && uScalp < 2.5;
-    float front = (lady ? .070 : .073) - .006 * smoothstep(.014, .030, x) - .042 * smoothstep(.030, .064, x); float nape = back > .045 ? -.045 - .055 * smoothstep(.07, .12, back) : .9; float temple = x > .058 && back > .022 ? -.004 - .020 * smoothstep(.030, .045, back) : .9;
-    float line = max(min(min(front, nape), temple), back > .045 && back < .085 && x > .062 ? .018 : -.9); float in_ = up - line + (speck(vRest * 900.0) - .5) * .006;
+    float front = (lady ? .070 : .073) - .006 * smoothstep(.014, .030, x) - (lady ? .042 : .062) * smoothstep(.030, .062, x); float nape = back > .045 ? -.045 - .055 * smoothstep(.07, .12, back) : .9; float temple = x > .058 && back > .022 ? -.004 - .020 * smoothstep(.030, .045, back) : .9;
+    float line = max(min(min(front, nape), temple), back > .045 && back < .085 && x > .062 ? .018 : -.9); if (!lady) line = mix(front, -.045 - .055 * smoothstep(.09, .12, back), smoothstep(.078, .096, back)); /* 剃发的：从额角到耳后一条连着的线，不能一截一截跳，跳的地方就是一道竖印 */ float in_ = up - line + (speck(vRest * 900.0) - .5) * .006;
     vec3 hair = vec3(.020, .0155, .013) * (.6 + .8 * speck(vRest * vec3(1500.0, 260.0, 260.0)));
     if (lady) { float ring = .040 - .054 * smoothstep(.010, .036, back) + .034 * smoothstep(.042, .064, back) - .072 * smoothstep(.074, .100, back) - .050 * smoothstep(.100, .135, back); // 鬓角绕过耳朵落到脑后，和发髻的边（qing_gear.py 的 line_of）是同一条线
       line = min(front, x > .050 ? ring : nape); in_ = up - line + (speck(vRest * 900.0) - .5) * .004;
       if (x > .050 && back > .024 && up > -.085) c = mix(uFlesh * vec3(.90, .87, .85), c, max(smoothstep(.30, .55, dot(c, vec3(.33)) / dot(uFlesh, vec3(.33))), smoothstep(-.006, 0.0, in_)));
       return mix(c, hair, smoothstep(-.002, .005, in_)); }
     float plain = dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)); float beside = max(smoothstep(-.050, -.034, up) * smoothstep(-.014, -.004, back) * smoothstep(.044, .051, x), smoothstep(-.080, -.070, up) * smoothstep(.036, .044, back));
-    c = mix(c, mix(uFlesh * vec3(.93, .915, .90) * (.95 + .08 * speck(vRest * 2600.0)), c, smoothstep(.62, .92, plain)), beside); // 鬓角、太阳穴、耳朵上边、耳垂后头原来画着的头发：换成肤色，边上放软，不留一道道灰条
+    c = mix(c, mix(uFlesh * vec3(.93, .915, .90) * (.95 + .08 * speck(vRest * 2600.0)), c, smoothstep(.62, .92, plain) * (1.0 - smoothstep(-.022, -.012, vRest.z) * smoothstep(.024, .004, vRest.z))), beside); // 鬓角、太阳穴、耳朵上边、耳垂后头原来画着的头发：换成肤色，边上放软；贴图在耳朵前头有一道竖的接缝，两边颜色不一样，那一条整个换掉
     float ash = smoothstep(.62, .40, (c.r - c.b) / max(c.r, .02)) * smoothstep(.044, .056, x) * smoothstep(-.075, -.055, up) * smoothstep(.070, .058, vRest.z); c = mix(c, uFlesh * clamp(dot(c, vec3(.33)) / dot(uFlesh, vec3(.33)), .55, .95), ash); // 老人脸上原来画的白鬓角，剃了就换成肤色，耳朵也不发青
-    c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.004, .016, in_)); // 底下原来画着黑头发，换成头皮
+    c = mix(c, uFlesh * vec3(.80, .83, .845) * (.90 + .16 * speck(vRest * 2600.0)), smoothstep(-.012, .010, in_)); // 底下原来画着黑头发，换成头皮；两侧的线压到原来画的鬓角底下，慢慢过渡
     if (uScalp > 2.5) return c; // 僧人光头
     // 前半边和鬓角剃光，后半边留发：上头从两耳之间分开，两侧到耳后，下头到后颈，都拢向辫根。边上一绺长一绺短，不是一刀切
     vec2 r = vec2(vRest.x, vRest.y - 1.578); float way = atan(r.x, r.y); float comb = speck(vec3(way * 46.0, length(r) * 45.0, 7.0)), tuft_ = speck(vec3(way * 30.0, length(r) * 14.0, 3.0)), fine_ = speck(vRest * vec3(1500.0, 700.0, 1500.0));

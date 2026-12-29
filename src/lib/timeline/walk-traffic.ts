@@ -53,8 +53,8 @@ export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, mar
     else if (luck < .62) { ['basket-fruit', 'tray', 'basket-greens', 'cloth-bolts'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .75) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
     else { ['jar', 'vat', 'jar', 'pot', 'sack-open'].forEach((name, i) => { if (luckAt(x, z + i, 8) < .8) put(name, (i % 3 - 1) * .85, i > 2 ? .75 : 0, 0, i * 2); }); blocks.add(x, z + 0, 2.4, 1.5, .7, turn); }
   } });
-  // 庙会：「百货摆满院子」。棚子、地摊沿甬道两边朝里摆，贴着殿和树的不摆
-  fairs.forEach((f) => { for (let lz = -f.d / 2 + 2.5; lz < f.d / 2 - 2; lz += 4.2) for (const side of [-1, 1]) for (const out of [4.2, 7.6]) {
+  // 庙会：「百货摆满院子」。棚子、地摊沿甬道两边朝里摆，贴着殿和树的不摆；大殿背后那一进从山门看不见，也不摆
+  fairs.forEach((f) => { for (let lz = -f.d / 2 + 2.5; lz < f.d / 2 - 2; lz += 4.2) if (lz > 0) for (const side of [-1, 1]) for (const out of [4.2, 7.6]) {
     const lx = side * out; if (Math.abs(lx) > f.w / 2 - 2) continue; const [x, z] = f.at(lx, lz); const luck = luckAt(x, z, 1.7); if (luck > .9 || closed(x, z) || !blocks.free(x, z, 1.75) || !level(x, z, 1.75)) continue; const turn = f.turn - side * (Math.PI / 2) + (luckAt(x, z, 5) - .5) * .14; const chunk = plot(x, z);
     const put = (name: string, along_: number, deep: number, y = 0, spin = 0) => { const [px, pz] = [x + Math.cos(turn) * along_ + Math.sin(turn) * deep, z - Math.sin(turn) * along_ + Math.cos(turn) * deep]; setProp(chunk, name, place(px, y, pz, turn + spin)); };
     if (luck < .5) { put('booth', 0, 0); put(['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(x, z, 6) * 3)], 0, 0, .757); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
