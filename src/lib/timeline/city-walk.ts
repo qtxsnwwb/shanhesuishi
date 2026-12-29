@@ -30,7 +30,7 @@ import { makeSunMap, SUN_ASK, SUN_PACE } from './walk-sunmap';
 import type { Sight } from './walk-sights';
 import { tiltOf } from './walk-spot';
 import { guessTier, savedTier, saveTier, scanned, TIERS, type Tier } from './walk-scan';
-import { AIR, loadSkins, mist, restSkins, useTone, type Skins } from './walk-skin';
+import { AIR, loadSkins, mist, readyTone, restSkins, useTone, type Skins } from './walk-skin';
 import { loadPlants, restPlants } from './walk-plants';
 import { airOf, AIRS, HOURS, LOOKS, makeSky, NIGHTS, smallLamps, sunFrom, type Hour } from './walk-sky';
 import { makeSound } from './walk-sound';
@@ -161,7 +161,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   let tier: Tier | null = scanned(city.name) && !weak ? savedTier() ?? guessTier(gpu, small) : null; if (tier) showTier(tier); else { quality?.box.remove(); qualityIn.remove(); }
   let ratio = weak ? .5 : Math.min(devicePixelRatio, small ? 1.6 : 1.75); renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = !weak; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+  readyTone(); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   renderer.domElement.setAttribute('role', 'img'); renderer.domElement.setAttribute('aria-label', `${city.title}街景`);
   stage.append(renderer.domElement);
   const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(small ? 66 : 56, 1, .22, 4000);

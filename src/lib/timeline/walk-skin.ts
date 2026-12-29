@@ -23,7 +23,8 @@ export const AIR = {
 };
 /** 色调：AgX 上加一点反差和饱和，不然发灰。只改「自定义」这一格，不影响页面上别的三维画面。 */
 const TONE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
-export const useTone = (renderer: THREE.WebGLRenderer) => {
+/** 把调色那段代码换上。一开门就要换：贴图迟迟下不来、退回老料子时，圆明园的零件还是按新料子编的，里面用到 skyish，没换就编不出来、整块不见。 */
+export const readyTone = () => {
   const chunk = THREE.ShaderChunk as unknown as Record<string, string>;
   if (chunk.tonemapping_pars_fragment.includes(TONE)) chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(TONE, `float skyish = 0.0; /* 这一点有几成是天、雾、映着天的水 */
   vec3 CustomToneMapping( vec3 color ) {
@@ -36,8 +37,8 @@ export const useTone = (renderer: THREE.WebGLRenderer) => {
     color = outset * color; color = pow(max(vec3(0.0), color), vec3(2.2)); color = LINEAR_REC2020_TO_LINEAR_SRGB * color; return clamp(color, 0.0, 1.0);
   }`);
   const sky = THREE.ShaderLib.backgroundCube; if (!sky.fragmentShader.includes('skyish')) sky.fragmentShader = sky.fragmentShader.replace('#include <tonemapping_fragment>', '#ifdef TONE_MAPPING\n  skyish = 1.0;\n#endif\n#include <tonemapping_fragment>');
-  renderer.toneMapping = THREE.CustomToneMapping;
 };
+export const useTone = (renderer: THREE.WebGLRenderer) => { readyTone(); renderer.toneMapping = THREE.CustomToneMapping; };
 /**
  * 往贴图上画一遍街景（水里的倒影），用的就是画屏幕那套画法。
  * three 平时给贴图另编一套，全城六七十种，头一回走到水边要卡好几秒到二十几秒；
