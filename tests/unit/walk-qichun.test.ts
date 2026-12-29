@@ -10,7 +10,7 @@ import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
 import { toWalk } from '../../src/lib/timeline/walk-space';
 import { buildYmy, realSize } from '../../src/lib/timeline/walk-ymy';
 
-const ISLES = ['凤麟洲', '绣漪轩'];
+const ISLES = ['凤麟洲', '凤麟洲两岛', '绣漪轩'];
 const city = realSize(CITIES.find((item) => item.name === '绮春园')!); let world: ReturnType<typeof buildYmy>;
 beforeAll(async () => {
   const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
