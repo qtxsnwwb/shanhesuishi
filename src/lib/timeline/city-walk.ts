@@ -24,7 +24,7 @@ import { loadBuild, type Build } from './walk-build';
 import { herd, loadProps, type Props } from './walk-props';
 import { makePlaces } from './walk-places';
 import { makeShade } from './walk-shade';
-import { makeSunMap, SUN_ASK } from './walk-sunmap';
+import { makeSunMap, SUN_ASK, SUN_PACE } from './walk-sunmap';
 import type { Sight } from './walk-sights';
 import { guessTier, savedTier, saveTier, scanned, TIERS, type Tier } from './walk-scan';
 import { AIR, loadSkins, mist, restSkins, useTone, type Skins } from './walk-skin';
@@ -509,5 +509,5 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   leave.addEventListener('click', () => { dialog.close(); close(); }); dialog.addEventListener('close', close);
   label(); setMode('follow'); setStep(step); dialog.focus(); if (!weak && !savedHero()) chooser.show(true); raf = requestAnimationFrame(frame);
   // 检查用：读出和改动位置。
-  return { state: () => ({ x: me.x, z: me.z, mode, step, city: city.name, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), get places() { return places; }, cross, talk, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], guts: () => ({ renderer, scene, camera, sun, grass, mirror, river, shade, /** 检查倒影用：不管显卡快慢都开。 */ reflect: (on: boolean) => { mirrored = on; dirty = true; } }), /** 量速度用。 */ stageOf: () => ({ scene, camera }), info: () => ({ ...renderer.info.render, ratio, far, rich: Boolean(skins), tier: skins?.scan?.tier ?? null, mirror: Boolean(mirror?.on()) }), close: () => dialog.close() };
+  return { state: () => ({ x: me.x, z: me.z, mode, step, city: city.name, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), get places() { return places; }, cross, talk, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], guts: () => ({ renderer, scene, camera, sun, grass, mirror, river, shade, pace: SUN_PACE, /** 检查倒影用：不管显卡快慢都开。 */ reflect: (on: boolean) => { mirrored = on; dirty = true; } }), /** 量速度用。 */ stageOf: () => ({ scene, camera }), info: () => ({ ...renderer.info.render, ratio, far, rich: Boolean(skins), tier: skins?.scan?.tier ?? null, mirror: Boolean(mirror?.on()) }), close: () => dialog.close() };
 }

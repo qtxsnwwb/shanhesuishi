@@ -28,8 +28,8 @@ export const SUN_PIXEL = `uniform vec4 uSunNear; uniform vec3 uSunTile;
 const SIZE = { small: 1024, plain: 2048, fine: 2560 };
 /** 还没换上新质感时，老料子不认分格，用一整张。 */
 const WHOLE = { small: 1536, plain: 3072, fine: 4096 };
-/** 走动时分几帧画完：远的东西多，分四帧；近的分两帧。 */
-const PARTS = [4, 2] as const;
+/** 走动时怎么重画。parts：远的、近的各分几帧画完，远的东西多，分四帧。apart：远近错开，不在同一帧画。量速度时可以改。 */
+export const SUN_PACE = { parts: [4, 2] as [number, number], apart: true };
 /** 名字这样结尾的只投近处的影子（荷花的省面替身），远的那张不画。 */
 const NEAR_ONLY = '影子';
 const DEEP = 899; const LAMP_LAYER = 31;
@@ -88,7 +88,8 @@ export function makeSunMap(sun: THREE.DirectionalLight) {
     if (hurry) { SUN_ASK.far = SUN_ASK.near = false; job = begin(0, want, scene, 1); pass(renderer, scene, false); if (want.split) { job = begin(1, want, scene, 1); pass(renderer, scene, true); } return; }
     if (!job) {
       const [askNear, askFar] = [near > close * .25 || Math.abs(seats[1].w - close) > close * .1 || SUN_ASK.near, far > reach * .25 || Math.abs(seats[0].w - reach) > 12 || SUN_ASK.far];
-      if (want.split && askNear) { SUN_ASK.near = false; job = begin(1, want, scene, PARTS[1]); } else if (askFar || askNear) { SUN_ASK.far = SUN_ASK.near = false; job = begin(0, want, scene, want.split ? PARTS[0] : 1); }
+      if (want.split && !SUN_PACE.apart && (askNear || askFar)) { SUN_ASK.far = SUN_ASK.near = false; job = begin(1, want, scene, 1); pass(renderer, scene, true); job = begin(0, want, scene, 1); }
+      else if (want.split && askNear) { SUN_ASK.near = false; job = begin(1, want, scene, SUN_PACE.parts[1]); } else if (askFar || askNear) { SUN_ASK.far = SUN_ASK.near = false; job = begin(0, want, scene, want.split ? SUN_PACE.parts[0] : 1); }
     }
     if (job) pass(renderer, scene, true);
   };
