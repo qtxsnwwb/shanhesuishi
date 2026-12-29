@@ -128,7 +128,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   // ---- 这一步有什么 ----
   /** 画到图边上断掉的江河湖，往外接着流，天上看不到断头。 */
   const spill = ([x, z]: Point, near: number, far: number): Point => { const [x0, z0, w, d] = city.box.map((value) => value / SHRINK); return [x < x0 + near ? x0 - far : x > x0 + w - near ? x0 + w + far : x, z < z0 + near ? z0 - far : z > z0 + d - near ? z0 + d + far : z]; };
-  const zones = city.zones.filter((zone) => isLive(zone, step)).map((zone) => { const ring = zoneRing(zone).map(toWalk).map((p) => (zone.kind === 'water' ? spill(p, 16, 700) : p)); const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); return { zone, ring, frame: frameOf(ring), box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
+  const zones = city.zones.filter((zone) => isLive(zone, step)).map((zone) => { const ring = zoneRing(zone).map(toWalk).map((p) => (zone.kind === 'water' && !zone.whole ? spill(p, 16, 700) : p)); const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); return { zone, ring, frame: frameOf(ring), box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
   type Live = (typeof zones)[number];
   const waters: Point[][] = []; const waterBox: number[][] = [];
   const zoned = areaTest(city, step);

@@ -13,6 +13,8 @@ export type CityZone = Span & {
   /** 不是方的就写顶点；smooth 表示顶点连成圆滑的边（水面）。 */
   poly?: Point[];
   smooth?: boolean;
+  /** 水面的岸线画全了，伸到图边外头也照画，不往天边接。 */
+  whole?: true;
   /** 名字写在哪；不写就在正中。 */
   label?: Point;
   build?: CityBuild;

@@ -469,7 +469,7 @@ def west_gate(S):
         S.box('q-marble', .02, H - 1.1, deep, (s * W / 2, 0, 0), color=M_, skip='tb')
         for f in (1, -1):
             for x in (1.75, 3.2):  # 壁柱
-                S.box('q-marble', .42, H - 1.5, .22, (s * x, .25, f * (deep / 2 + .1)), color=M_, skip='b').box('q-marble', .58, .28, .34, (s * x, 0, f * (deep / 2 + .1)), color=M_, skip='b').box('q-marble', .6, .24, .36, (s * x, H - 1.45, f * (deep / 2 + .1)), color=M_, skip='')
+                S.box('q-marble', .42, H - 1.5, .22, (s * x, .25, f * (deep / 2 + .1)), color=M_, skip='b').box('q-marble', .58, .28, .34, (s * x, 0, f * (deep / 2 + .1)), color=M_, skip='b').box('q-marble', .42, .26, .22, (s * x, H - 1.47, f * (deep / 2 + .1)), color=M_, skip='b', top=(1.43, 1.64))
         S.block(s * (r + W / 2) / 2, 0, W / 2 - r, deep + .3, H)
     if not S.far:
         for f in (1, -1):  # 券口线、字额
