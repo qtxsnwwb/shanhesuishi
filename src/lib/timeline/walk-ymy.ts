@@ -11,17 +11,19 @@ import { hue, massed, place, type Chunk, type Paint } from './walk-parts';
 import { luckAt, setTree } from './walk-props';
 import { buildSijing, SIJING, SIJING_CALLED, SIJING_FIRST } from './walk-sijing';
 import { CHANGCHUN, CHANGCHUN_GARDEN } from './walk-changchun';
+import type { Folk } from './walk-people';
+import { QICHUN, QICHUN_GARDEN } from './walk-qichun';
 import type { Isles } from './walk-isles';
 import { coat, type Skins } from './walk-skin';
 import { inRing, SHRINK } from './walk-space';
 import { buildWorld, type Rich, type WalkWorld } from './walk-world';
 
 const NAME = '圆明园';
-/** 圆明三园里的几片：西洋楼、四十景、长春园，都按真实大小走。 */
+/** 圆明三园里的几片：西洋楼、四十景、长春园、绮春园，都按真实大小走。 */
 export const isYmy = (city: Pick<City, 'name'>) => city.name === NAME || isSijing(city);
-/** 按 walk-isles.ts 搭的园子，一座一行；绮春园做好了在这里添一行就行。 */
-export type IsleGarden = { called: Record<string, string>; first: { x: number; z: number; y: number; yaw: number; pitch: number; hour: 'day' }; posts: Array<Post & { from: number }>; words: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }>; make: () => Isles };
-export const isleOf = (name: string): IsleGarden | undefined => (name === CHANGCHUN ? CHANGCHUN_GARDEN : undefined);
+/** 按 walk-isles.ts 搭的园子，一座一行。 */
+export type IsleGarden = { called: Record<string, string>; first: { x: number; z: number; y: number; yaw: number; pitch: number; hour: 'day' }; posts: Array<Post & { from: number }>; words: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }>; make: () => Isles; /** 除了侍卫、太监、宫女、官员，还要请哪种人。 */ kinds?: Folk[] };
+export const isleOf = (name: string): IsleGarden | undefined => (name === CHANGCHUN ? CHANGCHUN_GARDEN : name === QICHUN ? QICHUN_GARDEN : undefined);
 /** 湖岛那几片中式园林：四十景、长春园。雾、草、荷花、水面的画法一样。 */
 export const isSijing = (city: Pick<City, 'name'>) => city.name === SIJING || Boolean(isleOf(city.name));
 /** 街景里一格是七米，这座园子不缩小，所以数据先乘回去；园墙自己砌，不用带垛口的城墙。 */
@@ -132,7 +134,7 @@ export function makeYmyWater(scene: THREE.Object3D, step: number, options: Fount
   return { update: (dt: number, view: FountainView) => sites.forEach(({ x, z, water }) => { const { x: cx, z: cz } = view.camera.position; if (Math.hypot(cx - x, cz - z) < 190) water.update(dt, view); }), /** 离哪处水池近不近：近了才画倒影。 */ near: (eye: THREE.Vector3) => sites.some(({ water }) => water.box.distanceToPoint(eye) < 26), dispose: () => sites.forEach(({ water, clear }) => { water.dispose(); clear?.dispose(); }) };
 }
 /** 谁、站哪、朝哪（弧度，0 朝南）、去干什么。清朝的衣裳做好以后照这个摆；没有老百姓。皇帝不露面，观水法只留空着的宝座。路线照先后走，走到头停一会儿再回来。 */
-export type Post = { who: '侍卫' | '太监' | '宫女' | '管水匠役' | '挑水人' | '花匠' | '西洋画师' | '管园官员' | '大臣' | '武官' | '皇子' | '先生' | '农夫' | '扮店家的太监' | '戏班' | '僧人'; at: Point; /** 站在戏台上的，台面多高。 */ up?: number; face?: number; walk?: Point[]; doing: string };
+export type Post = { who: '侍卫' | '太监' | '宫女' | '管水匠役' | '挑水人' | '花匠' | '西洋画师' | '管园官员' | '大臣' | '武官' | '皇子' | '先生' | '农夫' | '扮店家的太监' | '戏班' | '僧人' | '喇嘛'; at: Point; /** 站在戏台上的，台面多高。 */ up?: number; face?: number; walk?: Point[]; doing: string };
 export const POSTS: Array<Post & { from: number }> = [
   { from: 1, who: '侍卫', at: [-264.5, 21.6], face: -Math.PI / 2, doing: '守养雀笼的门' }, { from: 1, who: '侍卫', at: [-264.5, 27.4], face: -Math.PI / 2, doing: '守养雀笼的门' }, { from: 1, who: '侍卫', at: [93, 9.4], face: -Math.PI / 2, doing: '守线法山西门' }, { from: 1, who: '侍卫', at: [93, 18.6], face: -Math.PI / 2, doing: '守线法山西门' }, { from: 1, who: '侍卫', at: [-8.6, 47], face: Math.PI, doing: '站在宝座台下' }, { from: 1, who: '侍卫', at: [8.6, 47], face: Math.PI, doing: '站在宝座台下' }, { from: 2, who: '侍卫', at: [-5.6, -11], face: 0, doing: '守远瀛观的台阶' }, { from: 2, who: '侍卫', at: [5.6, -11], face: 0, doing: '守远瀛观的台阶' },
   { from: 1, who: '太监', at: [-3.6, 49], face: Math.PI, doing: '守着空宝座，等皇帝来' }, { from: 1, who: '太监', at: [3.6, 49], face: Math.PI, doing: '守着空宝座，等皇帝来' }, { from: 1, who: '太监', at: [-190, 24.5], walk: [[-190, 24.5], [-190, 48.6], [-92, 48.6], [-60, 25], [0, 25], [0, 47]], doing: '从海晏堂去观水法传话' }, { from: 1, who: '太监', at: [-200, 24.5], face: Math.PI / 2, doing: '看钟点，记着该轮到哪一尊喷水' },
