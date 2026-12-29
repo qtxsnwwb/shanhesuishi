@@ -35,6 +35,7 @@ import { nightMarket } from './walk-nightmarket';
 import { beamBridge, beamDeck, HIGH as BEAM_HIGH, RAMP } from './walk-beam-bridge';
 import { earthDitch, overDitch, treeRing } from './walk-avenue';
 import { grassyBanks } from './walk-banks';
+import { ownPaint } from './walk-marks-skin';
 import { gardenRock } from './walk-rock';
 import { jinmingBank } from './walk-jinming';
 import { avenueHalf, Blocks, cornered, frameOf, gatePoint, gateWidth, inRing, lineGap, marketParts, onAvenue, openStreets, passSpan, runLength, SHRINK, STEP, straighten, toWalk, wallRuns, wards, type Frame, type Run } from './walk-space';
@@ -92,7 +93,7 @@ let kept: { era: Era; rich: boolean; paints: Record<Paint, THREE.Material>; shap
 export const stock = (era: Era, rich?: Rich) => {
   if (kept && kept.era === era && kept.rich === Boolean(rich)) return kept;
   disposeStock(); const shapes = makeShapes(); if (rich) { shapes.tree.grown = growTrees(rich.small); shapes.tuft = grownTuft(30, .19, .55, 31, .5, .38); }
-  kept = { era, rich: Boolean(rich), paints: moreCoats(era, rich ? richPaints(era, rich.skins, rich.small, leafPaints(rich.skins), waterPaint(rich.skins), waterPaint(rich.skins, true)) : makePaints(era), Boolean(rich)), shapes }; return kept;
+  kept = { era, rich: Boolean(rich), paints: moreCoats(era, rich ? richPaints(era, rich.skins, rich.small, leafPaints(rich.skins), waterPaint(rich.skins), waterPaint(rich.skins, true)) : makePaints(era), Boolean(rich)), shapes }; Object.defineProperty(kept.paints, 'q-taihu', { get: () => ownPaint('q-taihu', Boolean(rich)) }); /* 园子里的石头 */ return kept;
 };
 const pick = <T>(value: T | T[] | undefined, step: number, or: T): T => (Array.isArray(value) ? value[step] : value) ?? or;
 const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
@@ -817,7 +818,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
 
   // 宫门背后紧贴着城墙的，推开也是墙：一直关着。
   blocks.doors = blocks.doors.filter((door) => door.y > .1 || door.half < 1.7 || [7, -7].every((s) => blocks.free(door.x + door.sin * s, door.z + door.cos * s, .42)));
-  const land = rich ? landMap({ box: other?.box ?? [bx - 130, by - 130, bx + bw + 130, by + bh + 130], bare: [...trodden, ...(other?.bare ?? [])], lanes: doors.map(({ run, opening, at: [x, z] }) => { const long = Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]) || 1; const [ux, uz] = [(run.b[0] - run.a[0]) / long, (run.b[1] - run.a[1]) / long]; const [half, deep] = [passSpan(opening) / 2 + 1.6, 13]; return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, f]): Point => [x + ux * half * s - uz * deep * f, z + uz * half * s + ux * deep * f]); }), banks: banks.filter(({ yard }) => !yard).map(({ ring }) => ring), early, green: [...zones.filter(({ zone }) => zone.kind === 'garden').map(({ ring }) => ring), ...ponds.map(({ ring }) => ring)], hills: zones.filter(({ zone }) => zone.kind === 'hill').map(({ ring }) => ring), lakes: waters, rivers: [...rivers, ...(other?.rivers ?? [])], blocks }, rich.small) : null; land?.use();
+  const land = rich ? landMap({ box: other?.box ?? [bx - 130, by - 130, bx + bw + 130, by + bh + 130], bare: [...trodden, ...(other?.bare ?? [])], lanes: doors.map(({ run, opening, at: [x, z] }) => { const long = Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]) || 1; const [ux, uz] = [(run.b[0] - run.a[0]) / long, (run.b[1] - run.a[1]) / long]; const [half, deep] = [passSpan(opening) / 2 + 1.6, 13]; return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, f]): Point => [x + ux * half * s - uz * deep * f, z + uz * half * s + ux * deep * f]); }), banks: banks.filter(({ yard }) => !yard).map(({ ring }) => ring), early, green: [...zones.filter(({ zone }) => zone.kind === 'garden').map(({ ring }) => ring), ...ponds.map(({ ring }) => ring)], hills: zones.filter(({ zone }) => zone.kind === 'hill').map(({ ring }) => ring), lakes: waters, stony: zones.filter(({ zone }) => zone.stony).map(({ ring }) => ring), rivers: [...rivers, ...(other?.rivers ?? [])], blocks }, rich.small) : null; land?.use();
   const rooms = makeRooms(blocks, era, paints, sites, lowWall); group.add(rooms.group);
   const floors = [...live, ...(live.length ? [] : cells.map((cell): Point[] => [[cell.x, cell.y], [cell.x + cell.w, cell.y], [cell.x + cell.w, cell.y + cell.h], [cell.x, cell.y + cell.h]]))];
   const height = (x: number, z: number) => { const bridge = onBridge(x, z); if (!bridge) return Math.max(slope(x, z), deckAt(x, z)); const l = (x - bridge.x) * Math.cos(bridge.turn) - (z - bridge.z) * Math.sin(bridge.turn); return deck(bridge, l); };

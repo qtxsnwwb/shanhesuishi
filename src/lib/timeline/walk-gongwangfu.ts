@@ -52,8 +52,8 @@ export const GWF_MARKS: Mark[] = [
   place('后罩楼中', 0, 0, 0, { far: 110, ...known('后罩楼', `两层的长楼，东西约 156 米，把府邸和花园隔开。后墙上下两排窗，每排 44 个，样子各不相同。哪一扇是什么样没有逐个查到，是示意；当中的过道也是示意。${SEEN}`, { reach: 9 }) }),
   // 花园中路
   place('西洋门', 0, -10, Math.PI, known('西洋门', `花园的正门，汉白玉砌的西洋拱门。里外两面都刻着字，这里没有刻上。${SEEN}`)),
-  place('青石山', -18.4, -16.5, 0, { far: 60 }), place('青石山', 18.4, -16.5, Math.PI, { far: 60 }), place('土山', 0, 0, 0, { far: 260 }),
-  place('独乐峰', 0, -22, 0, known('独乐峰', `进园迎面的一块太湖石，高约五米，像屏风一样挡着后头的景。${SEEN}`, { reach: 6 })),
+  /* 石头是另一套（walk-stone.ts），摆法按王府的坐标写，原点都是后罩楼正中 */ place('两山', 0, 0), place('蝠池岸', 0, 0), place('花台石圈', 0, -22), place('土山', 0, 0, 0, { far: 260 }),
+  place('独乐峰', 0, -22, 0, known('独乐峰', `进园迎面的一块太湖石，高约五米，像屏风一样挡着后头的景。脚下那圈石头是示意。${SEEN}`, { reach: 6 })),
   place('安善堂', 0, -58, 0, known('安善堂', `花园里的正厅，五间，前后都带抱厦，对着蝙蝠形的水池。${SEEN}`, { reach: 13 })),
   place('明道堂', 23.6, -46, WEST), place('明道堂', -23.6, -46, EAST), place('廊十二', 15.6, -57.5), place('廊十二', -15.6, -57.5),
   place('滴翠岩', 0, -88, 0, known('滴翠岩', `太湖石堆的大假山，肚子里有个石洞叫秘云洞，洞里藏着康熙皇帝写的「福」字碑。山上三间小厅叫绿天小隐，厅前的平台叫邀月台，两边有斜廊上去。${SEEN}`, { reach: 13 })),
@@ -73,9 +73,9 @@ export const GWF_MARKS: Mark[] = [
 const BAT: Point[] = [[0, -31.5], [3, -30], [8, -29.5], [12.5, -32], [11.5, -35.5], [7.5, -37], [5, -40.5], [0, -42.5], [-5, -40.5], [-7.5, -37], [-11.5, -35.5], [-12.5, -32], [-8, -29.5], [-3, -30]];
 const text = (what: string) => `${what}${SEEN}`;
 const WATERS: CityZone[] = [
-  { ...always, name: '蝠池', kind: 'water', bare: true, poly: far(BAT), smooth: true, text: text('形状像一只张开翅膀的蝙蝠，「蝠」和「福」同音。池边种着榆树，榆钱落进水里，也图个吉利。') },
+  { ...always, name: '蝠池', kind: 'water', bare: true, stony: true, poly: far(BAT), smooth: true, text: text('形状像一只张开翅膀的蝙蝠，「蝠」和「福」同音。池边种着榆树，榆钱落进水里，也图个吉利。') },
   { ...always, name: '方塘', kind: 'water', bare: true, poly: box(-71, -82, -43, -45), text: text('花园西路的大水池，当中是湖心亭。大小是示意。') },
-  { ...always, name: '滴翠岩前的水', kind: 'water', bare: true, quiet: true, poly: far([[-9, -76.6], [9, -76.6], [8.4, -79.6], [-8.4, -79.6]]), text: text('假山脚下的一汪水。') },
+  { ...always, name: '滴翠岩前的水', kind: 'water', bare: true, stony: true, quiet: true, poly: far([[-9, -76.6], [9, -76.6], [8.4, -79.6], [-8.4, -79.6]]), text: text('假山脚下的一汪水。') },
 ];
 const ZONES: CityZone[] = [
   { ...always, name: '中路', kind: 'palace', build: 'none', poly: box(-25, 8, 25, 176), text: '办大事、行大礼的地方：宫门、二宫门、银安殿、嘉乐堂，一座接一座排在正中一条线上。' },
@@ -108,7 +108,7 @@ const TOWN: City = {
   steps: [{ time: '1898 年', title: '恭亲王奕訢的王府', text: NOTE }],
   walk: { show: 0, start: far([[0, 192.5]])[0], look: 180, steps: ['奕訢还住在这里'], streets: 'open', shops: 0, dress: 'qing', season: 'summer', palace: 'brick', avenue: { half: 3, trees: false, ditch: false }, night: ['qing'], notes: {}, marks: GWF_MARKS, clean: [{ ...always, rect: [-78 * SHRINK, -156 * SHRINK, 156 * SHRINK, 340 * SHRINK] }],
     views: ([['宫门', [0, 192], [0, 176]], ['二宫门', [0, 157], [0, 136]], ['银安殿', [0, 123], [0, 92], 6], ['嘉乐堂', [0, 66], [0, 42], 5], ['多福轩', [58, 108.5], [51.5, 88], 4], ['乐道堂', [51.5, 65], [51.5, 43], 4], ['葆光室', [-57, 107.5], [-51.5, 88], 4], ['锡晋斋', [-51.5, 66], [-51.5, 46], 4],
-      ['后罩楼', [53, -26.5], [53, -4.6], 6], ['西洋门', [0, -19], [0, -10], 6], ['什刹海', [395.5, -321.5], [450, -374], 2], ['萃锦园', [6.3, -24.2], [-5, -45], 3], ['独乐峰', [0, -16], [0, -22], 8], ['安善堂', [0, -46], [0, -58], 5], ['滴翠岩', [4, -74], [0, -88], 8], ['蝠厅', [0, -107], [0, -123], 4], ['沁秋亭', [49, -29], [44, -21], 5], ['大戏楼', [36, -66], [54, -88], 7],
+      ['后罩楼', [53, -26.5], [53, -4.6], 6], ['西洋门', [0, -19], [0, -10], 6], ['什刹海', [395.5, -321.5], [450, -374], 2], ['萃锦园', [6.3, -24.2], [-5, -45], 3], ['独乐峰', [0, -17.8], [0, -22], 8], ['安善堂', [0, -46], [0, -58], 5], ['滴翠岩', [4, -74], [0, -88], 8], ['蝠厅', [0, -107], [0, -123], 4], ['沁秋亭', [49, -29], [44, -21], 5], ['大戏楼', [36, -66], [54, -88], 7],
       ['榆关', [-51, -12.3], [-56, -18], 4], ['龙王庙', [-36, -20.8], [-36, -26], 2], ['妙香亭', [-36, -29], [-40, -36], 8], ['湖心亭', [-40, -57], [-57, -63], 2], ['澄怀撷秀', [-55, -91], [-55, -106], 4], ['蝠池', [15.5, -27.6], [-2, -37], -9], ['方塘', [-57, -85], [-57, -63]]] as Array<[string, Point, Point, number?]>).map(([name, at, face, tip]) => ({ ...always, name, at: far([at])[0], face: far([face])[0], ...(tip === undefined ? {} : { tip }) })) },
   compare: { outline: [], palace: [0, 0, 0, 0], size: '', step: 0 }, sizes: SIZES, note: NOTE, source: '恭王府博物馆网站「王府建筑」「怡神所」各篇；高珊、闫月欣《恭王府水法楼营建始末试论》（2025）；北京市政府网站恭王府及花园条。',
 } as unknown as City;
@@ -130,8 +130,8 @@ const ring = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, 
 const swell = (points: Point[], by: number): Point[] => { const [cx, cz] = ringCenter(points); const turn = Math.sign(points.reduce((sum, [x, z], i) => { const [a, b] = points[(i + 1) % points.length]; return sum + x * b - a * z; }, 0)); return points.map(([x, z], i) => { const [[a, b], [c, d]] = [points[(i + points.length - 1) % points.length], points[(i + 1) % points.length]]; const long = Math.hypot(c - a, d - b) || 1; const out: Point = [x + ((d - b) / long) * turn * by, z - ((c - a) / long) * turn * by]; return Number.isFinite(out[0]) ? out : [cx, cz]; }); };
 /** 踩秃的地方：府墙外一圈街巷；花园里的方砖路，和零件「园路」是同一份数。 */
 const STREETS = [swell(LAKE, 8), ring(EDGE[0], 176, EDGE[2], EDGE[3]), ring(EDGE[0], EDGE[1], -79, 176), ring(79, EDGE[1], EDGE[2], 176), ring(-79, EDGE[1], 79, -157)];
-const PATHS = ([[0, -18, 3, 14], [0, -47, 34, 6], [0, -73, 22, 8], [0, -112, 30, 10], [54, -26, 3, 28], [54, -42, 22, 3], [54, -65, 24, 9], [-55, -28, 3, 16], [-55, -99, 26, 5], [15.6, -25.5, 28.2, 1.8], [-15.6, -25.5, 28.2, 1.8], [17.8, -46, 3, 14], [-17.8, -46, 3, 14], [66.6, -54, 3, 14], [54, -70, 24, 3], [-40, -30.5, 14, 2]] as const).map(([x, z, w, d]) => ring(x - w / 2, z - d / 2, x + w / 2, z + d / 2));
-export const RIMS = [swell(smoothRing(far(BAT)).map(([x, z]): Point => [x / SHRINK, z / SHRINK]), 1.5), ring(-72.3, -83.3, -41.7, -43.7)];
+const PATHS = ([[0, -15.4, 3, 8.8], [0, -47, 34, 6], [0, -73, 22, 8], [0, -112, 30, 10], [54, -26, 3, 28], [54, -42, 22, 3], [54, -65, 24, 9], [-55, -28, 3, 16], [-55, -99, 26, 5], [15.6, -25.5, 28.2, 1.8], [-15.6, -25.5, 28.2, 1.8], [17.8, -46, 3, 14], [-17.8, -46, 3, 14], [66.6, -54, 3, 14], [54, -70, 24, 3], [-40, -30.5, 14, 2]] as const).map(([x, z, w, d]) => ring(x - w / 2, z - d / 2, x + w / 2, z + d / 2));
+export const RIMS = [swell(smoothRing(far(BAT)).map(([x, z]): Point => [x / SHRINK, z / SHRINK]), .5), ring(-72.3, -83.3, -41.7, -43.7)];
 /** 花园有人打理：路边、房前的草剪得矮，土山脚下和靠墙的树底下留得长些。写给草的着色器，0 是剪过的，1 是由着它长。 */
 export const MOWN = 'max(max(smoothstep(68.0, 74.0, abs(at.x)), 1.0 - smoothstep(-146.0, -138.0, at.y)), smoothstep(-19.0, -16.0, at.y))';
 /** 藤萝架顶上的叶子。四月初藤萝花已过，只有叶。 */
