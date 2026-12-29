@@ -1,4 +1,4 @@
-"""绮春园第一批（约 1814 年）：把 plan.json 里 qichun 的水岸和位置排成能走的园子。写 src/cities/绮春园.json 和 src/lib/timeline/walk-qichun-plan.json，顺手查相撞、画小样。
+"""绮春园第一批（1814 年前后）：把 plan.json 里 qichun 的水岸和位置排成能走的园子。写 src/cities/绮春园.json 和 src/lib/timeline/walk-qichun-plan.json，顺手查相撞、画小样。
 单位米，原点大水法石龛，x 往东、z 往南，和西洋楼、长春园共用。"""
 import json, math, re
 from shapely.geometry import LineString as L, Polygon as P, Point as D, box as B, MultiPoint
@@ -369,7 +369,7 @@ city = {
     'name': '绮春园', 'order': 13, 'short': '绮春园', 'title': '绮春园：小岛小园串起来的园子', 'dynasties': ['清'], 'places': ['北京'],
     'lead': '圆明园东南边的园子，由许多小园子合并而成，水面零碎，小岛一座连一座。这里是约1814年的样子，比前面的四十景、长春园晚二三十年。先做了东半边，西边还没有做。',
     'box': [-1040, 700, 1070, 810], 'zones': zones, 'waters': [{'ring': n['ring'], 'holes': n['holes']} for n in NET], 'grids': [], 'rivers': [], 'gates': [], 'walls': [],
-    'steps': [{'time': '约 1814 年', 'title': '绮春园', 'text': '绮春园原是怡亲王的赐园，叫交辉园，1770年前后改名归了圆明园，嘉庆年间大修，1809年建成新宫门，算是全盛。这里画约1814年，比四十景（约1783）和长春园（约1790）晚二三十年。1817年的河神庙、道光以后的庄严法界，那时还没有，都不画。'}],
+    'steps': [{'time': '1814 年前后', 'title': '绮春园', 'text': '绮春园原是怡亲王的赐园，叫交辉园，1770年前后改名归了圆明园，嘉庆年间大修，1809年建成新宫门，算是全盛。这里画约1814年，比四十景（约1783）和长春园（约1790）晚二三十年。1817年的河神庙、道光以后的庄严法界，那时还没有，都不画。'}],
     'walk': {'real': True, 'season': 'summer', 'show': 0, 'start': [A, 1430], 'look': 180, 'steps': ['绮春园'], 'streets': 'walled', 'shops': 0, 'dress': 'qing', 'outer': 'brick', 'palace': 'brick', 'court': 'brick', 'night': ['isle'],
              'skyline': [{'name': '西山', 'from': 225, 'to': 318, 'high': 1.5}, {'name': '军都山', 'from': 322, 'to': 392, 'high': 1}],
              'bridges': [], 'notes': {'街上': '园里的石子路。来往的是太监、宫女、侍卫和干活的匠役，正觉寺里是喇嘛，没有老百姓。路怎么走、小桥架在哪多照今天的遗址路网，清代是不是这样没有核到。', '城外': '水把园子分成一座座小岛，土山和树又把一处处院子隔开。水岸照公开地图简化；树、小路和多数土山是示意。'},
