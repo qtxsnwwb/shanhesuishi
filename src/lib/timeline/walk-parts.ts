@@ -9,6 +9,7 @@ import { detailAll, hasBuild, houseDetail, parts as bits, roofDetail, upClose, t
 import { hasProps, setProp, setTree } from './walk-props';
 import { JADE, TITLE, titlePlane, VERDANT } from './walk-coats';
 import { PASS, type Blocks, type Door, type GateKind } from './walk-space';
+import { handAt, reach, type Rowing } from './walk-row';
 
 export const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const rand = seeded(4242);
@@ -743,9 +744,10 @@ export function makePerson(dress: Dress = 'tang', fine = 1) {
     legs.forEach((leg, i) => { const s = i ? -1 : 1; leg.rotation.x = mix(leg.rotation.x, Math.sin(beat * 2 + i * Math.PI) * mix(.35, .12, go), k); leg.rotation.z = s * mix(.12, .5 * (1 - pull), go) * k; });
   };
   /** air：离开地面时收腿张臂。wet 见 swim。影子归 walk-shade.ts 管。 */
-  const step = (walked: number, pace: number, air = false, wet?: { k: number; go: number; beat: number; low: number }) => {
+  const step = (walked: number, pace: number, air = false, wet?: { k: number; go: number; beat: number; low: number }, row?: Rowing) => {
     body.position.z = 0; head.rotation.x = 0; legs.forEach((leg) => { leg.rotation.z = 0; });
-    stride(walked, pace, air); if (wet) swim(wet.k, wet.go, wet.beat, wet.low);
+    arms.forEach((arm) => arm.rotation.set(0, 0, 0)); body.position.x = 0; stride(row ? 0 : walked, row ? 0 : pace, air); if (wet) swim(wet.k, wet.go, wet.beat, wet.low);
+    if (row) { body.position.set(Math.sin(row.beat) * .035 * row.effort, -.85 * row.low, 0); legs.forEach((leg, i) => { leg.rotation.x = i ? .13 : -.13; }); arms.forEach((arm, i) => { const s = i ? -1 : 1; reach(arm, null, arm.position, handAt(s, row).sub(body.position), s); }); head.rotation.x = -.1 * row.low; }
   };
   const stride = (walked: number, pace: number, air: boolean) => {
     arms.forEach((arm, i) => { arm.rotation.z = (i ? -1 : 1) * (air ? .7 : .1); });

@@ -20,7 +20,7 @@ export const instead = (era: Era): Record<string, string> => (era === 'han' ? { 
 /** 汉晋用火把和油灯，不挂灯笼。 */
 export const usesFlames = (era: Era) => era === 'han' || era === 'jin';
 export async function loadProps(era: Era): Promise<Props | null> {
-  const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
+  const low = sitsLow(era); const [leaf, ...kits] = await Promise.all([loadLeaf(), ...['trees', low ? 'furniture-low' : 'furniture-high', 'goods', 'street', 'carts', 'boats', 'punt', 'animals', 'suburb', ...(low ? ['early'] : []), ...(era === 'song' ? ['song'] : ['riding'])].map((name) => loadKit(`props/${name}`))]); if (!leaf || kits.some((kit) => !kit)) return null;
   return packProps(kits as Kit[], era);
 }
 /** 把下载来的几包零件按名字分好：细的、省面的。 */

@@ -8,8 +8,8 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / 'public/walk/trees'
-W, H = 3072, 2048
-ROWS = (('huai1', 'huai2', 'yu1', 'yu2'), ('xing1', 'xing2', 'guo1', 'guo2'), ('song1', 'song2', 'bai1', 'bai2'), ('zhu1', 'zhu2', 'guan1', 'guan2'))
+W, H = 3072, 2560
+ROWS = (('huai1', 'huai2', 'yu1', 'yu2'), ('xing1', 'xing2', 'guo1', 'guo2'), ('song1', 'song2', 'bai1', 'bai2'), ('zhu1', 'zhu2', 'guan1', 'guan2'), ('wu1', 'wu2'))
 
 
 def bleed(a):
@@ -42,7 +42,7 @@ def barks(bark):
         Image.fromarray(np.round(np.clip(d, 0, 1) * 255).astype('u1')).save(OUT / f'{name}.webp', quality=78, method=6); Image.fromarray(np.round((nor * .5 + .5) * 255).astype('u1')).save(OUT / f'{name}n.jpg', quality=80)
 
 
-def main(cells, bark):
+def main(cells, bark=None):
     OUT.mkdir(parents=True, exist_ok=True); sheet = np.zeros((H, W, 4)); cells = Path(cells)
     for j, row in enumerate(ROWS):
         for i, name in enumerate(row):
@@ -53,7 +53,8 @@ def main(cells, bark):
         paste(sheet, cells / f'cao{i + 1}.png', 2560, i * 256, 512, 256)
     paste(sheet, cells / 'wei.png', 2560, 1024, 512, 1024)
     im = Image.fromarray(np.round(np.clip(sheet, 0, 1) * 255).astype('u1'), 'RGBA'); im.save(OUT / 'leaf.webp', quality=72, alpha_quality=80, exact=True, method=6); print('leaf.webp', (OUT / 'leaf.webp').stat().st_size // 1024, 'KB')
-    barks(bark)
+    if bark:
+        barks(bark)
     print({p.name: p.stat().st_size // 1024 for p in OUT.iterdir()})
 
 

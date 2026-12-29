@@ -131,6 +131,19 @@ test.describe('都城布局', () => {
     await expect(walk.getByRole('button', { name: '跳', exact: true })).toBeVisible({ visible: test.info().project.name === 'mobile' });
   });
 
+  test('走进城里：水边的小船能上去，划得动、转得了弯，靠岸能下来；离开街景很快', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto('/c/临安/#walk-3'); await page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 60_000 }); const walk = page.getByRole('dialog'); await walk.getByRole('button', { name: /书生/ }).click({ timeout: 5000 }).catch(() => {});
+    const boat = () => page.evaluate(() => (window as any).cityWalk.state().boat);
+    // 站到一条小船跟前的岸上。
+    await page.evaluate(() => { const { cityWalk } = window as any; const punts = cityWalk.punts(); const world = cityWalk.world(); for (const one of punts.list) for (let r = 1.2; r < 3; r += .3) for (let a = 0; a < 6.28; a += .3) { const [x, z] = [one.x + Math.sin(a) * r, one.z + Math.cos(a) * r]; if (!world.water(x, z) && world.blocks.free(x, z, .45) && punts.near(x, z, world.height(x, z))) { cityWalk.put(x, z, world.height(x, z)); return; } } });
+    await walk.getByRole('button', { name: /上船/ }).click({ timeout: 20_000 }); await expect.poll(boat, { timeout: 20_000 }).not.toBeNull(); const from = await boat();
+    await page.evaluate(() => (document.querySelector('dialog.cw') as HTMLElement).focus()); await page.keyboard.down('ArrowUp'); await expect.poll(async () => { const now = await boat(); return Math.hypot(now.x - from.x, now.z - from.z); }, { timeout: 40_000 }).toBeGreaterThan(1.5); await page.keyboard.up('ArrowUp');
+    await page.keyboard.down('ArrowRight'); await expect.poll(async () => Math.abs((await boat()).turn - from.turn), { timeout: 30_000 }).toBeGreaterThan(.1); await page.keyboard.up('ArrowRight');
+    await walk.getByRole('button', { name: /上岸/ }).click({ timeout: 20_000 }); await expect.poll(boat, { timeout: 20_000 }).toBeNull(); await expect.poll(() => page.evaluate(() => { const { cityWalk } = window as any; const { x, z } = cityWalk.state(); return cityWalk.world().water(x, z); }), { timeout: 20_000 }).toBe(false);
+    await walk.getByRole('button', { name: '离开' }).click(); await expect(walk).toBeHidden({ timeout: 5000 });
+  });
+
   test('走进城里：连按几下空格翻过城墙，沿着马道走上城头，城楼的门推得开', async ({ page }) => {
     // 云端没有显卡，一秒只画几帧，人走得慢：等的时间放宽些。
     test.setTimeout(240_000);
@@ -230,14 +243,14 @@ test.describe('都城布局', () => {
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page.getByRole('button', { name: '走进去看' })).toBeFocused();
   });
 
-  test('首页「走进都城」列出七座城和圆明园，点一座直接站进去', async ({ page }) => {
+  test('首页「走进都城」列出七座城，点一座直接站进去', async ({ page }) => {
     test.slow();
     await page.goto('/');
     const toggle = page.locator('[data-walk-toggle]');
     await expect(toggle).toBeVisible();
     await toggle.click();
     const panel = page.getByRole('navigation', { name: '走进都城' });
-    await expect(panel.locator('li a')).toHaveCount(8);
+    await expect(panel.locator('li a')).toHaveCount(7);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await toggle.click();
@@ -248,6 +261,15 @@ test.describe('都城布局', () => {
     await expect(walk.getByRole('button', { name: /加筑外城/ })).toHaveAttribute('aria-pressed', 'true');
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
     await expect(page).toHaveURL(/#4$/);
+  });
+
+  test('圆明园归在北京：不和都城并排，从北京页进去，旧网址照样能开', async ({ page }) => {
+    await page.goto('/c/北京/'); const pick = page.getByRole('navigation', { name: '换一座城' });
+    await expect(pick.getByRole('link')).toHaveText(['长安', '洛阳', '邺城', '建康', '汴京', '临安', '北京']);
+    await expect(page.locator('#garden').getByRole('link', { name: '走进圆明园', exact: true })).toHaveAttribute('href', /\/c\/圆明园\/#walk-\d+$/);
+    await page.locator('#garden').getByRole('link', { name: '看圆明园的平面图和来历' }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).toContain('/c/圆明园/'); await expect(pick.getByRole('link', { name: '北京' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('button', { name: '走进园里' })).toBeVisible(); await expect(page.getByRole('navigation', { name: '当前位置' }).getByRole('link', { name: '北京', exact: true })).toBeVisible();
   });
 
   test('旧网址带着步数、位置跳到新页；汉长安、汉魏洛阳的步数不变', async ({ page }) => {
