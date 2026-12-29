@@ -16,17 +16,24 @@ import type { Signed } from './walk-signs';
 export type Solid = { box?: [number, number, number, number]; roof?: [number, number, number, number]; top: number; low?: number; turn?: number; ramp?: boolean; eave?: number; half?: number; round?: boolean };
 const FILES: Record<string, string> = { 汉长安: 'han-changan', 汉魏洛阳: 'wei-luoyang', 邺城: 'ye', 建康: 'jiankang', 隋唐长安: 'tang-changan', 隋唐洛阳: 'tang-luoyang', 汴京: 'bianjing', 临安: 'linan', 北京: 'beijing', 圆明园: 'yuanmingyuan', 圆明园四十景: 'sijing', 长春园: 'changchun', 恭王府: 'gongwangfu' };
 /** 有的年代另有一份，走到那一步才下载，免得别的年代白等。 */
-const MORE: Record<string, Array<{ from: number; to?: number; file: string }>> = { 圆明园四十景: [{ from: 0, file: 'sijing-b' }], 长春园: [{ from: 0, file: 'sijing' }, { from: 0, file: 'stone/taihu' }], 隋唐洛阳: [{ from: 0, file: 'pontoon' }], 邺城: [{ from: 1, file: 'pontoon' }], 建康: [{ from: 0, file: 'pontoon' }], 北京: [{ from: 4, file: 'beijing-qing' }, { from: 4, file: 'beijing-qing-b' }, { from: 4, file: 'beijing-qing-c' }, { from: 5, file: 'gongwangfu' }, { from: 5, file: 'stone/taihu' }, { from: 5, file: 'stone/dicui' }], 圆明园: [{ from: 1, file: 'yuanmingyuan-b' }, { from: 1, file: 'yuanmingyuan-d' }, { from: 2, file: 'yuanmingyuan-c' }], 汴京: [{ from: 3, to: 3, file: 'stone/taihu' }, { from: 3, to: 3, file: 'stone/genyue' }], 临安: [{ from: 2, to: 2, file: 'stone/taihu' }, { from: 2, to: 2, file: 'stone/feilai' }], 恭王府: [{ from: 0, file: 'stone/taihu' }, { from: 0, file: 'stone/dicui' }, { from: 0, file: 'stone/qing' }] };
+const MORE: Record<string, Array<{ from: number; to?: number; file: string }>> = { 圆明园四十景: [{ from: 0, file: 'sijing-b' }], 长春园: [{ from: 0, file: 'sijing' }, { from: 0, file: 'stone/taihu' }], 隋唐洛阳: [{ from: 0, file: 'pontoon' }], 邺城: [{ from: 1, file: 'pontoon' }], 建康: [{ from: 0, file: 'pontoon' }], 北京: [{ from: 4, file: 'beijing-qing' }, { from: 4, file: 'beijing-qing-b' }, { from: 4, file: 'beijing-qing-c' }, { from: 5, file: 'gongwangfu-city' }, { from: 5, file: 'stone/taihu' }, { from: 5, file: 'stone/dicui' }], 圆明园: [{ from: 1, file: 'yuanmingyuan-b' }, { from: 1, file: 'yuanmingyuan-d' }, { from: 2, file: 'yuanmingyuan-c' }], 汴京: [{ from: 3, to: 3, file: 'stone/taihu' }, { from: 3, to: 3, file: 'stone/genyue' }], 临安: [{ from: 2, to: 2, file: 'stone/taihu' }, { from: 2, to: 2, file: 'stone/feilai' }], 恭王府: [{ from: 0, file: 'stone/taihu' }, { from: 0, file: 'stone/dicui' }, { from: 0, file: 'stone/qing' }] };
 const shelf: { now: Kit | null } = { now: null };
 /** 有地标数据的城才下载；还没登记的城没有文件。step 不写就是所有年代的。 */
 export const marksFiles = (city: City, step = 99) => (city.walk?.marks?.length && FILES[city.name] ? [FILES[city.name], ...(MORE[city.name] ?? []).filter(({ from, to = 99 }) => step >= from && (step <= to || step === 99)).map(({ file }) => file)].map((file) => (file.includes('/') ? file : `marks/${file}`)) : []);
 /** 几份并成一份。 */
 export const joinKits = (kits: Kit[]): Kit | null => (kits.map(unfold).length < 2 ? kits[0] ?? null : { parts: Object.assign({}, ...kits.map(({ parts }) => parts)), extra: Object.fromEntries([...new Set(kits.flatMap(({ extra }) => Object.keys(extra)))].map((key) => { const all = kits.map(({ extra }) => extra[key]).filter((one) => one !== undefined); return [key, all.length > 1 && all.every((one) => typeof one === 'object' && !Array.isArray(one)) ? Object.assign({}, ...all) : all[0]]; })) });
-export const loadMarks = async (city: City, step?: number) => joinKits((await Promise.all(marksFiles(city, step).map(loadKit))).filter((kit): kit is Kit => Boolean(kit)));
+/** 零件到手就开始下它们要的贴图，不等搭城时用到才下。 */
+const askPaints = (kit: Kit | null) => { if (kit && typeof document !== 'undefined') new Set(Object.keys(kit.parts).map((name) => name.split('|')[1])).forEach((paint) => { if (isOwn(paint)) ownPaint(paint, true); }); return kit; };
+export const loadMarks = async (city: City, step?: number) => askPaints(joinKits((await Promise.all(marksFiles(city, step).map(loadKit))).filter((kit): kit is Kit => Boolean(kit))));
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
 
 /** 一件零件的各种料子，没有这件就是空的。 */
-const piecesOf = (part: string) => Object.entries(shelf.now?.parts ?? {}).filter(([full]) => full.split('|')[0] === part).map(([full, shape]) => ({ paint: full.split('|')[1] as Paint, shape }));
+const NONE: Array<{ paint: Paint; shape: THREE.BufferGeometry }> = []; /** 一份零件库只翻一遍，按名字分好堆：一座城要问上千次。 */ const sorted = new WeakMap<Kit['parts'], Map<string, typeof NONE>>();
+const piecesOf = (part: string) => {
+  const parts = shelf.now?.parts; if (!parts) return NONE; let heaps = sorted.get(parts);
+  if (!heaps) { heaps = new Map(); for (const [full, shape] of Object.entries(parts)) { const [name, paint] = full.split('|') as [string, Paint]; const heap = heaps.get(name); if (heap) heap.push({ paint, shape }); else heaps.set(name, [{ paint, shape }]); } sorted.set(parts, heaps); }
+  return heaps.get(part) ?? NONE;
+};
 /** 叠山（walk-stone.ts）：和地标同名的，跟着地标一起立。 */
 const heapsOf = (part: string) => (shelf.now ? heapsIn(shelf.now, part) : []);
 const made = (part: string) => piecesOf(part).length > 0 || heapsOf(part).length > 0;

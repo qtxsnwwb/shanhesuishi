@@ -9,7 +9,7 @@ import { facadeSkin } from './walk-facade';
 import { FOLK, withFolk } from './walk-shade';
 import { SUNMAP, SUN_PIXEL } from './walk-sunmap';
 import type { Era, Paint } from './walk-parts';
-import { loadScan, restScan, scanPaints, type Scan, type Tier } from './walk-scan';
+import { LANDED, loadScan, restScan, scanPaints, type Scan, type Tier } from './walk-scan';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
 export const AIR = {
@@ -117,10 +117,11 @@ const FLAT = ['earth', 'grass', 'rammed', 'brick', 'stone', 'plaster', 'tile', '
 type Name = (typeof FLAT)[number];
 export type Skins = Record<Name, { d: THREE.Texture; n: THREE.Texture }> & { /** 没有缝的整石。 */ slab: { d: THREE.Texture; n: THREE.Texture }; wave: THREE.Texture; leaf: THREE.Texture; needle: THREE.Texture; strand: THREE.Texture; hide: THREE.Texture; /** 扫描来的真材质；有它就不用上面那些程序画的。 */ scan?: Scan; /** 朱漆、彩画、琉璃、宫墙照旧用原来的（整座城）。 */ keep?: boolean };
 let loading: Promise<Skins | null> | null = null; let common: Promise<[wave: THREE.Texture, leaf: THREE.Texture, needle: THREE.Texture, strand: THREE.Texture, hide: THREE.Texture, slabD: THREE.Texture, slabN: THREE.Texture]> | null = null;
-/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。等过了 patience 毫秒也先不用，下载接着进行。 */
-export function loadSkins(small: boolean, tier: Tier | null = null, keep = false, patience = tier ? 15000 : 8000): Promise<Skins | null> {
+/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了一分半（patience 更长的按它），才先不用，下载接着进行。
+ *  按秒一下一下数，不看钟：电脑忙、主线程堵着的工夫不算在里头。 */
+export function loadSkins(small: boolean, tier: Tier | null = null, keep = false, patience = tier ? 25000 : 12000): Promise<Skins | null> {
   const loader = new THREE.TextureLoader(); const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
-  const one = (file: string, colour: boolean) => loader.loadAsync(base + file).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; });
+  const one = (file: string, colour: boolean) => loader.loadAsync(base + file).then((texture) => { LANDED.n += 1; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; });
   const shared = () => (common ??= Promise.all([one('wave_n.jpg', false), one('leaf.webp', true), one('needle.webp', true), one('strand.webp', true), one('props/hide.webp', true), one('slab_d.webp', true), one('slab_n.jpg', false)]).catch((error) => { common = null; throw error; }));
   /** 换上扫描材质的地方不下老贴图，只借席子那一张；整座城另要老的墙皮、木头、瓦，给朱漆、琉璃用。扫描的没下载成，退回老的。 */
   const pair = async (name: string) => { const [d, n] = await Promise.all([one(`${name}_d.webp`, true), one(`${name}_n.jpg`, false)]); return { d, n }; };
@@ -130,7 +131,8 @@ export function loadSkins(small: boolean, tier: Tier | null = null, keep = false
     const [wave, leaf, needle, strand, hide, sd, sn] = await shared();
     return { ...(Object.fromEntries(pairs) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), slab: { d: sd, n: sn }, wave, leaf, needle, strand, hide };
   })().catch(() => { loading = null; return null; }));
-  return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), new Promise<null>((done) => { setTimeout(() => done(null), patience); })]);
+  let tick = 0; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = window.setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(90_000, patience)) done(null); }, 1000); });
+  return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), tired]).finally(() => window.clearInterval(tick));
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */
 export const restSkins = (skins: Skins) => { FLAT.forEach((name) => { skins[name].d.dispose(); skins[name].n.dispose(); }); [skins.wave, skins.leaf, skins.needle, skins.strand, skins.hide, skins.slab.d, skins.slab.n].forEach((texture) => texture.dispose()); if (skins.scan) restScan(skins.scan); };

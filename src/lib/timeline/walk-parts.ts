@@ -257,8 +257,8 @@ export function hue(paint: THREE.Material) { if ((paint as THREE.MeshStandardMat
 /** 成批画的用成批的分身，染了色的再分开：单件、成批混用一份料子，三维库每次切换都要重新核对着色程序，几百批下来每帧多花好几毫秒。 */
 export const massed = (paint: THREE.Material, tinted = false) => guise(paint, tinted ? 'tint' : 'mass');
 /** 攒进 Chunk 里的一件东西：画出来以后还能挪动、藏起来。 */
-export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 };
-export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) return; slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
+export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4; /** 还没搭出来就先挪开、藏起来的，记着该在哪，搭的时候照着放。 */ now?: THREE.Matrix4 };
+export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) { slot.now = matrix.clone(); return; } slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 export const hideSlot = (slot: Slot, gone: boolean) => moveSlot(slot, gone ? GONE : slot.matrix);
 export const flatQuad = (corners: number[][], uv: number[][]) => { const [a, b, c, d] = corners; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
@@ -403,7 +403,7 @@ export class Chunk {
     const group = new THREE.Group(); const color = new THREE.Color();
     this.many.forEach(({ geometry, paint: name, items }, key) => {
       const mesh = new THREE.InstancedMesh(geometry, massed(geometry.attributes.color ? hue(paints[name]) : paints[name], items.some(([, tint]) => tint !== undefined)), items.length);
-      items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
+      items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.now ?? slot.matrix); slot.mesh = mesh; slot.now = undefined; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
       mesh.name = key; mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
     });
@@ -411,6 +411,11 @@ export class Chunk {
     group.children.forEach((mesh) => { mesh.castShadow = !mesh.userData.flat; mesh.receiveShadow = true; });
     const ball = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
     return { group, ball };
+  }
+  /** build 的反面：挪动过的小件记住挪到了哪，显存还回去。再 build 一次还是原样。 */
+  unbuild(group: THREE.Group) {
+    this.many.forEach(({ items }) => items.forEach(([slot]) => { if (!slot.mesh) return; const at = new THREE.Matrix4(); slot.mesh.getMatrixAt(slot.index, at); if (!at.equals(slot.matrix)) slot.now = at; slot.mesh = undefined; }));
+    group.children.forEach((mesh) => { if (mesh instanceof THREE.InstancedMesh) mesh.dispose(); else if (mesh instanceof THREE.Mesh && mesh.userData.own) mesh.geometry.dispose(); }); group.removeFromParent();
   }
 }
 

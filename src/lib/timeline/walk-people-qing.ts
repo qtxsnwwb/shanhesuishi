@@ -204,7 +204,7 @@ export function hangBraid(braid: THREE.BufferGeometry, body: THREE.BufferGeometr
   for (let i = 0; i < line.length; i += 1) { const y = 1.462 + (top - i * step - 1.462) / grow; line[i] -= .022 * THREE.MathUtils.smoothstep(y, ...root) + .024 * THREE.MathUtils.smoothstep(y, 1.596, 1.630); } // 辫根埋在留的那块头发里，不从帽子后头顶出来
   const one = braid.clone(); const at = one.getAttribute('position'); const to = new Float32Array(at.count * 3); const span = grow > 1 ? .72 : 1;
   for (let i = 0; i < at.count; i += 1) { const down = Math.max(0, -at.getY(i)) * span * (.78 / long); const k = Math.min(line.length - 1.001, down / step); const j = Math.floor(k); const slope = Math.atan2(line[j + 1] - line[j], step); const thick = at.getZ(i); to.set([at.getX(i), top - down + Math.sin(slope) * thick + Math.max(0, at.getY(i)), -(line[j] + (line[j + 1] - line[j]) * (k - j)) + Math.cos(slope) * thick], i * 3); }
-  one.setAttribute('position', new THREE.BufferAttribute(to, 3)); const bone = new Uint8Array(at.count * 4); const load = new Uint8Array(at.count * 4); for (let i = 0; i < at.count; i += 1) { bone[i * 4] = 11; bone[i * 4 + 1] = 11; load[i * 4] = 255; }
+  one.setAttribute('position', new THREE.BufferAttribute(to, 3)); const bone = new Float32Array(at.count * 4); const load = new Uint8Array(at.count * 4); for (let i = 0; i < at.count; i += 1) { bone[i * 4] = 11; bone[i * 4 + 1] = 11; load[i * 4] = 255; }
   one.setAttribute('bone', new THREE.BufferAttribute(bone, 4)); one.setAttribute('load', new THREE.BufferAttribute(load, 4, true)); return one;
 }
 /** 头发那一份里只挑睫毛（贴图右上角）和胡子（嘴以下、脸前头）。 */
@@ -253,7 +253,7 @@ export const HERO_HATS: Record<string, [early: string, late: string]> = { schola
  *  sway 是辫子上每一点跟着晃多少，和行人（HEAD 里的 11 号骨头）同一个算法；uGait 是步子走到哪、走没走。 */
 export function shaven(set: QingSet, id: string, head: Figure, body: THREE.BufferGeometry, strands: THREE.Texture, late = false) {
   const name = HERO_HATS[id]?.[late ? 1 : 0] ?? 'guapi'; const raw = set.gear.parts[name].clone(); const hat = MALE_HATS.includes(name) ? raw.applyMatrix4(HAT_UP) : raw; const uGait = { value: new THREE.Vector2() };
-  const braid = hangBraid(set.gear.parts.bian, body, head.kit.parts['face~mid'], Number(set.gear.extra.long ?? .78)); const at = braid.getAttribute('position'); const [bone, load, sway] = [new Uint8Array(at.count * 4), new Uint8Array(at.count * 4), new Float32Array(at.count)];
+  const braid = hangBraid(set.gear.parts.bian, body, head.kit.parts['face~mid'], Number(set.gear.extra.long ?? .78)); const at = braid.getAttribute('position'); const [bone, load, sway] = [new Float32Array(at.count * 4), new Uint8Array(at.count * 4), new Float32Array(at.count)];
   for (let i = 0; i < at.count; i += 1) { const y = at.getY(i); const up = Math.round(255 * THREE.MathUtils.smoothstep(y, 1.44, 1.56)); bone.set([2, 1, 0, 0], i * 4); load.set([up, 255 - up, 0, 0], i * 4); sway[i] = Math.min(1, Math.max(0, (1.52 - y) / .62)); }
   braid.setAttribute('bone', new THREE.BufferAttribute(bone, 4)); braid.setAttribute('load', new THREE.BufferAttribute(load, 4, true)); braid.setAttribute('sway', new THREE.BufferAttribute(sway, 1)); hat.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(hat.getAttribute('position').count), 1));
   const gear = mergeGeometries([hat, braid])!; const lash = lashOf(head.kit.parts.mane);

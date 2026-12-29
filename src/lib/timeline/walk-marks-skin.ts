@@ -97,6 +97,8 @@ export function nameSheet(names: string[], rich: boolean): THREE.MeshStandardMat
   if (typeof Image === 'function') { const manchu = new Image(); manchu.onload = () => { pen.drawImage(manchu, 0, h * 10); map.needsUpdate = true; }; manchu.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/manchu.webp`; }
   return board.paint;
 }
+/** 地标自己带的料子都有哪些。 */
+export const OWN = Object.keys(FLAT).filter((name) => name in MAKE);
 export const isOwn = (paint: string) => paint in FLAT;
 /** rich：是不是用细料子那一套。 */
 export function ownPaint(paint: string, rich: boolean): THREE.MeshStandardMaterial {

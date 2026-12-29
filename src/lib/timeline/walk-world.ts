@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { isLive, isSummer, ringArea, ringCenter, smoothRing, walkStart, zoneRing, type City, type CityZone, type Mark, type PalacePlan, type Point } from './city-model';
 import { makeRooms, type House, type Rooms, type Site } from './walk-rooms';
 import { leaning, hideSlot, hue, skipTree, massed, bare, boardLeaf, boxOf, Chunk, doorPair, eraOf, furnish, gateHall, gateHouse, hall, houseShapes, makePaints, place, roof, seeded, tree, treeShapes, type Bay, type Era, type Paint, type Slot, EAVES, flight, plinth, roofBlock, tentBlock, trimHouse, wedge, flatQuad } from './walk-parts';
+import { makeQueue, type Grow, type Part, type Shed } from './walk-grow';
 import { detail, hasBuild, makeDetails, parts as bits, useBuild, type Build } from './walk-build';
 import { landMap } from './walk-land';
 import { crownsNow, type Crown } from './walk-forest';
@@ -79,6 +80,7 @@ export type WalkWorld = { /** 找路时用细格子、记着脚有多高（见 w
   paints: Record<Paint, THREE.Material>;
   /** 荷塘这类跟着镜头换粗细的花木：每帧叫一次，返回要不要重画影子。 */ grow?: (camera: THREE.Camera) => boolean;
   refine: (x: number, z: number, flying: boolean) => boolean; cull: (x: number, z: number, far: number) => void; dispose: () => void;
+  /** 分块搭（walk-grow.ts）：从人身边往外接着搭；rest 是还剩几块。 */ raise?: Grow; rest?: () => number; /** 拆掉太远的，手机上用。 */ shed?: Shed;
 };
 /** 石岸多高。 */
 export const CURB = .34;
@@ -88,7 +90,7 @@ const tuftShape = () => { const position: number[] = []; for (let i = 0; i < 11;
 const makeShapes = () => ({ tuft: tuftShape(), wheel: new THREE.TorusGeometry(.62, .07, 5, 16), house: houseShapes(), cap: houseShapes(['window'], 'plain', 6.5), row: houseShapes(['window', 'window', 'door', 'window', 'window'], 'window'), gate: houseShapes(['door'], 'door'), shop: houseShapes(['open', 'open', 'open']), cauldron: cauldron(), wares: [0, 1, 2, 3].map((i) => warePlanes(i, EAVES)), words: TRADES.map((_, i) => cellPlane(i, TRADES.length)), tree: treeShapes(), box: boxOf(1, 1, 1, 1), wall: boxOf(9, 2, .4), post: mergeGeometries([boxOf(.2, 1.15, .2), boxOf(.26, .2, .26).translate(0, 1.1, 0)])!, pot: new THREE.LatheGeometry([[0, 0], [.26, 0], [.44, .35], [.4, .68], [.2, .86], [.25, .96]].map(([x, y]) => new THREE.Vector2(x, y)), 10), sack: new THREE.SphereGeometry(.45, 10, 7), cloth: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), flag: new THREE.PlaneGeometry(1, 1), cone: new THREE.ConeGeometry(1, 1, 14).translate(0, .5, 0), drum: new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, .5, 0) });
 
 /** 新质感：下载好的贴图，small 是手机上的省料版。不给就用老料子。 */
-export type Rich = { skins: Skins; small: boolean; /** Blender 做的物件；没下载成是 null，照原来的画。 */ props?: Props | null; /** Blender 做的房屋细件，同上。 */ build?: Build | null };
+export type Rich = { skins: Skins; small: boolean; /** Blender 做的物件；没下载成是 null，照原来的画。 */ props?: Props | null; /** Blender 做的房屋细件，同上。 */ build?: Build | null; /** 分块搭：先只记下各块在哪，由 raise 从人身边往外一块块搭出来。不写就一次搭完。 */ later?: boolean };
 let kept: { era: Era; rich: boolean; paints: Record<Paint, THREE.Material>; shapes: Shapes } | null = null;
 /** 贴图和形状做一次，换步时接着用；换了时代才重做。 */
 export const stock = (era: Era, rich?: Rich) => {
@@ -103,14 +105,16 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   SUMMER.value = isSummer(city, step) ? 1 : 0; // 数据里写了夏天的，柳条是绿的；没写的照旧是春天的嫩黄绿
   const walk = city.walk!; const era = eraOf(pick(walk.dress, step, 'tang')); const { paints, shapes } = stock(era, rich); useProps(rich?.props ?? null, era); useBuild(rich?.build ?? null); const built = hasBuild(); const fresh = () => new Chunk(era); const open = openStreets(city, step);
   const group = new THREE.Group(); const blocks = new Blocks(); const crowns: Point[] = []; const runs = wallRuns(city, step); const random = seeded(977);
-  const worn: THREE.Material[] = []; const lofty = climbsOf(city, step).length > 0; const parts: Array<{ group: THREE.Group; ball: THREE.Sphere; reach: number; fades: Fade[] }> = [];
+  const worn: THREE.Material[] = []; const lofty = climbsOf(city, step).length > 0; const parts: Part[] = [];
   /** 成批的小件，远到在画面上只剩三四个点那么大就不画：一座城远处的垛口、窗格、斗拱有几十万面。 */
   const tiny = (built: THREE.Group) => built.children.flatMap((mesh) => { if (!(mesh instanceof THREE.InstancedMesh)) return []; const { geometry } = mesh; if (!geometry.boundingSphere) geometry.computeBoundingSphere(); const at = new THREE.Matrix4(); let most = 0; for (let i = 0; i < mesh.count; i += 1) { mesh.getMatrixAt(i, at); most = Math.max(most, at.getMaxScaleOnAxis()); } const until = (geometry.boundingSphere!.radius * 2 * most) / .006; return until < (lofty ? 1300 : 460) ? [{ mesh, until } as Fade] : []; }); const own: THREE.BufferGeometry[] = []; const lean = rich && lofty ? makeLean(own) : null;
   /** reach：小物件离多远就不画了。 */
-  const settle = (chunk: Chunk, reach = 1e9) => { const built = chunk.build(paints); if (!built.group.children.length) return; group.add(built.group); /* 搭好就不动了：位置只算这一次，省得每帧把几千件重算一遍 */ built.group.updateMatrixWorld(true); const fades = tiny(built.group); lean?.(built.group, fades); built.group.updateMatrixWorld = () => {}; parts.push({ ...built, reach, fades }); };
+  const make = (chunk: Chunk, reach: number) => { const built = chunk.build(paints); if (!built.group.children.length) return; group.add(built.group); /* 搭好就不动了：位置只算这一次，省得每帧把几千件重算一遍 */ built.group.updateMatrixWorld(true); const fades = tiny(built.group); lean?.(built.group, fades); built.group.updateMatrixWorld = () => {}; const part = { ...built, reach, fades }; parts.push(part); return part; };
+  /** 分块搭的，先排着队（walk-grow.ts）；不分块就当场搭好。big 是老远就看得见的大件，先搭。 */
+  const queue = rich?.later ? makeQueue(rich.small) : null; const settle = (chunk: Chunk, reach = 1e9, big = false) => { if (!queue) { make(chunk, reach); return; } const box = chunk.span(); if (box) queue.add({ x: (box[0] + box[2]) / 2, z: (box[1] + box[3]) / 2, r: Math.hypot(box[2] - box[0], box[3] - box[1]) / 2, big, make: () => make(chunk, reach), drop: rich?.small ? (part) => { chunk.unbuild(part.group); parts.splice(parts.indexOf(part), 1); } : undefined }); };
   /** 挨着的小块先攒着，搭完城再按格子并成一块画；大块照旧单独画，看不见时好整块跳过。 */
   const near = new Map<string, Chunk>(); const GRID = 64; /** 能登高的城：焊成一体的墙和殿按三百多米一大格并，远处才不会一处一批。 */ const mass = new Map<string, Chunk>(); const massOf = (x: number, z: number) => { const key = `${Math.floor(x / 384)},${Math.floor(z / 384)}`; if (!mass.has(key)) mass.set(key, fresh()); return mass.get(key)!; };
-  const finish = (chunk: Chunk) => { const box = rich ? chunk.span() : null; if (!box || box[2] - box[0] > GRID || box[3] - box[1] > GRID) { if (box) chunk.scatter((x, z) => { const key = `${Math.floor(x / GRID)},${Math.floor(z / GRID)}`; if (!near.has(key)) near.set(key, fresh()); return near.get(key)!; }); if (box && lofty) { chunk.pour(massOf); return; } settle(chunk); return; } const key = `${Math.floor((box[0] + box[2]) / 2 / GRID)},${Math.floor((box[1] + box[3]) / 2 / GRID)}`; const mine = near.get(key); if (mine) mine.absorb(chunk); else near.set(key, chunk); };
+  const finish = (chunk: Chunk) => { const box = rich ? chunk.span() : null; if (!box || box[2] - box[0] > GRID || box[3] - box[1] > GRID) { if (box) chunk.scatter((x, z) => { const key = `${Math.floor(x / GRID)},${Math.floor(z / GRID)}`; if (!near.has(key)) near.set(key, fresh()); return near.get(key)!; }); if (box && lofty) { chunk.pour(massOf); return; } settle(chunk, 1e9, true); return; } const key = `${Math.floor((box[0] + box[2]) / 2 / GRID)},${Math.floor((box[1] + box[3]) / 2 / GRID)}`; const mine = near.get(key); if (mine) mine.absorb(chunk); else near.set(key, chunk); };
   /** 名胜站位的视线上不种树：从镜头到人前面十来步。 */
   const lanes = (walk.views ?? []).filter((view) => isLive(view, step)).map((view) => { const [[x, z], [fx, fz]] = [toWalk(view.at), toWalk(view.face)]; const far = Math.hypot(fx - x, fz - z) || 1; const [ux, uz] = [(fx - x) / far, (fz - z) / far]; return (px: number, pz: number) => { const l = (px - x) * ux + (pz - z) * uz; return l > -7 && l < Math.min(far, view.clear ?? 13) && Math.abs((px - x) * uz - (pz - z) * ux) < 3 + Math.max(0, l) * .25; }; }); const shaded = (x: number, z: number) => lanes.some((lane) => lane(x, z));
   /** 城外成片的田和树，格子大些，一直画着。 */ const vast = new Map<string, Chunk>();
@@ -149,9 +153,13 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   const heavyDoors = doors.filter(({ opening }) => opening.kind === 'city' || opening.kind === 'palace');
   const spread = (x: number, z: number, w: number, d: number, turn: number, test: (px: number, pz: number) => boolean) => { const [nx, nz] = [Math.max(1, Math.ceil(w / 5)), Math.max(1, Math.ceil(d / 5))]; const [c, s] = [Math.cos(turn), Math.sin(turn)]; for (let i = 0; i <= nx; i += 1) for (let k = 0; k <= nz; k += 1) { const [lx, lz] = [(i / nx - .5) * w, (k / nz - .5) * d]; if (test(x + lx * c + lz * s, z - lx * s + lz * c)) return true; } return false; };
   /** 这块地方是不是已经有别的东西：宫殿、寺庙、水面、山、河、大街、城门口。 */
+  /** 一处一处问太慢：先按十六米一格问格子中间，离边界够远的整格一个答案，挨着边的才细算。edge 是这一点离「占着」和「没占」的分界至少多远。 */
+  const coarse = (test: (x: number, z: number) => boolean, edge: (x: number, z: number) => number) => { const known = new Map<number, 0 | 1 | 2>(); return (x: number, z: number) => { const [i, k] = [Math.floor(x / 16), Math.floor(z / 16)]; const key = i * 65536 + k; let got = known.get(key); if (got === undefined) { const [cx, cz] = [i * 16 + 8, k * 16 + 8]; got = edge(cx, cz) > 11.4 ? (test(cx, cz) ? 1 : 0) : 2; known.set(key, got); } return got === 2 ? test(x, z) : got === 1; }; };
+  const held = zones.map(({ ring }) => coarse((x, z) => inRing(ring, x, z) || lineGap(ring, x, z, true) < 1.8, (x, z) => lineGap(ring, x, z, true) + (inRing(ring, x, z) ? 1.8 : -1.8)));
+  const wetBank = rivers.map(({ line, half }) => coarse((x, z) => lineGap(line, x, z) < half + 4.4, (x, z) => Math.abs(lineGap(line, x, z) - half - 4.4)));
   const busy = (x: number, z: number, w: number, d: number, turn = 0, except?: CityZone, /** 离城门、宫门多远才能盖。 */ clear = 17) => spread(x, z, w, d, turn, (px, pz) =>
-    zones.some(({ zone, ring, box }) => zone !== except && !zone.back && zone.kind !== 'bridge' && inBox(box, px, pz, 2) && (inRing(ring, px, pz) || lineGap(ring, px, pz, true) < 1.8))
-    || nearRiver(px, pz, 4.4) || (!except && axis !== null && lineGap(axis, px, pz) < lane) || heavyDoors.some(({ at }) => Math.hypot(at[0] - px, at[1] - pz) < clear));
+    zones.some(({ zone, box }, i) => zone !== except && !zone.back && zone.kind !== 'bridge' && inBox(box, px, pz, 2) && held[i](px, pz))
+    || rivers.some(({ box }, i) => inBox(box, px, pz) && wetBank[i](px, pz)) || (!except && axis !== null && lineGap(axis, px, pz) < lane) || heavyDoors.some(({ at }) => Math.hypot(at[0] - px, at[1] - pz) < clear));
   const taken = (x: number, z: number, w: number, d: number, turn = 0, room = 2.2) => spread(x, z, w, d, turn, (px, pz) => !blocks.free(px, pz, room));
 
   // ---- 地面 ----
@@ -367,7 +375,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   // 城门前后的：正面朝城外。
   marks.forEach((mark) => { const door = mark.gate && doors.find(({ opening }) => opening.name === mark.gate); if (!door) return; const { run, at } = door; const turn = -Math.atan2(run.b[1] - run.a[1], run.b[0] - run.a[0]); const deep = (s: number) => [...cityRings, ...innerRings].filter((ring) => inRing(ring, at[0] + Math.sin(turn) * s * 9, at[1] + Math.cos(turn) * s * 9)).length; stand(mark, at[0], at[1], deep(1) > deep(-1) ? turn + Math.PI : turn); });
 
-  const nearRow = besideRow(city, step); const { fronts: rowFronts, named: rowNamed } = rowShops(city, step, { group, blocks, paints, plot, lamps, small: rich?.small ?? true });
+  const nearRow = besideRow(city, step); const { fronts: rowFronts, named: rowNamed } = rowShops(city, step, { group, blocks, paints, plot, lamps, small: rich?.small ?? true, later: queue?.add });
 
   // ---- 居民区 ----
   const lots = (chunk: Chunk, xs: number, xe: number, zs: number, ze: number, dir: 1 | -1, alley: number) => {
@@ -814,9 +822,9 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
   // 灯白天也挂着；到夜里由 walk-life 点亮。
   if (hasProps() && lamps.length) { const chunk = fresh(); lamps.forEach((lamp) => { if (!torches.has(lamp)) setProp(chunk, flames ? 'lamp-hang' : 'lantern', place(lamp[0], lamp[1], lamp[2])); }); }
   // 有山可登的城：从高处一眼看全城，远处的大件并成大块再画，批次才下得来；小件照旧按小格，远了不画。
-  if (peakWays.length && rich) { const wide = new Map<string, Chunk>(); near.forEach((chunk, key) => { const [i, k] = key.split(',').map(Number); const home = `${Math.floor(i / 4)},${Math.floor(k / 4)}`; if (!wide.has(home)) wide.set(home, fresh()); chunk.pour(massOf); chunk.lift(wide.get(home)!, (shape, most) => { if (!shape.boundingSphere) shape.computeBoundingSphere(); return (shape.boundingSphere!.radius * 2 * most) / .006 >= 460; }); }); wide.forEach((chunk) => settle(chunk)); mass.forEach((chunk) => settle(chunk)); mergeFlats(group, ['ground', 'stone', 'brick', 'grass', 'track', 'earth'].map((name) => paints[name as Paint]), own); }
-  near.forEach((chunk) => settle(chunk)); vast.forEach((chunk) => settle(chunk)); plots.forEach((chunk) => settle(chunk, other?.tidy ? 320 : 105 /* 园墙、圆柏也在这里头，不能走近了才冒出来 */));
-  const fine: Fine | null = hasProps() ? makeFine((name, shape) => massed(shape.attributes.color ? hue(paints[name]) : paints[name]), hideSlot, rich!.small) : null; if (fine) group.add(fine.group);
+  performance.mark('进城:摆位好'); if (peakWays.length && rich) { const wide = new Map<string, Chunk>(); near.forEach((chunk, key) => { const [i, k] = key.split(',').map(Number); const home = `${Math.floor(i / 4)},${Math.floor(k / 4)}`; if (!wide.has(home)) wide.set(home, fresh()); chunk.pour(massOf); chunk.lift(wide.get(home)!, (shape, most) => { if (!shape.boundingSphere) shape.computeBoundingSphere(); return (shape.boundingSphere!.radius * 2 * most) / .006 >= 460; }); }); wide.forEach((chunk) => settle(chunk, 1e9, true)); mass.forEach((chunk) => settle(chunk, 1e9, true)); mergeFlats(group, ['ground', 'stone', 'brick', 'grass', 'track', 'earth'].map((name) => paints[name as Paint]), own); }
+  near.forEach((chunk) => settle(chunk, 1e9, !peakWays.length /* 平地上的城，墙和屋顶都在小格里 */)); vast.forEach((chunk) => settle(chunk, 1e9, true)); plots.forEach((chunk) => settle(chunk, other?.tidy ? 320 : 105 /* 园墙、圆柏也在这里头，不能走近了才冒出来 */));
+  performance.mark('进城:拼好'); const fine: Fine | null = hasProps() ? makeFine((name, shape) => massed(shape.attributes.color ? hue(paints[name]) : paints[name]), hideSlot, rich!.small) : null; if (fine) group.add(fine.group);
   const details = built ? makeDetails(paints, hideSlot, rich!.small) : null; if (details) group.add(details.group);
 
   // 宫门背后紧贴着城墙的，推开也是墙：一直关着。
@@ -855,8 +863,9 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     },
     /** 走近的换成细的；飞在天上不换。返回有没有换。 */
     refine: (x, z, flying) => { const [a, b] = [fine?.update(x, z, flying) ?? false, details?.update(x, z, flying) ?? false]; return a || b; },
-    cull: (x, z, far) => { herd?.(x, z, far); parts.forEach((part) => { const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => showFade(one, gap, far > 470)); }); },
-    dispose: () => { worn.forEach((item) => item.dispose()); signs.dispose(); land?.dispose(); rooms.dispose(); fine?.dispose(); details?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
+    cull: (x, z, far) => { herd?.(x, z, far); parts.forEach((part) => { if (part.held) { part.group.visible = false; return; } const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => showFade(one, gap, far > 470)); }); },
+    raise: queue?.grow, shed: queue?.shed, rest: () => queue?.rest() ?? 0,
+    dispose: () => { queue?.stop(); worn.forEach((item) => item.dispose()); signs.dispose(); land?.dispose(); rooms.dispose(); fine?.dispose(); details?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
   };
 }
 export const disposeStock = () => { if (!kept) return; Object.values(kept.paints).forEach((paint) => { (paint as THREE.MeshStandardMaterial).map?.dispose(); paint.dispose(); }); kept = null; };
