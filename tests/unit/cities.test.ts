@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, cityIndex, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
+import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, gardensOf, cityIndex, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 
 describe('都城布局数据', () => {
@@ -39,6 +39,10 @@ describe('七座都城', () => {
       expect(existsSync(resolve(`public${capitalCover(capital)}`)), capital.name).toBe(true);
     });
     expect([walkPath(find('长安')), walkPath(find('洛阳'))]).toEqual(['/c/长安/#walk-9', '/c/洛阳/#walk-9']);
+  });
+  it('圆明园归在北京名下，不算一座都城', () => {
+    expect(gardensOf('北京').map(({ name, within }) => [name, within])).toEqual([['圆明园', '北京']]); expect(gardensOf('汴京')).toEqual([]);
+    expect(CAPITALS.some(({ within }) => within)).toBe(false);
   });
   it('整条时间轴上的第几步，落在哪处城址；超出两头取头尾', () => {
     expect([-3, 0, 5, 6, 9, 99].map((at) => locate(find('长安'), at))).toEqual([{ part: 0, step: 0 }, { part: 0, step: 0 }, { part: 0, step: 5 }, { part: 1, step: 0 }, { part: 1, step: 3 }, { part: 1, step: 3 }]);
