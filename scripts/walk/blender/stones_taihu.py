@@ -492,7 +492,12 @@ def dicui(have):
     for x, z, top in ((-5.4, -78.1, 1), (0, -78.3, 1.4), (5.4, -78.1, 1.1)):
         y = -(z + 88)
         k = (top + .30) / 2.59 * 1.12
-        h.out.append(('太湖立', (x, y, -.34 + .3 * k), turned(q.uniform(-.4, .4) + (1.9 if x == 0 else 0), .04, .05), (k * 1.35, k * 2., k)))  # 正中那块转过去：原先正面看像人的上身
+        spin = q.uniform(-.4, .4)
+        if x == 0:  # 正中用矮墩石：立石不管转到哪边，都像人的上身
+            k = (top + .1) / have['太湖敦']['co'][:, 2].max()
+            h.out.append(('太湖敦', (x, y, -.4), turned(spin + .6, .04, .05), (k * 1.25, k * .95, k)))
+        else:
+            h.out.append(('太湖立', (x, y, -.34 + .3 * k), turned(spin, .04, .05), (k * 1.35, k * 2., k)))
         for dx, dy, s in ((-.62, .12, .85), (.58, -.10, .68), (.15, -.42, .55)):
             h.out.append(('太湖敦' if s > .6 else '太湖墩', (x + dx, y + dy, -.42), turned(q.uniform(0, 6.28), .06, .06), (s, s, s * .95)))
     return h
