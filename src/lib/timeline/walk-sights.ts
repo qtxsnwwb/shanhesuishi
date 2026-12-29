@@ -1,6 +1,7 @@
 /** 名胜：一座城这个年代有哪些地方值得去、离多远、怎么走。去过的记在浏览器里。这里不碰界面，界面在 walk-places.ts。 */
 import { isLive, KIND_LABEL, ringCenter, zoneRing, type City, type Point } from './city-model';
 import { climbsOf } from './walk-hill';
+import { byBridge } from './walk-tiles';
 import { Queue, roughMap } from './walk-rough';
 import { gatePoint, inRing, lineGap, SHRINK, STEP, toWalk } from './walk-space';
 import { ahead, besideBridge, better, betterBit, facadeAt, hallAt, polesOf } from './walk-spot';
@@ -98,18 +99,19 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number,
   const at = (i: number, k: number): Point => [from[0] + i * cell, from[1] + k * cell]; const rest = (id: number) => { let far = book.rest[id]; if (far < 0) { far = to.away(from[0] + book.i[id] * cell, from[1] + book.k[id] * cell); book.rest[id] = far; } return far; };
   /** 是水，也没有露出水面的板桥可踩（有的板桥不算桥，只是一串能踩的木板）。 */ const sunk = (x: number, z: number) => world.wet(x, z) && world.blocks.floor(x, z, 1) < .3;
   if (feet && foot !== undefined) feet.set(key(0, 0), Math.max(world.ground(...from, foot), world.blocks.floor(...from, foot)));
+  /** 在不在桥上、桥头边上：栏杆薄，步子大了会一下跨过去，这里要走小碎步。 */ const span = feet ? byBridge(world.bridges.map(({ x, z, turn, length, wide }) => ({ x, z, turn, length: length + 2, wide: wide + 2.6 }))) : () => undefined;
   /** 一小段一小段走过去，和真走路一样：每段看身子碰不碰墙、下不下水、坎高不高。返回走到时脚有多高，过不去是 null。 */
   const stroll = (x0: number, z0: number, x1: number, z1: number, f: number, parts: number, thin: number) => {
     for (let q = 1; q <= parts; q += 1) {
-      const [ax, az, x, z] = [x0 + ((x1 - x0) * (q - 1)) / parts, z0 + ((z1 - z0) * (q - 1)) / parts, x0 + ((x1 - x0) * q) / parts, z0 + ((z1 - z0) * q) / parts]; const [px, pz] = world.blocks.push(x, z, q === parts ? .4 : thin, f); if (Math.hypot(px - x, pz - z) > 1e-6 || (q < parts && sunk(x, z)) || !world.pass(ax, az, x, z, f)) return null;
+      const [ax, az, x, z] = [x0 + ((x1 - x0) * (q - 1)) / parts, z0 + ((z1 - z0) * (q - 1)) / parts, x0 + ((x1 - x0) * q) / parts, z0 + ((z1 - z0) * q) / parts]; const [px, pz] = world.blocks.push(x, z, q === parts ? .42 : thin, f); if (Math.hypot(px - x, pz - z) > 1e-6 || (q < parts && sunk(x, z)) || sunk((ax + x) / 2, (az + z) / 2) || !world.pass(ax, az, x, z, f)) return null;
       const g = Math.max(world.ground(x, z, f), world.blocks.floor(x, z, f)); if (Math.abs(g - f) > STEP || /* 从岸边钻到桥底下就是下水了 */ (g < .3 && world.water(x, z) && (world.wet(x, z) || g < world.height(x, z) - STEP))) return null; f = g;
     }
     return f;
   };
   const step = (x0: number, z0: number, x1: number, z1: number, from: number, next: number) => {
     if (!book.open[next]) book.open[next] = sunk(x1, z1) ? -1 : 1; if (book.open[next] < 0) return false; const f = feet!.get(from) ?? world.height(x0, z0);
-    let g = stroll(x0, z0, x1, z1, f, 3, .3); if (g === null) { /* 窄踏步一大步跨不上去：不是墙的话，改成碎步再试 */ const [px, pz] = world.blocks.push(x1, z1, .4, f + .6); if (Math.hypot(px - x1, pz - z1) < 1e-6) g = stroll(x0, z0, x1, z1, f, 5, .4); }
-    if (g === null) return false; if (!feet!.has(next)) feet!.set(next, g); return true;
+    const rail = Boolean(span(x0, z0) ?? span(x1, z1)); let g = stroll(x0, z0, x1, z1, f, rail ? Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15) : 3, .3); if (g === null) { /* 窄踏步一大步跨不上去：不是墙的话，改成碎步再试 */ const [px, pz] = world.blocks.push(x1, z1, .42, f + .6); if (Math.hypot(px - x1, pz - z1) < 1e-6) g = stroll(x0, z0, x1, z1, f, rail ? 7 : 5, .42); }
+    if (g === null) return false; if (!feet!.has(next)) { feet!.set(next, g); const [px, pz] = world.blocks.push(x1, z1, .85, g); if (Math.hypot(px - x1, pz - z1) > 1e-6 || (rail && [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([a, b]) => !world.pass(x1, z1, x1 + a, z1 + b, g!)))) book.open[next] = 2; /* 挨着墙、栏杆：能走，但宁可离开些 */ } return true;
   };
   /** 园子里先看个大概（walk-rough.ts）：绕着水过去还有多远。大概图上走不到的不作数，照直线远近从头找。 */ let rough = feet && !back ? roughMap(sunk, world.bridges, world.blocks, world.height, from, to) : null;
   /** 从目的地往回探一小片：漫不出去就是真的走不到，不用翻遍全园；漫到了人跟前，倒过来就是路。 */ let probe: Search | null = null; let probed = back || !feet;
@@ -148,7 +150,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number,
           if ((!rough || hint(id) < 18) && rest(id) <= 0) { const path: Point[] = []; for (let now = id; now >= 0; now = book.back[now]) path.push(at(book.i[now], book.k[now]), ...(via.get(now) ?? [])); return path.reverse(); }
           for (let a = -1; a < 2; a += 1) for (let c = -1; c < 2; c += 1) {
             if (!a && !c) continue; const [u, v] = [i + a, k + c]; if (Math.abs(u) > 3900 || Math.abs(v) > 3900) continue; const next = key(u, v); if (book.done[next] || (!feet && (!open(u, v) || (a && c && (!open(i, v) || !open(u, k)))))) continue; const [x0, z0] = at(i, k); const [x1, z1] = at(u, v); if (feet ? !step(x0, z0, x1, z1, id, next) : !world.climb(x0, z0, x1, z1)) continue;
-            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = book.cost[id] + long * (1 + Math.max(0, rise - .75) * 9); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= book.cost[next]) continue; book.cost[next] = sum; book.back[next] = id; via.delete(next); heap.push(sum + hint(next), next);
+            const long = (a && c ? 1.414 : 1) * cell; const rise = hilly ? Math.abs(world.height(...at(u, v)) - world.height(...at(i, k))) / long : 0; const sum = book.cost[id] + long * (1 + Math.max(0, rise - .75) * 9) * (book.open[next] === 2 ? 1.6 : 1); /* 有登山路就走路，不直着往坡上爬 */ if (sum >= book.cost[next]) continue; book.cost[next] = sum; book.back[next] = id; via.delete(next); heap.push(sum + hint(next), next);
           }
           for (const [a, b] of links) { // 到了窄桥头：直接接到对岸桥头旁边的格子
             const here = at(i, k); if (!beside(here, a) || !walkable(here, a)) continue; const [ci, ck] = [Math.round((b[0] - from[0]) / cell), Math.round((b[1] - from[1]) / cell)]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.ceil(long / 2.2); const over = Array.from({ length: n + 1 }, (_, q): Point => [b[0] + ((a[0] - b[0]) * q) / n, b[1] + ((a[1] - b[1]) * q) / n]);

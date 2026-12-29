@@ -67,6 +67,13 @@ describe('圆明园四十景', () => {
     const path = `public/walk/${LATE_NORTH}.bin`; const raw = readFileSync(path); const kit = readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); expect(LATE4.solid).toEqual(kit.extra.solid); expect(LATE4.names).toEqual(kit.extra.names); expect(LATE4.names.slice(0, LATE.names.length)).toEqual(LATE.names); /* 两份合用一张字帖 */ expect(LATE4.names.length).toBeLessThanOrEqual(48);
     expect(LATE4.parts.filter((part) => !Object.keys(kit.parts).some((full) => full.split('|')[0] === part))).toEqual([]); expect(LATE4.parts.filter((part) => LATE.parts.includes(part))).toEqual([]); expect(statSync(path).size).toBeLessThan(1.05e6); expect(marksFiles(city)).not.toContain(LATE_NORTH);
   });
+  it('远路也找得快：翻的格子不多，一步也没下水、没穿墙', () => {
+    const list = sightsOf(city, 0, world); const start = toWalk(walkStart(city, 0));
+    for (const name of ['濂溪乐处', '方壶胜境', '曲院风荷', '水木明瑟']) {
+      const search = findWay(world, start, list.find((one) => one.name === name)!); const way = search.work(9e9)!; expect(way.length, name).toBeGreaterThan(100); expect(search.count(), name).toBeLessThan(20_000);
+      const bad = way.slice(12).filter(([x, z]) => (world.wet(x, z) && world.blocks.floor(x, z, 1) < .3) || Math.hypot(...world.blocks.push(x, z, .3, Math.max(world.height(x, z), world.blocks.floor(x, z, world.height(x, z) + 1.2))).map((v, i) => v - [x, z][i])) > .05); expect(bad, name).toEqual([]);
+    }
+  }, 120_000);
   it('从大宫门也带得到湖心岛上的濂溪乐处', () => { const isle = sightsOf(city, 0, world).find(({ name }) => name === '濂溪乐处')!; expect(findWay(world, toWalk(walkStart(city, 0)), isle).work(9e9)!.length).toBeGreaterThan(200); }, 300_000);
   it('稻田里有农夫，田埂比田高，田不压路', () => {
     const field = ([x, z]: readonly number[]) => PLAN.paddies.find(({ ring }) => inRing(ring as Array<[number, number]>, x, z)); const bed = (at: readonly number[]) => field(at)?.beds.some((one) => inRing(one as Array<[number, number]>, at[0], at[1])) ?? false;
