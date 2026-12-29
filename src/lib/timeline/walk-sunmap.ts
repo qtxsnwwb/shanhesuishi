@@ -1,6 +1,6 @@
 /** 太阳影子分远近两张，画在同一张贴图里，不多占贴图位子。
  *  远的罩住身边一大片，格子粗；近的只罩二三十米，格子细，树干上的叶影、栏杆影才看不出方格。
- *  贴图横着分三格：两格正在用，空着的一格用来画新的。走动时要重画，就在空格里分几帧慢慢画，画齐了再换上，不会一顿一顿，也不会看见画了一半的影子。
+ *  贴图横着分三格：两格正在用，空着的一格用来画新的。走动时要重画，就在空格里画，画齐了再换上，不会看见画了一半的影子。
  *  远近两张不在同一帧画。换时辰、换地方才两张当帧画完。 */
 import * as THREE from 'three';
 
@@ -28,8 +28,8 @@ export const SUN_PIXEL = `uniform vec4 uSunNear; uniform vec3 uSunTile;
 const SIZE = { small: 1024, plain: 2048, fine: 2560 };
 /** 还没换上新质感时，老料子不认分格，用一整张。 */
 const WHOLE = { small: 1536, plain: 3072, fine: 4096 };
-/** 走动时怎么重画。parts：远的、近的各分几帧画完，远的东西多，分四帧。apart：远近错开，不在同一帧画。量速度时可以改。 */
-export const SUN_PACE = { parts: [4, 2] as [number, number], apart: true };
+/** 走动时怎么重画。apart：远近错开，不在同一帧画。parts：远的、近的各分几帧画完；每画一次有五到九毫秒省不掉的开销，虹桥量过，再分份最慢一帧没降、平均反倒慢了，所以都是一帧画完。量速度时可以改。 */
+export const SUN_PACE = { parts: [1, 1] as [number, number], apart: true };
 /** 名字这样结尾的只投近处的影子（荷花的省面替身），远的那张不画。 */
 const NEAR_ONLY = '影子';
 const DEEP = 899; const LAMP_LAYER = 31;

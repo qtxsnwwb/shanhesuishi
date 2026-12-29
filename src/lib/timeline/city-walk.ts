@@ -151,7 +151,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
 
   // ---- 画面 ----
   let renderer: THREE.WebGLRenderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: !small || /[?&]aa=1/.test(location.search), powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
   dialog.showModal();
   // 没有显卡加速、全靠处理器画的机器：清晰度低一些，不画影子，人少一些，保证走得动。
   const gl = renderer.getContext(); const named = gl.getExtension('WEBGL_debug_renderer_info'); const gpu = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const weak = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
