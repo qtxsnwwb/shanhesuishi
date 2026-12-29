@@ -482,8 +482,8 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const { ring, zone, frame: f } = live;
     const plan = walk.plans?.find((item) => item.zone === zone.name && isLive(item, step)); if (plan) { planned(live, plan); return; }
     if (Math.min(f.w, f.d) < 36 || f.w * f.d < 1900) { // 单独一座殿
-      const chunk = fresh(); const w = Math.max(9, Math.min(f.w * .72, 44)); const d = Math.max(6, Math.min(f.d * .5, w * .5)); const high = plain ? .9 : 2.4; const [x, z] = f.at(0, -f.d * .08);
-      hall(chunk, blocks, x, 0, z, w, d, plain ? 3.8 : 5.4, f.turn, { tiers: plain ? 1 : 2, base: high, over: plain ? 1.8 : 2.6, tiles: tilesOf(zone), room: plain ? 'temple' : 'throne' }); if (!plain && w > 20) stairs(chunk, f, 0, -f.d * .08, w, d, high);
+      const chunk = fresh(); /* 院子四十来米见方（建康的太初宫、昭明宫）：盖重檐大殿，门口站哪儿都看不全，改成单檐、二十来米宽 */ const tight = !plain && city.name === '建康' && f.w > 38 && f.d > 38; const w = tight ? 22 : Math.max(9, Math.min(f.w * .72, 44)); const d = Math.max(6, Math.min(f.d * .5, w * .5)); const high = plain ? .9 : tight ? 1.4 : 2.4; const [x, z] = f.at(0, -f.d * .08);
+      hall(chunk, blocks, x, 0, z, w, d, plain ? 3.8 : tight ? 4.2 : 5.4, f.turn, { tiers: plain || tight ? 1 : 2, base: high, over: plain || tight ? 1.8 : 2.6, tiles: tilesOf(zone), room: plain ? 'temple' : 'throne' }); if (!plain && w > 20) stairs(chunk, f, 0, -f.d * .08, w, d, high);
       if (plain && f.d > 26) for (const s of [1, -1]) { const [tx, tz] = f.at(s * f.w * .28, f.d * .3); tree(chunk, shapes.tree, random, tx, tz, .8); }
       finish(chunk); return;
     }
