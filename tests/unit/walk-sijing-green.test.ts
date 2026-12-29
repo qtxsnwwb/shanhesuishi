@@ -41,7 +41,7 @@ describe('四十景的花木、鱼池和看点', () => {
   });
   it('手机上不画荷花', () => { expect(lotusOn(true)).toBe(false); expect(lotusOn(false)).toBe(true); });
   it('看点三米内没有人，也没有人从正前方近处走过', () => {
-    const spots = [{ name: '起点', stand: toWalk(walkStart(city, 0)) as Spot, face: PLAN.sights.at(-1)![1] as Spot }, ...sightsOf(city, 0, world)]; const bad: string[] = [];
+    const spots = [{ name: '起点', stand: toWalk(walkStart(city, 0)) as Spot, face: PLAN.sights.find(([from]) => from[0] === 24 && from[1] === 105)![1] as Spot }, ...sightsOf(city, 0, world)]; const bad: string[] = [];
     SIJING_POSTS.filter(({ from }) => from <= 0).forEach(({ who, at, walk }) => { const line = (walk ?? [at]) as Spot[]; const steps = line.flatMap((a, i) => { const b = line[i + 1]; if (!b) return [a]; const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5); return Array.from({ length: n }, (_, k): Spot => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); });
       spots.forEach(({ name, stand, face }) => { const [fx, fz] = [face[0] - stand[0], face[1] - stand[1]]; const long = Math.hypot(fx, fz) || 1; const hit = steps.find(([x, z]) => { const [dx, dz] = [x - stand[0], z - stand[1]]; const d = Math.hypot(dx, dz); return d < 3 || (d < 7 && (dx * fx + dz * fz) / long / d > .94); }); if (hit) bad.push(`${name} ${stand.map((v) => v.toFixed(1))}：${who} ${hit.map((v) => v.toFixed(1))}`); }); });
     expect(bad).toEqual([]);

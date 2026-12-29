@@ -4,8 +4,9 @@ import { isGongwangfu } from './walk-gongwangfu';
 import { onSlope, onTop } from './walk-hill';
 import type { Era, Room } from './walk-parts';
 import type { Sight } from './walk-sights';
-import { spotAt } from './walk-space';
+import { inRing, spotAt } from './walk-space';
 import type { WalkWorld } from './walk-world';
+import { isSijing } from './walk-ymy';
 
 export type Called = { name: string; kind: string; text: string };
 /** 点过、走到的那一处，和当时站在哪里。 */
@@ -43,7 +44,7 @@ export function frontOf(list: Sight[], me: Me, all: boolean, blocks?: Pick<WalkW
 }
 
 export function calledAt(city: City, step: number, world: WalkWorld, me: Me, { list, asked, flying, era }: { list: Sight[]; asked: Asked; flying: boolean; era: Era }): Called {
-  const { x, z, foot } = me; const place = () => { const spot = spotAt(city, step, world.runs, x, z); return isGongwangfu(city) && (spot.name === '城外' || spot.name === '街上') ? { ...spot, ...LANES } : spot; }; const mine = stillAsked(asked, me); const sign = world.signs?.find((one) => Math.hypot(one.x + Math.sin(one.turn) * 2.5 - x, one.z + Math.cos(one.turn) * 2.5 - z) < (one.reach ?? 5.5));
+  const { x, z, foot } = me; const place = () => { const spot = spotAt(city, step, world.runs, x, z); if (spot.name === '城外' && isSijing(city) && inRing(city.compare?.outline ?? [], x, z)) return { name: '街上', kind: '', text: city.walk?.notes.街上 ?? '' }; /* 四十景没有围墙：做好的这一片里头写园中小路，外头才写十五景外面 */ return isGongwangfu(city) && (spot.name === '城外' || spot.name === '街上') ? { ...spot, ...LANES } : spot; }; const mine = stillAsked(asked, me); const sign = world.signs?.find((one) => Math.hypot(one.x + Math.sin(one.turn) * 2.5 - x, one.z + Math.cos(one.turn) * 2.5 - z) < (one.reach ?? 5.5));
   const plain = ({ name, kind, text }: Called): Called => ({ name, kind, text }); if (flying) return plain(mine ?? sign ?? place());
   const tower = world.towers.find((item) => item.levels.length && Math.hypot(item.x - x, item.z - z) < item.half * 1.3); const level = tower ? tower.levels.filter((high) => high < foot + 1).length : 0;
   if (mine && !(level && tower!.name === mine.name)) return plain(mine);

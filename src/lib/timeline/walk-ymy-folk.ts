@@ -10,7 +10,7 @@ import { SIJING, SIJING_POSTS, SIJING_WORDS } from './walk-sijing';
 import { isleOf, POSTS, WORDS, type Post } from './walk-ymy';
 
 /** 归哪类人、穿哪套衣服。 */
-const WEARS: Record<Post['who'], [Folk, QingRole]> = { 侍卫: ['warden', 'guard'], 太监: ['eunuch', 'eunuch'], 宫女: ['maid', 'maid'], 管水匠役: ['man', 'worker'], 挑水人: ['porter', 'porter'], 花匠: ['man', 'worker'], 西洋画师: ['official', 'missionary'], 管园官员: ['official', 'civil'] };
+const WEARS: Record<Post['who'], [Folk, QingRole]> = { 侍卫: ['warden', 'guard'], 太监: ['eunuch', 'eunuch'], 宫女: ['maid', 'maid'], 管水匠役: ['man', 'worker'], 挑水人: ['porter', 'porter'], 花匠: ['man', 'worker'], 西洋画师: ['official', 'missionary'], 管园官员: ['official', 'civil'], 大臣: ['official', 'civil'], 武官: ['official', 'military'], 皇子: ['man', 'bannerman'], 先生: ['man', 'scholar'] };
 /** 要提前下载哪几种人。 */
 export const YMY_KINDS = ['warden', 'eunuch', 'maid', 'official'] as const;
 type One = { post: Post; kind: Folk; role: QingRole; called: string; x: number; z: number; y: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; go: number; moving: boolean; real?: boolean; route: Point[]; next: number; step: 1 | -1; why?: 'talk' };
@@ -19,7 +19,7 @@ export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast |
   const crowd = cast?.qing ? makeCrowd(cast, 40) : null; if (!crowd) return base; crowd.group.name = 'folk'; base.group.add(crowd.group);
   const all: One[] = (isleOf(where)?.posts ?? (where === SIJING ? SIJING_POSTS : POSTS)).filter(({ from }) => from <= step).map((post, i) => {
     const [x, z] = post.walk?.[0] ?? post.at; const [kind, role] = WEARS[post.who]; const luck = luckAt(x, z, 1.3 + i);
-    return { post, kind, role, called: post.who, x, z, y: world.height(x, z), way: post.face ?? 0, speed: post.who === '挑水人' ? .9 : 1.05, phase: luck * 6, pause: luck * 6, look: luckAt(x, z, 4.2), color: Math.floor(luck * 99), size: (kind === 'maid' ? .93 : 1) * (.96 + luck * .07), fixed: !post.walk, go: 0, moving: false, route: post.walk ?? [], next: 1, step: 1 };
+    return { post, kind, role, called: post.who, x, z, y: world.height(x, z), way: post.face ?? 0, speed: post.who === '挑水人' ? .9 : 1.05, phase: luck * 6, pause: luck * 6, look: luckAt(x, z, 4.2), color: Math.floor(luck * 99), size: (kind === 'maid' ? .93 : post.who === '皇子' ? .86 : 1) * (.96 + luck * .07), fixed: !post.walk, go: 0, moving: false, route: post.walk ?? [], next: 1, step: 1 };
   });
   let near = 0;
   const walk = (one: One, dt: number, me: { x: number; z: number }) => {
