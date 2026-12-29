@@ -37,7 +37,7 @@ const SPECIAL: Record<string, Rule | Rule[]> = {
   '北京/皇城': ['yard', 'yard', 'yard', 'yard', null, null], '北京/元皇城': ['yard', 'sealed', null, null, null, null], '北京/元大内': ['palace', 'sealed', null, null, null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明史·徐达传》
 };
 /** 不单立名胜、可是也有人管的一段路：北京大清门里到午门前的御道。官员上朝前在端门里两边的朝房等着，见《国朝宫史》卷十一；往南到千步廊一段照着推。rect 夹在社稷坛、太庙两道墙中间，单位米；steps 是从哪一步到哪一步。 */
-const STRIPS: Record<string, Array<{ rect: [number, number, number, number]; steps: [number, number]; rule: Area }>> = { 北京: [{ rect: [3285, 3881, 356, 1159], steps: [2, 5], rule: 'office' }] };
+const STRIPS: Record<string, Array<{ rect: [number, number, number, number]; steps: [number, number]; rule: Area }>> = { 北京: [{ rect: [3285, 3881, 356, 1170], steps: [2, 5], rule: 'office' }] };
 /** 打过仗、荒了的年代：街上剩几成人。fields 是城里也成了农田。 */
 const RUINS: Record<string, Record<number, { left: number; fields?: true }>> = { 汉长安: { 4: { left: .35 } }, 汉魏洛阳: { 1: { left: .2 }, 3: { left: .3 }, 5: { left: .4, fields: true } }, 邺城: { 4: { left: .4 } }, 建康: { 5: { left: .5, fields: true } }, 隋唐长安: { 3: { left: .5 } }, 隋唐洛阳: { 4: { left: .4 } } };
 export const leftOf = (city: City, step: number) => RUINS[city.name]?.[step]?.left ?? 1;

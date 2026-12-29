@@ -827,6 +827,11 @@ def dicui(S):
     spots += [(0, 3.25, D / 2 - .5, 2.2, .8)]
     if not S.far:  # 台边矮石当栏杆
         spots += [(x, H + .3, D / 2 - .9, .9, .8) for x in np.arange(-W / 2 + .8, W / 2, .9)]
+    if S.far:  # 远处只留分得最开的十七块，放大些补上空当
+        keep = [max(range(len(spots)), key=lambda i: spots[i][1])]
+        while len(keep) < 17:
+            keep.append(max((i for i in range(len(spots)) if i not in keep), key=lambda i: min(math.dist(spots[i][:3], spots[j][:3]) for j in keep)))
+        spots = [(*spots[i][:3], spots[i][3] * 1.35, spots[i][4]) for i in sorted(keep)]
     pile(S, spots, 12)
     S.block(0, D / 2 - .8, W, .5, H + .8, H)
     with S.at(0, H, -2.6):
