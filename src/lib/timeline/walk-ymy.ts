@@ -13,6 +13,7 @@ import { buildSijing, SIJING, SIJING_CALLED, SIJING_FIRST } from './walk-sijing'
 import { CHANGCHUN, CHANGCHUN_GARDEN } from './walk-changchun';
 import type { Folk } from './walk-people';
 import { QICHUN, QICHUN_GARDEN } from './walk-qichun';
+import { YIHE, YIHE_GARDEN } from './walk-yihe';
 import type { Isles } from './walk-isles';
 import { coat, type Skins } from './walk-skin';
 import { inRing, SHRINK } from './walk-space';
@@ -23,7 +24,7 @@ const NAME = '圆明园';
 export const isYmy = (city: Pick<City, 'name'>) => city.name === NAME || isSijing(city);
 /** 按 walk-isles.ts 搭的园子，一座一行。 */
 export type IsleGarden = { called: Record<string, string>; first: { x: number; z: number; y: number; yaw: number; pitch: number; hour: 'day' }; posts: Array<Post & { from: number }>; words: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }>; make: () => Isles; /** 除了侍卫、太监、宫女、官员，还要请哪种人。 */ kinds?: Folk[] };
-export const isleOf = (name: string): IsleGarden | undefined => (name === CHANGCHUN ? CHANGCHUN_GARDEN : name === QICHUN ? QICHUN_GARDEN : undefined);
+export const isleOf = (name: string): IsleGarden | undefined => (name === CHANGCHUN ? CHANGCHUN_GARDEN : name === QICHUN ? QICHUN_GARDEN : name === YIHE ? YIHE_GARDEN : undefined);
 /** 湖岛那几片中式园林：四十景、长春园。雾、草、荷花、水面的画法一样。 */
 export const isSijing = (city: Pick<City, 'name'>) => city.name === SIJING || Boolean(isleOf(city.name));
 /** 街景里一格是七米，这座园子不缩小，所以数据先乘回去；园墙自己砌，不用带垛口的城墙。 */
