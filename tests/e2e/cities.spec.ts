@@ -230,14 +230,14 @@ test.describe('都城布局', () => {
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click(); await expect(page.getByRole('button', { name: '走进去看' })).toBeFocused();
   });
 
-  test('首页「走进都城」列出七座城和圆明园，点一座直接站进去', async ({ page }) => {
+  test('首页「走进都城」列出七座城，点一座直接站进去', async ({ page }) => {
     test.slow();
     await page.goto('/');
     const toggle = page.locator('[data-walk-toggle]');
     await expect(toggle).toBeVisible();
     await toggle.click();
     const panel = page.getByRole('navigation', { name: '走进都城' });
-    await expect(panel.locator('li a')).toHaveCount(8);
+    await expect(panel.locator('li a')).toHaveCount(7);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await toggle.click();
@@ -248,6 +248,15 @@ test.describe('都城布局', () => {
     await expect(walk.getByRole('button', { name: /加筑外城/ })).toHaveAttribute('aria-pressed', 'true');
     await walk.getByRole('button', { name: '离开，回到都城页面' }).click();
     await expect(page).toHaveURL(/#4$/);
+  });
+
+  test('圆明园归在北京：不和都城并排，从北京页进去，旧网址照样能开', async ({ page }) => {
+    await page.goto('/c/北京/'); const pick = page.getByRole('navigation', { name: '换一座城' });
+    await expect(pick.getByRole('link')).toHaveText(['长安', '洛阳', '邺城', '建康', '汴京', '临安', '北京']);
+    await expect(page.locator('#garden').getByRole('link', { name: '走进圆明园', exact: true })).toHaveAttribute('href', /\/c\/圆明园\/#walk-\d+$/);
+    await page.locator('#garden').getByRole('link', { name: '看圆明园的平面图和来历' }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).toContain('/c/圆明园/'); await expect(pick.getByRole('link', { name: '北京' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('button', { name: '走进园里' })).toBeVisible(); await expect(page.locator('[data-site-bar]').getByRole('link', { name: '北京', exact: true })).toBeVisible();
   });
 
   test('旧网址带着步数、位置跳到新页；汉长安、汉魏洛阳的步数不变', async ({ page }) => {
