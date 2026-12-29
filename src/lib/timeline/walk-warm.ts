@@ -60,7 +60,7 @@ export function compileAhead(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
 /** 眼前看得见的先发去编译，不等；返回远处还没编的，和都有哪几种。 */
 export function compileNear(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): { later: THREE.Object3D[]; kinds: Set<string> } { const { first, later, kinds } = sortKinds(scene); compile(renderer, scene, camera, first); return { later, kinds }; }
 /** 等发出去的都编好，趁这工夫把贴图送进显卡。alive 变 false 或等太久就不等了，照常进城。 */
-export const ready = (renderer: THREE.WebGLRenderer, list: THREE.Object3D[], alive: () => boolean, tell?: (done: number) => void, most = 15_000) => Promise.all([settle(renderer, alive, performance.now() + most, 16, tell), sendPictures(renderer, list, alive)]);
+export const ready = (renderer: THREE.WebGLRenderer, list: THREE.Object3D[], alive: () => boolean, tell?: (done: number) => void, most = 15_000) => Promise.all([settle(renderer, alive, performance.now() + most, 16, tell), Promise.race([sendPictures(renderer, list, alive), nap(most)]) /* 有张图迟迟取不回来，也不能一直不放人进去 */]);
 /** 分块搭城，刚搭出来的几块里有没见过的画法：编译好了再回来，这之前先别画。没有新画法就返回 null。 */
 export function compileNew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, groups: THREE.Object3D[], kinds: Set<string>, alive: () => boolean): Promise<void> | null {
   const list: THREE.Object3D[] = []; groups.forEach((group) => group.traverse((one) => { if (!drawn(one)) return; const key = kindOf(one); if (!kinds.has(key)) { kinds.add(key); list.push(one); } }));

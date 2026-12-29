@@ -36,5 +36,5 @@ export async function away(ask: Ask): Promise<Float64Array | Uint8Array> {
       if (worker) { worker.onmessage = ({ data }: MessageEvent<{ id: number; got: Float64Array | Uint8Array }>) => { waiting.get(data.id)?.(data.got); waiting.delete(data.id); }; worker.onerror = () => { worker = null; waiting.forEach((done) => done(null)); waiting.clear(); }; }
     } catch { worker = null; }
   }
-  const got = worker ? await new Promise<Float64Array | Uint8Array | null>((done) => { count += 1; waiting.set(count, done); worker!.postMessage({ id: count, ask }); }) : null; return got ?? answer(ask);
+  const got = worker ? await new Promise<Float64Array | Uint8Array | null>((done) => { count += 1; waiting.set(count, done); const mine = count; setTimeout(() => { if (waiting.delete(mine)) done(null); }, 6000); /* 后台线程没动静，就自己算 */ worker!.postMessage({ id: count, ask }); }) : null; return got ?? answer(ask);
 }

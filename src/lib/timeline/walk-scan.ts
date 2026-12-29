@@ -39,9 +39,11 @@ async function makeNoise() {
 const shrink = (texture: THREE.Texture) => { const from = texture.image as HTMLImageElement; const canvas = document.createElement('canvas'); [canvas.width, canvas.height] = [from.width / 2, from.height / 2]; const pen = canvas.getContext('2d'); if (!pen) return; pen.imageSmoothingQuality = 'high'; pen.drawImage(from, 0, 0, canvas.width, canvas.height); texture.image = canvas; };
 const loading = new Map<Tier, Promise<Scan | null>>(); const files = new Map<string, Promise<THREE.Texture>>();
 /** 一档只下载一次；大图选了高画质才下。有一张没下载成就整套不用。 */
+/** 贴图下好了几张：还在一张张来，就接着等（walk-skin.ts 的 loadSkins）。 */
+export const LANDED = { n: 0 };
 export function loadScan(tier: Tier, small: boolean): Promise<Scan | null> {
   const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/scan/`; const loader = new THREE.TextureLoader();
-  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { if (small && tier === 'plain') shrink(texture); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
+  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { LANDED.n += 1; if (small && tier === 'plain') shrink(texture); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
   const noise = loading.has(tier) ? null! : makeNoise();
   if (!loading.has(tier)) loading.set(tier, Promise.all(NAMES.map(async (name) => {
     const from = tier === 'fine' && FINE.includes(name) ? `fine/${name}` : name; const deep = tier === 'fine' && DEEP.includes(name);

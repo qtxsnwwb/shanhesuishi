@@ -157,7 +157,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   try { renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
   dialog.showModal();
   // 没有显卡加速、全靠处理器画的机器：清晰度低一些，不画影子，人少一些，保证走得动。
-  renderer.debug.checkShaderErrors = import.meta.env.DEV; // 上线后不逐个查着色程序的报错：每查一次都要停下来等显卡
+  renderer.debug.checkShaderErrors = false; // 不逐个查着色程序的报错：每查一次都要停下来等显卡，几十套就是一两秒。改着色程序时先临时打开
   const gl = renderer.getContext(); const named = gl.getExtension('WEBGL_debug_renderer_info'); const gpu = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const weak = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
   /** 用扫描材质的哪一档；null 是这座城还用老贴图。 */
   let tier: Tier | null = scanned(city.name) && !weak ? savedTier() ?? guessTier(gpu, small) : null; if (tier) showTier(tier); else { quality?.box.remove(); qualityIn.remove(); }
@@ -310,8 +310,8 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     if (!got?.made.length) return; dirty = true; if (got.gap < 90 && !small) shadeSoon = performance.now() + 350; if (!kinds) return; const turn = turnNo; const alive = () => !closed && turn === turnNo;
     const wait = compileNew(renderer, scene, camera, got.made.map(({ group }) => group), kinds, alive); if (!wait) return; got.made.forEach((part) => { part.held = true; }); void wait.then(() => { got.made.forEach((part) => { part.held = false; }); dirty = true; });
   };
-  /** 忽然到了别处：先把落脚点四周搭好再画。 */
-  const raiseHere = () => { if (world?.rest?.()) raise(world.grow!(me.x, me.z, { ms: 900, within: NEAR, far: 260 })); };
+  /** 忽然到了别处：先把落脚点四周搭好再画；到了城楼、山顶这类看得远的地方，多搭一圈。 */
+  const raiseHere = () => { if (!world?.rest?.()) return; const high = mode === 'fly' || me.foot > 2.5; raise(world.grow!(me.x, me.z, high ? { ms: 1100, within: small ? seeing : 900, far: small ? seeing + 120 : 2000 } : { ms: 900, within: NEAR, far: 260 })); };
   /** 先把画法编译好，再遮着画面原地转一圈，眼前的东西都送进显卡了才放人进去。 */
   function warmUp(turn: number) {
     const alive = () => !closed && turn === turnNo; prep = true; camera.position.set(me.x, me.foot + 2, me.z); kinds = null; raise(world!.grow?.(me.x, me.z, { ms: 4000, within: NEAR, far: far + 40 })); performance.mark('进城:近处搭好'); world!.cull(me.x, me.z, far);
@@ -513,8 +513,8 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     if (sound?.on) { if (!punts?.mine) sound.walk(mode === 'fly' ? 0 : me.walked, me.afloat); if (now - heard > 250) { heard = now; let near = 0; for (const r of [2, 6, 11]) for (let a = 0; a < 8; a += 1) if (!near && world.wet(me.x + Math.cos(a * .785) * r, me.z + Math.sin(a * .785) * r)) near = 1 - r / 14; waterNear = mode === 'fly' ? 0 : near; sound.hear({ crowd: mode === 'fly' ? 0 : life?.crowd() ?? 0, water: waterNear, night: hour === 'night', hush: !NIGHTS[walk.night[step]].market }); } }
     if (wait.hidden && spin < 0 && places.pending()) places.work(speed ? 2 : 6);
     // 接着往外搭城：站着不动时搭得快些，走动、转头、划船时只用一点点工夫，画面不卡。
-    if (wait.hidden && spin < 0 && (world.rest?.() || (small && world.shed))) { const calm = !speed && !me.air && now - looked > 500 && !(punts?.mine && Math.abs(punts.mine.speed) > .1); if (small && now - shedAt > 2000) { shedAt = now; world.shed?.(me.x, me.z, seeing * 1.5 + 200); } /* 手机显存小：只搭看得见的一圈再多一点，走远了的拆掉，回来再搭 */
-      raise(world.grow!(me.x, me.z, { ms: calm ? 9 : 2, way: speed ? Math.atan2(going.x, going.z) : null, within: small ? seeing + 120 : undefined })); if (!world.rest?.()) performance.mark('进城:全城搭好'); }
+    if (wait.hidden && spin < 0 && (world.rest?.() || (small && world.shed))) { const had = world.rest?.(); const calm = !speed && !me.air && now - looked > 500 && !(punts?.mine && Math.abs(punts.mine.speed) > .1); if (small && now - shedAt > 2000) { shedAt = now; world.shed?.(me.x, me.z, seeing * 1.5 + 200); } /* 手机显存小：只搭看得见的一圈再多一点，走远了的拆掉，回来再搭 */
+      raise(world.grow!(me.x, me.z, { ms: calm ? 9 : 2, way: speed ? Math.atan2(going.x, going.z) : null, within: small ? seeing + 120 : undefined })); if (had && !world.rest?.()) performance.mark('进城:全城搭好'); }
     if (places.busy() || !call.hidden) dirty = true;
     if (!dirty && Math.abs(view.back2 - view.back) < .01) return;
     dirty = false; drewAt = now; punts?.draw(now, me.x, me.z);
