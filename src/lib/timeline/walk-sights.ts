@@ -26,7 +26,7 @@ export function sightsOf(city: City, step: number, world: WalkWorld): Sight[] {
   // 进城走的那座门。
   const gate = world.runs.flatMap((run) => run.openings.filter((item) => item.name && item.kind === 'city').map((item) => ({ name: item.name!, at: gatePoint(run, item), way: Math.atan2(run.b[1] - run.a[1], run.b[0] - run.a[0]) }))).sort((p, q) => Math.hypot(p.at[0] - start[0], p.at[1] - start[1]) - Math.hypot(q.at[0] - start[0], q.at[1] - start[1]))[0];
   if (gate) { /* 正对着门站，不斜着 */ const [nx, nz] = [-Math.sin(gate.way), Math.cos(gate.way)]; const side = (start[0] - gate.at[0]) * nx + (start[1] - gate.at[1]) * nz < 0 ? -1 : 1; list.push({ name: gate.name, kind: '城门', text: city.walk?.gates?.find((item) => item.name === gate.name)?.text ?? city.walk?.notes[gate.name] ?? '', at: gate.at, high: 20, away: from(gate.at, 22), stand: [gate.at[0] + nx * side * 21, gate.at[1] + nz * side * 21], face: gate.at }); }
-  city.zones.filter((zone) => isLive(zone, step) && !zone.back && zone.kind !== 'bridge').forEach((zone) => {
+  city.zones.filter((zone) => isLive(zone, step) && !zone.back && !zone.mute && zone.kind !== 'bridge').forEach((zone) => {
     if (has(zone.name)) return; const ring = zoneRing(zone).map(toWalk); const at = ringCenter(ring); const tower = world.towers.find((item) => item.name === zone.name);
     // 换成单独建模的地标以后，地标占住了正中，或者挪到了旁边：照地标的位置找，站到它跟前。
     const own = (city.walk?.marks ?? []).filter((mark) => mark.zone === zone.name && isLive(mark, step)); const sign = (world.signs ?? []).find((item) => own.some((mark) => mark.name === item.name && mark.text === item.text));

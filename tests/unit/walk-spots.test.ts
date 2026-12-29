@@ -40,7 +40,7 @@ beforeAll(() => {
   vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new THREE.Texture());
 });
 
-const cities: City[] = [HONGQIAO, GONGWANGFU, ...CITIES.filter(({ walk }) => walk)].map(realSize).filter(({ name }) => !only.length || only.includes(name));
+const cities: City[] = [HONGQIAO, GONGWANGFU, ...CITIES.filter(({ walk }) => walk)].map(realSize).filter(({ name }) => !only.length || only.some((one) => name.startsWith(one)));
 async function build(city: City, step: number): Promise<WalkWorld> {
   const era = eraOf((Array.isArray(city.walk!.dress) ? city.walk!.dress[step] : city.walk!.dress) ?? 'tang'); const own = city.name === HONGQIAO.name;
   const [skins, props, trims, marks, kit] = await Promise.all([loadSkins(false), loadProps(era), loadBuild(era), loadMarks(city, step), own ? loadHongqiao() : null, isYmy(city) ? loadYmy(false) : null]); expect(props, '树和物件没读到').toBeTruthy();

@@ -6,6 +6,7 @@ import { makeCrowd, type Cast, type Folk } from './walk-people';
 import type { QingRole } from './walk-people-qing';
 import { luckAt } from './walk-props';
 import type { WalkWorld } from './walk-world';
+import { SIJING_POSTS, SIJING_WORDS } from './walk-sijing';
 import { POSTS, WORDS, type Post } from './walk-ymy';
 
 /** 归哪类人、穿哪套衣服。 */
@@ -14,9 +15,9 @@ const WEARS: Record<Post['who'], [Folk, QingRole]> = { 侍卫: ['warden', 'guard
 export const YMY_KINDS = ['warden', 'eunuch', 'maid', 'official'] as const;
 type One = { post: Post; kind: Folk; role: QingRole; called: string; x: number; z: number; y: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; go: number; moving: boolean; real?: boolean; route: Point[]; next: number; step: 1 | -1; why?: 'talk' };
 
-export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast | null, still: boolean): Life {
+export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast | null, still: boolean, forty = false): Life {
   const crowd = cast?.qing ? makeCrowd(cast, 40) : null; if (!crowd) return base; crowd.group.name = 'folk'; base.group.add(crowd.group);
-  const all: One[] = POSTS.filter(({ from }) => from <= step).map((post, i) => {
+  const all: One[] = (forty ? SIJING_POSTS : POSTS).filter(({ from }) => from <= step).map((post, i) => {
     const [x, z] = post.walk?.[0] ?? post.at; const [kind, role] = WEARS[post.who]; const luck = luckAt(x, z, 1.3 + i);
     return { post, kind, role, called: post.who, x, z, y: world.height(x, z), way: post.face ?? 0, speed: post.who === '挑水人' ? .9 : 1.05, phase: luck * 6, pause: luck * 6, look: luckAt(x, z, 4.2), color: Math.floor(luck * 99), size: (kind === 'maid' ? .93 : 1) * (.96 + luck * .07), fixed: !post.walk, go: 0, moving: false, route: post.walk ?? [], next: 1, step: 1 };
   });
@@ -47,9 +48,9 @@ export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast |
 }
 
 /** 园里人说的话：句句有出处；没有史料可讲的，就说一声正在当什么差。接口和 walk-talk.ts 的 makeTalk 一样。 */
-export function ymyTalk(step: number) {
+export function ymyTalk(step: number, forty = false) {
   const told = new WeakMap<object, number>(); const post = (one: object) => (one as Partial<One>).post;
-  const words = (who: Post['who']) => WORDS.filter((item) => item.who === who && item.from <= step && (item.from > 0 || step === 0)).flatMap(({ says }) => says);
+  const words = (who: Post['who']) => (forty ? SIJING_WORDS : WORDS).filter((item) => item.who === who && item.from <= step && (item.from > 0 || step === 0)).flatMap(({ says }) => says);
   const roleOf = (one: object, look: string) => ({ look, called: post(one)?.who ?? '当差的', says: [] });
   const pick = (one: object, look: string) => {
     const at = post(one); if (!at) return null; const list = words(at.who); const n = told.get(one) ?? 0; told.set(one, n + 1); const called = roleOf(one, look).called; const said = list[n % (list.length + 1)];
