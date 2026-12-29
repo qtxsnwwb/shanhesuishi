@@ -1,6 +1,6 @@
 /** 去一处名胜，站在哪儿看得最清楚：塔要退到能看见刹顶，殿要让开挡眼的墙，市场要站在街口、两边都是铺子。 */
 import type { Point } from './city-model';
-import { inRing, lineGap } from './walk-space';
+import { inRing, lineGap, type Block } from './walk-space';
 import type { WalkWorld } from './walk-world';
 
 type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet' | 'crowns'> & { runs?: WalkWorld['runs'] };
@@ -58,4 +58,10 @@ export function streetView(world: Look & Pick<WalkWorld, 'fronts'>, ring: Point[
     }
   }
   return best;
+}
+
+/** 小殿能进屋，是空心的，上面那种找法认不出来：按殿自己登记的台基找院里最大的一座，人站到它的正面。 */
+export function mainHall(world: Look, inside: (x: number, z: number) => boolean): ReturnType<typeof grandest> {
+  let best: Block | null = null; for (const one of world.blocks.all()) if (one.hall && one.low < .3 && one.hw > 4 && inside(one.x, one.z) && (!best || one.hw * one.hd > best.hw * best.hd)) best = one; if (!best) return null;
+  const { x, z, sin, cos, hd, hall } = best; const out = hd + Math.max(14, hall! * 1.6); return { at: [x, z], high: hall!, half: hd, front: [x + sin * out, z + cos * out] };
 }

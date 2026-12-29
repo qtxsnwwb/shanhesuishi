@@ -3,7 +3,7 @@
 import type { Point } from './city-model';
 import type { Crown } from './walk-forest';
 import type { Acre } from './walk-props';
-import { inRing } from './walk-space';
+import { inRing, type Block } from './walk-space';
 import type { WalkWorld } from './walk-world';
 
 type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet' | 'bridges'> & Partial<Pick<WalkWorld, 'plank' | 'trees' | 'acres' | 'paths'>>;
@@ -87,3 +87,8 @@ export function besideBridge(world: Look, poles: Point[], name: string, start: P
 
 /** 殿堂立在正中的那块地：正中那座房子有多大（半径），没有就是空。 */
 export const hallAt = (world: Look, [x, z]: Point, /** 宫殿的石台不到三米，也算。 */ palace = false) => { let best = 0; for (const one of world.blocks.all()) { if (one.low > 3 || (one.top < 3 && !(palace && one.top > .5 && Math.min(one.hw, one.hd) > 4))) continue; const [dx, dz] = [x - one.x, z - one.z]; const [l, m] = [Math.abs(dx * one.cos - dz * one.sin), Math.abs(dx * one.sin + dz * one.cos)]; if (l < one.hw + 1 && m < one.hd + 1) best = Math.max(best, Math.min(one.hw, one.hd)); } return best; };
+
+/** 要看的这一点落在哪座殿里（台基最大的那座）；不是殿就是空。 */
+export const facadeAt = (world: Look, [x, z]: Point): Block | null => { let best: Block | null = null; for (const one of world.blocks.all()) { if (!one.hall) continue; const [dx, dz] = [x - one.x, z - one.z]; if (Math.abs(dx * one.cos - dz * one.sin) < one.hw + 1 && Math.abs(dx * one.sin + dz * one.cos) < one.hd + 1 && (!best || one.hw * one.hd > best.hw * best.hd)) best = one; } return best; };
+/** 人是不是站在殿的正面那一边。 */
+export const ahead = (hall: Block | null, x: number, z: number) => !hall || (x - hall.x) * hall.sin + (z - hall.z) * hall.cos > hall.hd;

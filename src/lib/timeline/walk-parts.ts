@@ -325,12 +325,21 @@ const slope = (t: number) => .93 + .66 * (t * .7 + t * t * .3); const under = (z
 export const trimHouse = (x: number, z: number, w: number, d: number, h: number, turn: number, y = 0) => houseDetail(x, z, w, d, h, turn, slope, y);
 /** 民房的墙有多高（按房高的倍数）。 */
 export const EAVES = eave;
+/** 人字顶底下的两片山尖和屋里看得见的顶棚：能进的房子、院门楼都用它，和远处那档的外形一样。thick 是山墙多厚，里外各一面。 */
+function gableTop(chunk: Chunk, skin: Paint, at: THREE.Matrix4, w: number, d: number, h: number, thick = 0) {
+  for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) { const [p, q] = [s * (.5 - i * .25), s * (.25 - i * .25)]; const quad = (x: number) => [[s * x, (eave - .001) * h, p * d], [s * x, (eave - .001) * h, q * d], [s * x, under(q) * h, q * d], [s * x, under(p) * h, p * d]]; const uv = facadeUv('plain', .3, .7); chunk.weld(skin, flatQuad(quad(w / 2), uv), at); chunk.weld(skin, flatQuad(quad(w / 2 - thick).reverse(), [...uv].reverse()), at); }
+  for (const f of [1, -1]) { const lining = sheet(1, 3, (u, t) => { const k = .32 + t * .68; return [(u - .5) * w * f, (slope(k) - .03) * h, f * .74 * (1 - k) * d, u, t]; }); lining.userData.slope = true; chunk.weld('under', lining, at); }
+}
+/** 院门楼的两片山墙：从地面砌到檐下，再接山尖。清代是青砖，早的朝代是木架抹灰（同一种平民墙面）；厚 .17 米，前后由门柱盖住。 */
+export function gateSides(chunk: Chunk, at: THREE.Matrix4, w: number, d: number, h: number, thick = .17) {
+  const high = eave * h; for (const s of [1, -1]) { const quad = (x: number) => [[s * x, 0, (s * d) / 2], [s * x, 0, (-s * d) / 2], [s * x, high, (-s * d) / 2], [s * x, high, (s * d) / 2]]; const uv = facadeUv('plain'); chunk.weld('shop', flatQuad(quad(w / 2), uv), at); chunk.weld('shop', flatQuad(quad(w / 2 - thick).reverse(), [...uv].reverse()), at); }
+  gableTop(chunk, 'shop', at, w, d, h, thick);
+}
 /** 走近时换上的民房：墙有里外两面，门窗按间排，门能推开，抬头看得见梁架。屋顶还用原来的。 */
 export function openHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, w: number, d: number, h: number, turn: number, front: Bay[], back: Array<Bay | 'plain'>, add: Parameters<typeof openWall>[8], doors: Door[], skin: Paint = 'shop') {
   const at = place(x, 0, z, turn); const high = eave * h; const wall = (lx: number, lz: number, way: number, wide: number, kinds: Array<Bay | 'plain'>) => openWall(chunk, blocks, skin, new THREE.Matrix4().multiplyMatrices(at, place(lx, 0, lz, way)), wide, 0, high, kinds, add, doors);
   wall(0, d / 2, 0, w, front); wall(0, -d / 2, Math.PI, w, back); wall(w / 2, 0, Math.PI / 2, d, ['plain']); wall(-w / 2, 0, -Math.PI / 2, d, ['plain']);
-  for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) { const [p, q] = [s * (.5 - i * .25), s * (.25 - i * .25)]; const quad = [[s * .5, eave - .001, p], [s * .5, eave - .001, q], [s * .5, under(q), q], [s * .5, under(p), p]].map(([a, b, c]) => [a * w, b * h, c * d]); const uv = facadeUv('plain', .3, .7); chunk.weld(skin, flatQuad(quad, uv), at); chunk.weld(skin, flatQuad([...quad].reverse(), [...uv].reverse()), at); }
-  for (const f of [1, -1]) { const lining = sheet(1, 3, (u, t) => { const k = .32 + t * .68; return [(u - .5) * w * f, (slope(k) - .03) * h, f * .74 * (1 - k) * d, u, t]; }); lining.userData.slope = true; chunk.weld('under', lining, at); }
+  gableTop(chunk, skin, at, w, d, h);
   for (let i = 0; i <= front.length; i += 1) { const px = Math.max(-w / 2 + .12, Math.min(w / 2 - .12, -w / 2 + (i * w) / front.length)); chunk.weld('dark', boxOf(.16, .2, d * .98).translate(px, high - .24, 0), at); chunk.weld('dark', boxOf(.14, h * .42, .14).translate(px, high - .06, 0), at); }
   chunk.weld('dark', boxOf(w, .16, .16).translate(0, h * 1.44, 0), at); chunk.weld(chunk.era === 'ming' ? 'brick' : 'earth', boxOf(w, .05, d, 3), at);
 }
@@ -523,7 +532,7 @@ export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, 
     top += high * (last ? 1 : .72); ww *= .82; dd *= .74;
   }
   if (blocks) {
-    blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y);
+    const plinth1 = blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y); if (!both && !shell && y < 3) plinth1.hall = y + top; // 殿自己记着正面朝哪边
     // 台基前面的台阶：两边另有大台阶的（base 高过 1.9）不加。
     if (!shell && base > .35 && (base < 1.9 || w <= 20)) for (const f of base > 1.3 ? [1, -1] : [1]) { const [run, count, wide1] = [base * 1.7, Math.max(2, Math.round(base / .18)), Math.min(w, Math.max(2.6, (w / n) * wide))]; const lz = f * (d / 2 + over * .65 + run / 2); for (let q = 0; q < count; q += 1) chunk.weld('stone', boxOf(wide1, (base * (count - q)) / count, run / count, 4).translate(0, 0, lz + f * (-run / 2 + ((q + .5) * run) / count)), at); if (built) flight(kit, 0, lz - (f * run) / 2, f > 0 ? 0 : Math.PI, wide1, run, 0, base, count); const spot = V(0, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, wide1, run, y + base, turn + (f > 0 ? 0 : Math.PI), y, true); }
   }
