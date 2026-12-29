@@ -43,19 +43,19 @@ export function bank(world: Water & Pick<WalkWorld, 'height'>, one: Pick<Punt, '
 export function moorings(world: Water & Pick<WalkWorld, 'height'>, taken: (x: number, z: number) => boolean = () => false): Punt[] {
   const list: Punt[] = []; const clear = (x: number, z: number, gap: number) => list.every((one) => Math.hypot(one.x - x, one.z - z) > gap);
   /** 从岸边一点往水里挪，挪到船身刚好放得下。 */
-  const dock = (x: number, z: number, way: number, nx: number, nz: number, gap: number) => {
+  const dock = (x: number, z: number, way: number, nx: number, nz: number, gap: number, outs: number[]) => {
     for (let off = .85; off < 3.6; off += .25) { let [px, pz] = [x + nx * off, z + nz * off]; if (!clear(px, pz, gap)) return false; if (bumps(world, px, pz, way, taken).n || [-7, -2.6, 0, 2.6, 7].some((l) => !world.wet(px + Math.sin(way) * l, pz + Math.cos(way) * l))) continue; // 桥底下、紧挨着桥都不停
-      // 岸边的泥会漫进水里一点，再往外让半米多，船才不像搁在滩上
-      if (!bumps(world, px + nx * .6, pz + nz * .6, way, taken).n) { px += nx * .6; pz += nz * .6; }
+      // 湖边的泥滩会漫进水里一两米，再往外让一截，船才不像搁在滩上
+      const out = outs.find((d) => !bumps(world, px + nx * d, pz + nz * d, way, taken).n && bank(world, { x: px + nx * d, z: pz + nz * d, turn: way, level: world.ground(px + nx * d, pz + nz * d, DEEP) })) ?? 0; px += nx * out; pz += nz * out;
       const level = world.ground(px, pz, DEEP); const one: Punt = { x: px, z: pz, turn: way, level, phase: (px * 7.1 + pz * 3.7) % 6, speed: 0, spin: 0 }; if (!bank(world, one)) continue; if (!world.pass(px, pz, px, pz, level)) return false; /* 人走不到的地界外头不停 */ list.push(one); return true; }
     return false;
   };
   const walk = (line: Array<[number, number]>, visit: (x: number, z: number, way: number, s: number) => void) => { let sum = 0; for (let i = 1; i < line.length; i += 1) { const [[ax, az], [bx, bz]] = [line[i - 1], line[i]]; const long = Math.hypot(bx - ax, bz - az); const way = Math.atan2(bx - ax, bz - az); for (let s = 0; s < long; s += 4) visit(ax + ((bx - ax) * s) / long, az + ((bz - az) * s) / long, way, sum + s); sum += long; } return sum; };
-  for (const { line, half } of [...(world.quays ?? []), ...world.streams]) { if (half < 1.9) continue; walk(line, (x, z, way, s) => { const side = Math.floor(s / 70) % 2 ? 1 : -1; const [nx, nz] = [Math.cos(way) * side, -Math.sin(way) * side]; dock(x - nx * half, z - nz * half, way, nx, nz, 55); }); }
+  for (const { line, half } of [...(world.quays ?? []), ...world.streams]) { if (half < 1.9) continue; walk(line, (x, z, way, s) => { const side = Math.floor(s / 70) % 2 ? 1 : -1; const [nx, nz] = [Math.cos(way) * side, -Math.sin(way) * side]; dock(x - nx * half, z - nz * half, way, nx, nz, 55, [.4]); }); }
   for (const ring of world.lakes) {
     const [xs, zs] = [ring.map(([x]) => x), ring.map(([, z]) => z)]; if (Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) < 30) continue;
     const area = ring.reduce((sum, [x, z], i) => { const [px, pz] = ring[(i + ring.length - 1) % ring.length]; return sum + px * z - x * pz; }, 0); let n = 0;
-    walk([...ring, ring[0]], (x, z, way) => { if (n > 11) return; const side = area > 0 ? 1 : -1; const [nx, nz] = [-Math.cos(way) * side, Math.sin(way) * side]; if (world.water(x - nx * 1.2, z - nz * 1.2) || !world.water(x + nx * 1.2, z + nz * 1.2)) return; if (dock(x, z, way, nx, nz, 90)) n += 1; });
+    walk([...ring, ring[0]], (x, z, way) => { if (n > 11) return; const side = area > 0 ? 1 : -1; const [nx, nz] = [-Math.cos(way) * side, Math.sin(way) * side]; if (world.water(x - nx * 1.2, z - nz * 1.2) || !world.water(x + nx * 1.2, z + nz * 1.2)) return; if (dock(x, z, way, nx, nz, 90, [1.6, 1, .5])) n += 1; });
   }
   return list;
 }
@@ -101,7 +101,7 @@ export function makePunts(world: WalkWorld, others: () => Other[], still: boolea
   return {
     group, list, get mine() { return mine; }, seatOf, /** 舱板离水面多高。 */ floor: FLOOR + RIDE,
     /** 跟前有没有能上的船。 */
-    near: (x: number, z: number, foot: number): Punt | null => { let [best, gap] = [null as Punt | null, 2.7]; for (const one of list) { if (Math.abs(foot - one.level) > 1.8) continue; const [dx, dz] = [x - one.x, z - one.z]; if (Math.abs(dx) + Math.abs(dz) > 7) continue; const [s, c] = [Math.sin(one.turn), Math.cos(one.turn)]; const l = Math.max(-HALF, Math.min(HALF, dx * s + dz * c)); const d = Math.hypot(dx - s * l, dz - c * l); if (d < gap) { best = one; gap = d; } } return best; },
+    near: (x: number, z: number, foot: number): Punt | null => { let [best, gap] = [null as Punt | null, 3.4]; for (const one of list) { if (Math.abs(foot - one.level) > 1.8) continue; const [dx, dz] = [x - one.x, z - one.z]; if (Math.abs(dx) + Math.abs(dz) > 7) continue; const [s, c] = [Math.sin(one.turn), Math.cos(one.turn)]; const l = Math.max(-HALF, Math.min(HALF, dx * s + dz * c)); const d = Math.hypot(dx - s * l, dz - c * l); if (d < gap) { best = one; gap = d; } } return best; },
     board: (one: Punt) => { mine = one; one.speed = one.spin = 0; beat = effort = low = 0; }, leave: () => { if (mine) mine.speed = mine.spin = 0; mine = null; },
     /** 现在能踩上去的岸。 */ shore: () => (mine ? bank(world, mine) : null),
     /** 划一帧。push 是往前（负的往后）使多大劲，veer 是往左打舵（负的往右）。返回人站在哪、脚多高、弯多低、船转了多少。 */

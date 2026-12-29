@@ -137,7 +137,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const chart = button('', 'cw-map'); chart.setAttribute('aria-label', '小地图，点一处直接过去'); const sheet = node('span', 'cw-sheet'); chart.append(sheet, node('span', 'cw-map-note', small ? '点开地图' : '点地图，直接过去'));
   const stick = node('div', 'cw-stick'); stick.setAttribute('aria-hidden', 'true'); const knob = node('i'); stick.append(knob);
   const hop = button('跳', 'cw-jump'); hop.setAttribute('aria-label', '跳');
-  const guide = makeGuide(touch, { walk: stick, fly: stick, jump: hop }); let [glanced, dragged, peak, climbed] = [0, 0, 0, false];
+  const guide = makeGuide(touch, { walk: stick, fly: stick, row: stick, jump: hop }); let [glanced, dragged, peak, climbed] = [0, 0, 0, false];
   const wait = node('p', 'cw-wait', '正在把城搭起来…'); wait.setAttribute('role', 'status');
   // 走到人跟前，他头上出来一行字；说的话写在画面下面，带着出处。
   const call = button('', 'cw-call'); call.hidden = true; /** 上船、上岸。 */ const hail = button('', 'cw-call'); hail.hidden = true; const speech = node('section', 'cw-say'); speech.setAttribute('aria-live', 'polite'); speech.hidden = true; const [speaker, sentence, basis] = [node('b'), node('p'), node('small')]; speech.append(speaker, sentence, basis);
@@ -247,23 +247,23 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     if (speaking && (now > speaking.until || Math.hypot(speaking.x - me.x, speaking.z - me.z) > 7)) hushTalk();
     near = mode === 'fly' || me.air || me.afloat || punts?.mine || hopping || !life ? null : life.meet(me.x, me.z, view.yaw, me.foot); if (near && !chat.has(lookOf(near))) near = null;
     const show = Boolean(near) && !(speaking && now < speaking.until - 2500); if (show) { const text = chat.roleOf(near!.who, lookOf(near!)).called; if (call.dataset.who !== text) { call.dataset.who = text; call.replaceChildren(...(touch ? [] : [node('kbd', '', 'E')]), `和${text}说话`); } } call.hidden = !show; dialog.classList.toggle('is-near', show);
-    ashore = punts?.mine ? punts.shore() : null; const word = mode === 'fly' || hopping || me.air ? '' : punts?.mine ? (ashore ? '上岸' : '') : punts?.near(me.x, me.z, me.foot) ? '上船' : ''; if (word && hail.dataset.who !== word) { hail.dataset.who = word; hail.replaceChildren(...(touch ? [] : [node('kbd', '', 'F')]), word); } hail.hidden = !word;
+    ashore = punts?.mine ? punts.shore() : null; const word = mode === 'fly' || hopping || me.air ? '' : punts?.mine ? (ashore ? '上岸' : '') : punts?.near(me.x, me.z, me.foot) ? '上船' : ''; if (word && hail.dataset.who !== word) { hail.dataset.who = word; hail.replaceChildren(...(touch ? [] : [node('kbd', '', 'F')]), word); } hail.hidden = !word; dialog.classList.toggle('is-near', show || word === '上船');
   };
   // ---- 划船 ----
   /** 下船：人不在船上了，镜头收回原来的远近。 */
-  const quit = () => { if (!punts?.mine && !row) return; punts?.leave(); row = null; ashore = null; if (backWas) { view.back = backWas; backWas = 0; } guide.teach(mode === 'fly' ? 'fly' : 'walk'); dirty = true; shadowAt.x = 1e9; };
+  const quit = () => { if (!punts?.mine && !row) return; punts?.leave(); dialog.classList.remove('is-rowing'); row = null; ashore = null; if (backWas) { view.back = backWas; backWas = 0; } guide.teach(mode === 'fly' ? 'fly' : 'walk'); dirty = true; shadowAt.x = 1e9; };
   /** 按一下 F：在岸上、在水里就上船，在船上就上岸。 */
   const ferry = () => {
     if (!world || !punts || mode === 'fly' || hopping) return;
     if (punts.mine) { const to = punts.shore(); if (!to) return; const y = Math.max(world.ground(...to, punts.mine.level + 1.4), world.blocks.floor(...to, punts.mine.level + 1.4)); const from: [number, number, number] = [me.x, me.foot, me.z]; quit(); me.face = Math.atan2(to[0] - me.x, to[1] - me.z); hopping = { from, to: [to[0], y, to[1]], t: 0, done: () => { sound?.thud(); } }; hail.hidden = true; dirty = true; return; }
     const one = punts.near(me.x, me.z, me.foot); if (!one) return; const [x, z] = punts.seatOf(one); hushTalk(); release(); me.face = Math.atan2(x - me.x, z - me.z); hail.hidden = true; dirty = true;
-    hopping = { from: [me.x, me.foot, me.z], to: [x, one.level + punts.floor, z], t: 0, done: () => { punts!.board(one); sound?.creak(); backWas = view.back; view.back = Math.max(view.back, 7.4); view.pitch = Math.max(view.pitch, .2); looked = -9999; guide.made('boat'); guide.teach('row'); } };
+    hopping = { from: [me.x, me.foot, me.z], to: [x, one.level + punts.floor, z], t: 0, done: () => { punts!.board(one); dialog.classList.add('is-rowing'); sound?.creak(); backWas = view.back; view.back = Math.max(view.back, 7.4); view.pitch = Math.max(view.pitch, .2); looked = -9999; guide.made('boat'); guide.teach('row'); } };
   };
   hail.addEventListener('click', ferry);
   /** 船上那行字挂在哪里。 */
   const placeHail = () => {
     if (hail.hidden || !punts || !world) return; const one = punts.mine ? null : punts.near(me.x, me.z, me.foot); const at = punts.mine ? ashore : one && [one.x, one.z]; if (!at) { hail.hidden = true; return; }
-    mouth.set(at[0], (punts.mine ? world.height(at[0], at[1]) : one!.level) + 1.5, at[1]).project(camera); const back = mouth.z > 1; hail.style.transform = `translate(${Math.round(clamp(back ? wide / 2 : (mouth.x * .5 + .5) * wide, 110, wide - 110))}px, ${Math.round(clamp(back ? high * .66 : (-mouth.y * .5 + .5) * high, barHigh + 50, high * .66))}px) translate(-50%, -100%)`;
+    mouth.set(at[0], (punts.mine ? world.height(at[0], at[1]) : one!.level) + 1.5, at[1]).project(camera); const back = mouth.z > 1; /* 手机上不压着摇杆、跳和教学提示 */ const floor = high * (touch ? (punts.mine ? .37 : .52) : .66); hail.style.transform = `translate(${Math.round(clamp(back ? wide / 2 : (mouth.x * .5 + .5) * wide, 110, wide - (touch ? 110 : 310 /* 右下是地图 */)))}px, ${Math.round(clamp(back ? floor : (-mouth.y * .5 + .5) * high, barHigh + 50, floor))}px) translate(-50%, -100%)`;
   };
   const mouth = new THREE.Vector3();
   const placeCall = () => { if (call.hidden || !near) return; mouth.set(near.x, near.y + 2.15, near.z).project(camera); if (mouth.z > 1) { call.hidden = true; return; } call.style.transform = `translate(${Math.round(clamp((mouth.x * .5 + .5) * wide, 110, wide - 110))}px, ${Math.round(clamp((-mouth.y * .5 + .5) * high, barHigh + 50, high * .66))}px) translate(-50%, -100%)`; };

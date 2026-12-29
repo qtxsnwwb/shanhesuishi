@@ -37,6 +37,7 @@
 .cw-trip h2 { margin: 0; font-size: 1.8rem; font-weight: 400; letter-spacing: .06em; } .cw-trip p { margin: 0; font-size: 1.1rem; line-height: 1.7; } .cw-trip p span { display: block; }
 .cw .cw-trip button { min-height: 2.9rem; margin-top: .3rem; padding: 0 1.8rem; border: 1px solid #fbf3df; border-radius: 3px; background: #a8322a; color: #fff; font-size: 1.15rem; cursor: pointer; } .cw .cw-trip button:disabled { border-color: rgba(251, 243, 223, .45); background: none; color: #fbf3df; cursor: default; }
 .cw-trip .cp-move-map { --paper: transparent; --halo: #17100a; --ink-map: #fbf3df; --water: #4d7886; --water-name: #a9d3e0; --wall-now: #f0a08c; --wall-old: #d8c7a3; --fill-now: rgba(198, 58, 46, .28); --fill-old: rgba(216, 199, 163, .14); --palace: rgba(226, 179, 160, .5); }
+.cw.is-rowing .cw-jump { visibility: hidden; }
 .cw.is-moving :is(.cw-card, .cw-corner, .cw-stick, .cw-jump, .cw-tags, .cw-wait, .cw-learn, .cw-tools) { visibility: hidden; }
 .cw-year { position: relative; display: grid; align-content: start; width: 7.2rem; padding: 1.5rem 0 .2rem; color: rgba(251, 243, 223, .8) !important; line-height: 1.35; text-align: center; }
 .cw-year b { font-size: .98rem; font-weight: 400; }
