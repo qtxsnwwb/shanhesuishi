@@ -142,18 +142,20 @@ export function makePlants(all: Stand[], small: boolean) {
   const wet = list.map((one, i) => ({ one, i })).filter(({ one }) => one.kind.startsWith('荷')); const pool = new THREE.BufferGeometry(); pool.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap((k) => [Math.cos(k * Math.PI / 3) * 1.08, 0, Math.sin(k * Math.PI / 3) * 1.08]), 3)); pool.setIndex([0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4]);
   const gloom = gloomPaint(); if (wet.length) { const mesh = meshOf(pool, gloom, wet.length, '荷影'); fill(mesh, wet); const lift = new THREE.Matrix4(); wet.forEach(({ one, i }, k) => mesh.setMatrixAt(k, lift.copy(matrices[i]).scale(new THREE.Vector3(1.4, 1, 1.4)).setPosition(one.x, one.y + .008, one.z))); mesh.renderOrder = 1; mesh.receiveShadow = false; }
   let last = { x: 1e9, z: 1e9, lift: 0 }; type Pick = { one: Stand; i: number }; let lists: Pick[][][] = rows.map(() => [[], [], []]); const [seen, cone, ball, eyes] = [new THREE.Matrix4(), new THREE.Frustum(), new THREE.Sphere(), new THREE.Matrix4()];
+  /** 取景框四边各放宽一些再挑：镜头转不到三度、挪不到一步，上回送的就还够用，不必帧帧重挑重送。 */
+  const ROOM = .86; const wide = new THREE.Matrix4(); /** 镜头朝哪、在哪，跟上回送的时候比。 */ const near3 = (a: number[], b: number[]) => { const turn = (k: number) => a[k] * b[k] + a[k + 1] * b[k + 1] + a[k + 2] * b[k + 2]; return turn(8) > .9988 && turn(0) > .9988 && Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]) < .8; };
   /** 只送镜头里看得见的那些；投影子的另有一份，镜头转开也不少。 */
-  const send = (camera?: THREE.Camera) => { if (camera) cone.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, eyes.copy(camera.matrixWorld).invert())); rows.forEach(({ meshes }, k) => meshes.forEach((mesh, level) => fill(mesh, camera ? lists[k][level].filter(({ one }) => { ball.center.set(one.x, one.y + .7, one.z); ball.radius = 3.2; return cone.intersectsSphere(ball); }) : lists[k][level]))); };
+  const send = (camera?: THREE.Camera) => { if (camera) { wide.copy(camera.projectionMatrix); wide.elements[0] *= ROOM; wide.elements[5] *= ROOM; cone.setFromProjectionMatrix(seen.multiplyMatrices(wide, eyes.copy(camera.matrixWorld).invert())); } rows.forEach(({ meshes }, k) => meshes.forEach((mesh, level) => fill(mesh, camera ? lists[k][level].filter(({ one }) => { ball.center.set(one.x, one.y + .7, one.z); ball.radius = 3.2; return cone.intersectsSphere(ball); }) : lists[k][level]))); };
   const settle = (x: number, z: number, high: number) => {
     const lift = Math.round(Math.max(0, high - 2) * 2) / 2; const far = lift > 8; if ((far ? last.lift > 8 : lift === last.lift) && Math.hypot(x - last.x, z - last.z) < 1) return false; last = { x, z, lift }; const [a, b] = setBands(lift, far);
     lists = rows.map(({ own }) => { const three: Pick[][] = [[], [], []]; /* 近的先画，后头被挡住的就省了 */ for (const { item, gap } of own.map((item) => ({ item, gap: far ? 1e4 : Math.hypot(item.one.x - x, item.one.z - z) })).sort((p, q) => p.gap - q.gap)) { if (gap < a + 2.6) three[0].push(item); if (gap > a - 2.6 && gap < b + 4.1) three[1].push(item); if (gap > b - 4.1) three[2].push(item); } return three; }); rows.forEach(({ shade }, k) => { if (shade) /* 只有近处这一圈投影子，远的不投 */ fill(shade, kinds[k].startsWith('荷') ? lists[k][0].filter(({ one }) => Math.hypot(one.x - x, one.z - z) < 6.5) : lists[k][0]); }); return true;
   };
-  const was = new THREE.Matrix4();
+  const was = new THREE.Matrix4(); let lens = 0;
   settle(1e6, 1e6, 0); send();
   return {
     group,
     /** 每帧叫一次；high 是镜头离地多高，给了 camera 就只送看得见的。返回近处的有没有换过，换过要重画影子。 */
-    update: (x: number, z: number, high = 0, camera?: THREE.Camera) => { const moved = settle(x, z, high); if (camera ? moved || !was.equals(camera.matrixWorld) : moved) { send(camera); if (camera) was.copy(camera.matrixWorld); } return moved; },
+    update: (x: number, z: number, high = 0, camera?: THREE.Camera) => { const moved = settle(x, z, high); if (camera ? moved || lens !== (camera as THREE.PerspectiveCamera).projectionMatrix.elements[0] || !near3(was.elements, camera.matrixWorld.elements) : moved) { send(camera); if (camera) lens = camera.projectionMatrix.elements[0]; if (camera) was.copy(camera.matrixWorld); } return moved; },
     dispose: () => { group.children.forEach((one) => { const mesh = one as THREE.InstancedMesh; mesh.geometry.dispose(); mesh.dispose(); }); pool.dispose(); paints.flat().forEach((paint) => paint.dispose()); gloom.dispose(); group.removeFromParent(); },
   };
 }

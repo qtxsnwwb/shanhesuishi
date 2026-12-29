@@ -245,13 +245,15 @@ function level(list: THREE.BufferGeometry[]) {
   });
 }
 type Guise = 'hue' | 'mass' | 'tint';
-const guises = new WeakMap<THREE.Material, Partial<Record<Guise, THREE.Material>>>();
+const guises = new WeakMap<THREE.Material, Partial<Record<Guise, THREE.Material>>>(); const singles = new WeakMap<THREE.Material, THREE.Material>();
 /** 同一种料子的分身。灯光一类后来才改的数跟着原来的走，着色程序也是同一份。 */
 function guise(paint: THREE.Material, kind: Guise) {
   let set = guises.get(paint); if (!set) { set = {}; guises.set(paint, set); const all = set; paint.addEventListener('dispose', () => { Object.values(all).forEach((one) => one.dispose()); guises.delete(paint); }); }
-  if (!set[kind]) { const own = paint.clone(); own.onBeforeCompile = paint.onBeforeCompile; const key = paint.customProgramCacheKey(); own.customProgramCacheKey = () => key; if ('emissiveIntensity' in paint) Object.defineProperty(own, 'emissiveIntensity', { get: () => (paint as THREE.MeshStandardMaterial).emissiveIntensity, set: () => {} }); set[kind] = own; }
+  if (!set[kind]) { const own = paint.clone(); own.onBeforeCompile = paint.onBeforeCompile; const key = paint.customProgramCacheKey(); own.customProgramCacheKey = () => key; if ('emissiveIntensity' in paint) Object.defineProperty(own, 'emissiveIntensity', { get: () => (paint as THREE.MeshStandardMaterial).emissiveIntensity, set: () => {} }); set[kind] = own; if (kind === 'mass') singles.set(own, paint); }
   return set[kind]!;
 }
+/** 成批的分身原来是哪一份料子；不是成批的分身就没有。远处把成批的焊成一块时换回来用。 */
+export const plainOf = (paint: THREE.Material) => singles.get(paint);
 /** 零件自己带颜色（磨损、墙脚的暗、一根根椽子的深浅）的，用同一种料子的带色版本。 */
 export function hue(paint: THREE.Material) { if ((paint as THREE.MeshStandardMaterial).vertexColors) return paint; const own = guise(paint, 'hue'); own.vertexColors = true; return own; }
 /** 成批画的用成批的分身，染了色的再分开：单件、成批混用一份料子，三维库每次切换都要重新核对着色程序，几百批下来每帧多花好几毫秒。 */
