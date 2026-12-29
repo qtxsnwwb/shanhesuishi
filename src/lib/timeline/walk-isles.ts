@@ -24,7 +24,7 @@ export type IslePlan = {
   net: Net[]; pools: Point[][]; paths: Array<{ line: Point[]; wide: number }>; runs: Run[]; courts: Box[]; pits: Array<[number, number, number]>; pots: Point[];
   spots: Array<{ part: string; at: Point; turn: number }>; rocks: Array<[part: string, x: number, z: number, turn: number, size: number]>; shrubs: Array<[number, number, number]>;
   trees: Array<[x: number, z: number, kind: TreeKind, size?: number]>; willows: Array<[x: number, z: number, water: number]>; sights: Array<[Point, Point]>; ponds: Point[][];
-  groves: Array<{ kind: 'bamboo'; ring: Point[]; room: number }>; mounds: Array<{ name: string; ring: Point[]; high: number }>; bridges: Bridge[]; hub: Point[]; /** 水里能站人的圆台，小的写在前头。 */ decks?: Array<{ at: Point; r: number; top: number }>; /** 码头旁边停船的地方，见 walk-boat.ts 的 moorings。 */ quays?: Array<{ line: Point[]; half: number }>; inside: Box; box: Box;
+  groves: Array<{ kind: 'bamboo'; ring: Point[]; room: number }>; mounds: Array<{ name: string; ring: Point[]; high: number }>; bridges: Bridge[]; hub: Point[]; /** 水里能站人的圆台，小的写在前头。 */ decks?: Array<{ at: Point; r: number; top: number }>; /** 码头旁边停船的地方，见 walk-boat.ts 的 moorings。 */ quays?: Array<{ line: Point[]; half: number }>; /** 土山上修平的地方，好放房子：正中 x、z，半宽、半深，多高。 */ pads?: Array<[x: number, z: number, hw: number, hd: number, top: number]>; /** 顺着山坡铺的石级：从山脚走到修平的地方。 */ climbs?: Array<{ line: Point[]; wide: number }>; inside: Box; box: Box;
 };
 
 // ---------- 小工具 ----------
@@ -84,11 +84,13 @@ function islesOf(PLAN: IslePlan): Isles {
   const wet = (x: number, z: number, pad = 0) => soaked(x, z) || offShore(x, z) < pad;
 
   // 土山：山脚缓缓接到平地。
-  let kept: Heap[] | null = null;
+  let kept: Heap[] | null = null; const pads = PLAN.pads ?? [], climbs = PLAN.climbs ?? [];
+  /** 修平的地方按给定的高，四面三米里慢慢接回原来的坡。 */
+  const levelled = (x: number, z: number, y: number) => { let high = y; for (const [px, pz, hw, hd, top] of pads) { const out = Math.hypot(Math.max(0, Math.abs(x - px) - hw - CELL), Math.max(0, Math.abs(z - pz) - hd - CELL)); if (out < 3) high = top + (high - top) * ease(out / 3); } return high; };
   const heaps = () => (kept ??= PLAN.mounds.map(({ ring, high }) => {
     const box = boxOf(ring); const [x0, z0] = [box[0] - CELL, box[1] - CELL]; const [nx, nz] = [Math.ceil((box[2] - x0) / CELL) + 2, Math.ceil((box[3] - z0) / CELL) + 2]; const edge = new Float32Array(nx * nz); let deep = 1;
     for (let k = 0; k < nz; k += 1) for (let i = 0; i < nx; i += 1) { const [x, z] = [x0 + i * CELL, z0 + k * CELL]; if (!inRing(ring, x, z)) continue; edge[k * nx + i] = gap(ring, x, z, true); deep = Math.max(deep, edge[k * nx + i]); }
-    return { x0, z0, nx, nz, box, high: edge.map((far, id) => { if (!far) return 0; const [x, z] = [x0 + (id % nx) * CELL, z0 + Math.floor(id / nx) * CELL]; return high * ease(far / (deep * .95)) * (.86 + .09 * Math.sin(x * .13 + z * .06) + .07 * Math.sin(z * .19 - x * .09)); }) };
+    return { x0, z0, nx, nz, box, high: edge.map((far, id) => { if (!far) return 0; const [x, z] = [x0 + (id % nx) * CELL, z0 + Math.floor(id / nx) * CELL]; return levelled(x, z, high * ease(far / (deep * .95)) * (.86 + .09 * Math.sin(x * .13 + z * .06) + .07 * Math.sin(z * .19 - x * .09))); }) };
   }));
   /** 这一点的土山有多高，不在山上是 0。 */
   const heapHigh = (x: number, z: number) => {
@@ -100,7 +102,7 @@ function islesOf(PLAN: IslePlan): Isles {
     return best;
   };
   const paths = PLAN.paths.map(({ line, wide }) => ({ line: rounded(line), wide }));
-  const offPath = nearLines(paths.map(({ line, wide }) => ({ line, half: wide / 2 })));
+  const offPath = nearLines([...paths, ...climbs].map(({ line, wide }) => ({ line, half: wide / 2 })));
   /** 墙、廊、码头这些，加上一块块太湖石（半埋进土里）。 */
   const unitsNow = (): Unit[] => [
     ...PLAN.runs.flatMap(unitsOf), ...PLAN.spots.map(({ part, at: [x, z], turn }): Unit => ({ part, x, z, y: 0, turn, stretch: 1, tall: 1, deep: 1 })),
@@ -122,6 +124,10 @@ function islesOf(PLAN: IslePlan): Isles {
       heaps().forEach((heap) => { const geometry = heapShape(heap); own.push(geometry); const mesh = new THREE.Mesh(geometry, turf); mesh.receiveShadow = mesh.castShadow = true; group.add(mesh); });
       PLAN.courts.forEach(([x0, z0, x1, z1], i) => plate([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .006 + i * .0004, paving?.flat ?? paints.stone));
       paths.forEach(({ line, wide }, i) => plate(ribbon(line, wide), .014 + i * .0006, wide >= 2.4 ? paving?.slab ?? paints.stone : paints.ground));
+
+      // 石级：每三十四厘米一条青石，跟着坡走；人走的还是坡面，石条只露出一点。
+      const treads = climbs.flatMap(({ line, wide }) => line.slice(1).flatMap((b, i) => { const a = line[i]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.max(1, Math.round(long / .34)); return Array.from({ length: n }, (_, k) => { const t = (k + .5) / n; const [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return { x, z, wide: wide * (.94 + .1 * luckAt(x, z)), turn: Math.atan2(b[0] - a[0], b[1] - a[1]) }; }); }));
+      if (treads.length) { const slab = new THREE.BoxGeometry(1, .3, .4).translate(0, -.12, 0); const mesh = new THREE.InstancedMesh(slab, paving?.block ?? paints.stone, treads.length); own.push(slab, mesh); treads.forEach(({ x, z, wide, turn }, i) => mesh.setMatrixAt(i, place(x, heapHigh(x, z), z, turn, wide, 1, 1))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); group.add(mesh); }
 
       // 荷塘、花台：叶和花由 walk-plants.ts 铺，位置都是示意。
       if (rich && plantsNow()) {
