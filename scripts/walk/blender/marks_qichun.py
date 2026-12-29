@@ -1,5 +1,5 @@
 """绮春园第一批（约 1814 年）要新做的件。写成 public/walk/marks/qichun.bin，由 src/lib/timeline/walk-qichun.ts 摆开。依据全在 docs/长春园/资料.md 第 11 节。
-这座园子的房子多是「几座殿用穿堂、抱厦接起来」，所以做成能拼的几样：堂三、堂五、殿七、穿堂、抱厦、敞抱厦、踏步、匾，排版时一座座拼。工字殿 = 堂五 + 穿堂 + 堂五；涵秋馆 = 殿七、穿堂、殿七、穿堂、殿七。
+这座园子的房子多是「几座殿用穿堂、抱厦接起来」，所以做成能拼的几样：堂三、堂五、堂七、穿堂、抱厦、敞抱厦、踏步、匾，排版时一座座拼。工字殿 = 堂五 + 穿堂 + 堂五；涵秋馆 = 堂七、穿堂、堂七、穿堂、堂七。
 小殿、游廊、院墙、码头用四十景那一份，石头用 public/walk/stone。
 有出处的：宫门三间、敷春堂前后殿各五间和三间穿堂、涵秋馆七间双工字、澄心堂五间带抱厦、正觉寺文殊亭是八角重檐，文殊骑青狮、包金、汉白玉石台、两边狮奴和韦陀；最上楼七间；承露台是石高台、四面石栏、铜仙人托盘朝东；鉴碧亭重檐方亭。
 推测的：所有宽深高低、门窗花样、彩画、佛像的样子；佛像只做穿袍的大形，不刻眉眼。
@@ -299,28 +299,58 @@ def robe_folds(c, r0, r1, z0, z1, n=9, deep=.020, y=0.):
         c.cut(c.path([(math.sin(a) * r0, y - math.cos(a) * r0, z0), (math.sin(a + .08) * (r0 + r1) / 2 * 1.0, y - math.cos(a + .08) * (r0 + r1) / 2, (z0 + z1) / 2), (math.sin(a) * r1, y - math.cos(a) * r1, z1)], [deep * 1.5, deep, deep * .4], fine=3), .025)
 
 
-def sitter_clay():
-    """盘腿坐着、裹着宽袍的像，只做大形，不刻眉眼。整个人是一口钟的样子：袍子从肩上直披到膝头，看不出胳膊腿。高约 1.75，脸朝 -y。"""
-    c = Clay((-.86, -.74, -.02), (.86, .52, 1.86), .0145)
-    c.join(c.egg((0, -.08, .14), (.78, .56, .17)))  # 铺开的袍角
-    c.join(c.path([(0, -.04, .16), (0, -.01, .44), (0, .02, .74), (0, .03, 1.02), (0, .03, 1.14)], [.60, .50, .385, .30, .17], (1.12, .80, 1), fine=6), .08)
-    for s in (1, -1):  # 宽袖：从肩头一直垂到腿上，合在身前
-        c.join(c.path([(s * .27, .02, 1.02), (s * .43, -.06, .74), (s * .40, -.22, .50), (s * .12, -.44, .43)], [.15, .19, .20, .125], (1, 1, 1), fine=6), .09)
-        c.join(c.path([(s * .34, -.30, .44), (s * .44, -.36, .24), (s * .40, -.42, .10)], [.16, .17, .09], (1, .6, 1), fine=5), .06)
-        c.join(c.path([(s * .20, -.10, 1.18), (s * .10, -.235, 1.00), (-s * .05, -.335, .78), (-s * .10, -.40, .62)], [.042, .046, .044, .030], fine=5), .014)  # 交领
-        for i in range(4):  # 袖上、袍上的褶
-            c.cut(c.path([(s * (.30 + .055 * i), -.14 - .02 * i, .98 - .07 * i), (s * (.47 + .03 * i), -.20 - .03 * i, .72 - .08 * i), (s * (.36 + .04 * i), -.40 - .01 * i, .48 - .07 * i)], [.008, .019, .012], fine=5), .022)
-            c.cut(c.path([(s * (.10 + .15 * i), -.60 + .035 * i * i, .30), (s * (.13 + .17 * i), -.64 + .04 * i * i, .06)], [.014, .022], fine=3), .025)
-    c.join(c.path([(-.30, -.50, .28), (0, -.585, .22), (.30, -.50, .28)], [.030, .040, .030], fine=5), .02)
-    c.join(c.path([(0, .02, 1.14), (0, .0, 1.30)], [.105, .095]), .03)
-    collar = [(.135 * math.sin(a), .01 - .125 * math.cos(a), 1.185 + .03 * math.cos(a) * -1) for a in np.linspace(0, 2 * math.pi, 21)]
-    c.join(c.path(collar, [.036] * 21), .012)
+# 坐像身上的斗篷，一圈一圈往上：高、半宽、往前多深、往后多深、褶子多深
+MANTLE = ((.0, .72, .60, .42, .040), (.10, .80, .67, .45, .040), (.22, .77, .65, .44, .040), (.33, .62, .54, .39, .046), (.46, .47, .40, .33, .046), (.62, .415, .315, .29, .040), (.80, .425, .27, .27, .032), (.95, .43, .235, .25, .024), (1.04, .375, .20, .22, .014), (1.11, .27, .165, .185, .006), (1.17, .17, .140, .155, 0), (1.24, .135, .125, .135, 0))
+
+
+# 站着的像披的长袍，也是从脖子罩到脚面
+GOWN = ((.0, .40, .34, .30, .050), (.10, .385, .325, .29, .050), (.40, .33, .28, .25, .046), (.75, .285, .25, .22, .036), (1.0, .285, .27, .21, .026), (1.15, .30, .265, .21, .020), (1.32, .305, .20, .195, .012), (1.42, .25, .155, .17, .006), (1.49, .135, .115, .125, 0), (1.56, .105, .10, .105, 0))
+
+
+def mantle(n, a0=0., a1=2 * math.pi, rows=(0, 99), out=1., cut=MANTLE):
+    """整幅缎面斗篷：从脖子罩到膝下，有肩、有盘着的腿，褶子是一圈平缓的波纹。样子是示意。"""
+    rows, seat = cut[rows[0]:rows[1]], .4 if cut is MANTLE else 0
+
+    def wob(a, i):
+        h, x, front, back, deep = rows[i]
+        z = front if math.cos(a) > 0 else back
+        p = 2.6 if h < seat else 2.2
+        r = (abs(math.sin(a) / x) ** p + abs(math.cos(a) / z) ** p) ** (-1 / p)
+        calm = min(1, abs(math.atan2(math.sin(a), math.cos(a))) / .5)  # 正前面对襟处平
+        return r / x * out * (1 + deep * calm * (.7 * math.cos(15 * a + 1.1 * math.sin(2 * a + h * 2)) + .3 * math.cos(26 * a + h * 3)))
+    return Part().lathe([(x, h) for h, x, *_ in rows], n, a0, a1, wob=wob)
+
+
+def head_clay():
+    """坐像露在斗篷外面的头颈，只做大形。"""
+    c = Clay((-.26, -.28, 1.14), (.26, .28, 1.86), .0115)
+    c.join(c.path([(0, .02, 1.16), (0, .0, 1.32)], [.100, .095]), .03)
     c.join(c.egg((0, -.02, 1.43), (.160, .175, .205)), .02)
     for s in (1, -1):
         c.join(c.egg((s * .160, .0, 1.39), (.026, .043, .082)), .01)
     c.join(c.egg((0, .02, 1.56), (.168, .178, .105)), .012)
     c.join(c.path([(0, .02, 1.62), (0, .02, 1.74)], [.085, .055]), .02)
-    return c.mesh('坐像', smooth=2)
+    return c.mesh('坐像头', smooth=2)
+
+
+def sitter(S, at, k, cloth=0xa8382a):
+    """一尊披斗篷的坐像：头颈贴金，斗篷是缎子，对襟和领口镶金边。"""
+    S.put('q-gilt', Y_.clay_part('坐像头', 60 if S.far else 1500, head_clay), at, scale=(k, k, k))
+    S.put('tint', mantle(12 if S.far else 84), at, scale=(k, k, k), color=cloth)
+    if not S.far:
+        for s in (1, -1):
+            S.put('q-gilt', mantle(1, min(s * .05, s * .17), max(s * .05, s * .17), out=1.015), at, scale=(k, k, k))
+        S.put('q-gilt', mantle(28, rows=(9, 12), out=1.05), at, scale=(k, k, k))
+
+
+def stander(S, at, k, cloth):
+    """站着的像：贴金的头，长袍，对襟和领口镶金边。"""
+    S.put('q-gilt', Y_.clay_part('坐像头', 60 if S.far else 1500, head_clay), (at[0], at[1] + .70 * k, at[2]), scale=(.72 * k, .72 * k, .72 * k))
+    S.put('tint', mantle(10 if S.far else 72, cut=GOWN), at, scale=(k, k, k), color=cloth)
+    if not S.far:
+        for s in (1, -1):
+            S.put('q-gilt', mantle(1, min(s * .06, s * .20), max(s * .06, s * .20), out=1.02, cut=GOWN), at, scale=(k, k, k))
+        S.put('q-gilt', mantle(24, rows=(8, 10), out=1.07, cut=GOWN), at, scale=(k, k, k))
 
 
 def crown_clay():
@@ -428,7 +458,7 @@ def three_sages(S):
         for x, k in ((0, 1.02), (-3.9, .92), (3.9, .92)):
             with S.at(x, .95, 0):
                 lotus_seat(S, .92 * k, .42, None)
-                S.put('q-gilt', Y_.clay_part('坐像', 220 if S.far else 5200, sitter_clay), (0, .40, .05), scale=(k, k, k))
+                sitter(S, (0, .40, .05), k)
                 halo(S, .40 + 1.05 * k, -.55, 1.12 * k)
         table(S, 0, 1.75, 4.2, .6, .95, color=0x8c2f20)
         if not S.far:
@@ -499,8 +529,8 @@ def wenshu_hall(S):
                     if not S.far:
                         sash(S, -b + .1, b - .1, .05, h2 - .55, z, 'window', look, board=True)
                     beams(S, np.array([-b, b]), z, h2 + .1, 0, .58, small=False, over=.08)
-        S.put('timber', octa(r, 0, R, 0), (0, h - .02, 0), color=0x4d3a2a)  # 廊子的顶
-        S.put('timber', octa(0, 0, r, 0), (0, top - .1, 0), color=0x5a4030)
+        S.put('timber', octa(r + .1, 0, R - .1, 0), (0, h - .12, 0), color=0x8a6a4c)  # 廊子的顶
+        S.put('white', octa(0, 0, r * .55, 0), (0, top - .5, 0), color=0x7f9a86).put('white', octa(r * .55, 0, r - .2, 0), (0, top - .5, 0), color=0x7f9a86)
         S.put('brick', octa(r, 0, 0, 0), (0, .02, 0), color=0x9a968c)
         with S.at(0, h + .04, 0):
             skirt(S, 8, R, r - .05, 1.15, up)
@@ -523,13 +553,13 @@ def wenshu(S):
                 S.box('q-gilt', .06, .06, 1.07, (s * .56, 1.30 * k - .60, 0), skip='')
             lotus_seat(S, .82, .34, None, at=(0, 1.33 * k, 0))
             y = 1.33 * k + .30
-            S.put('q-gilt', Y_.clay_part('坐像', 220 if S.far else 5200, sitter_clay), (0, y, .02), scale=(1.18, 1.18, 1.18))
+            sitter(S, (0, y, .02), 1.18, 0xb8862e)
             if not S.far:
                 S.put('q-gilt', Y_.clay_part('冠', 1200, crown_clay), (0, y, .02), scale=(1.18, 1.18, 1.18))
             halo(S, y + 1.35, -.52, 1.05)
-        for s, col in ((-1, 0x7a4a32), (1, 0xb08a3a)):
+        for s, col in ((-1, 0x2f5570), (1, 0xa8382a)):
             sumeru(S, .95, .95, .7, at=(s * 2.25, 0, 1.2))
-            S.put('tint', Y_.clay_part('立像', 160 if S.far else 3000, standing_clay), (s * 2.25, .7, 1.2), scale=(1.12, 1.12, 1.12), color=col)
+            stander(S, (s * 2.25, .7, 1.2), 1.12, col)
             S.block(s * 2.25, 1.2, 1.2, 1.2, 2.8)
 
 
@@ -544,7 +574,7 @@ def dew_stand(S):
                 S.box('lime', w - .1, .03, .02, Y(i * math.pi / 2) @ A(0, y, w / 2), i * math.pi / 2, 0x8d897d, skip='k')
     S.box('lime', w + .3, .34, w + .3, (0, H - .34, 0), color=BASE, skip='')
     S.box('lime', w + .3, .36, w + .3, color=0xaaa598, skip='b')
-    S.block(0, 0, w + .2, w + .2, H)
+    S.block(0, 0, w + .34, w + .34, H)
     e = w / 2 - .1
     for a, b in (((-e, e), (e, e)), ((e, e), (e, -e)), ((-e, -e), (-e, e)), ((-e, -e), (-1.05, -e)), ((1.05, -e), (e, -e))):
         rail(S, a, b, H, 'lime', 1.6, 'stone', color=BASE, high=.9)
@@ -577,7 +607,7 @@ if __name__ == '__main__':
     big = lambda w, h=7: ((w * .55, h * 1.05, w * 1.25), (0, h * .42, 0))
     side = lambda w, h=7: ((w * 1.2, h * .6, w * .45), (0, h * .42, 0))
     M.add('堂五', hall, [big(20, 9), side(20, 9), ((2.6, 2.4, 11), (-2, 2, 0), 26)], **FIVE)
-    M.add('殿七', hall, [big(28, 9)], **SEVEN)
+    M.add('堂七', hall, [big(28, 9)], **SEVEN)
     M.add('堂三', hall, [big(14, 8)], look='红红锦', **THREE)
     M.add('踏宽', steps_, ((5, 4, 9), (0, .3, 0)), wide=10.8)
     M.add('踏窄', steps_, ((3, 3, 6), (0, .3, 0)), wide=4.6)
@@ -599,7 +629,7 @@ if __name__ == '__main__':
     M.add('文殊亭', wenshu_hall, [big(14, 11), ((1.4, 2.6, 10), (-.6, 3.0, 0), 24)])
     M.add('文殊像', wenshu, [((4.4, 4.2, 9), (0, 3.4, 0)), ((9, 4, 2), (0, 3.2, 0))])
     M.add('最上楼', longlou, [big(27, 11)], n=7, w=24.4, d=7.6, h1=3.6, h2=3.0, look='红红步')
-    M.add('钟楼', bell_drum, [big(7, 9)])
+    M.add('钟鼓楼', bell_drum, [big(7, 9)])
     M.add('承露台', dew_stand, [((6, 6, 12), (0, 2.8, 0)), ((2.4, 5.4, 5), (0, 4.6, 0))])
     M.add('方重亭', twotier, [big(11, 8)], r=3.5, h=3.3)
     M.add('敞厅', openhall, [big(14, 7)])

@@ -13,7 +13,7 @@ export const QICHUN_CALLED: Record<string, string> = { 街上: '绮春园园路'
 export const QICHUN_FIRST = { x: -218, z: 1432, y: 0, yaw: 180, pitch: 4, hour: 'day' } as const;
 
 /** 凤麟洲两座小岛没有查到通岸的桥，坐船去：东湖岸上三个码头，西岛南头一个。 */
-const PIERS: Point[] = [[-218, 1095.6], [-90, 1096.6], [-257, 926]]; const HOME: Point = [-177.6, 957.6];
+const PIERS: Point[] = [[-218, 1091.6], [-90, 1095], [-253.4, 926]]; const HOME: Point = [-177.6, 960.6];
 const onIsles = ([x, z]: Point) => x > -206 && x < -108 && z > 908 && z < 970;
 /** 从 from 去 to 要不要坐船：要的话先走到哪个码头。 */
 export const qichunFerry = (from: Point, to: Point): Point | null => { const [here, there] = [onIsles(from), onIsles(to)]; if (here === there) return null; if (here) return HOME; const far = ([x, z]: Point) => Math.hypot(x - from[0], z - from[1]); return [...PIERS].sort((p, q) => far(p) - far(q))[0]; };
@@ -28,7 +28,7 @@ export const QICHUN_POSTS: Array<Post & { from: number }> = [
   { from: 0, who: '太监', at: [-392, 946], walk: [[-392, 946], [-410, 946]], doing: '摆看戏的椅子' }, { from: 0, who: '太监', at: [-405.6, 949.4], face: Math.PI, doing: '看着戏台' }, { from: 0, who: '太监', at: [-180.6, 942], face: 0, doing: '在凤麟洲值房当差' },
   { from: 0, who: '花匠', at: [-505, 943.6], face: 1.2, doing: '捞小池里的落叶' }, { from: 0, who: '宫女', at: [-484, 928], walk: [[-484, 928], [-506, 927], [-520, 923]], doing: '往春泽斋送东西' }, { from: 0, who: '太监', at: [-516, 1000.6], face: 0, doing: '守生冬室' },
   { from: 0, who: '太监', at: [-657, 1071], walk: [[-657, 1071], [-657, 1087], [-650, 1092]], doing: '给四宜书屋送书' }, { from: 0, who: '管园官员', at: [-668, 1050], face: Math.PI, doing: '点四宜书屋的房间数' }, { from: 0, who: '花匠', at: [-640, 1093.4], face: 0, doing: '修土山上的树枝' },
-  { from: 0, who: '花匠', at: [-480, 1226], face: Math.PI, doing: '给澄心堂前的花台培土' }, { from: 0, who: '管园官员', at: [-496, 1225], face: Math.PI, doing: '查看刚完工的澄心堂' }, { from: 0, who: '挑水人', at: [-440, 1180], walk: [[-440, 1180], [-440, 1212], [-440, 1240]], doing: '给岛上的花木挑水' }, { from: 0, who: '侍卫', at: [-290, 1296], face: -Math.PI / 2, doing: '守去鉴碧亭的木桥' },
+  { from: 0, who: '花匠', at: [-480, 1226], face: Math.PI, doing: '给澄心堂前的花台培土' }, { from: 0, who: '管园官员', at: [-496, 1225], face: Math.PI, doing: '查看刚完工的澄心堂' }, { from: 0, who: '挑水人', at: [-440, 1180], walk: [[-440, 1180], [-440, 1212], [-440, 1240]], doing: '给岛上的花木挑水' }, { from: 0, who: '侍卫', at: [-290, 1296], face: -Math.PI / 2, doing: '守去鉴碧亭的桥' },
   { from: 0, who: '喇嘛', at: [-464, 1446], face: 0, doing: '看守山门' }, { from: 0, who: '喇嘛', at: [-478, 1428], walk: [[-478, 1428], [-478, 1436], [-464, 1436], [-462, 1428]], doing: '扫院子' }, { from: 0, who: '喇嘛', at: [-466, 1384], face: Math.PI, doing: '等着上殿念经' }, { from: 0, who: '喇嘛', at: [-474, 1386], face: Math.PI, doing: '等着上殿念经' }, { from: 0, who: '喇嘛', at: [-487, 1352], walk: [[-487, 1352], [-484, 1340], [-484, 1328]], doing: '绕着文殊亭走' }, { from: 0, who: '太监', at: [-464, 1291.6], face: Math.PI, doing: '守正觉寺后门' },
 ];
 /** 他们说的话，句句有出处。 */
