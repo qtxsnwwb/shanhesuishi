@@ -128,12 +128,12 @@ def tian_in(S):
         S.box('q-gilt', .1, .1, .02, (0, h - .3, 3.5 * U_ + 1.40), skip='k')
         board_(S, '澹泊寧靜', h - .72, 3.5 * U_ + 1.44, .56)
         with S.at(0, 0, -3 * U_):
-            folds(S, -1.7, 3.0, 2.0)
-            couch(S, 0, -.95, 2.4)
+            folds(S, -.2, 3.0, 2.0)  # 屏风往前摆，后头留出走道通北门
+            couch(S, 0, .55, 2.4)
             if S.far:
                 return
             for s in (1, -1):
-                vase(S, s * 1.9, 0, -1.2, 1.2)
+                vase(S, s * 1.75, 0, .3, 1.2)
                 shelf_(S, s * 5.6, -1.75, 1.7, 1.9, 0, 40 + s)
                 table(S, s * 8.4, -1.2, 1.4, .6, .82)
                 chair_(S, s * 8.4, -.4, math.pi)
@@ -581,7 +581,7 @@ def hut(S, n=3, w=8.6, d=4.8, h=2.4, seed=3):
     S.block(0, 0, w + .3, d, h)
     with S.at(0, .16, 0):
         X, f = bays(w - .3, n, 1.05), d / 2
-        mud = 0xb79f78
+        mud = 0xd0e4dc  # 泥墙贴图本身偏橙，这里往回调成土黄
         for s in (1, -1):
             S.box('earth', .34, h, d, (s * w / 2, 0, 0), color=mud, skip='tb')
             gab = Part().face([(s * (w / 2 + .17), h, s * d / 2), (s * (w / 2 + .17), h, -s * d / 2), (s * (w / 2 + .17), h + 1.45, 0)], [(0, 0), (d, 0), (d / 2, 1.5)])

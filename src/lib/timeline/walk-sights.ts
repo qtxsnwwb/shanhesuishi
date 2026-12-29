@@ -87,7 +87,7 @@ class Ledger {
 export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number) {
   /** 王府里门都在台基上、门洞窄：用细格子，一步步记着脚有多高，和真走路一样判断。 */
   const feet = world.fine ? new Map<number, number>() : null;
-  let cell = size ?? (feet ? .7 : 2.2); const hilly = to.kind === '能登顶';
+  let cell = size ?? (feet ? (to.away(...from) > 600 ? 1.1 : .7) : 2.2); const hilly = to.kind === '能登顶';
   const book = new Ledger(); const key = (i: number, k: number) => book.at(i, k); book.cost[key(0, 0)] = 0; const heap: Array<[number, number]> = [];
   /** 远路朝着目的地多赶一点，少翻不相干的街巷；近路照旧找最短的。 */
   const pull = to.away(...from) > 600 ? 1.8 : 1.35;
