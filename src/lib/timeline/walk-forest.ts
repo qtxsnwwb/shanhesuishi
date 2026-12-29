@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { SUN_ASK } from './walk-sunmap';
 import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
+import { REHEARSAL } from './walk-warm';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
 /** 种下的树。每搭一座城清一次。 */
@@ -100,7 +101,7 @@ export function makeForest(small: boolean) {
     ([['spot', spot], ['form', form], ['body', body]] as const).forEach(([name, value]) => quad.setAttribute(name, new THREE.InstancedBufferAttribute(value, 4))); quad.instanceCount = list.length; cards.visible = list.length > 0;
   };
   cards.onBeforeRender = (renderer) => {
-    if (!stale) return; stale = false; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; SUN_ASK.far = SUN_ASK.near = true; // 头一回影子里还没有贴片，下一帧补画
+    if (!stale) return; stale = REHEARSAL.on; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; SUN_ASK.far = SUN_ASK.near = true; // 头一回影子里还没有贴片，下一帧补画
   };
   // 近处的
   type Row = { mesh: THREE.InstancedMesh; room: number }; const meshes = new Map<string, Row>();

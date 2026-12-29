@@ -2,7 +2,7 @@
  *  带路时地上有一串记号，目的地挂一个标，小地图上画出路线。 */
 import * as THREE from 'three';
 import type { City, Point } from './city-model';
-import { findWay, mapPoint, sightsOf, visited, type Sight } from './walk-sights';
+import { findWay, mapPoint, sightsBit, visited, type Sight } from './walk-sights';
 import type { Asked } from './walk-called';
 import type { WalkWorld } from './walk-world';
 
@@ -12,7 +12,7 @@ const far = (d: number) => (d < 6 ? '就在这里' : `${d < 100 ? Math.round(d /
 type Here = { x: number; z: number };
 
 export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, act: { jumpTo: (sight: Sight) => void; /** 要带路了：飞着的先落地。 */ ground: () => void; opened: () => void; here: () => Here }) {
-  const seen = visited(city.name); let world: WalkWorld | null = null; let list: Sight[] = []; let goal: Sight | null = null; let chosen: Sight | null = null;
+  const seen = visited(city.name); let world: WalkWorld | null = null; let list: Sight[] = []; /** 还没算完的名胜（walk-sights.ts 的 sightsBit）。 */ let todo: ReturnType<typeof sightsBit> | null = null; let goal: Sight | null = null; let chosen: Sight | null = null;
   let search: ReturnType<typeof findWay> | null = null; let way: Point[] = []; let lost = false; let at = 0; let asked = 0; let stale = false; /** 名牌上该写哪一处：刚点的，或者刚走到的。 */ let named: Asked = null; const ask = (sight: Sight) => { const { x, z } = act.here(); named = { sight, x, z }; };
   // ---- 小地图下面那一行 ----
   const row = el('div', 'cw-goal'); const open = press('', 'cw-sights'); const label = el('span', '', '名胜'); const count = el('b'); open.append(label, count); open.setAttribute('aria-expanded', 'false'); const drop = press('不去了', 'cw-drop'); drop.hidden = true; row.append(open, drop);
@@ -26,9 +26,12 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(.36, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc63a2e, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 16); dots.count = 0; dots.frustumCulled = false; scene.add(dots); const matrix = new THREE.Matrix4();
 
   const pin = (root: HTMLElement, sight: Sight | null, path: Point[] = []) => { const svg = root.querySelector('svg'); if (!svg) return; svg.querySelector('[data-pin]')?.remove(); if (!sight) return; const size = Math.max(...(root.dataset.view ?? '0 0 9000 9000').split(' ').slice(2).map(Number)) / 30; const [x, y] = mapPoint(sight.at); const box = document.createElementNS('http://www.w3.org/2000/svg', 'g'); box.setAttribute('data-pin', ''); box.innerHTML = `${path.length > 1 ? `<path class="is-way" d="M${path.map((point) => mapPoint(point).join(' ')).join('L')}"/>` : ''}<path class="is-pin" d="M${x} ${y - size}L${x + size} ${y}L${x} ${y + size}L${x - size} ${y}Z"/>`; svg.insertBefore(box, svg.querySelector('[data-me]')); };
-  const showCount = () => { const n = list.filter((item) => seen.has(item.name)).length; total.textContent = `去过 ${n} / ${list.length}`; if (!goal) { label.textContent = '名胜'; count.textContent = `${n} / ${list.length}`; } };
+  const showCount = () => { const n = list.filter((item) => seen.has(item.name)).length; total.textContent = `去过 ${n} / ${list.length}`; if (!goal) { label.textContent = '名胜'; count.textContent = todo ? '' : `${n} / ${list.length}`; } };
   const choose = (sight: Sight) => { chosen = sight; items.querySelectorAll('button').forEach((one) => one.setAttribute('aria-pressed', String(one.dataset.name === sight.name))); name.replaceChildren(sight.name, el('small', '', sight.kind)); words.textContent = sight.text; pin(plan, sight); };
+  /** 接着算名胜，最多花 ms 毫秒；一定要用时不限时间，当场算完。 */
+  const finish = (ms = Infinity) => { if (!todo) return; const until = performance.now() + ms; for (;;) { const got = todo.next(); if (got.done) { list = got.value; todo = null; showCount(); return; } if (performance.now() > until) return; } };
   const fill = () => {
+    finish();
     const me = act.here(); items.replaceChildren(...list.map((sight) => { const item = el('li'); const one = press(''); one.dataset.name = sight.name; const done = seen.has(sight.name); const tick = el('i', '', done ? '✓' : ''); one.append(tick, el('span', '', sight.name), el('small', '', far(sight.away(me.x, me.z)))); if (done) one.setAttribute('aria-label', `${sight.name}，去过`); one.addEventListener('click', () => choose(sight)); item.append(one); return item; }));
     plan.innerHTML = sheet.innerHTML; plan.dataset.view = sheet.dataset.view; plan.querySelector('[data-pin]')?.remove(); showCount(); const first = list.find((item) => item === chosen) ?? goal ?? list.find((item) => !seen.has(item.name)) ?? list[0]; if (first) choose(first);
   };
@@ -40,10 +43,10 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); act.jumpTo(sight); /* 落点可能被墙挤开一两步，点了就算到了 */ seen.add(sight.name); showCount(); say(`到了：${sight.name}`, performance.now()); });
 
   return {
-    row, panel, mark, news, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => list, ask, asked: () => named, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
-    find: (called: string) => list.find((item) => item.name === called) ?? null,
+    row, panel, mark, news, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => { finish(); return list; }, /** 眼下算好的，没算完是空的。 */ ready: () => list, /** 趁空接着算。 */ work: finish, pending: () => Boolean(todo), ask, asked: () => named, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
+    find: (called: string) => { finish(); return list.find((item) => item.name === called) ?? null; },
     /** 换了年代：重新列一遍，要去的地方还在就接着带。 */
-    reset(next: WalkWorld, step: number) { world = next; named = null; list = sightsOf(city, step, next); const old = goal?.name; stop(); chosen = null; const same = list.find((item) => item.name === old); if (same) go(same); showCount(); if (!panel.hidden) fill(); },
+    reset(next: WalkWorld, step: number) { world = next; named = null; list = []; todo = sightsBit(city, step, next); const old = goal?.name; stop(); chosen = null; if (old) finish(); const same = list.find((item) => item.name === old); if (same) go(same); showCount(); if (!panel.hidden) fill(); },
     /** 每隔一小会儿看一次到了哪里。 */
     look(me: Here, now: number, flying: boolean) {
       if (news.hidden === false && now > newsUntil) news.hidden = true; if (flying) return;

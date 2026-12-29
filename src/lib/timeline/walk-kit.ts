@@ -22,7 +22,7 @@ export function readKit(raw: ArrayBuffer): Kit {
     for (const [name, spot] of Object.entries(at)) {
       if (spot.length > 1) geometry.setAttribute(name, wide(n, spot));
       else if (name === 'normal') geometry.setAttribute(name, new THREE.BufferAttribute(pack ? new Int8Array(undo8(raw, base + spot[0], n).buffer) : new Int8Array(raw, base + spot[0], n * 4), 4, true));
-      else geometry.setAttribute(name, new THREE.BufferAttribute(pack ? undo8(raw, base + spot[0], n) : new Uint8Array(raw, base + spot[0], n * 4), 4, name !== 'bone'));
+      else { const list = pack ? undo8(raw, base + spot[0], n) : new Uint8Array(raw, base + spot[0], n * 4); /* 骨头编号存成小数：送整数进去，Windows 上头一回画时要把着色程序重编一遍，一种半秒 */ geometry.setAttribute(name, name === 'bone' ? new THREE.BufferAttribute(new Float32Array(list), 4) : new THREE.BufferAttribute(list, 4, true)); }
     }
     geometry.setIndex(new THREE.BufferAttribute(pack ? undoIndex(raw, base + index, i, n) : n < 65536 ? new Uint16Array(raw, base + index, i) : new Uint32Array(raw, base + index, i), 1));
     geometry.userData.kit = true; return geometry;

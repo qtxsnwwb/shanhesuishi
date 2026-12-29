@@ -1,5 +1,5 @@
 /** 进城前把显卡的活先做完：身边用得着的画法先编译好、模型贴图先送上去，免得刚能走就卡住；远处的边走边在后台编。 */
-import type * as THREE from 'three';
+import * as THREE from 'three';
 
 const nap = (ms: number) => new Promise((done) => setTimeout(done, ms));
 type Drawn = THREE.Object3D & { isMesh?: boolean; isPoints?: boolean; isLine?: boolean; isSprite?: boolean; isInstancedMesh?: boolean; isSkinnedMesh?: boolean; instanceColor?: unknown; geometry?: THREE.BufferGeometry; material?: THREE.Material | THREE.Material[] };
@@ -7,22 +7,64 @@ type Drawn = THREE.Object3D & { isMesh?: boolean; isPoints?: boolean; isLine?: b
 export const kindOf = (one: Drawn) => [one.isInstancedMesh ? 'i' : '', one.instanceColor ? 'c' : '', one.isSkinnedMesh ? 's' : '', one.type, Object.keys(one.geometry?.attributes ?? {}).sort().join('.'), ...[one.material ?? []].flat().map(({ uuid }) => uuid)].join('|');
 const drawn = (one: Drawn) => Boolean(one.material && (one.isMesh || one.isPoints || one.isLine || one.isSprite));
 /** 每一种只挑一件：first 是现在看得见的，later 是远处的、先收起来的。 */
-export function sortKinds(scene: THREE.Object3D): { first: THREE.Object3D[]; later: THREE.Object3D[] } {
+export function sortKinds(scene: THREE.Object3D): { first: THREE.Object3D[]; later: THREE.Object3D[]; /** 都有哪几种。 */ kinds: Set<string> } {
   const seen = new Map<string, THREE.Object3D>(); const all = new Map<string, THREE.Object3D>();
   scene.traverseVisible((one) => { if (drawn(one)) { const key = kindOf(one); if (!seen.has(key)) seen.set(key, one); } });
   scene.traverse((one) => { if (drawn(one)) { const key = kindOf(one); if (!seen.has(key) && !all.has(key)) all.set(key, one); } });
-  return { first: [...seen.values()], later: [...all.values()] };
+  return { first: [...seen.values()], later: [...all.values()], kinds: new Set([...seen.keys(), ...all.keys()]) };
 }
 /** 只编译挑出来的这几件，灯光照整座城的算。three 只会逐个问「你底下有谁」，给它一个假的就行。 */
 const compile = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[]) => {
   renderer.compile({ traverse: (each: (one: THREE.Object3D) => void) => list.forEach(each), traverseVisible: () => {} } as unknown as THREE.Object3D, camera, scene);
 };
-async function settle(renderer: THREE.WebGLRenderer, alive: () => boolean, until: number, step: number) {
-  while (alive() && performance.now() < until && (renderer.info.programs as unknown as { isReady(): boolean }[] | null)?.some((one) => !one.isReady())) await nap(step);
+/** 空演一遍：照常走完每一步，只是到了真要画的那一下不画，记下用的是哪种画法、画到哪里。影子、倒影、草、远树、脚下的影子各有各的画法，光看场景里有什么是数不全的。 */
+type Shot = { object: THREE.Object3D; material: THREE.Material; side: THREE.Side; scene: THREE.Scene | null; camera: THREE.Camera; target: THREE.WebGLRenderTarget | null; tone: THREE.ToneMapping };
+/** 正在空演：只画一次的东西（远树的贴片）这时候画了不算数，正式画时要再来。 */
+export const REHEARSAL = { on: false };
+export function rehearse(renderer: THREE.WebGLRenderer) {
+  const real = renderer.renderBufferDirect; const seen = new Set<string>(); let fresh: Shot[] = []; const all: THREE.Object3D[] = []; REHEARSAL.on = true;
+  renderer.renderBufferDirect = ((camera: THREE.Camera, scene: THREE.Scene | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: Drawn) => {
+    const target = renderer.getRenderTarget() as THREE.WebGLRenderTarget | null; const key = [material.uuid, material.side, object.isInstancedMesh, Boolean(object.instanceColor), object.isSkinnedMesh, geometry.attributes.color?.itemSize, Boolean(target), scene?.uuid].join();
+    if (!seen.has(key)) { seen.add(key); fresh.push({ object: Object.create(object, { material: { value: material }, geometry: { value: geometry } }) as THREE.Object3D, material, side: material.side, scene: scene?.isScene ? scene : null, camera, target, tone: renderer.toneMapping }); }
+  }) as unknown as typeof real;
+  return {
+    /** 把新记下的发去编译。画影子没有自己的场景，灯光照 scene 的算。 */
+    send: (scene: THREE.Scene) => {
+      const back = renderer.getRenderTarget(); const tone = renderer.toneMapping;
+      fresh.forEach((shot) => { const { material } = shot; const { side } = material; material.side = shot.side; renderer.setRenderTarget(shot.target); renderer.toneMapping = shot.tone; compile(renderer, shot.scene ?? scene, shot.camera, [shot.object]); material.side = side; all.push(shot.object); });
+      fresh = []; renderer.setRenderTarget(back); renderer.toneMapping = tone;
+    },
+    /** 演完了，往后真画；返回用到的都有哪些。 */
+    stop: () => { renderer.renderBufferDirect = real; REHEARSAL.on = false; return all; },
+  };
 }
-/** 眼前看得见的一起编译，等它们好了再回来；返回远处还没编的。alive 变 false 或等太久就不等了，照常进城。 */
-export async function compileNear(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, alive: () => boolean, most = 15_000): Promise<THREE.Object3D[]> {
-  const { first, later } = sortKinds(scene); compile(renderer, scene, camera, first); await settle(renderer, alive, performance.now() + most, 16); return later;
+async function settle(renderer: THREE.WebGLRenderer, alive: () => boolean, until: number, step: number, tell?: (done: number) => void) {
+  while (alive() && performance.now() < until) { const list = (renderer.info.programs ?? []) as unknown as { isReady(): boolean }[]; const left = list.filter((one) => !one.isReady()).length; if (!left) return; tell?.(1 - left / list.length); await nap(step); }
+}
+/** 编译一发出去，这批料子要用哪些贴图就都知道了。趁着等编译，在后台线程解开图片、一张张送进显卡；留到头一帧再送，要当场解开几十张大图，画面卡住好几秒。
+ *  图片还是原来那张（退出再进要用），只在送的时候借解好的用一下。 */
+export async function sendPictures(renderer: THREE.WebGLRenderer, list: THREE.Object3D[], alive: () => boolean) {
+  if (typeof createImageBitmap !== 'function') return; const { properties } = renderer as unknown as { properties: { get: (of: unknown) => { uniforms?: Record<string, { value: unknown }>; __version?: number } } }; const all = new Set<THREE.Texture>();
+  const add = (one: unknown) => { const map = one as THREE.Texture | null; if (map?.isTexture && map.version > 0 && map.image instanceof HTMLImageElement && properties.get(map).__version !== map.version) all.add(map); };
+  list.forEach((one) => [(one as Drawn).material ?? []].flat().forEach((material) => { Object.values(material).forEach(add); Object.values(properties.get(material).uniforms ?? {}).forEach((uniform) => [uniform?.value].flat().forEach(add)); }));
+  const queue = [...all]; const lane = async () => {
+    for (let map = queue.shift(); map; map = queue.shift()) {
+      const image = map.image as HTMLImageElement; const { flipY } = map; let bitmap: ImageBitmap; try { bitmap = await createImageBitmap(await (await fetch(image.src, { cache: 'force-cache' })).blob(), { imageOrientation: flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { continue; /* 解不开就留到画的时候再送 */ }
+      if (alive() && map.image === image && properties.get(map).__version !== map.version && bitmap.width === image.naturalWidth) { map.image = bitmap; map.flipY = false; renderer.initTexture(map); map.image = image; map.flipY = flipY; } bitmap.close(); if (!alive()) return;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(2, Math.min(8, navigator.hardwareConcurrency - 2 || 4)) }, lane));
+}
+/** 事先记下的那些，趁别的还在下载、在搭就发去编；贴图也跟着送。 */
+export function compileAhead(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], alive: () => boolean) { compile(renderer, scene, camera, list); renderer.getContext().flush(); void sendPictures(renderer, list, alive); }
+/** 眼前看得见的先发去编译，不等；返回远处还没编的，和都有哪几种。 */
+export function compileNear(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): { later: THREE.Object3D[]; kinds: Set<string> } { const { first, later, kinds } = sortKinds(scene); compile(renderer, scene, camera, first); return { later, kinds }; }
+/** 等发出去的都编好，趁这工夫把贴图送进显卡。alive 变 false 或等太久就不等了，照常进城。 */
+export const ready = (renderer: THREE.WebGLRenderer, list: THREE.Object3D[], alive: () => boolean, tell?: (done: number) => void, most = 15_000) => Promise.all([settle(renderer, alive, performance.now() + most, 16, tell), sendPictures(renderer, list, alive)]);
+/** 分块搭城，刚搭出来的几块里有没见过的画法：编译好了再回来，这之前先别画。没有新画法就返回 null。 */
+export function compileNew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, groups: THREE.Object3D[], kinds: Set<string>, alive: () => boolean): Promise<void> | null {
+  const list: THREE.Object3D[] = []; groups.forEach((group) => group.traverse((one) => { if (!drawn(one)) return; const key = kindOf(one); if (!kinds.has(key)) { kinds.add(key); list.push(one); } }));
+  if (!list.length) return null; compile(renderer, scene, camera, list); return settle(renderer, alive, performance.now() + 5000, 30);
 }
 /** 远处的趁走路时一样一样编，编好一样再编下一样，不抢画面。 */
 export async function compileLater(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], alive: () => boolean) {
