@@ -36,6 +36,8 @@ const SPECIAL: Record<string, Rule | Rule[]> = {
   '临安/太学': 'school', '临安/西湖书院': 'school', '临安/太庙': 'altar', '临安/景灵宫': 'altar', '临安/朝天门': null,
   '北京/皇城': ['yard', 'yard', 'yard', 'yard', null, null], '北京/元皇城': ['yard', 'sealed', null, null, null, null], '北京/元大内': ['palace', 'sealed', null, null, null, null], '北京/天坛': 'altar', '北京/先农坛': 'altar', '北京/钟鼓楼': null, // 徐达入城后封了宫门、派兵看守，见《明史·徐达传》
 };
+/** 不单立名胜、可是也有人管的一段路：北京大清门里到午门前的御道。官员上朝前在端门里两边的朝房等着，见《国朝宫史》卷十一；往南到千步廊一段照着推。rect 夹在社稷坛、太庙两道墙中间，单位米；steps 是从哪一步到哪一步。 */
+const STRIPS: Record<string, Array<{ rect: [number, number, number, number]; steps: [number, number]; rule: Area }>> = { 北京: [{ rect: [3285, 3881, 356, 1159], steps: [2, 5], rule: 'office' }] };
 /** 打过仗、荒了的年代：街上剩几成人。fields 是城里也成了农田。 */
 const RUINS: Record<string, Record<number, { left: number; fields?: true }>> = { 汉长安: { 4: { left: .35 } }, 汉魏洛阳: { 1: { left: .2 }, 3: { left: .3 }, 5: { left: .4, fields: true } }, 邺城: { 4: { left: .4 } }, 建康: { 5: { left: .5, fields: true } }, 隋唐长安: { 3: { left: .5 } }, 隋唐洛阳: { 4: { left: .4 } } };
 export const leftOf = (city: City, step: number) => RUINS[city.name]?.[step]?.left ?? 1;
@@ -44,7 +46,9 @@ const ringOf = ({ rect, poly }: CityZone): Point[] => (poly ?? (rect ? [[rect[0]
 const BY_KIND: Partial<Record<CityZone['kind'], Rule>> = { palace: 'palace', court: 'office', temple: 'temple', market: 'market', ward: 'ward' };
 const ruleOf = (city: City, step: number, zone: CityZone): Rule => { const own = SPECIAL[`${city.name}/${zone.name}`]; return own === undefined ? BY_KIND[zone.kind] ?? null : Array.isArray(own) ? own[step] ?? null : own; };
 /** 这一步有哪些地方，小的排在前面：套着的时候以里面那块为准。 */
-const plots = (city: City, step: number) => city.zones.filter((zone) => isLive(zone, step) && (zone.rect || zone.poly) && !['water', 'bridge'].includes(zone.kind)).map((zone) => ({ zone, rule: ruleOf(city, step, zone), ring: ringOf(zone).map(toWalk) })).filter(({ zone, rule }) => rule || zone.kind !== 'hill').sort((a, b) => sizeOf(a.ring) - sizeOf(b.ring));
+type Plot = { rule: Rule; ring: Point[] };
+const plots = (city: City, step: number): Plot[] => [...city.zones.filter((zone) => isLive(zone, step) && (zone.rect || zone.poly) && !['water', 'bridge'].includes(zone.kind)).map((zone) => ({ zone, rule: ruleOf(city, step, zone), ring: ringOf(zone).map(toWalk) })).filter(({ zone, rule }) => rule || zone.kind !== 'hill').map(({ rule, ring }) => ({ rule, ring })),
+  ...(STRIPS[city.name] ?? []).filter(({ steps }) => step >= steps[0] && step <= steps[1]).map(({ rect: [x, y, w, h], rule }) => ({ rule, ring: ([[x, y], [x + w, y], [x + w, y + h], [x, y + h]] as Point[]).map(toWalk) }))].sort((a, b) => sizeOf(a.ring) - sizeOf(b.ring));
 
 /** 街景里一点归哪儿管；null 是街上。 */
 export function areaTest(city: City, step: number): (x: number, z: number) => Area | null {

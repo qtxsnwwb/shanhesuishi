@@ -8,6 +8,7 @@ import { GWF_SPOTS, GWF_TALKS } from '../../src/lib/timeline/walk-gongwangfu-fol
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
 import { loadProps, pieces, useProps } from '../../src/lib/timeline/walk-props';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
+import { moored, rowed } from './walk-boat';
 import type { WalkWorld } from '../../src/lib/timeline/walk-world';
 
 let world: WalkWorld;
@@ -24,6 +25,7 @@ describe('恭王府', () => {
     for (const sight of list) { const [x, z] = sight.stand; if (!world.blocks.free(x, z, .4) || world.wet(x, z)) bad.push(sight.name); if (!findWay(world, [GWF_FIRST.x, GWF_FIRST.z], sight).work(9e9)!.length) lost.push(sight.name); await new Promise((done) => { setTimeout(done, 0); }); }
     expect(bad, '站位').toEqual([]); expect(lost, '走不到').toEqual([]);
   }, 60_000);
+  it('什刹海和园里的水：停着的小船上得去、划得动', () => { expect(moored(world, '恭王府').length).toBeGreaterThan(0); rowed(world, '恭王府'); }, 60_000);
   it('王爷、福晋、太监、侍卫、仆妇都在，没有站进墙里或水里', () => {
     ['王爷', '福晋', '王府的太监', '王府的侍卫', '府里的仆妇'].forEach((called) => { expect(GWF_SPOTS.some((one) => one.called === called), called).toBe(true); expect(GWF_TALKS.some((one) => one.called === called), called).toBe(true); });
     expect(GWF_SPOTS.filter(({ at }) => !world.blocks.free(at[0] / 7, at[1] / 7, .35) || world.wet(at[0] / 7, at[1] / 7)).map((one) => `${one.called} ${one.at}`)).toEqual([]);
