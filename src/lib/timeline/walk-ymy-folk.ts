@@ -1,0 +1,59 @@
+/** 圆明园里的人：都有差事，站哪、走哪条路写在 walk-ymy.ts 的 POSTS，没有老百姓，也没有闲逛的人。
+ *  船、灯照旧由 walk-life.ts 管，这里只换掉街上的行人；衣服用清代北京那一套（walk-people-qing.ts）。都是虚构的人。 */
+import type { Point } from './city-model';
+import type { Life } from './walk-life';
+import { makeCrowd, type Cast, type Folk } from './walk-people';
+import type { QingRole } from './walk-people-qing';
+import { luckAt } from './walk-props';
+import type { WalkWorld } from './walk-world';
+import { POSTS, WORDS, type Post } from './walk-ymy';
+
+/** 归哪类人、穿哪套衣服。 */
+const WEARS: Record<Post['who'], [Folk, QingRole]> = { 侍卫: ['warden', 'guard'], 太监: ['eunuch', 'eunuch'], 宫女: ['maid', 'maid'], 管水匠役: ['man', 'worker'], 挑水人: ['porter', 'porter'], 花匠: ['man', 'worker'], 西洋画师: ['official', 'missionary'], 管园官员: ['official', 'civil'] };
+/** 要提前下载哪几种人。 */
+export const YMY_KINDS = ['warden', 'eunuch', 'maid', 'official'] as const;
+type One = { post: Post; kind: Folk; role: QingRole; called: string; x: number; z: number; y: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; go: number; moving: boolean; real?: boolean; route: Point[]; next: number; step: 1 | -1; why?: 'talk' };
+
+export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast | null, still: boolean): Life {
+  const crowd = cast?.qing ? makeCrowd(cast, 40) : null; if (!crowd) return base; crowd.group.name = 'folk'; base.group.add(crowd.group);
+  const all: One[] = POSTS.filter(({ from }) => from <= step).map((post, i) => {
+    const [x, z] = post.walk?.[0] ?? post.at; const [kind, role] = WEARS[post.who]; const luck = luckAt(x, z, 1.3 + i);
+    return { post, kind, role, called: post.who, x, z, y: world.height(x, z), way: post.face ?? 0, speed: post.who === '挑水人' ? .9 : 1.05, phase: luck * 6, pause: luck * 6, look: luckAt(x, z, 4.2), color: Math.floor(luck * 99), size: (kind === 'maid' ? .93 : 1) * (.96 + luck * .07), fixed: !post.walk, go: 0, moving: false, route: post.walk ?? [], next: 1, step: 1 };
+  });
+  let near = 0;
+  const walk = (one: One, dt: number, me: { x: number; z: number }) => {
+    if (one.pause > 0) { one.pause -= dt; one.moving = false; return; }
+    const [gx, gz] = one.route[one.next]; const [dx, dz] = [gx - one.x, gz - one.z]; const left = Math.hypot(dx, dz);
+    if (left < .15) { if (!one.route[one.next + one.step]) { one.step = one.step === 1 ? -1 : 1; one.pause = 5 + one.look * 6; } one.next += one.step; return; }
+    if (Math.hypot(me.x - one.x, me.z - one.z) < 1 && (me.x - one.x) * dx + (me.z - one.z) * dz > 0) { one.moving = false; return; } // 有人挡在前头就等一等
+    const want = Math.atan2(dx, dz); one.way += Math.atan2(Math.sin(want - one.way), Math.cos(want - one.way)) * Math.min(1, dt * 6); const far = Math.min(left, one.speed * dt); one.x += (dx / left) * far; one.z += (dz / left) * far; one.phase += far * 2.5; one.moving = true; one.y = world.height(one.x, one.z);
+  };
+  const doing = (one: One) => (one.moving ? null : one.fixed ? 'post' as const : one.why);
+  let drawn = false;
+  return {
+    ...base, feet: () => [...base.feet(), ...all] as ReturnType<Life['feet']>, casters: crowd.casters, crowd: () => near,
+    folks: () => all.map((one) => ({ kind: one.kind, x: one.x, z: one.z, way: one.way, as: one.called, led: false, why: doing(one) })) as ReturnType<Life['folks']>,
+    meet: (x, z, face, foot) => {
+      const seen = all.map((one) => ({ one, dx: one.x - x, dz: one.z - z, d: Math.hypot(one.x - x, one.z - z) })).filter(({ one, dx, dz, d }) => d < 3.2 && Math.abs(one.y - foot) < 1.2 && (d < .7 || (dx * Math.sin(face) + dz * Math.cos(face)) / d > .35)).sort((a, b) => a.d - b.d)[0]; if (!seen) return null; const { one } = seen;
+      return { kind: one.kind, who: one, as: one.kind, x: one.x, z: one.z, y: one.y, stay: (me) => { one.way = Math.atan2(me.x - one.x, me.z - one.z); one.moving = false; one.pause = Math.max(one.pause, 9); one.why = 'talk'; } };
+    },
+    update: (dt, now, me, busy) => {
+      base.update(dt, now, me, busy); if (still && drawn) return; drawn = true; near = 0;
+      for (const one of all) { if (one.route.length) walk(one, still ? 0 : dt, me); else one.phase += dt * (.8 + one.look * .5); one.go += (Number(one.moving) - one.go) * Math.min(1, dt * 5); if (Math.hypot(one.x - me.x, one.z - me.z) < 22) near += 1; }
+      const close = all.filter((one) => Math.hypot(one.x - me.x, one.z - me.z) < 120); close.forEach((one) => { one.real = false; }); crowd.draw(close as unknown as Parameters<typeof crowd.draw>[0], me);
+    },
+    dispose: () => { crowd.dispose(); base.dispose(); },
+  };
+}
+
+/** 园里人说的话：句句有出处；没有史料可讲的，就说一声正在当什么差。接口和 walk-talk.ts 的 makeTalk 一样。 */
+export function ymyTalk(step: number) {
+  const told = new WeakMap<object, number>(); const post = (one: object) => (one as Partial<One>).post;
+  const words = (who: Post['who']) => WORDS.filter((item) => item.who === who && item.from <= step && (item.from > 0 || step === 0)).flatMap(({ says }) => says);
+  const roleOf = (one: object, look: string) => ({ look, called: post(one)?.who ?? '当差的', says: [] });
+  const pick = (one: object, look: string) => {
+    const at = post(one); if (!at) return null; const list = words(at.who); const n = told.get(one) ?? 0; told.set(one, n + 1); const called = roleOf(one, look).called; const said = list[n % (list.length + 1)];
+    const says = said ? said[0] : `我在这儿${at.doing}，不能多说。`; return { called, says, text: says, from: said ? said[1] : '' };
+  };
+  return { roleOf, pick, has: () => true, any: true };
+}

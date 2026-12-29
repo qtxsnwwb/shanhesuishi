@@ -1,9 +1,10 @@
 ---
-/* 同一把尺子比大小：各城最盛时的外墙和宫城，同一比例，每格两公里。 */
-import { CITIES, cityPath, type Point } from '../lib/timeline/cities';
+/* 同一把尺子比大小：各城最盛时的外墙和宫城，同一比例，每格两公里。长安、洛阳的两处城址分开画。 */
+import { CAPITALS, homeOf, stepPath, type Point } from '../lib/timeline/cities';
 
 const { current } = Astro.props as { current?: string };
-const boxes = CITIES.map(({ compare }) => {
+const cities = CAPITALS.flatMap(({ parts }) => parts.map(({ city }) => city));
+const boxes = cities.map(({ compare }) => {
   const xs = compare.outline.map(([x]) => x); const ys = compare.outline.map(([, y]) => y);
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 });
@@ -13,12 +14,12 @@ const path = (points: Point[]) => `M${points.map((point) => point.join(' ')).joi
 ---
 
 <ul class="cp-compare">
-  {CITIES.map((city, i) => {
+  {cities.map((city, i) => {
     const { x, y, w, h } = boxes[i];
-    const [px, py, pw, ph] = city.compare.palace;
+    const [px, py, pw, ph] = city.compare.palace; const { capital, called } = homeOf(city);
     return (
       <li>
-        <a href={cityPath(city.name)} aria-current={city.name === current ? 'page' : undefined}>
+        <a href={stepPath(city, city.compare.step)} aria-current={capital.name === current ? 'page' : undefined}>
           <svg viewBox={`-60 -60 ${side + 120} ${side + 120}`} aria-hidden="true">
             <path class="is-grid" d={lines} />
             <g transform={`translate(${(side - w) / 2 - x} ${(side - h) / 2 - y})`}>
@@ -26,7 +27,7 @@ const path = (points: Point[]) => `M${points.map((point) => point.join(' ')).joi
               <rect x={px} y={py} width={pw} height={ph} />
             </g>
           </svg>
-          <strong>{city.short}</strong>
+          <strong>{called}</strong>
           <small>{city.compare.size}</small>
         </a>
       </li>

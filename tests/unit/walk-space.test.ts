@@ -39,7 +39,7 @@ describe('走进城里：墙、门和挡路', () => {
       });
       const names = runs.flatMap((run) => run.openings.map((opening) => opening.name).filter(Boolean));
       expect(new Set(names).size).toBe(names.length);
-      if (step < 3) { expect(names).toEqual(expect.arrayContaining(['明德门', '朱雀门', '承天门', '玄武门'])); expect(runs.flatMap((run) => run.openings).find((opening) => opening.name === '明德门')?.passes).toBe(5); }
+      if (step < 3) { expect(names).toEqual(expect.arrayContaining(['明德门', '朱雀门', ['广阳门', '顺天门', '承天门'][step], '玄武门'])); expect(runs.flatMap((run) => run.openings).find((opening) => opening.name === '明德门')?.passes).toBe(5); }
     });
   });
 
@@ -47,7 +47,7 @@ describe('走进城里：墙、门和挡路', () => {
     const at = (x: number, y: number, step = 1) => spotAt(city, step, wallRuns(city, step), x / SHRINK, y / SHRINK);
     expect(at(4860, 9080).name).toBe('城外');
     expect(at(4860, 8652)).toMatchObject({ name: '明德门', kind: '城门' });
-    expect(at(4860, 1492)).toMatchObject({ name: '承天门', kind: '宫门' });
+    expect(at(4860, 1492)).toMatchObject({ name: '顺天门', kind: '宫门' });
     expect(at(4860, 6000).name).toBe('朱雀大街');
     expect(at(1548, 3700).name).toBe('西市');
     expect(at(3000, 6000, 3).name).toBe('旧城里');

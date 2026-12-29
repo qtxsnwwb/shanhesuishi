@@ -1,5 +1,6 @@
 /** 走进城里：不涉及画面的部分。缩放比例、墙和门怎么排、哪里走不过去、现在站在什么地方。
  *  房子按真人大小盖，城的长宽缩成七分之一，几分钟能横穿全城。 */
+import type * as THREE from 'three';
 import { type CityGrid, KIND_LABEL, gridCells, isLive, ringArea, ringCenter, zoneRing, type City, type CityZone, type Point } from './city-model';
 
 export const SHRINK = 7;
@@ -12,7 +13,7 @@ export type Pitch = { eave: number; half?: number; core?: number; bend?: number;
 /** 一步能跨上多高；站着有多高。 */
 export const STEP = .38; export const TALL = 1.7;
 /** 一扇（对）能推开的门。swing 把门扇转到某个角度；open 是现在开了多少（0 到 1）。 */
-export type Door = { x: number; z: number; cos: number; sin: number; half: number; y: number; block: Block; swing: (angle: number) => void; open: number; goal: number; side: number; most: number };
+export type Door = { x: number; z: number; cos: number; sin: number; half: number; y: number; block: Block; swing: (angle: number) => void; open: number; goal: number; side: number; most: number; /** 门扇转到某个角度时摆在哪；跟着一起转的细件（walk-build.ts）。 */ pose?: (s: 1 | -1, angle: number) => THREE.Matrix4; also?: Set<(angle: number) => void> };
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 /** 这一块在 (lx, lz) 处有多高。 */
 const topAt = (b: Block, lx: number, lz: number) => {
@@ -33,7 +34,7 @@ const cellAt = (i: number, k: number) => (i + 5000) * 20000 + k + 5000;
 const NONE: Block[] = [];
 export class Blocks {
   private cells = new Map<number, Block[]>();
-  count = 0; doors: Door[] = [];
+  count = 0; doors: Door[] = []; /** 地面最低到哪；河面比岸低的地方是负的。 */ deep = 0;
   add(x: number, z: number, w: number, d: number, top: number, turn = 0, low = 0, ramp = false) {
     const block: Block = { x, z, cos: Math.cos(turn), sin: Math.sin(turn), hw: w / 2, hd: d / 2, low, top, ...(ramp ? { ramp } : {}) };
     const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd];
@@ -48,6 +49,8 @@ export class Blocks {
   roof(x: number, z: number, w: number, d: number, turn: number, low: number, top: number, pitch: Pitch) { const block = this.add(x, z, w, d, top, turn, low); block.pitch = pitch; return block; }
   /** 拿走一块（换回整座房子时用）。 */
   remove(block: Block) { const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd]; for (let i = Math.floor((block.x - rx - 1) / CELL); i <= Math.floor((block.x + rx + 1) / CELL); i += 1) for (let k = Math.floor((block.z - rz - 1) / CELL); k <= Math.floor((block.z + rz + 1) / CELL); k += 1) { const list = this.cells.get(cellAt(i, k)); const at = list?.indexOf(block) ?? -1; if (at >= 0) list!.splice(at, 1); } this.count -= 1; }
+  /** 所有的块，每块只出现一次。 */
+  all() { const list = new Set<Block>(); this.cells.forEach((cell) => cell.forEach((block) => list.add(block))); return list; }
   near(x: number, z: number) { return this.cells.get(cellAt(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE; }
   /** 半径 r 的人站在这里，被墙推到哪。没碰到就原样返回。给了 feet（脚的高度），够得着的台子、从头顶过去的檐子就不挡。 */
   push(x: number, z: number, r: number, feet?: number): Point {
@@ -80,7 +83,7 @@ export class Blocks {
   free(x: number, z: number, r: number) { const [nx, nz] = this.push(x, z, r); return Math.hypot(nx - x, nz - z) < 1e-6; }
   /** 脚在 feet 这么高，这里能踩到的最高一层：台基、台阶、桌面。没有就是 0。 */
   floor(x: number, z: number, feet: number) {
-    let best = 0;
+    let best = this.deep;
     for (const b of this.near(x, z)) { if (b.off || b.crowd) continue; const [dx, dz] = [x - b.x, z - b.z]; const [lx, lz] = [dx * b.cos - dz * b.sin, dx * b.sin + dz * b.cos]; if (Math.abs(lx) > b.hw || Math.abs(lz) > b.hd) continue; const top = b.pitch && !b.pitch.round ? topAt(b, uphill(lx), uphill(lz)) : topAt(b, lx, lz); if (top <= feet + STEP && top > best) best = top; }
     return best;
   }
@@ -213,6 +216,8 @@ export type Cell = { x: number; y: number; w: number; h: number; sides: 'all' | 
 /** 这一步有哪些坊：让开后来盖的宫殿；大街两边各退一点，中轴大街才显得宽。 */
 export function wards(city: City, step: number): Cell[] {
   const line = city.axis && isLive(city.axis, step) ? city.axis.points : undefined; const axis = line && line[0][0] === line[1][0] ? line[0][0] : undefined;
+  // 有坊墙的城，坊要退到大街边线外头，不然街边的沟和行道树会埋进墙里。
+  const edge = openStreets(city, step) ? 0 : avenueHalf(city) * SHRINK + 10; const cut = (gap: number) => Math.max(30, edge - gap);
   const south = Math.max(0, ...city.zones.filter((zone) => zone.kind === 'court' && zone.rect).map((zone) => zone.rect![1] + zone.rect![3]));
   const zones = city.zones.filter((zone) => isLive(zone, step) && zone.rect && zone.kind !== 'temple' && zone.kind !== 'ward');
   // 河、城墙、不方正的宫苑从坊里穿过去的，不砌坊墙。
@@ -221,8 +226,8 @@ export function wards(city: City, step: number): Cell[] {
   return city.grids.filter((grid) => isLive(grid, step)).flatMap((grid) => gridCells(grid).flatMap((cell): Cell[] => {
     let { x, y, w, h } = cell;
     if (axis !== undefined && y + h > line![0][1] && y < line![1][1]) {
-      if (x + w < axis && axis - x - w < 120) w -= 30;
-      if (x > axis && x - axis < 120) { x += 30; w -= 30; }
+      if (x + w < axis && axis - x - w < 120) w -= cut(axis - x - w);
+      if (x > axis && x - axis < 120) { const back = cut(x - axis); x += back; w -= back; }
     }
     for (const zone of zones) {
       const [zx, zy, zw, zh] = zone.rect!; const [ow, oh] = [Math.min(x + w, zx + zw) - Math.max(x, zx), Math.min(y + h, zy + zh) - Math.max(y, zy)];
@@ -239,7 +244,7 @@ export function wards(city: City, step: number): Cell[] {
 const WALLED = new Set<CityZone['kind']>(['palace', 'court', 'market', 'temple', 'garden']);
 /** 哪些地方有围墙：塔台、宫里套着的小殿没有；街巷敞开的城，市场也不围。 */
 function hasWall(city: City, zone: CityZone, step: number) {
-  if (!WALLED.has(zone.kind) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
+  if (!WALLED.has(zone.kind) || city.walk?.marks?.some((mark) => mark.walled && mark.zone === zone.name && isLive(mark, step)) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
   const ring = zoneRing(zone); const f = frameOf(ring); if (Math.min(f.w, f.d) < 112) return false;
   return !city.zones.some((other) => other !== zone && other.back && other.kind === 'palace' && isLive(other, step) && inRing(zoneRing(other), f.x, f.z));
 }
@@ -260,7 +265,7 @@ export function wallRuns(city: City, step: number): Run[] {
     const own0 = frameOf(ring); // 不大的宫院、衙署用矮墙和小门，盖不下宫城那样的大门楼
     const kind: Run['kind'] = (zone.kind === 'palace' || zone.kind === 'court') && Math.min(own0.w, own0.d) > 42 ? 'palace' : zone.kind === 'market' ? 'market' : 'fence';
     const own = ringRuns(straighten(ring, true), kind);
-    const kept = own.filter((run) => !along(run, 7, 9));
+    const fence = zone.fence?.map(toWalk); const kept = own.filter((run) => !along(run, 7, 9) && (!fence || lineGap(fence, (run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2) < 5));
     runs.push(...kept);
     const around = [...own].map((run) => ({ run, mid: [(run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2] as Point }));
     const side = (score: (mid: Point) => number) => around.reduce((best, item) => (score(item.mid) > score(best.mid) ? item : best)).mid;

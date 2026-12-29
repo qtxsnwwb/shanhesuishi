@@ -1,6 +1,6 @@
 // 塔能一层层走上去：从台基脚下出发，只用走的，每一层都到得了；上面几层窄得放不下楼梯的到那里为止。
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CITIES } from '../../src/lib/timeline/cities';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CAPITAL_CITIES } from '../../src/lib/timeline/cities';
 import { STEP } from '../../src/lib/timeline/walk-space';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
 
@@ -8,6 +8,9 @@ beforeAll(() => {
   const pen: unknown = new Proxy({}, { get: (_, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }), createElementNS: () => ({}) });
 });
+
+// 一条接一条算得太久不歇，测试工具在慢机器上会报「超时」。
+afterEach(async () => { await new Promise((done) => { setTimeout(done, 5); }); });
 
 /** 从塔脚下走，走得到的地方里脚最高多高；掉到楼下不算错，只看上得去。 */
 const highest = (world: WalkWorld, tower: WalkWorld['towers'][number]) => {
@@ -22,7 +25,7 @@ const highest = (world: WalkWorld, tower: WalkWorld['towers'][number]) => {
   return { best, reached: reached.size };
 };
 
-describe.each(CITIES.map((city) => [city.name, city] as const))('%s的塔', (_, city) => {
+describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的塔', (_, city) => {
   it('每一层都走得上去', () => {
     const done = new Set<string>();
     city.steps.forEach((_step, step) => {
