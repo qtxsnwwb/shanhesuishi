@@ -1,9 +1,9 @@
 /** 去一处名胜，站在哪儿看得最清楚：塔要退到能看见刹顶，殿要让开挡眼的墙，市场要站在街口、两边都是铺子。 */
 import type { Point } from './city-model';
-import { inRing } from './walk-space';
+import { inRing, lineGap, type Block } from './walk-space';
 import type { WalkWorld } from './walk-world';
 
-type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet' | 'crowns'>;
+type Look = Pick<WalkWorld, 'blocks' | 'height' | 'wet' | 'crowns'> & { runs?: WalkWorld['runs'] };
 const EYE = 1.6;
 /** 从一处看另一处的某个高度，中间有没有东西挡着；离目标 skip 米以内算到了。 */
 const sees = (world: Look, [x0, z0]: Point, [x1, z1]: Point, top: number, skip: number) => {
@@ -25,6 +25,24 @@ export function vantage(world: Look, base: Point, at: Point, { high, skip, near 
   return best;
 }
 
+/** 正对着大殿往后退，退到离它 want 米，屋顶才看得全；身后得留出镜头的地方，退不动就停。 */
+export function backOff(world: Look, stand: Point, at: Point, want: number, ok: (x: number, z: number) => boolean): Point {
+  const now = Math.hypot(stand[0] - at[0], stand[1] - at[1]); if (now < 1) return stand; const [ux, uz] = [(stand[0] - at[0]) / now, (stand[1] - at[1]) / now]; let best = stand;
+  for (let d = now + 1; d <= want; d += 1) { const spot = (more: number): Point => [at[0] + ux * (d + more), at[1] + uz * (d + more)]; if (![0, 3, 6].every((more) => { const p = spot(more); return world.blocks.free(...p, .9) && !world.wet(...p); }) || !ok(...spot(0)) || Math.abs(world.height(...spot(0)) - world.height(...stand)) > 1.5) break; best = spot(0); }
+  return best;
+}
+
+/** 一片宫院里最大的一座房子在哪、多高、有多大（半径）：正中是空地的，人就看它。没有像样的返回空。 */
+export function grandest(world: Look, [x, z]: Point, inside: (x: number, z: number) => boolean): { at: Point; high: number; half: number; front: Point } | null {
+  let best: { at: Point; high: number; half: number; front: Point } | null = null; let top = 0; const walls = (world.runs ?? []).filter((run) => Math.min(Math.hypot(run.a[0] - x, run.a[1] - z), Math.hypot(run.b[0] - x, run.b[1] - z)) < 220); // 贴着墙的是城门楼、角楼，不算殿
+  for (const one of world.blocks.all()) {
+    const d = Math.hypot(one.x - x, one.z - z); if (d > 60 || one.crowd || one.low > 3 || one.top < 4 || Math.min(one.hw, one.hd) < 1.8 || Math.max(one.hw, one.hd) > Math.min(one.hw, one.hd) * 6 || !inside(one.x, one.z) || walls.some((run) => lineGap([run.a, run.b], one.x, one.z) < 8)) continue;
+    const now = (one.hw * one.hd * Math.min(14, one.top)) / (1 + d / 45); if (now <= top) continue; top = now; const wide = one.hw >= one.hd; const [s, c] = wide ? [one.sin, one.cos] : [one.cos, -one.sin]; const out = Math.min(one.hw, one.hd) + Math.max(14, one.top * 1.6); const side = c >= 0 ? 1 : -1; /* 正面朝南的那一边 */
+    best = { at: [one.x, one.z], high: one.top, half: Math.min(one.hw, one.hd), front: [one.x + s * side * out, one.z + c * side * out] };
+  }
+  return best;
+}
+
 /** 坊里、市里没有一座说得上名字的大屋：挑一处街口，前面看得远，两边铺面、人家最多。 */
 export function streetView(world: Look & Pick<WalkWorld, 'fronts'>, ring: Point[], base: Point): { stand: Point; face: Point } | null {
   const xs = ring.map(([x]) => x); const zs = ring.map(([, z]) => z); const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; const fronts = world.fronts.filter(([x, z]) => x > x0 - 4 && x < x1 + 4 && z > z0 - 4 && z < z1 + 4);
@@ -40,4 +58,10 @@ export function streetView(world: Look & Pick<WalkWorld, 'fronts'>, ring: Point[
     }
   }
   return best;
+}
+
+/** 小殿能进屋，是空心的，上面那种找法认不出来：按殿自己登记的台基找院里最大的一座，人站到它的正面。 */
+export function mainHall(world: Look, inside: (x: number, z: number) => boolean): ReturnType<typeof grandest> {
+  let best: Block | null = null; for (const one of world.blocks.all()) if (one.hall && one.low < .3 && one.hw > 4 && inside(one.x, one.z) && (!best || one.hw * one.hd > best.hw * best.hd)) best = one; if (!best) return null;
+  const { x, z, sin, cos, hd, hall } = best; const out = hd + Math.max(14, hall! * 1.6); return { at: [x, z], high: hall!, half: hd, front: [x + sin * out, z + cos * out] };
 }

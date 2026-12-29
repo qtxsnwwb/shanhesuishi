@@ -2,7 +2,7 @@
 粗细按「分叉以后细枝的截面加起来等于粗枝」算，所以分叉和粗细都像真的。小枝头挂叶片（tree_leaves.py 拍的那些）。
 普通 Python 就能跑，只要 numpy：python scripts/walk/tree_shapes.py [只做哪几样] → public/walk/trees/shapes.bin
 每样写两份：细的，和「~mid」省面的；远处的贴片由网页进城时拿细的现拍。
-叶片的 color：深浅、多能飘、随机数。树皮的 color：染色乘暗部，第四位 0 是松柏的皮，1 是阔叶树的皮。坐标 z 朝上算，写出去时转成 y 朝上。"""
+叶片的 color：深浅、多能飘、随机数。树皮的 color：染色乘暗部，第四位 0 是松柏的皮，1 是阔叶树的皮，.75 是青桐那种光滑的皮。坐标 z 朝上算，写出去时转成 y 朝上。"""
 import gzip
 import json
 import math
@@ -23,11 +23,11 @@ def unit(v):
 
 
 # 叶片贴图上每一格：左、下、右、上（贴图坐标，下边是 0），宽几米、高几米。和 tree_pack.py 的拼法一致。
-W, H = 3072, 2048
+W, H = 3072, 2560
 def cell(col, row, w=512, h=512, x0=0):
     return (x0 + col * w + 3) / W, 1 - ((row + 1) * h - 1) / H, (x0 + (col + 1) * w - 3) / W, 1 - (row * h + 3) / H
 CELLS = {}
-for i, (name, size) in enumerate((('huai1', .62), ('huai2', .62), ('yu1', .50), ('yu2', .50), ('xing1', .52), ('xing2', .52), ('guo1', .52), ('guo2', .60), ('song1', .44), ('song2', .44), ('bai1', .42), ('bai2', .42), ('zhu1', .58), ('zhu2', .58), ('guan1', .42), ('guan2', .42))):
+for i, (name, size) in enumerate((('huai1', .62), ('huai2', .62), ('yu1', .50), ('yu2', .50), ('xing1', .52), ('xing2', .52), ('guo1', .52), ('guo2', .60), ('song1', .44), ('song2', .44), ('bai1', .42), ('bai2', .42), ('zhu1', .58), ('zhu2', .58), ('guan1', .42), ('guan2', .42), ('wu1', .95), ('wu2', .95))):
     CELLS[name] = (*cell(i % 4, i // 4), size, size)
 for i in range(3):
     CELLS[f'liu{i + 1}'] = (*cell(i, 0, 170, 2048, 2048), .285, 3.4)
@@ -39,7 +39,7 @@ CELLS['wei'] = (*cell(0, 1, 512, 1024, 2560), 1.2, 2.4)
 class Tree:
     def __init__(self, name, seed, pine=False):
         self.name, self.r, self.pine = name, np.random.default_rng(seed), pine
-        self.bark, self.cards, self.heart, self.reach = [], [], A(0, 0, 4), A(3, 3, 3)
+        self.bark, self.cards, self.heart, self.reach = [], [], A(0, 0, 4), A(3, 3, 3); self.skin = 0. if pine else 1.
 
     # ---------- 枝干 ----------
     def grow(self, trunk, light, step=.24, see=1.9, kill=.50, lift=.10, times=140, droop=0.):
@@ -124,7 +124,7 @@ class Tree:
             for j in range(n + 1):
                 a = j / n * TAU; d = s * math.cos(a) + o * math.sin(a); k = 1 + bump * (math.sin(a * 2 + ph[0] + run) + .7 * math.sin(a * 3 + ph[1] - run * 1.7)) + low * (.25 + .75 * max(0, math.cos(a * 2.5 + ph[2])) ** 1.4)
                 V.append(pts[i] + d * rad[i] * k); N.append(d); U.append((off + j / n * wrap, run)); z = pts[i][2]
-                C.append((*(np.asarray(col(z) if callable(col) else col) * (.62 + .38 * min(1, max(0, z) / .5)) * self.dim(pts[i])), 0. if self.pine else 1.))
+                C.append((*(np.asarray(col(z) if callable(col) else col) * (.62 + .38 * min(1, max(0, z) / .5)) * self.dim(pts[i])), self.skin))
         for i in range(len(pts) - 1):
             for j in range(n):
                 a, b = i * (n + 1) + j, (i + 1) * (n + 1) + j; F += [(a, a + 1, b + 1), (a, b + 1, b)]
@@ -229,6 +229,17 @@ def broad(name, seed, high, wide, fork, lobes, base, names, col, count=820, size
     P, up, first = t.grow(trunk, inside(r, dots, blobs), step, wide * .75, .42, lift); R, kids = t.radii(up, .0055, base); t.size_up(P[first:]); t.limbs(P, up, R, kids, col); leafy(t, P, up, R, kids, names, size, count, thinner, hang=hang, deep=deep); return t, (P, up, R, kids, col)
 
 
+def wutong(name, seed, high, wide, bare, leaders=1, count=640):
+    """梧桐（青桐）：主干笔直、皮青绿光滑，枝一轮一轮地分，叶大，一层层摊开，层间漏天光。leaders 大于一是矮些、分成几股往上的那种。"""
+    t = Tree(name, seed); t.skin = .75; r = t.r; tilt = r.normal(0, .05, 2); line = lambda z: A(tilt[0] * z * .3 + .04 * math.sin(z * .9), tilt[1] * z * .3 + .04 * math.sin(z * .7 + 1), z); blobs = []; tiers = 5 if leaders == 1 else 4
+    for i in range(tiers):  # 一轮四五枝
+        k = i / (tiers - 1); z = bare + .5 + (high - bare - 1.3) * k; n = 5 if i < tiers - 1 else 3; d = wide * (.78 - .50 * k ** 1.5) * (.86 if i == 0 and leaders == 1 else 1)
+        for j in range(n):
+            a = j / n * TAU + i * .7 + r.uniform(-.25, .25); e = d * r.uniform(.80, 1.12); q = wide * r.uniform(.32, .42); blobs.append((line(z) * (1, 1, 0) + A(math.cos(a) * e, math.sin(a) * e, z + .28 * e + r.uniform(-.15, .15)), A(q, q, q * .62)))
+    blobs.append((line(high - .6), A(wide * .34, wide * .34, .5))); trunk = [A(0, 0, -.12)] + [line(z) for z in ((.6, high * .22, high * .42, high * .62, high * .80) if leaders == 1 else (.6, bare * .55, bare))]; col = lambda z: A(.60, .64, .40) + A(-.10, .02, -.08) * min(1, max(0, z) / high)
+    P, up, first = t.grow(trunk, inside(r, 620, blobs), .26, wide * .8, .50, .20); R, kids = t.radii(up, .0085, .185 if leaders == 1 else .20, 2.3); t.size_up(P[first:]); t.limbs(P, up, R, kids, col, flare=.32, bump=.018); leafy(t, P, up, R, kids, ('wu1', 'wu2'), 1.0, count, .020, .75, .02, .05, (.10, .42), 1.0, .42); return t, (P, up, R, kids, col)
+
+
 def willow(name, seed, high=7.4, wide=3.3, lean=(.2, .1), water=False):
     """柳：干粗、有些歪，枝往上再往外弯，长条直垂。water 是斜在水边的那种，靠水一侧的条子垂过岸沿。"""
     t = Tree(name, seed); r = t.r; fork = 2.3; off = A(*lean); top = A(off[0], off[1], fork); blobs = []
@@ -324,6 +335,7 @@ KINDS = {
     'huai1': lambda n: broad(n, 3, 7.7, 4.0, 2.1, 11, .25, HUAI, GREY, 900, 1.16), 'huai2': lambda n: broad(n, 14, 7.1, 4.2, 1.9, 10, .27, HUAI, DUSK, 900, 1.16, lean=.28), 'huai3': lambda n: broad(n, 27, 8.6, 3.7, 2.4, 12, .25, HUAI, GREY, 900, 1.16, squash=.9),
     'yu1': lambda n: broad(n, 5, 8.3, 3.5, 2.1, 11, .245, YU, DUSK, 940, 1.15, .95, .3, lift=.28, hang=.22), 'yu2': lambda n: broad(n, 18, 7.6, 3.8, 1.9, 10, .25, YU, GREY, 940, 1.15, .85, .2, .35, .22, .22), 'yu3': lambda n: broad(n, 33, 9.0, 3.3, 2.4, 12, .25, YU, DUSK, 940, 1.15, 1.05, .3, .2, .3, .2),
     'xing1': lambda n: broad(n, 7, 9.6, 2.5, 2.0, 14, .24, XING, PALE, 900, 1.05, 1.0, 0, .08, .30, .05), 'xing2': lambda n: broad(n, 21, 8.6, 2.8, 1.8, 12, .25, XING, PALE, 900, 1.05, .9, 0, .12, .28, .05), 'xing3': lambda n: broad(n, 40, 10.4, 2.6, 2.3, 15, .26, XING, PALE, 900, 1.05, 1.0, 0, .1, .30, .05),
+    'wu1': lambda n: wutong(n, 9, 10.6, 2.9, 3.3), 'wu2': lambda n: wutong(n, 26, 8.4, 3.5, 2.5, 3, 660),
     'liu1': lambda n: willow(n, 5), 'liu2': lambda n: willow(n, 23, 6.8, 3.1, (-.45, .25)), 'liu3': lambda n: willow(n, 37, 7.1, 3.5, (1.05, .10), True),
     'song1': lambda n: pine(n, 7), 'song2': lambda n: pine(n, 29, 7.2, 3.3, .9), 'song3': lambda n: pine(n, 41, 9.2, 2.6, .2),
     'bai1': lambda n: cypress(n, 8), 'bai2': lambda n: cypress(n, 19, 8.0, 1.9, 2.0, .8), 'bai3': lambda n: cypress(n, 31, 9.4, 1.6, 1.6, .5),
@@ -336,7 +348,7 @@ KINDS = {
 
 def middle(name, t, grown):
     """省面的那份：粗枝重做一遍（边少、节少、细枝不要），叶片少而大。"""
-    far = Tree(name, 1, t.pine); far.heart, far.reach, far.cards = t.heart, t.reach, t.cards
+    far = Tree(name, 1, t.pine); far.heart, far.reach, far.cards, far.skin = t.heart, t.reach, t.cards, t.skin
     if grown:
         P, up, R, kids, col = grown; far.limbs(P, up, R, kids, col, .020 if R[0] > .2 else .012, (6, 4, 3, 3, 3), .5, 0, .09)
     elif hasattr(t, 'poles'):
@@ -344,7 +356,7 @@ def middle(name, t, grown):
             far.tube(pts[[0, 3, 6]], [.034, .024, .008], 3, col)
     else:
         far.bark = t.bark if name.startswith('guan') else t.bark[:6]
-    kind = name[:-1]; thin = {'liu': (.74, .98), 'song': (.46, 1.42), 'bai': (.56, 1.24), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38)}.get(kind, (.50, 1.34))
+    kind = name[:-1]; thin = {'liu': (.74, .98), 'song': (.46, 1.42), 'bai': (.56, 1.24), 'zhu': (.42, 1.45), 'guan': (.40, 1.5), 'guo': (.42, 1.5), 'sang': (.5, 1.38), 'wu': (.55, 1.28)}.get(kind, (.50, 1.34))
     return far.pack(thin)
 
 

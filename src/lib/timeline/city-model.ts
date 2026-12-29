@@ -13,6 +13,8 @@ export type CityZone = Span & {
   /** 不是方的就写顶点；smooth 表示顶点连成圆滑的边（水面）。 */
   poly?: Point[];
   smooth?: boolean;
+  /** 水面的岸线画全了，伸到图边外头也照画，不往天边接。 */
+  whole?: true;
   /** 名字写在哪；不写就在正中。 */
   label?: Point;
   build?: CityBuild;
@@ -26,6 +28,12 @@ export type CityZone = Span & {
   quiet?: boolean;
   /** 走进城里时，围墙只有这几面（沿这条线的才砌），别的面敞开。临湖的园子用。 */
   fence?: Point[];
+  /** 走进城里时，这一处的矮院墙用什么砌，不写就照全城的。王府是灰砖墙，不能像宫里那样刷红、盖黄瓦。 */
+  wall?: 'brick';
+  /** 庙里的瓦：green 是灰瓦绿边，不写照皇家的黄瓦。 */
+  roof?: 'green';
+  /** 走进城里时，水边不自动栽一圈树。园子里的小池用，树自己一棵棵摆。 */
+  bare?: boolean;
   /** 塔和高楼的样子，走进城里时用：几层、几边、什么料。 */
   tower?: { floors: number; sides?: number; /** 塔身多宽（米），不写按地盘算。 */ side?: number; look: 'brick' | 'wood' | 'glazed' | 'dagoba' | 'mingtang'; /** 塔身用什么：黄砖、佛像砖、白墙，不写按 look 来。 */ skin?: 'tawny' | 'buddha' | 'white'; /** 每层每面几间，写几层算几层，后面的照最后一个。 */ bays?: number[]; /** 木塔每面几个门，默认一个。 */ doors?: number; /** 塔刹拉四条铁链到顶层檐角。 */ chains?: boolean; /** 底层外面有一圈副阶（回廊）。 */ skirt?: boolean };
   /** 山：立体模型里堆多高（示意，1 约等于一座城墙的一半多一点），不写按大小算。 */
@@ -33,7 +41,7 @@ export type CityZone = Span & {
 };
 /** 整齐的坊：列、行各给起点和宽度，skip 写「列,行」表示那一格不是坊。 */
 export type CityGrid = Span & { name: string; text: string; cols: Point[]; rows: Point[]; skip?: string[]; rough?: boolean };
-export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
+export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 走进城里时：只有这一圈外面包砖。 */ brick?: boolean; /** 只在平面图上画，走进城里时不砌（那里是一堆残土，见 walk.stumps）。 */ flat?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
 export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' | 'w' };
 /** 穿城的河渠。 */
 export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
@@ -95,7 +103,8 @@ export type City = {
     /** 大街：半宽（缩小后的米），种不种树、挖不挖沟、铺不铺砖石。 */
     avenue?: { half?: number; trees?: boolean; ditch?: boolean; paved?: boolean };
     /** 宫禁里的地方：不走大车，不压车辙，门洞不踩成土路，门口不挑灯笼。rect 和地块一样写。 */
-    clean?: Array<Span & { rect: [number, number, number, number] }>;
+    /** 另外几条走车马的街，half 是半宽几米（街景里的）。 */ carts?: Array<Span & { line: Point[]; half: number }>;
+    clean?: Array<Span & { rect: [number, number, number, number]; /** 整块铺砖。 */ pave?: true }>;
     /** 大街两边一间挨一间的铺面：竖街写街心 x，横街写街心 y，span 是从哪到哪一段（见 walk-qianmen.ts）。 */
     rows?: Array<Span & { x?: number; y?: number; span: [number, number]; /** 只排一边：1 是西边、北边，-1 是东边、南边。 */ side?: 1 | -1; /** 铺面离街心几米（街景米）。 */ edge?: number; /** 门前支摊子的占几成。 */ stalls?: number; /** 不盖铺子，只沿墙根摆摊。 */ bare?: true }>;
     /** 从哪一步起院子里、街边的树多起来（清代内城）。 */
@@ -104,6 +113,10 @@ export type City = {
     dress?: Dress | Dress[];
     /** 有名字的桥，保证在这里架一座。 */
     bridges?: Array<Span & { name: string; at: Point; text: string; /** 石梁石柱的低平桥，不写就照各城通行的样子架。 */ beam?: true }>;
+    /** 这条河上没名字的桥都是浮桥：用哪件地标零件、中间拱多高（见 walk-marks.ts）。 */
+    floats?: Array<Span & { river: string; part: string; rise: number }>;
+    /** 高台塌剩的土堆：at 是正中（图上的坐标），size 是东西、南北多宽，high 多高，都按街上的米数。 */
+    stumps?: Array<Span & { at: Point; size: [number, number]; high: number }>;
     /** 平面图上没标的宫门。 */
     gates?: Array<Span & { name: string; at: Point; passes?: number; text: string }>;
     notes: Record<string, string>;
@@ -111,8 +124,10 @@ export type City = {
     marks?: Mark[];
     /** 能登的山：山门、登山路、山顶（见 walk-hill.ts）。 */
     climbs?: Climb[];
+    /** 什么季节的样子，不写是春天；写一个就每一步都是，写一串就一步一个（null 是春天）。现在只管柳条的颜色。 */
+    season?: 'summer' | Array<'summer' | null>;
     /** 点名胜落在哪、朝哪看：自动挑的地方看不全时写死在这里。坐标是地图上的米。 */
-    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number }>;
+    views?: Array<Span & { name: string; at: Point; face: Point; /** 进去时往上抬头几度，不写就按高矮自己算。 */ tip?: number; /** 站在台子上：台面有多高（街景里的米）。 */ up?: number; /** 往前多少米以内不种树，不写是 13（街景里的米）。 */ clear?: number; /** 看过图定下来的：就站这儿，改规则也不跟着挪。 */ still?: boolean }>;
     /** 城墙没有垛口，城门没人把守（《清明上河图》里那样）。 */
     unguarded?: true;
     /** 每一步夜里的规矩，见 walk-sky.ts 的 NIGHTS。 */
@@ -217,3 +232,6 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   if (/[“”]/.test(JSON.stringify(city))) bad.push('引号用「」');
   return bad;
 }
+
+/** 这一步是不是夏天。 */
+export const isSummer = (city: City, step: number) => { const season = city.walk?.season; return (Array.isArray(season) ? season[step] : season) === 'summer'; };

@@ -47,15 +47,19 @@ const JOINED: Record<string, Omit<Capital, 'parts'> & { parts: Array<[name: stri
   },
 };
 const joinedIn = (city: City) => Object.values(JOINED).find(({ parts }) => parts.some(([name]) => name === city.name));
+/** 城外的园子归在哪座都城名下。 */
+const WITHIN: Record<string, string> = { 圆明园: '北京' };
 /** 每一页一座：七座都城，加上圆明园。 */
 export const SITES: Capital[] = CITIES.flatMap((city): Capital[] => {
   const joined = joinedIn(city);
-  if (!joined) return [{ name: city.name, title: city.title, lead: city.lead, show: { part: 0, step: city.walk!.show }, parts: [{ city, tag: '' }] }];
+  if (!joined) return [{ name: city.name, title: city.title, lead: city.lead, show: { part: 0, step: city.walk!.show }, parts: [{ city, tag: '' }], within: WITHIN[city.name] }];
   return joined.parts[0][0] === city.name ? [{ ...joined, parts: joined.parts.map(([name, tag]) => ({ city: cityOf(name), tag })) }] : [];
 });
 
 /** 按真实大小做的园子（圆明园）不是都城：没有城墙、街坊，不参加比大小。 */
 export const CAPITALS = SITES.filter(({ parts }) => !parts[0].city.walk?.real);
+/** 归在这座都城名下的园子。 */
+export const gardensOf = (name: string) => SITES.filter(({ within }) => within === name);
 /** 都城的各处城址，一处一份。 */
 export const CAPITAL_CITIES = CITIES.filter((city) => !city.walk?.real);
 

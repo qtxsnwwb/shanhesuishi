@@ -3,6 +3,8 @@
 一座地标是一个函数 fn(S)，用 S.put / hall / base 这些往里添，挡路和能踩的用 S.block。"""
 from contextlib import contextmanager
 
+import overlap
+
 from buildings_lib import *  # noqa: F401,F403
 from buildings_timber import bracket, column, footing, window, doorframe  # noqa: F401
 from buildings_roof import ending, hipbeast, hipline, ridge, runner  # noqa: F401
@@ -35,7 +37,30 @@ def cluster(era):
     return p
 
 
+_maker = {}
+
+
+def _recipe(code, scope):
+    """这段做法用到的指令、数和别的函数，两处写得一模一样就算同一件。"""
+    deep = tuple(_recipe(c, scope) if hasattr(c, 'co_code') else repr(c) for c in code.co_consts)
+    return code.co_code, deep, tuple((n, id(scope[n])) if n in scope else n for n in code.co_names)
+
+
+def same_maker(key, fn):
+    """同一个名字只许做同一件：游廊柱曾和正殿柱重名，一个按根算、一个按米算，粗了四倍多。重名就停下。"""
+    if isinstance(key, tuple) and key[0] == 'dou' or not hasattr(fn, '__code__'):
+        return  # 斗拱是有意先放一件省面的顶上
+    plain = lambda v: repr(round(v, 2)) if isinstance(v, float) else repr(v) if isinstance(v, (int, float, str, bool, tuple, type(None))) else type(v).__name__
+    held = tuple(plain(c.cell_contents) for c in fn.__closure__ or ())
+    now = (_recipe(fn.__code__, fn.__globals__), held, repr(fn.__defaults__))
+    where = f'{fn.__code__.co_filename}:{fn.__code__.co_firstlineno}'
+    old = _maker.setdefault(key, (now, where))
+    if old[0] != now:
+        raise ValueError(f'零件重名：{key!r} 在 {old[1]} 和 {where} 做的不是同一件，换个名字')
+
+
 def once(key, fn):
+    same_maker(key, fn)
     if key not in _cache:
         _cache[key] = fn()
     return _cache[key]
@@ -355,11 +380,16 @@ def skirt(S, w, d, inn, h, tile='tile', color=None, trim='ridge', tcolor=None, o
 UV = {'window': 0, 'door': 1, 'open': 2, 'plain': 3}
 
 
+def leaves(kind, era):
+    """贴在墙前面的窗、门框，直墙和圆墙共用一份。"""
+    return once((kind, era), lambda: window(era, True, True) if kind == 'window' else doorframe(era, True))
+
+
 def walls(S, w, d, h, nx, nz, front='wdw', back='w', side='p', columns=True, frames=True, r=1., lintels=True):
     """四面墙：nx、nz 是几间。front 写成一串：中间一间 d 门、其余 w 窗；字母 w d p o。"""
     kinds = {'w': 'window', 'd': 'door', 'p': 'plain', 'o': 'open'}
     skin, frame = Part(), Part()
-    F = {k: once((k, S.era), lambda k=k: window(S.era, True, True) if k == 'window' else doorframe(S.era, True)) for k in ('window', 'door')}
+    F = {k: leaves(k, S.era) for k in ('window', 'door')}
     for q, (long, off, n, code) in enumerate(((w, d / 2, nx, front), (d, w / 2, nz, side), (w, d / 2, nx, back), (d, w / 2, nz, side))):
         p = Part()
         for i in range(n):
@@ -603,7 +633,7 @@ def ring_walls(S, r, n, h, code='w', doors=(0,), r_col=.9, y=0., cols=0.):
     """n 边的一圈墙。r 是角到中心。0 号边朝南。"""
     half, off = r * math.sin(math.pi / n), r * math.cos(math.pi / n)
     skin, frame = Part(), Part()
-    W = once(('window', S.era), lambda: window(S.era, True, True))
+    W = leaves('window', S.era)
     kinds = {'w': 'window', 'd': 'door', 'p': 'plain'}
     for i in range(n):
         kind = 'door' if i in doors else kinds[code]
@@ -965,8 +995,26 @@ def tidy(part):
     return p
 
 
+# 齐平叠着时谁露在外面：木头压着墙，瓦、斗栱压着木头，石头压着砖
+FRONT = {'dou': 3, 'tile': 3, 'ridge': 3, 'dark': 2, 'wood': 2, 'timber': 2, 'stone': 1}
+
+
+def uncover(S, name):
+    """出网格以前，把同平面叠在一起的面裁掉（见 overlap.py），网页上才不会抢着显示、一闪一闪。"""
+    fine = lambda key: 125 if key[0] in ('pot', 'lime', 'stone', 'gold', 'white', 'brick') else 64
+    new, gone = overlap.cover({k: p for k, p in S.bag.items() if p.f}, fine, rank=lambda key: FRONT.get(key[0], 0))
+    for key, list_ in new.items():
+        p = Part()
+        for q, uv in list_:
+            p.face(q, uv)
+        S.bag[key] = p
+    if gone > .02:
+        say(name, f'裁掉叠着的面 {gone:.2f} 平方米')
+
+
 def finish(S, name):
     """一座地标的各种料子 → 网格属性。同一种料子里不同颜色的写进顶点颜色。"""
+    uncover(S, name)
     groups, shows = {}, []
     for (paint, color), part in S.bag.items():
         if not part.f:
@@ -1064,3 +1112,8 @@ class Marks:
         folder = OUT / 'marks'
         folder.mkdir(parents=True, exist_ok=True)
         write(folder / f'{self.file}.bin', self.parts, {'title': self.title, 'solid': self.solid, 'lamps': self.lamps, **getattr(self, 'more', {})})
+        # 贴在同一平面上的面错开，免得一闪一闪。要用 shapely，Blender 自带的 Python 里没有，叫外面的来做
+        import os
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON')} | {'PYTHONIOENCODING': 'utf-8'}
+        subprocess.run(['python', str(Path(__file__).with_name('unflicker.py')), str(folder / f'{self.file}.bin')], check=True, env=env)
