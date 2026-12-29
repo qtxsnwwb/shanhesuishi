@@ -26,6 +26,10 @@ export const joinKits = (kits: Kit[]): Kit | null => (kits.map(unfold).length < 
 const askPaints = (kit: Kit | null) => { if (kit && typeof document !== 'undefined') new Set(Object.keys(kit.parts).map((name) => name.split('|')[1])).forEach((paint) => { if (isOwn(paint)) ownPaint(paint, true); }); return kit; };
 export const loadMarks = async (city: City, step?: number) => askPaints(joinKits((await Promise.all(marksFiles(city, step).map(loadKit))).filter((kit): kit is Kit => Boolean(kit))));
 export const useMarks = (kit: Kit | null) => { shelf.now = kit; };
+/** 再添一份（四十景里走近了才下载的）：同名的用新的，匾上的字也用新的那张。原来一份都没有就不添。 */
+export const addMarks = (kit: Kit) => { if (!shelf.now) return; const names = kit.extra.names ?? shelf.now.extra.names; const all = joinKits([shelf.now, kit])!; shelf.now = { ...all, extra: { ...all.extra, ...(names ? { names } : {}) } }; };
+/** 临时换成这一份来立东西，立完换回去。 */
+export const withMarks = (kit: Kit, work: () => void) => { const was = shelf.now; shelf.now = unfold(kit); try { work(); } finally { shelf.now = was; } };
 
 /** 一件零件的各种料子，没有这件就是空的。 */
 const NONE: Array<{ paint: Paint; shape: THREE.BufferGeometry }> = []; /** 一份零件库只翻一遍，按名字分好堆：一座城要问上千次。 */ const sorted = new WeakMap<Kit['parts'], Map<string, typeof NONE>>();
