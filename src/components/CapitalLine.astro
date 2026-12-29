@@ -9,7 +9,8 @@ const several = capital.parts.length > 1;
 <nav class:list={['cp-line', { 'is-joined': several }]} aria-label="年代" style={`--n:${capital.parts.map(({ city }) => `${city.steps.length}fr`).join(' auto ')}`}>
   {capital.parts.map(({ city, tag }, part) => (
     <>
-      {part > 0 && <p class="cp-moved"><b>迁到新址</b><span>往{capital.move!.way}约 {capital.move!.far} 公里</span></p>}
+      {part > 0 && !capital.move && <p class="cp-moved"><b>另一片</b><span>同在{capital.name}</span></p>}
+      {part > 0 && capital.move && <p class="cp-moved"><b>迁到新址</b><span>往{capital.move.way}约 {capital.move.far} 公里</span></p>}
       <div class="cp-seg" data-seg={part}>
         {several && <button type="button" class="cp-seg-name" data-go={stepsBefore(capital, part)}><b>{tag}</b><span>{partSpan(city)}</span></button>}
         <ol>

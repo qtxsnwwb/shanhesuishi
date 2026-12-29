@@ -353,9 +353,9 @@ const enterWord = real ? '走进园里' : '走进城里';
         const { openCityWalk } = await import('../../lib/timeline/city-walk');
         const other = scene === 'hongqiao' ? await import('../../lib/timeline/walk-hongqiao') : null; const manor = scene === 'gongwangfu' || city.name === '北京' ? await import('../../lib/timeline/walk-gongwangfu') : null;
         const yard = !scene && city.walk?.real ? await import('../../lib/timeline/walk-ymy') : null;
-        const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : scene && manor ? { name: manor.GONGWANGFU.name, parts: [{ city: manor.GONGWANGFU, tag: '' }] } : yard ? { ...capital, parts: [{ city: yard.realSize(city), tag: '' }] } : capital;
+        const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : scene && manor ? { name: manor.GONGWANGFU.name, parts: [{ city: manor.GONGWANGFU, tag: '' }] } : yard ? { ...capital, parts: capital.parts.map((one) => ({ ...one, city: yard.realSize(one.city) })) } : capital;
         if (other) arrive.view ??= other.FIRST;
-        if (yard && step > 0) arrive.view ??= yard.YMY_FIRST;
+        if (yard && (step > 0 || yard.isSijing(city))) arrive.view ??= yard.firstView(city);
         if (scene === 'gongwangfu') { arrive.view ??= manor!.GWF_FIRST; if (back) arrive.leave = '回到城里'; }
         // 城里走到恭王府门口，说明牌上有「走进恭王府」；从里头出来，还站在门口。
         else if (manor) arrive.doors = { 恭王府: { text: '走进恭王府', open: () => { void walkIn({}, enter, 'gongwangfu', true); } } };

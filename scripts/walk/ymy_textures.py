@@ -49,7 +49,7 @@ def normal(high, strength):
 def save(name, colour, high, n, q=82):
     Image.fromarray((np.clip(colour, 0, 1) * 255 + .5).astype('u1')).save(OUT / f'{name}_d.webp', quality=q, method=6)
     pack = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, level(high, .5, 99.5)], -1)
-    Image.fromarray((np.clip(pack, 0, 1) * 255 + .5).astype('u1')).save(OUT / f'{name}_n.jpg', quality=80, subsampling=0)
+    Image.fromarray((np.clip(pack, 0, 1) * 255 + .5).astype('u1')).save(OUT / f'{name}_n.jpg', quality=50, subsampling=0, optimize=True, progressive=True)
     print(name, *(f'{(OUT / f).stat().st_size // 1024}K' for f in (f'{name}_d.webp', f'{name}_n.jpg')))
 
 

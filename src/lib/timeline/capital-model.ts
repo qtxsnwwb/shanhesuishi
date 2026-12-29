@@ -35,6 +35,7 @@ export const stepSpan = (time: string): [number, number] => {
 /** 一处城址从哪年到哪年。 */
 export const partSpan = (city: Pick<City, 'steps'>) => {
   const end = stepSpan(city.steps[city.steps.length - 1].time)[1];
+  if (city.steps.length === 1) return city.steps[0].time;
   return `${stepYear(city.steps[0].time)}—${end < 0 ? `前 ${-end}` : end} 年`;
 };
 

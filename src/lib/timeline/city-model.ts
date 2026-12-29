@@ -26,6 +26,8 @@ export type CityZone = Span & {
   keep?: boolean;
   /** 平面图上挤，不写名字，点了照样出说明。 */
   quiet?: boolean;
+  /** 史书上没有名字的（土山、小池）：不挂牌、不进名胜、不报地名，平面图上照画。 */
+  mute?: true;
   /** 走进城里时，围墙只有这几面（沿这条线的才砌），别的面敞开。临湖的园子用。 */
   fence?: Point[];
   /** 走进城里时，这一处的矮院墙用什么砌，不写就照全城的。王府是灰砖墙，不能像宫里那样刷红、盖黄瓦。 */
@@ -46,7 +48,7 @@ export type CityGrid = Span & { name: string; text: string; cols: Point[]; rows:
 export type CityWall = Span & { points: Point[]; closed?: boolean; /** 已经废掉的旧墙，画虚线。 */ old?: boolean; /** 上一步就有，不算新建。 */ keep?: boolean; /** 走进城里时：只有这一圈外面包砖。 */ brick?: boolean; /** 只在平面图上画，走进城里时不砌（那里是一堆残土，见 walk.stumps）。 */ flat?: boolean; /** 内层的墙（宫城、内城），画细一点。 */ inner?: boolean };
 export type CityGate = Span & { name: string; at: Point; side: 'n' | 's' | 'e' | 'w' };
 /** 穿城的河渠。 */
-export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point };
+export type CityRiver = Span & { name: string; text: string; points: Point[]; width: number; label?: Point; /** 两头已经接好，走进城里时不再往外找水口。 */ joined?: true };
 export type CityStep = { time: string; title: string; text: string; event?: string };
 /** at 是真实位置（米），size、high 是缩小后的尺寸（房屋按真人比例，比位置大，挤不下时左右挪开）。 */
 export type PlanHall = Span & { name?: string; text?: string; at: Point; size: [w: number, d: number]; high?: number; tiers?: number; base?: number; /** 能穿过去的门殿。 */ gate?: boolean; /** 长廊、库房：不做斗拱。 */ plain?: boolean; /** 外面再围一圈小院墙，南面开口。 */ yard?: [w: number, d: number]; /** 绕竖轴转多少个直角。 */ quarter?: number };
@@ -79,6 +81,8 @@ export type City = {
   /** 城里的地面：外墙不是一整圈（分几段写）时才要，立体模型用。 */
   grounds?: Array<Span & { points: Point[] }>;
   rivers: CityRiver[];
+  /** 湖和水道连成的整片水面，当中是岛。有它时平面图照着画岸线，rivers 只当点得到的中线。 */
+  waters?: Array<{ ring: Point[]; holes: Point[][] }>;
   gates: CityGate[];
   axis?: Span & { name: string; points: [Point, Point]; label: Point };
   today?: { name: string; label: string; points: Point[]; at: Point };
@@ -197,7 +201,8 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   const last = city.steps.length - 1;
   const [bx, by, bw, bh] = city.box;
   const inside = ([x, y]: Point) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
-  if (city.steps.length < 3 || city.steps.length > 6) bad.push('步数要 3 到 6 步');
+  const garden = Boolean(city.walk?.real); // 按真实大小做的园子：可以只有一步，也没有城墙
+  if ((city.steps.length < 3 && !garden) || city.steps.length > 6) bad.push('步数要 3 到 6 步');
   if (!city.sizes.length || !city.source || !city.note) bad.push('缺尺寸、出处或说明');
   city.places.filter((name) => !places.has(name)).forEach((name) => bad.push(`地点不在站内：${name}`));
   city.steps.forEach((step, i) => {
@@ -215,9 +220,9 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   city.walls.forEach((wall, i) => { if (!wall.points.every(inside)) bad.push(`第 ${i + 1} 段墙超出画面`); });
   city.gates.forEach((gate) => { if (!inside(gate.at)) bad.push(`${gate.name}超出画面`); });
   city.steps.forEach((_, i) => {
-    const names = city.zones.filter((zone) => isLive(zone, i)).map((zone) => zone.name);
+    const names = city.zones.filter((zone) => isLive(zone, i) && !zone.mute).map((zone) => zone.name); // 不写名字的（一座座小土山）不怕重名
     if (new Set(names).size !== names.length) bad.push(`第 ${i + 1} 步有重名的地方`);
-    if (!city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
+    if (!garden && !city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
   });
   if (city.walk) {
     const { steps, notes, gates = [], bridges = [], outer, palace, court, dress, streets } = city.walk;

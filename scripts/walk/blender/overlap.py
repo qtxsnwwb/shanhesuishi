@@ -114,8 +114,8 @@ def cover(parts, grid=lambda key: 125, least=4e-5, rank=lambda key: 0):
     return out, gone
 
 
-def exposed(position, normal, index, light, ray, dark=.27):
-    """露在外面却接近全黑的面有多少平方米。light 是逐点亮度，ray(起点, 方向) 说 1 米内有没有挡住。"""
+def exposed(position, normal, index, light, ray, dark=.27, small=1e-4):
+    """露在外面却接近全黑的面有多少平方米。light 是逐点亮度，小于 small 平方米的碎面不算，ray(起点, 方向) 说 1 米内有没有挡住。"""
     t = np.asarray(index).reshape(-1, 3)
     p = position[t]
     g = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
@@ -123,7 +123,7 @@ def exposed(position, normal, index, light, ray, dark=.27):
     n = normal[t].sum(1)
     n /= np.maximum(1e-9, np.linalg.norm(n, axis=1))[:, None]
     bad, where = 0., []
-    for k in np.where((light[t].mean(1) < dark) & (a > 1e-4))[0]:
+    for k in np.where((light[t].mean(1) < dark) & (a > small))[0]:
         c = p[k].mean(0) + n[k] * .01
         if sum(ray(c, n[k] + d) for d in ((0, 0, 0), (.6, 0, 0), (-.6, 0, 0), (0, .6, 0), (0, 0, .6), (0, 0, -.6))) <= 2:
             bad += a[k]
