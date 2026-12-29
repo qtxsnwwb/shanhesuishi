@@ -1,4 +1,4 @@
-import { beforeAll, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../../src/lib/timeline/cities';
 import { bank, bumps, HALF, makePunts, moorings } from '../../src/lib/timeline/walk-boat';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
@@ -25,8 +25,9 @@ export function rowed(world: WalkWorld, name: string) {
   });
   expect(wrong).toEqual([]); if (picks.length) expect(went / picks.length, `${name} 划得开的船`).toBeGreaterThanOrEqual(.5); punts.dispose();
 }
-/** 城按次序分几份，各用一个文件跑，好同时跑。 */
-export const boatsIn = (share: number, of: number) => it.each(CITIES.filter((_, i) => i % of === share).map((city) => [city.name, city] as const))('%s：停着的船上得去、划得动', async (name, city) => {
-  const show = city.walk?.show ?? 0; const counts: number[] = []; for (const step of city.steps.keys()) { await new Promise((done) => setTimeout(done)); /* 歇一下，不然跑得久了测试程序以为卡死 */ const world = isYmy(city) ? buildYmy(city, step) : buildWorld(city, step); const n = moored(world, `${name} ${step}`).length; if (step === show) rowed(world, `${name} ${step}`); world.dispose(); counts.push(n); }
-  console.log(name, counts.join(' ')); if (isYmy(city)) return; /* 西洋楼只有几方小水池，停不下船 */ expect(Math.max(...counts), `${name} 一条船也没有`).toBeGreaterThan(0);
+/** 城按次序分几份，各用一个文件跑，好同时跑；一个年代一条，机器忙时才不会一条拖得太久。 */
+export const boatsIn = (share: number, of: number) => describe.each(CITIES.filter((_, i) => i % of === share).map((city) => [city.name, city] as const))('%s', (name, city) => {
+  const show = city.walk?.show ?? 0; const counts: number[] = [];
+  it.each([...city.steps.keys()])('第 %i 步：停着的船上得去、划得动', (step) => { const world = isYmy(city) ? buildYmy(city, step) : buildWorld(city, step); counts.push(moored(world, `${name} ${step}`).length); if (step === show) rowed(world, `${name} ${step}`); world.dispose(); });
+  it('有船可划', () => { console.log(name, counts.join(' ')); if (!isYmy(city)) expect(Math.max(...counts), `${name} 一条船也没有`).toBeGreaterThan(0); /* 西洋楼只有几方小水池，停不下船 */ });
 });
