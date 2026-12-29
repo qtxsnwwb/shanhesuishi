@@ -13,11 +13,16 @@ for which in sys.argv[1:]:
     w, h = plan['w'], plan['h']
     d, n = np.zeros((h, w, 3), 'f4'), np.full((h, w, 3), .5, 'f4')
     fill = np.zeros((h, w), bool)
+    lead = None
     for name, (x, y, s) in plan['where'].items():
         got = np.load(CACHE / f'{name}.npz')
         at = np.s_[y:y + s, x:x + s]
         ao = np.clip(got['ao'], 0, 1)
-        d[at] = got['d'] * (.62 + .38 * ao)[..., None]
+        c = got['d'] * (.62 + .38 * ao)[..., None]
+        on = got['d'].sum(-1) > 1e-4
+        mean = c[on].mean(0)
+        lead = mean if lead is None else lead  # 一套里头都压到第一块（太湖石是独乐峰）的深浅，摆在一起不会这块亮那块暗
+        d[at] = c * (lead / mean)
         n[at] = np.dstack([got['n'][..., 0], got['n'][..., 1], ao])
         fill[at] = got['d'].sum(-1) > 1e-4
     # 空白处填平均色，缩小看不出黑边

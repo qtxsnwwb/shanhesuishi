@@ -92,6 +92,37 @@ def pack(path):
     print('重排', path.name, was // 1024, '→', path.stat().st_size // 1024, 'KB', flush=True)
 
 
+def unpack(path):
+    """把压好的 .bin 读回来：头，和 名字 → (点, 朝向, 三角形)，次序和网页里读到的一样。"""
+    raw = gzip.decompress(Path(path).read_bytes())
+    long = struct.unpack('<I', raw[:4])[0]
+    head, b, out = json.loads(raw[4:4 + long]), np.frombuffer(raw, 'u1', offset=4 + long), {}
+    for name, item in head['parts'].items():
+        n, i = item['n'], item['i']
+        at, lo, size = item['at']['position']
+        z = b[at:at + n * 6].reshape(2, 3, n).astype('i4')
+        z = z[0] | z[1] << 8
+        co = (np.cumsum((z >> 1) ^ -(z & 1), axis=1) & 65535).T / 65535 * size + lo
+        at = item['at']['normal'][0]
+        nor = (np.cumsum(b[at:at + n * 4].reshape(4, n).astype('i4'), axis=1) & 255).T[:, :3].astype('u1').astype('i1') / 127
+        e = b[item['index']:item['index'] + i * 3].reshape(3, i).astype('i8')
+        e = e[0] | e[1] << 8 | e[2] << 16
+        tri, top = np.empty(i, 'i8'), 0
+        for j in range(i):
+            tri[j] = top - e[j]
+            top += e[j] == 0
+        out[name] = co, nor, tri.reshape(-1, 3)
+    return head, out
+
+
+def add(path, extra):
+    """往压好的 .bin 头里添东西（摆法之类），零件不动。"""
+    raw = gzip.decompress(Path(path).read_bytes())
+    long = struct.unpack('<I', raw[:4])[0]
+    text = json.dumps({**json.loads(raw[4:4 + long]), **extra}, ensure_ascii=False, separators=(',', ':')).encode()
+    Path(path).write_bytes(gzip.compress(struct.pack('<I', len(text)) + text + raw[4 + long:], 9, mtime=0))
+
+
 if __name__ == '__main__':
     for one in sys.argv[1:]:
         pack(one)

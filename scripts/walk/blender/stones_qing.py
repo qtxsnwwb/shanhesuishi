@@ -6,6 +6,7 @@
   所以山里头是土芯，石片嵌在外面，石缝和平台上露一点土和草。山芯多大、每片石头在哪儿都是示意。
 哪里用青石：西洋门里两侧的垂青樾、翠云岭是青石假山，蝠池用青石砌岸。每块什么模样是示意。
 做法和太湖石不同：先拿硬面的石片切、叠、合成一块（这就是简模，棱是直的），再在它表面加层理、断口当细模去烘。"""
+import heapq
 import math
 
 import bmesh
@@ -16,7 +17,7 @@ import openvdb
 import kit
 from kit import noise
 from stone_lib import Rock, check
-from stone_pile import maps
+from stone_pile import Pile, maps, turned
 
 A = np.array
 
@@ -118,6 +119,88 @@ def firm(ob):
     return float((low[is_] < p[:, 2].min() + .22 * np.ptp(p[:, 2])).mean())
 
 
+def pits(ob, px=.012, least=.018):
+    """四面围住的小坑：几片石头拼到一起时，面上会留个窝，同一种石头摆几回就看得出重样。往里灌水，存得住的就是。返回坑里的点。"""
+    p, tri = kit.points(ob), A([list(f.vertices) for f in ob.data.polygons])
+    bad = set()
+    ways = [(math.cos(a), math.sin(a), u) for a in np.arange(0, 6.28, math.pi / 4) for u in (0, .7)] + [(0, 0, 1.)]
+    for d in ways:
+        d = A(d) / np.linalg.norm(d)
+        a = np.cross(d, (0, 0, 1) if abs(d[2]) < .9 else (0, 1, 0))
+        a /= np.linalg.norm(a)
+        m = np.stack([a, np.cross(d, a), d], 1)
+        q = p @ m
+        lo = q[:, :2].min(0) - .05
+        w, h = (np.ptp(q[:, :2], axis=0) / px + 10).astype(int)
+        z = np.full((w, h), -9.)
+        for t in q[tri]:
+            g = (t[:, :2] - lo) / px
+            e, f = g[1] - g[0], g[2] - g[0]
+            s = e[0] * f[1] - e[1] * f[0]
+            if abs(s) < 1e-6:
+                continue
+            x, y = np.meshgrid(*(np.arange(max(0, int(g[:, i].min())), min((w, h)[i], int(g[:, i].max()) + 2)) for i in (0, 1)), indexing='ij')
+            u, v = ((x - g[0, 0]) * f[1] - (y - g[0, 1]) * f[0]) / s, (e[0] * (y - g[0, 1]) - e[1] * (x - g[0, 0])) / s
+            ok = (u >= -1e-3) & (v >= -1e-3) & (u + v <= 1.001)
+            np.maximum.at(z, (x[ok], y[ok]), (t[0, 2] + u * (t[1, 2] - t[0, 2]) + v * (t[2, 2] - t[0, 2]))[ok])
+        full, seen, heap = np.full((w, h), 9.), np.zeros((w, h), bool), []
+        for x in range(w):
+            for y in range(h):
+                if x in (0, w - 1) or y in (0, h - 1):
+                    heapq.heappush(heap, (z[x, y], x, y))
+                    seen[x, y] = True
+        while heap:
+            v, x, y = heapq.heappop(heap)
+            full[x, y] = v
+            for x, y in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= x < w and 0 <= y < h and not seen[x, y]:
+                    seen[x, y] = True
+                    heapq.heappush(heap, (max(v, z[x, y]), x, y))
+        gap = full - z
+        done = np.zeros((w, h), bool)
+        for x, y in np.argwhere(gap > least):  # 一个坑一个坑收
+            if done[x, y]:
+                continue
+            pool, todo = [], [(x, y)]
+            done[x, y] = True
+            while todo:
+                x, y = todo.pop()
+                pool.append((x, y))
+                for x, y in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if gap[x, y] > .003 and not done[x, y]:
+                        done[x, y] = True
+                        todo.append((x, y))
+            if len(pool) < 9:
+                continue
+            hole = np.zeros((w, h), bool)
+            hole[tuple(A(pool).T)] = True
+            c = p @ m
+            i = np.round((c[:, :2] - lo) / px).astype(int)
+            bad |= set(np.nonzero(hole[i[:, 0], i[:, 1]] & (gap[i[:, 0], i[:, 1]] > .006) & (np.abs(z[i[:, 0], i[:, 1]] - c[:, 2]) < .02))[0].tolist())
+    return bad
+
+
+def plug(ob):
+    """把坑补平：坑里的点去掉，口子封上，别处不动。"""
+    for _ in range(4):
+        bad = pits(ob)
+        if not bad:
+            break
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in bad], context='VERTS')
+        new = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)['faces']
+        bmesh.ops.triangulate(bm, faces=new, quad_method='BEAUTY', ngon_method='BEAUTY')
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(ob.data)
+        bm.free()
+        ob.data.update()
+    got = check(ob, slit=.005)
+    kit.say(ob.name, '补坑以后', got, '还剩', len(pits(ob)))
+    return ob
+
+
 def clean(name, seed, **how):
     """一个种子一个种子试：没有破口、尖片、对折、穿插，底下坐得实，才用。"""
     best, why = None, {}
@@ -194,7 +277,7 @@ KINDS = {
 
 
 def make(name):
-    low = clean(name + '-简', **KINDS[name])
+    low = plug(clean(name + '-简', **KINDS[name]))
     return low, fine(low, KINDS[name]['seed'])
 
 
@@ -211,16 +294,19 @@ DIP = math.radians(7.5)  # 整座山的层理朝一个方向斜
 class Ridge:
     """一道青石山：里头是连成整体的土芯，脚宽顶窄；石片一皮一皮嵌在外面，全顺着同一个倾角横排，上下错开，挑出去不超过三分之一。"""
 
-    def __init__(self, have, seed, ridge, foot, crest=.26):
-        """ridge 是 [(x, 多高)]，foot 是 [(x, 山脚半宽)]；crest 是顶上平的那一截占半宽多少。"""
+    def __init__(self, have, seed, ridge, foot, crest=.26, line=None, ends=(0, -1)):
+        """ridge 是 [(x, 多高)]，foot 是 [(x, 山脚半宽)]；crest 是顶上平的那一截占半宽多少；
+        line 是山脊在平面上怎么走 [(x, y)]；ends 是哪两头要收（0 是左头，-1 是右头），做成路口石墩的那头不收。"""
         self.have, self.q, self.out, self.note = have, np.random.default_rng(seed), [], []
         self.ridge, self.foot, self.crest = A(ridge, float), A(foot, float), crest
         self.dip = kit.rot('y', -DIP) if hasattr(kit, 'rot') else np.eye(3)
-        self.turn = seed * 1.3
+        self.turn, self.ends = seed * 1.3, ends
+        self.line = A(line, float) if line else None
         self.coin = np.random.default_rng(seed + 90)  # 翻不翻面单独掷，不搅乱别的
 
     def mid(self, x):  # 山脊不是一条直线
-        return .20 * np.sin(x * 1.15 + self.turn) + .08 * np.sin(x * 2.9 + self.turn * 2)
+        bend = .20 * np.sin(x * 1.15 + self.turn) + .08 * np.sin(x * 2.9 + self.turn * 2)
+        return bend if self.line is None else bend + np.interp(x, *self.line.T)
 
     def core(self, x, y):
         r, f = np.interp(x, *self.ridge.T), np.interp(x, *self.foot.T)
@@ -243,9 +329,9 @@ class Ridge:
             turn, z = turn @ kit.rot('x', math.pi), z + float(self.have[kind]['co'][:, 2].max()) * s[2]
         self.out.append((kind, (float(x), float(y), float(z - deep)), turn, tuple(s)))
 
-    def patch(self, n):
+    def patch(self, n, least=.10, q=None, big=(.62, .9)):
         """石片盖住了多少山芯：从外面朝坡面看，哪儿还露着就在哪儿嵌一片。"""
-        q, spots = self.q, []
+        q, spots = q or self.q, []
         for x in np.arange(self.ridge[0, 0] + .15, self.ridge[-1, 0] - .1, .09):
             for side in (-1, 1):
                 for u in np.arange(.04, .97, .045):
@@ -254,26 +340,31 @@ class Ridge:
                     if y is not None:
                         spots.append((x, y, z, side))
         spots = A(spots)
-        def bare():
-            out = np.ones(len(spots), bool)
-            for k, m, r, s in self.out:
-                p = (spots[:, :3] + np.stack([spots[:, 0] * 0, spots[:, 3] * .05, spots[:, 0] * 0 + .02], 1) - m) @ r / s
+        open_ = np.ones(len(spots), bool)
+        def cover(bits):
+            for k, m, r, s in bits:
+                hit = np.nonzero(np.abs(spots[:, 0] - m[0]) < 3)[0]
+                p = (spots[hit, :3] + np.stack([spots[hit, 0] * 0, spots[hit, 3] * .05, spots[hit, 0] * 0 + .02], 1) - m) @ r / s
                 lo, hi = self.have[k]['co'].min(0), self.have[k]['co'].max(0)
                 pad = (hi - lo) * (.10, .10, 0)
-                out &= ~((p > lo + pad) & (p < hi - pad)).all(1)
-            return out
+                open_[hit] &= ~((p > lo + pad) & (p < hi - pad)).all(1)
+        cover(self.out)
         for _ in range(n):
-            b = bare()
-            if b.mean() < .10:
+            if open_.mean() < least:
                 break
-            at = spots[b]
-            crowd = (np.linalg.norm((at[:, None, :3] - at[None, :, :3]) / (.45, .45, .16), axis=2) < 1).sum(1)
-            x, y, z, side = at[int(np.argmax(crowd))]
-            kind, s = q.choice(('青厚', '青片', '青墩'), p=(.45, .35, .2)), q.uniform(.62, .9)
-            self.put(kind, x, y - side * KINDS[kind]['size'][1] * s * .24, z - .11, q.normal(0, .12), (s, s, q.uniform(.9, 1.35)))
-        self.note.append(f'山芯还露 {bare().mean():.0%}')
+            at = spots[open_]
+            if len(spots) > 4000:  # 长山：分格子数，哪格露得多先补哪格
+                _, cell, many = np.unique(np.floor(at[:, [0, 2, 3]] / (.7, .24, 1)).astype(int), axis=0, return_inverse=True, return_counts=True)
+                x, y, z, side = np.median(at[cell.ravel() == int(np.argmax(many))], axis=0)
+            else:
+                crowd = (np.linalg.norm((at[:, None, :3] - at[None, :, :3]) / (.45, .45, .16), axis=2) < 1).sum(1)
+                x, y, z, side = at[int(np.argmax(crowd))]
+            kind, s = q.choice(('青厚', '青片', '青墩'), p=(.45, .35, .2)), q.uniform(*big)
+            self.put(kind, x, y - side * KINDS[kind]['size'][1] * s * .24, z - .11, q.normal(0, .12) + math.atan2(float(self.mid(x + .3) - self.mid(x - .3)), .6), (s, s, q.uniform(.9, 1.35)))
+            cover(self.out[-1:])
+        self.note.append(f'山芯还露 {open_.mean():.0%}')
 
-    def course(self, z, kinds, big=1., bare=.1):
+    def course(self, z, kinds, big=1., bare=.1, thick=1.):
         """一皮：沿着山芯这一圈摆，前后两面从左往右，两头各收一块。"""
         q, slope = self.q, math.tan(DIP)
         for side in (-1, 1):
@@ -290,11 +381,11 @@ class Ridge:
                     continue
                 out = q.uniform(.10, .30)  # 挑出去多少
                 a = math.atan2((y2 if y2 is not None else y) - y, .25) + q.normal(0, .07)
-                self.put(kind, c, y - side * wide * (.5 - out), at + q.uniform(-.05, .05), a + (math.pi if q.random() < .5 else 0), (s, s, q.uniform(.75, 1.45)))
+                self.put(kind, c, y - side * wide * (.5 - out), at + q.uniform(-.05, .05), a + (math.pi if q.random() < .5 else 0), (s, s, q.uniform(.75, 1.45) * thick))
                 x += long * q.uniform(.74, .92)
-        for end in (0, -1):  # 两头
+        for end in self.ends:  # 两头
             way = 1 if end == 0 else -1
-            xs = np.linspace(self.ridge[end, 0], 0, 60)
+            xs = np.linspace(self.ridge[end, 0], self.ridge[:, 0].mean(), 160)
             hit = next((x for x in xs if np.interp(x, *self.ridge.T) > z + x * slope), None)
             if hit is not None and q.random() > bare:
                 kind = q.choice(kinds)
@@ -313,6 +404,7 @@ class Ridge:
         w = self.foot[:, 1].max() * 1.2 + .3
         xs, ys = np.linspace(x0, x1, int((x1 - x0) / cell)), np.linspace(-w, w, int(2 * w / cell * 1.4))
         x, y = np.meshgrid(xs, ys, indexing='ij')
+        y = y + self.mid(x)
         z = self.core(x, y) - .03
         n = len(ys)
         i = (np.arange(len(xs) - 1)[:, None] * n + np.arange(n - 1)).ravel()
@@ -352,6 +444,7 @@ def sample_hill(have):
     for kind, x, s, a in (('青长', -.95, .98, .06), ('青片', .05, .92, -.08), ('青厚', 1.35, .95, .05), ('青厚', -.62, .78, .2)):
         top = float(np.interp(x, *h.ridge.T))
         h.put(kind, x, h.mid(x), top - .20 + (.22 if s < .8 else 0), a, (s, s * 1.1, 1.))
+    h.patch(45, .025, h.coin)  # 剩下的缝再嵌一遍，山芯只在深缝里露一点
     # 山脚散着的扁石片，半埋
     for x, y in ((-2.7, -1.75), (1.75, -1.85), (3.75, -.45), (-1.0, 2.05), (-.6, -2.25), (3.1, -1.35), (-3.7, .7), (2.2, 1.95)):
         s = q.uniform(.8, 1.25)
@@ -359,4 +452,162 @@ def sample_hill(have):
     return h
 
 
-PILES = {'青石山样': sample_hill}
+# ---------- 恭王府 ----------
+# 位置和尺寸照 walk-gongwangfu-stones.ts 的 RIDGES、BAT_BANK（43fbc99）：那边 z 向南，这里 y 向北，y 就是 -z。
+EAST = ((2.6, 15.6, 2.7), (7, 16, 3.2), (15, 16.8, 2.8), (24, 16.6, 2.2), (33, 16, 1))
+WEST = ((-2.6, 15.6, 2.7), (-7, 16.2, 3), (-14, 16.6, 3.2), (-23, 16.8, 2.4), (-33, 16, 1))
+BAT = ((0, -31.5), (3, -30), (8, -29.5), (12.5, -32), (11.5, -35.5), (7.5, -37), (5, -40.5), (0, -42.5), (-5, -40.5), (-7.5, -37), (-11.5, -35.5), (-12.5, -32), (-8, -29.5), (-3, -30))
+GATE = 1.55  # 路口石墩的脸离路中心多远：数据里山头从 2.6 米起，横石 5.4 米长；石墩一皮皮往路上挑，横石两头才各有一米多压得住
+
+
+def long_hill(have, seed, line, way):
+    """一道长山：照山脊的点走，点和点之间略有起落；way 是往东还是往西。路口那头直着收成石墩。"""
+    p = sorted(line)
+    x = A([v[0] for v in p], float)
+    h = A([v[2] for v in p], float) - .26  # 收顶的石片还要高出二十几厘米
+    gate = GATE + .42
+    q = np.random.default_rng(seed + 5)
+    xs, hs = [], []
+    for i in range(len(p) - 1):  # 每两三米一起一伏，给定的几个点上高低不变
+        n = max(1, int((x[i + 1] - x[i]) / 1.6))
+        for k in range(n):
+            t = k / n
+            xs.append(x[i] + (x[i + 1] - x[i]) * t)
+            hs.append(h[i] + (h[i + 1] - h[i]) * t - (0 if k == 0 else q.uniform(.0, .55) * min(1, h[i] / 2.2)))
+    xs.append(x[-1]), hs.append(h[-1])
+    inner = [(way * gate, .0), (way * (gate + .03), p[0 if way > 0 else -1][2] - .30)]
+    ridge = inner + list(zip(xs, hs)) if way > 0 else list(zip(xs, hs)) + inner[::-1]
+    far = way * 33
+    ridge = ridge + [(far + .9, .0)] if way > 0 else [(far - .9, .0)] + ridge
+    rx, rh = A(ridge).T
+    foot = [(a, 1.15 + .33 * max(b, .3)) for a, b in ((v, float(np.interp(v, rx, rh))) for v in np.linspace(rx[0], rx[-1], 40))]
+    foot = [(a, 1.75 if abs(a) < gate + 1.2 else b) for a, b in foot]
+    r = Ridge(have, seed, ridge, foot, line=[(v[0], v[1]) for v in p], ends=(-1,) if way > 0 else (0,))
+    q = r.q
+    lo, hi = min(rx), max(rx)
+    for side in (-1, 1):  # 山脚大石，头尾相接
+        c = lo + q.uniform(.6, 1.0)
+        while c < hi - .5:
+            if r.edge(c, .1, side) is not None and abs(c) > gate + .8:
+                s = q.uniform(.90, 1.2)
+                y = r.edge(c, .1, side)
+                a = math.atan2(float(r.mid(c + .3) - r.mid(c - .3)), .6)
+                r.out.append(('青基', (c, y - side * .34 * s, -.33 + q.uniform(-.06, .03)), kit.rot('z', a + q.normal(0, .12) + (math.pi if q.random() < .5 else 0)) @ kit.rot('y', -DIP * .5), (s, s, q.uniform(.85, 1.15))))
+            c += q.uniform(1.5, 2.0)
+    z, i = .42, 0
+    while z < rh.max():
+        r.course(z, (('青厚', '青长'), ('青片', '青长'), ('青厚', '青厚', '青墩'), ('青片', '青厚'))[i % 4], 1.30 - .025 * i, .02 + .005 * i, 1.22)
+        z += q.uniform(.31, .41)
+        i += 1
+    for c in np.arange(lo + 2, hi - 1.2, 1.35):  # 半山腰嵌几块大的，打断一皮一皮的匀劲
+        side, top = q.choice((-1, 1)), float(np.interp(c, rx, rh))
+        up, s = q.uniform(.25, .68) * top, q.uniform(.55, .8)
+        y = r.edge(c, up, side)
+        if y is not None and abs(c) > gate + 1:
+            r.put('青基', c, y - side * .36 * s, up, q.normal(0, .12) + (math.pi if q.random() < .5 else 0), (s, s, s * q.uniform(.75, 1.)))
+    # 路口的石墩：长边顺着路，一皮皮上去，越往上越往路上挑一点，全高直着
+    top, z, mid = 2.70, -.30, float(r.mid(way * gate))
+    while z < top - .05:
+        first = z < 0
+        thick = q.uniform(.44, .52) if first else min(top - z, q.uniform(.24, .36))
+        if top - z - thick < .14:
+            thick = top - z
+        half = 1.75 * (1 - max(z, 0) / top * .42)
+        y = -half
+        while y < half - .25:
+            kind = '青基' if first else q.choice(('青厚', '青墩', '青片', '青长'))
+            long, wide = KINDS[kind]['size']
+            s = q.uniform(.72, .98) * (.8 if kind == '青长' else 1)
+            high = float(have[kind]['co'][:, 2].max())
+            face = GATE - .05 + q.uniform(-.05, .10) - .12 * max(z, 0) / top
+            r.out.append((kind, (way * (face + wide * s * .5), mid + y + long * s * .5, z), kit.rot('z', math.pi / 2 + q.normal(0, .07) + (math.pi if q.random() < .5 else 0)), (s, s, thick * 1.12 / high)))
+            y += long * s * .88
+        z += thick
+    r.patch(190, .035, r.coin, (1.0, 1.45))
+    c, tip = lo + 1.2, []
+    while c < hi - .8:  # 收顶：长片顺着山脊，头尾搭着
+        if abs(c) > 2.9:
+            kind, s = q.choice(('青长', '青片', '青厚'), p=(.4, .3, .3)), q.uniform(.80, 1.02)
+            r.put(kind, c, r.mid(c), float(np.interp(c, rx, rh)) - .16 + q.uniform(-.02, .05), math.atan2(float(r.mid(c + .4) - r.mid(c - .4)), .8) + q.normal(0, .10), (s, s * 1.12, 1.))
+        c += q.uniform(.95, 1.7)
+    for _ in range(24):  # 山脚散着的扁石片，半埋
+        c, side, s = q.uniform(lo + 1.8 if way < 0 else gate + 2.2, hi - 1.8 if way > 0 else -gate - 2.2), q.choice((-1, 1)), q.uniform(.7, 1.35)
+        y = r.edge(c, .02, side)
+        if y is not None:
+            r.out.append(('青碎', (c, y + side * q.uniform(.55, 1.15), -.15), kit.rot('z', q.uniform(0, 6)) @ kit.rot('x', .06), (s, s, 1.7)))
+    return r
+
+
+class Both:
+    """东西两道山，连当中横搭的石头，一起摆、一起查。"""
+
+    def __init__(self, a, b, more):
+        self.a, self.b, self.out, self.note = a, b, a.out + b.out + more, a.note + b.note
+
+    def core(self, x, y):
+        return np.maximum(self.a.core(x, y), self.b.core(x, y))
+
+    def cull(self, p, t, low=-.30):
+        q = p[t]
+        return ~((self.core(q[..., 0], q[..., 1]) > q[..., 2] + .05).all(1) | (q[..., 2] < low).all(1))
+
+    def body(self, cell=.22):
+        cell *= 1.7
+        (p, t), (u, v) = self.a.body(cell), self.b.body(cell)
+        return np.concatenate([p, u]), np.concatenate([t, v + len(p)])
+
+
+def gate_hills(have):
+    """垂青樾（东）、翠云岭（西），中间横搭过石。原点是后罩楼正中，和恭王府那套坐标一样。"""
+    a, b = long_hill(have, 11, EAST, 1), long_hill(have, 23, WEST, -1)
+    y = float(a.mid(GATE) + b.mid(-GATE)) / 2
+    top = lambda k: float(have[k]['co'][:, 2].max())
+    # 横石五米四：两条并排，底面离地二米七；上头再压两片，两边石墩顶上各垫一块齐平
+    more = [('青长', (.05, y - .42, 2.68), kit.rot('z', .02), (2.40, 1.25, .42 / top('青长'))), ('青长', (-.08, y + .44, 2.68), kit.rot('z', math.pi - .03), (2.36, 1.20, .38 / top('青长'))),
+            ('青片', (.62, y - .05, 3.02), kit.rot('z', .12), (1.25, 1.1, 1.)), ('青厚', (-.95, y + .08, 3.00), kit.rot('z', 3.0), (1.15, 1.2, 1.))]
+    return Both(a, b, more)
+
+
+def bat_bank(have):
+    """蝠池的岸：两皮青石沿池边一圈，上头一皮往水里挑一点，隔几步立一块竖的。水面和地面差不多平，石头高出二十八厘米、伸下去半米。"""
+    h = Pile(have, 31, (17., 46.))
+    q, n = h.q, len(BAT)
+    ring = []
+    for i in range(n):  # 和 city-model.ts 的 smoothRing 一个算法
+        a, b, c, d = (A(BAT[(i + k) % n], float) for k in (-1, 0, 1, 2))
+        for k in range(12):
+            t = k / 12
+            ring.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    ring = A(ring) * (1, -1)
+    step = np.linalg.norm(np.roll(ring, -1, 0) - ring, axis=1)
+    run, whole = np.concatenate([[0], np.cumsum(step)]), step.sum()
+    shut = np.concatenate([ring, ring[:1]])
+    at = lambda s: A([np.interp(s % whole, run, shut[:, i]) for i in (0, 1)])
+    mid = ring.mean(0)
+    turn_way = np.sign(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1]))
+    top = lambda k: float(have[k]['co'][:, 2].max())
+    for low, high, kinds, inset in ((-.50, -.05, ('青厚', '青墩'), -.05), (-.11, .28, ('青厚', '青片', '青长', '青墩'), .06)):
+        s = q.uniform(0, 1)
+        end = s + whole
+        while s < end - .3:
+            kind = q.choice(kinds)
+            size = (.95 if low < -.3 else 1.) * (q.uniform(.48, .92) if kind != '青长' else q.uniform(.50, .74))
+            long, wide = KINDS[kind]['size'][0] * size, KINDS[kind]['size'][1] * size
+            a, b = at(s), at(s + long * .9)
+            d = (b - a) / max(np.linalg.norm(b - a), 1e-6)
+            inward = A((-d[1], d[0])) * turn_way
+            deep = min(1., .60 / wide) if low < -.3 else 1.
+            m = (a + b) / 2 + inward * (inset + q.uniform(-.05, .07))
+            rise = high + (q.uniform(-.17, .02) if low > -.3 else q.uniform(-.06, .06))
+            h.lay(kind, (m[0], m[1], low), turned(math.atan2(d[1], d[0]) + q.normal(0, .11) + (math.pi if q.random() < .5 else 0), q.normal(0, .035), q.normal(0, .03)), (size, size * deep, (rise - low) / top(kind)))
+            s += long * (q.uniform(.68, .82) if low < -.3 or q.random() > .12 else q.uniform(1.05, 1.25))  # 上头一皮偶尔断开一点，长草
+    for s in np.arange(1.5, whole, 6.3):  # 竖石：隔六七步一块，比岸高一截
+        a, b = at(s), at(s + .4)
+        d = (b - a) / np.linalg.norm(b - a)
+        inward = A((-d[1], d[0])) * turn_way
+        m, size = a - inward * q.uniform(.10, .22), q.uniform(.55, .8)
+        h.lay('青厚', (m[0], m[1], -.47 + .75 * size), kit.rot('z', math.atan2(d[1], d[0]) + q.normal(0, .3)) @ kit.rot('y', -math.pi / 2 + q.normal(0, .08)) @ np.diag((1, 1, 1.)), (size, size * .8, 1.3))
+    return h
+
+
+PILES = {'青石山样': sample_hill, '两山': gate_hills, '蝠池岸': bat_bank}

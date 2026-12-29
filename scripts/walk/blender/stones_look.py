@@ -63,7 +63,9 @@ for name in opt['only'].split(','):
         ob = kit.make(name + '芯', p, tri.tolist())
         g = bpy.data.materials.new('soil')
         g.use_nodes = True
-        g.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.09, .085, .045, 1)
+        g.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.045, .042, .024, 1)
+        g.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1.
+        g.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.
         ob.data.materials.append(g)
 me = kit.make('地', [(-30, -30, 0), (30, -30, 0), (30, 30, 0), (-30, 30, 0)], [[0, 1, 2, 3]])
 g = bpy.data.materials.new('ground')
