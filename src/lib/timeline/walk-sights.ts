@@ -2,7 +2,7 @@
 import { isLive, KIND_LABEL, ringCenter, zoneRing, type City, type Point } from './city-model';
 import { climbsOf } from './walk-hill';
 import { gatePoint, inRing, lineGap, SHRINK, STEP, toWalk } from './walk-space';
-import { ahead, besideBridge, better, facadeAt, hallAt, polesOf } from './walk-spot';
+import { ahead, besideBridge, better, betterBit, facadeAt, hallAt, polesOf } from './walk-spot';
 import { backOff, grandest, mainHall, streetView, vantage } from './walk-view';
 import type { WalkWorld } from './walk-world';
 
@@ -52,7 +52,7 @@ export function* sightsBit(city: City, step: number, world: WalkWorld): Generato
   for (const sign of (world.signs ?? []).filter((sign) => sign.sight && !has(sign.name))) { list.push({ name: sign.name, kind: sign.kind, text: sign.text, ...facing(sign) }); yield; }
   const axis = city.axis; if (axis && isLive(axis, step) && city.walk?.notes[axis.name] && !has(axis.name)) { const line = axis.points.map(toWalk); const mid: Point = [(line[0][0] + line[line.length - 1][0]) / 2, (line[0][1] + line[line.length - 1][1]) / 2]; const away = (x: number, z: number) => Math.max(0, lineGap(line, x, z) - 8); list.push({ name: axis.name, kind: '大街', text: city.walk.notes[axis.name], at: mid, high: 6, away, stand: settle(mid, away), face: line[0] }); }
   // 贴着树、柱、墙的换一处；桥站到岸边看。
-  const poles = polesOf(world); const tidy = (item: Sight) => { const side = item.kind === '桥' ? besideBridge(world, poles, item.name, start) : null; if (side) { Object.assign(item, side, { away: orAt(item.away, side.stand) }); return; } const near = (x: number, z: number) => item.away(x, z) <= 6 || Math.hypot(x - item.stand[0], z - item.stand[1]) < 14; let next = better(world, poles, item, near); if (next.stand !== item.stand) { const hall = facadeAt(world, item.face); if (ahead(hall, ...item.stand) && !ahead(hall, ...next.stand)) next = better(world, poles, item, (x, z) => near(x, z) && ahead(hall, x, z)); } /* 挑好了就准准地站在那儿 */ Object.assign(item, { exact: true }, next.stand !== item.stand ? { stand: next.stand, away: orAt(item.away, next.stand) } : {}); }; for (const item of list) { tidy(item); yield; }
+  const poles = polesOf(world); const tidy = function* (item: Sight): Generator<void, void> { const side = item.kind === '桥' ? besideBridge(world, poles, item.name, start) : null; if (side) { Object.assign(item, side, { away: orAt(item.away, side.stand) }); return; } const near = (x: number, z: number) => item.away(x, z) <= 6 || Math.hypot(x - item.stand[0], z - item.stand[1]) < 14; let next = yield* betterBit(world, poles, item, near); if (next.stand !== item.stand) { const hall = facadeAt(world, item.face); if (ahead(hall, ...item.stand) && !ahead(hall, ...next.stand)) next = yield* betterBit(world, poles, item, (x, z) => near(x, z) && ahead(hall, x, z)); } /* 挑好了就准准地站在那儿 */ Object.assign(item, { exact: true }, next.stand !== item.stand ? { stand: next.stand, away: orAt(item.away, next.stand) } : {}); }; for (const item of list) { yield* tidy(item); yield; }
   // 能登顶的山：点名胜直接到山顶，带路也带到山顶。
   climbsOf(city, step).forEach(({ top }) => list.filter((item) => top.sights.includes(item.name)).forEach((item) => { const stand = toWalk(top.at); Object.assign(item, { kind: '能登顶', stand, face: toWalk(top.face), exact: true, away: from(stand, Math.min(4, top.reach)) }); }));
   // 写死了落脚点的：那里站得住才用

@@ -64,12 +64,14 @@ export const onPath = (world: Look, [x, z]: Point) => !inAcre(world.acres ?? [],
 export const roadNear = (world: Look, [x, z]: Point): Point | null => { for (let r = 1; r < 90; r += 1) for (let i = 0; i < 24; i += 1) { const p: Point = [Math.round(x + Math.sin((i * Math.PI) / 12) * r), Math.round(z + Math.cos((i * Math.PI) / 12) * r)]; if (onPath(world, p) && [0, 1, 2, 3, 4, 5, 6, 7].every((k) => onPath(world, [p[0] + Math.sin(k * .7854) * 2, p[1] + Math.cos(k * .7854) * 2])) && world.blocks.free(...p, 1.4) && !world.wet(...p)) return p; } return null; };
 
 /** 换一处：在原来的地方周围找，看的还是那样东西。 */
-export function better(world: Look, poles: Point[], spot: Spot, inside: (x: number, z: number) => boolean): Spot {
+export const better = (world: Look, poles: Point[], spot: Spot, inside: (x: number, z: number) => boolean): Spot => { const work = betterBit(world, poles, spot, inside); for (;;) { const got = work.next(); if (got.done) return got.value; } };
+/** 同上，试完一圈停一下：三百多个站位一口气试完要一百来毫秒，进了城再算会顿一下。 */
+export function* betterBit(world: Look, poles: Point[], spot: Spot, inside: (x: number, z: number) => boolean): Generator<void, Spot> {
   const around = nearby(world, poles, spot.stand, 44); const now = troubles(world, around, spot); if (now < POOR || spot.up !== undefined) return spot; let best = spot; let top = now - .3; const was = Math.hypot(spot.face[0] - spot.stand[0], spot.face[1] - spot.stand[1]); const floor = world.height(...spot.stand);
-  for (let r = 1.5; r < 26 && top > .25 + r * .03; r += 1.5) for (let i = 0; i < 20; i += 1) {
+  for (let r = 1.5; r < 26 && top > .25 + r * .03; r += 1.5) { yield; for (let i = 0; i < 20; i += 1) {
     const a = (i * Math.PI) / 10; const stand: Point = [spot.stand[0] + Math.sin(a) * r, spot.stand[1] + Math.cos(a) * r]; const far = Math.hypot(spot.face[0] - stand[0], spot.face[1] - stand[1]); if (far < Math.min(was, 6) * .8 || !inside(...stand) || !world.blocks.free(...stand, 1) || world.wet(...stand) || Math.abs(world.height(...stand) - floor) > 1.2) continue;
     const bad = troubles(world, around, { ...spot, stand }) + r * .03; if (bad < top) { top = bad; best = { ...spot, stand }; }
-  }
+  } }
   return best;
 }
 

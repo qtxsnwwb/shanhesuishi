@@ -3,6 +3,7 @@
  *  软影——远处的人、画得慢的机器上所有的人，用一片中间深、边上化开的影子，朝背光那边拉长。脚跟底下那一小团暗影，两种都有。
  *  房子的影子另有一张大图，走远了才重画，不归这里管。 */
 import * as THREE from 'three';
+import { REHEARSAL } from './walk-warm';
 import { SUNMAP } from './walk-sunmap';
 
 /** 还没有真影子图时顶替的一格空图。料子里认的是能比远近的深度图，留空的话 three 会绑一张普通彩色图上去，显卡嫌对不上，整件东西就不画了。 */
@@ -80,6 +81,8 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
     // 隔一帧画一次，省一半工夫；走远了、换了时辰、换了人，当帧就画。
     if (fresh && same && last.distanceToSquared(spot.set(x, y, z)) < .16 && lit.distanceToSquared(axis) < 1e-6) { fresh = false; return true; } fresh = true; last.set(x, y, z); lit.copy(axis);
     if (!same) { stage.clear(); stage.add(...actors); }
+    // 行人的替身平时身边没人就藏着，空演时也就记不到；等头一个人走近才编，要卡住半秒多。空演不真画，全露面不碍事，下一帧各归各位。
+    if (REHEARSAL.on && !small) now.crowd?.traverse((part) => { part.visible = true; });
     eye.position.set(x, y + .8, z).addScaledVector(axis, 45); eye.lookAt(spot.set(x, y + .8, z)); eye.updateMatrixWorld(true);
     // 按图上的格子对齐，走动时影子边上不闪。
     const grain = (reach * 2) / wide; spot.set(0, 0, 0).applyMatrix4(eye.matrixWorldInverse); const [dx, dy] = [spot.x - Math.round(spot.x / grain) * grain, spot.y - Math.round(spot.y / grain) * grain]; eye.translateX(dx); eye.translateY(dy); eye.updateMatrixWorld(true);
