@@ -310,7 +310,7 @@ def liulifang(S):
 # ---------- 买卖街 ----------
 def shops(S, signs=('绸缎布匹', '香茶'), seed=0):
     """买卖街的铺面，四间一段：排门板卸下几块，里头一道柜台、几层货架；檐下挂横匾，只写做什么买卖，不写字号（示意）。"""
-    n, w, d, h, base = 4, 13.7, 5.0, 3.0, .24
+    n, w, d, h, base = 4, 13.7, 5.0, 3.0, .19
     X = np.linspace(-w / 2, w / 2, n + 1)
     S.box('lime', w, base, d + 1.5, (0, 0, .1), color=BASE, skip='blr')
     S.block(0, .1, w, d + 1.5, base)
@@ -390,7 +390,7 @@ def haiyue_rail(S):
             Q.fence(S, (math.sin(a) * r, math.cos(a) * r), (math.sin(b) * r, math.cos(b) * r), y, 2.2, MARB, ends=True)
 
 
-def arc_corridor(S, r=28., a0=.135, a1=.60, n=4, both=True, w=2.3, h=2.75, rails=(), tall=.3):
+def arc_corridor(S, r=28., a0=.135, a1=.60, n=4, both=True, w=2.3, h=2.75, rails=(), tall=.19):
     """顺着圆弧的一段廊子：一间一折。两头朝 +z，顺着圆往两边去。a0 到 a1 是从正中量起的角度。rails 里的那几间不装坐凳，好走人。"""
     for s in ((1, -1) if both else (1,)):
         for i in range(n):
@@ -539,17 +539,17 @@ def ten_arch(S, L=50., wide=8.6, rise=2.7):
             S.box('lime', .9, .62, .22, (e * (L / 2 + .45), 0, s * (wide / 2 - .16)), color=BASE, skip='b')
 
 
-TURN = [[0, 0], [4, 5], [-2, 10], [4, 15], [0, 20]]
+TURN = [[0, 0], [0, 3], [3, 6.4], [-3, 13.6], [0, 17], [0, 20]]  # 两头直，好接路；当中拐弯
 
 
 def turnbridge(S):
     """玉玲珑馆门前的九孔转弯板桥，全岛只有这一座桥；转几折、多宽是推测。原点在北头。"""
     SJ.BRIDGES.append(TURN)
-    zigzag(S, k=len(SJ.BRIDGES) - 1, w=2.6, y=.62)
-    with S.at(0, 0, 0):  # 北头也有石墩、踏步
-        S.box('lime', 3.1, 1.42, .5, (0, -.86, -.22), color=SLATE, skip='b')
-        S.block(0, -.22, 3.0, .56, .62, -.8)
-        for j, h in enumerate((.42, .21)):
+    zigzag(S, k=len(SJ.BRIDGES) - 1, w=2.6, y=.55)  # 踏步窄，身子会先碰到第二级：第二级离地别超过 .38
+    with S.at(0, 0, 20, math.pi):  # zigzag 只给北头做石墩、踏步，南头补上
+        S.box('lime', 3.1, 1.41, .5, (0, -.86, -.22), color=SLATE, skip='b')
+        S.block(0, -.22, 3.0, .56, .55, -.8)
+        for j, h in enumerate((.37, .19)):
             S.box('lime', 2.7, h + .3, .38, (0, -.30, -.67 - j * .36), color=BASE, skip='b')
             S.block(0, -.67 - j * .36, 2.7, .38, h, -.3)
 

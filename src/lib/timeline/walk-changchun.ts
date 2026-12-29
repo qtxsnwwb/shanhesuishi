@@ -7,7 +7,7 @@ import type { IsleGarden, Post } from './walk-ymy';
 
 export const CHANGCHUN = '长春园';
 /** 街景里各处叫什么：没有街，也不叫城外。 */
-export const CHANGCHUN_CALLED: Record<string, string> = { 街上: '长春园园路', 城外: '长春园墙外' };
+export const CHANGCHUN_CALLED: Record<string, string> = { 街上: '长春园园路', 城外: '长春园' };
 /** 头一眼：站在宫门前的广场上，朝北望着宫门。 */
 export const CHANGCHUN_FIRST = { x: 104, z: 848, y: 0, yaw: 180, pitch: 4, hour: 'day' } as const;
 

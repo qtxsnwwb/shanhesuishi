@@ -24,7 +24,7 @@ export type IslePlan = {
   net: Net[]; pools: Point[][]; paths: Array<{ line: Point[]; wide: number }>; runs: Run[]; courts: Box[]; pits: Array<[number, number, number]>; pots: Point[];
   spots: Array<{ part: string; at: Point; turn: number }>; rocks: Array<[part: string, x: number, z: number, turn: number, size: number]>; shrubs: Array<[number, number, number]>;
   trees: Array<[x: number, z: number, kind: TreeKind, size?: number]>; willows: Array<[x: number, z: number, water: number]>; sights: Array<[Point, Point]>; ponds: Point[][];
-  groves: Array<{ kind: 'bamboo'; ring: Point[]; room: number }>; mounds: Array<{ name: string; ring: Point[]; high: number }>; bridges: Bridge[]; hub: Point[]; inside: Box; box: Box;
+  groves: Array<{ kind: 'bamboo'; ring: Point[]; room: number }>; mounds: Array<{ name: string; ring: Point[]; high: number }>; bridges: Bridge[]; hub: Point[]; /** 水里能站人的圆台，小的写在前头。 */ decks?: Array<{ at: Point; r: number; top: number }>; /** 码头旁边停船的地方，见 walk-boat.ts 的 moorings。 */ quays?: Array<{ line: Point[]; half: number }>; inside: Box; box: Box;
 };
 
 // ---------- 小工具 ----------
@@ -143,7 +143,7 @@ function islesOf(PLAN: IslePlan): Isles {
       if (PLAN.pots.length) {
         const tone = (shape: THREE.BufferGeometry, rgb: number[]) => { shape.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: shape.attributes.position.count }, () => rgb).flat(), 3)); return shape.index ? shape.toNonIndexed() : shape; };
         const bowl = [[.20, .42], [.30, .47], [.36, .62], [.37, .76], [.41, .80], [.41, .84], [.34, .84], [.33, .74], [0, .74]].map(([r, y]) => new THREE.Vector2(r, y));
-        const shape = mergeGeometries([tone(new THREE.BoxGeometry(.62, .42, .62).translate(0, .21, 0), [.42, .41, .38]), tone(new THREE.LatheGeometry(bowl, 18), [.16, .30, .34])])!; const paint = coat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, side: THREE.DoubleSide }), 'isle-pots', {}); const mesh = new THREE.InstancedMesh(shape, paint, PLAN.pots.length); own.push(shape, paint, mesh);
+        const shape = mergeGeometries([tone(new THREE.BoxGeometry(.62, .42, .62).translate(0, .21, 0), [.27, .26, .24]), tone(new THREE.LatheGeometry(bowl, 18), [.16, .30, .34])])!; const paint = coat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, side: THREE.DoubleSide }), 'isle-pots', {}); const mesh = new THREE.InstancedMesh(shape, paint, PLAN.pots.length); own.push(shape, paint, mesh);
         PLAN.pots.forEach(([x, z], i) => { mesh.setMatrixAt(i, place(x, 0, z, 0, 1, 1, 1)); blocks.add(x, z, .7, .7, .85); setProp(plot(x, z), 'bush1', place(x, .72, z, luckAt(x, z) * 20, .5, .55, .5)); }); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); group.add(mesh);
       }
 
@@ -169,8 +169,10 @@ function islesOf(PLAN: IslePlan): Isles {
       return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...paths.map(({ line, wide }) => ribbon(line, wide))], rivers: [], net: WATERS, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
     });
     if (paving) { const mine = new Set<unknown>(own); const to = new Map<THREE.Material, THREE.Material>(); ([['white', paving.wash], ['lime', paving.block], ['stone', paving.block]] as const).forEach(([name, next]) => { const old = hue(world.paints[name]); to.set(old, next); to.set(massed(old), massed(next)); }); world.group.traverse((node) => { if (node instanceof THREE.Mesh && !Array.isArray(node.material) && (!(node instanceof THREE.InstancedMesh) || mine.has(node))) node.material = to.get(node.material as THREE.Material) ?? node.material; }); }
-    const [ix0, iz0, ix1, iz1] = PLAN.inside; const inside = (x: number, z: number) => x > ix0 && x < ix1 && z > iz0 && z < iz1; const lift = (x: number, z: number, y: number) => Math.max(y, heapHigh(x, z)); const lush = greens as Plants | null;
-    return { ...world, grow: (camera) => { const { x, y, z } = camera.position; return Boolean(lush?.update(x, z, y, camera)) && y < 9 && leafy.has(`${Math.floor(x / 8)},${Math.floor(z / 8)}`); }, fine: true, inside, height: (x, z) => lift(x, z, world.height(x, z)), ground: (x, z, feet) => lift(x, z, world.ground(x, z, feet)), dispose: () => { own.forEach((item) => item.dispose()); world.dispose(); } };
+    const [ix0, iz0, ix1, iz1] = PLAN.inside; const inside = (x: number, z: number) => x > ix0 && x < ix1 && z > iz0 && z < iz1; const deck = (x: number, z: number) => PLAN.decks?.find(({ at, r }) => Math.hypot(at[0] - x, at[1] - z) < r)?.top ?? 0; const lift = (x: number, z: number, y: number) => Math.max(y, heapHigh(x, z), deck(x, z));
+    // 圆台上也算空地：点地图过去就站到台面上，不落进水里。
+    const { blocks } = world; const free = blocks.free.bind(blocks); if (PLAN.decks) blocks.free = (x, z, r) => { const top = deck(x, z); if (!top) return free(x, z, r); const [nx, nz] = blocks.push(x, z, r, top); return Math.hypot(nx - x, nz - z) < 1e-6; }; const lush = greens as Plants | null;
+    return { ...world, quays: PLAN.quays, grow: (camera) => { const { x, y, z } = camera.position; return Boolean(lush?.update(x, z, y, camera)) && y < 9 && leafy.has(`${Math.floor(x / 8)},${Math.floor(z / 8)}`); }, fine: true, inside, height: (x, z) => lift(x, z, world.height(x, z)), ground: (x, z, feet) => lift(x, z, world.ground(x, z, feet)), dispose: () => { own.forEach((item) => item.dispose()); world.dispose(); } };
   };
   return { heapHigh, build };
 }
