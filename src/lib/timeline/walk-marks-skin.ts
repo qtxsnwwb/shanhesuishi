@@ -80,22 +80,25 @@ const MAKE: Record<string, () => THREE.MeshStandardMaterial> = {
   'q-gilt': () => coat(new THREE.MeshStandardMaterial({ color: 0xe0a93f, metalness: .72, roughness: .33 }), 'q-gilt'),
   'q-bronze': () => coat(new THREE.MeshStandardMaterial({ color: 0x6b5636, metalness: .55, roughness: .5 }), 'q-bronze'),
 };
-let board: { key: string; paint: THREE.MeshStandardMaterial } | null = null;
+/** 写好的字帖，最多留两张：圆明园四十景的匾分在两张上，同时要用；再多就收掉最早的那张。 */
+const boards = new Map<string, THREE.MeshStandardMaterial>();
 /** 清朝的匾写繁体。 */
 const OLD: Record<string, string> = { 长: '長', 怀: '懷', 经: '經', 轩: '軒', 蕴: '蘊', 斋: '齋', 开: '開', 园: '園', 珑: '瓏', 馆: '館', 谊: '誼', 门: '門', 万: '萬', 宫: '宮', 阁: '閣', 寿: '壽', 阳: '陽', 桥: '橋', 义: '義', 云: '雲', 贤: '賢', 泽: '澤', 学: '學', 节: '節', 观: '觀', 钟: '鐘', 楼: '樓', 轮: '輪', 绸: '綢', 缎: '緞', 匹: '疋', 参: '參', 药: '藥', 兑: '兌', 换: '換', 银: '銀', 钱: '錢' };
+/** 石头上刻的字：灰石底、蓝字。 */
+const CARVED = new Set(['大清门', '斷橋殘雪']);
 /** 铺子的招牌：黑漆金字。 */
 const SHOP = new Set(['绸缎布匹', '参茸药材', '香茶', '老酒', '京靴', '官帽', '兑换银钱', '南酒海味']);
 const inOld = (name: string) => [...name].map((letter) => OLD[letter] ?? letter);
 /** 匾额：蓝地金字，网页里现写。每条四个字以内，占四格；一行四条，上面十行是汉字，下面两行是满文（事先排好的图），和 marks_qing_lib.py 的 plaque 对着。
- *  大清门是石匾嵌青金石的字，另用一种颜色。 */
+ *  大清门是石匾嵌青金石的字，断桥残雪是石牌坊，另用一种颜色。 */
 export function nameSheet(names: string[], rich: boolean): THREE.MeshStandardMaterial {
-  const key = `${names.join()}${rich}`; if (board?.key === key) return board.paint; board?.paint.map?.dispose(); board?.paint.dispose();
+  const key = `${names.join()}${rich}`; const ready = boards.get(key); if (ready) { boards.delete(key); boards.set(key, ready); return ready; } if (boards.size > 1) { const [[first, old]] = boards; old.map?.dispose(); old.dispose(); boards.delete(first); }
   const [w, h] = [128, 128]; const sheet = document.createElement('canvas'); [sheet.width, sheet.height] = [w * 16, h * 12]; const pen = sheet.getContext('2d')!; const face = (typeof getComputedStyle === 'function' && getComputedStyle(document.documentElement).getPropertyValue('--font-kai')) || 'KaiTi, serif';
   pen.fillStyle = '#173a6b'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.font = `${w * .86}px ${face}`; pen.lineWidth = 4;
-  names.forEach((name, i) => { const [x, y] = [(i % 4) * 4 * w, Math.floor(i / 4) * h]; const stone = name === '大清门'; if (stone || SHOP.has(name)) { pen.fillStyle = stone ? '#b8b2a3' : '#1d1613'; pen.fillRect(x, y, w * 4, h); } pen.fillStyle = pen.strokeStyle = stone ? '#1d3c78' : '#e8b84e'; inOld(name).forEach((letter, k) => { const at = [x + (k + .5) * w, y + .52 * h] as const; pen.fillText(letter, ...at); pen.strokeText(letter, ...at); }); });
-  const map = new THREE.CanvasTexture(sheet); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const paint = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .15 }); board = { key, paint: rich ? coat(paint, 'q-name') : paint };
+  names.forEach((name, i) => { const [x, y] = [(i % 4) * 4 * w, Math.floor(i / 4) * h]; const stone = CARVED.has(name); if (stone || SHOP.has(name)) { pen.fillStyle = stone ? '#b8b2a3' : '#1d1613'; pen.fillRect(x, y, w * 4, h); } pen.fillStyle = pen.strokeStyle = stone ? '#1d3c78' : '#e8b84e'; inOld(name).forEach((letter, k) => { const at = [x + (k + .5) * w, y + .52 * h] as const; pen.fillText(letter, ...at); pen.strokeText(letter, ...at); }); });
+  const map = new THREE.CanvasTexture(sheet); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const plain = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .15 }); const paint = rich ? coat(plain, 'q-name') : plain; boards.set(key, paint);
   if (typeof Image === 'function') { const manchu = new Image(); manchu.onload = () => { pen.drawImage(manchu, 0, h * 10); map.needsUpdate = true; }; manchu.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/manchu.webp`; }
-  return board.paint;
+  return paint;
 }
 /** 地标自己带的料子都有哪些。 */
 export const OWN = Object.keys(FLAT).filter((name) => name in MAKE);
