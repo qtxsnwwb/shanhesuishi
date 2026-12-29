@@ -1,6 +1,7 @@
 /** 长春园（西洋楼以外）1790 年前后：叫什么、头一眼看哪、谁在里头当差、说什么话。怎么搭在 walk-isles.ts，和绮春园共用；坐标和西洋楼共用，原点在大水法石龛。
  *  新房子在 scripts/walk/blender/marks_changchun.py（第一批）、marks_changchun2.py（第二批：法慧寺、宝相寺、狮子林、茜园、如园、鉴园、映清斋、东宫门）里建模，小殿、廊子、院墙借四十景那一份，单块的石头借 public/walk/stone/taihu.bin，四座叠山在 stones_shizilin.py；
  *  房子摆在哪写在 src/cities/长春园.json，小路、墙、土山、花木写在 walk-changchun-plan.json，都由排版脚本算好、查过不相撞。依据见 docs/长春园/资料.md。 */
+import { CHANGCHUN_BROOKS } from './walk-brooks';
 import plan from './walk-changchun-plan.json';
 import { isles } from './walk-isles';
 import type { IsleGarden, Post } from './walk-ymy';
@@ -43,4 +44,4 @@ export const CHANGCHUN_WORDS: Array<{ who: Post['who']; from: number; says: Arra
   { who: '管园官员', from: 0, says: [['园里的水从圆明园东墙的五道闸进来，从东面的七道闸流出去。', '《钦定日下旧闻考》卷八十三']] },
 ];
 
-export const CHANGCHUN_GARDEN: IsleGarden = { called: CHANGCHUN_CALLED, first: CHANGCHUN_FIRST, posts: CHANGCHUN_POSTS, words: CHANGCHUN_WORDS, make: isles(plan) };
+export const CHANGCHUN_GARDEN: IsleGarden = { called: CHANGCHUN_CALLED, first: CHANGCHUN_FIRST, posts: CHANGCHUN_POSTS, words: CHANGCHUN_WORDS, make: isles(plan, CHANGCHUN_BROOKS) };

@@ -75,8 +75,9 @@ const unitsOf = ({ part, line, gates = [], tall = 1 }: Run): Unit[] => {
 type Paving = { flat: THREE.Material; slab: THREE.Material; wash: THREE.Material; block: THREE.Material } | null;
 export type Isles = { heapHigh: (x: number, z: number) => number; build: (city: City, step: number, rich: Rich | undefined, paving: Paving) => WalkWorld };
 /** 一座园子。第一次用到才算，没走进去的那座不费工夫。 */
-export function isles(raw: unknown): () => Isles { let made: Isles | null = null; return () => (made ??= islesOf(raw as IslePlan)); }
-function islesOf(PLAN: IslePlan): Isles {
+type Brooks = Array<{ line: Point[]; wide: number }>;
+export function isles(raw: unknown, /** 窄河的中线，见 walk-brooks.ts。 */ brooks: Brooks = []): () => Isles { let made: Isles | null = null; return () => (made ??= islesOf(raw as IslePlan, brooks)); }
+function islesOf(PLAN: IslePlan, brooks: Brooks): Isles {
   const WATERS: Net[] = [...PLAN.net, ...PLAN.pools.map((ring): Net => ({ ring, holes: [] }))];
   const offShore = nearLines(WATERS.flatMap(({ ring, holes }) => [ring, ...holes]).map((ring) => ({ line: [...ring, ring[0]], half: 0 })));
   const netTests = WATERS.map(({ ring, holes }) => [ringTest(ring), ...holes.map((hole) => ringTest(hole))]);
@@ -172,7 +173,7 @@ function islesOf(PLAN: IslePlan): Isles {
       const { hub } = PLAN; const spread = rich?.small ? 17 : 12;
       for (const [each, near, far] of [[spread, 5, 70], [spread * 2.2, 70, 420]]) for (let x = w - 340; x < e + 340; x += each) for (let z = n - 340; z < q + 340; z += each) { const [px, pz] = [x + (luckAt(x, z) - .5) * each * .9, z + (luckAt(z, x) - .5) * each * .9]; if (inRing(hub, px, pz)) continue; const off = gap(hub, px, pz, true); if (off < near || off >= far || luckAt(px, pz, 3) < off / 500 || !blocks.free(px, pz, 1.4) || offPath(px, pz) < 3) continue; /* 园外的路、门前也不长树 */ const luck = luckAt(px, pz); grow(luck < .45 ? 'pine' : luck < .85 ? 'broad' : 'willow', px, pz, .85 + luck * .45); }
 
-      return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...paths.map(({ line, wide }) => ribbon(line, wide))], rivers: [], net: WATERS, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
+      return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...paths.map(({ line, wide }) => ribbon(line, wide))], rivers: [], net: WATERS, brooks, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
     });
     if (paving) { const mine = new Set<unknown>(own); const to = new Map<THREE.Material, THREE.Material>(); ([['white', paving.wash], ['lime', paving.block], ['stone', paving.block]] as const).forEach(([name, next]) => { const old = hue(world.paints[name]); to.set(old, next); to.set(massed(old), massed(next)); }); world.group.traverse((node) => { if (node instanceof THREE.Mesh && !Array.isArray(node.material) && (!(node instanceof THREE.InstancedMesh) || mine.has(node))) node.material = to.get(node.material as THREE.Material) ?? node.material; }); }
     const [ix0, iz0, ix1, iz1] = PLAN.inside; const inside = (x: number, z: number) => x > ix0 && x < ix1 && z > iz0 && z < iz1; const deck = (x: number, z: number) => PLAN.decks?.find(({ at, r }) => Math.hypot(at[0] - x, at[1] - z) < r)?.top ?? 0; const lift = (x: number, z: number, y: number) => Math.max(y, heapHigh(x, z), deck(x, z));
