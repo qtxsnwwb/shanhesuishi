@@ -2,6 +2,7 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
+import { SUN_ASK } from './walk-sunmap';
 import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
 
@@ -99,7 +100,7 @@ export function makeForest(small: boolean) {
     ([['spot', spot], ['form', form], ['body', body]] as const).forEach(([name, value]) => quad.setAttribute(name, new THREE.InstancedBufferAttribute(value, 4))); quad.instanceCount = list.length; cards.visible = list.length > 0;
   };
   cards.onBeforeRender = (renderer) => {
-    if (!stale) return; stale = false; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; renderer.shadowMap.needsUpdate = true; // 头一回影子里还没有贴片，下一帧补画
+    if (!stale) return; stale = false; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; SUN_ASK.far = SUN_ASK.near = true; // 头一回影子里还没有贴片，下一帧补画
   };
   // 近处的
   type Row = { mesh: THREE.InstancedMesh; room: number }; const meshes = new Map<string, Row>();

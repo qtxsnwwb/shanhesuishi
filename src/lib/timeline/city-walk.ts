@@ -26,6 +26,7 @@ import { loadBuild, type Build } from './walk-build';
 import { herd, loadProps, type Props } from './walk-props';
 import { makePlaces } from './walk-places';
 import { makeShade } from './walk-shade';
+import { makeSunMap, SUN_ASK, SUN_PACE } from './walk-sunmap';
 import type { Sight } from './walk-sights';
 import { tiltOf } from './walk-spot';
 import { guessTier, savedTier, saveTier, scanned, TIERS, type Tier } from './walk-scan';
@@ -151,7 +152,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
 
   // ---- 画面 ----
   let renderer: THREE.WebGLRenderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: !small || /[?&]aa=1/.test(location.search), powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: 'high-performance' }); } catch (error) { dialog.remove(); document.documentElement.classList.remove('is-walking'); throw error; }
   dialog.showModal();
   // 没有显卡加速、全靠处理器画的机器：清晰度低一些，不画影子，人少一些，保证走得动。
   const gl = renderer.getContext(); const named = gl.getExtension('WEBGL_debug_renderer_info'); const gpu = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const weak = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
@@ -169,7 +170,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const enrich = () => { useTone(renderer); sky.deepen(renderer, scene); scene.fog = null; grass = makeGrass(scene, small, isHongqiao(city) ? 15.5 : 0, isGongwangfu(city) ? MOWN : ''); MIRROR.uSilt.value = city.name === '汴京' || isHongqiao(city) ? 1 : 0; /* 只有汴京、虹桥的水浑，都只有一处城址，换城址不用改 */ river = makeRiver(renderer, scene, skins!, small, (x) => (isYmy(city) ? ymyLevel(x) : (isHongqiao(city) && x > -80 ? TIDE : 0) + .06)); if (!small) { mirror = makeMirror(renderer, scene, isYmy(city) ? ymyLevel : (isHongqiao(city) ? TIDE : 0) + .06); mirror.size(wide * ratio, high * ratio); } };
   const fade = (part: THREE.Object3D) => part.traverse((item) => { const own = (item as THREE.Mesh).material; if (own) [own].flat().forEach(mist); });
   const LAMP = new THREE.Color(0xffc27a); const air = new THREE.HemisphereLight(0xdfeaf0, 0xb89b6c, 1.55); scene.add(air);
-  const sun = new THREE.DirectionalLight(0xffe3b4, 3.3); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1536 : tier === 'fine' ? 4096 : 3072); sun.shadow.normalBias = .09; sun.shadow.bias = -.0002; scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(0xffe3b4, 3.3); sun.castShadow = true; const sunMap = makeSunMap(sun); sun.shadow.normalBias = .09; sun.shadow.bias = -.0002; scene.add(sun, sun.target);
   const dressOf = (at: number) => (Array.isArray(walk.dress) ? walk.dress[at] : walk.dress) ?? 'tang'; let dress = dressOf(step); let person: ReturnType<typeof makeHero> = makePerson(dress); scene.add(person.group); let folks: Cast | null = null; let props: Props | null = null; let build: Build | null = null; /** 虹桥不是一座城，单独有一套模型。 */ let sample: Awaited<ReturnType<typeof loadHongqiao>> = null; /** 提前算好的柔光，现在只有虹桥有。 */ let baked: Light | null = null;
   cast.hidden = weak;
   /** 除了街上常见的几种人，这一步还要请谁来：宫里人、僧人、老人、农人。 */
@@ -181,7 +182,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   /** 换画质：大图选了才下载，下好了把城重搭一遍，人还在原地。 */
   let stale: Skins | null = null; const setTier = async (next: Tier) => {
     if (!tier || next === tier || !skins || !wait.hidden) return; wait.textContent = next === 'fine' ? '正在下载高画质的贴图…' : '正在换回普通画质…'; wait.hidden = false; const got = await loadSkins(small, next, !isHongqiao(city), 60_000); if (closed) return; wait.hidden = true; if (!got?.scan) { showTier(tier); return; }
-    stale = skins; skins = got; tier = next; wait.textContent = '正在把城搭起来…'; saveTier(next); showTier(next); sun.shadow.mapSize.setScalar(small ? 1536 : next === 'fine' ? 4096 : 3072); sun.shadow.map?.dispose(); sun.shadow.map = null;
+    stale = skins; skins = got; tier = next; wait.textContent = '正在把城搭起来…'; saveTier(next); showTier(next); shadowAt.x = 1e9;
     arrive = { view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
   };
 
@@ -474,7 +475,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
       if (world.rooms.update(me.x, me.z)) { dirty = true; if (!small) shadeSoon = now + 350; }
       // 走进屋檐下，眼睛慢慢适应：散光调亮一些。
       { const roofed = world.blocks.roofOver(me.x, me.z, me.foot, true) < Infinity ? 1 : 0; if (Math.abs(roofed - indoors) > .01) { indoors += (roofed - indoors) * Math.min(1, dt * 3); dirty = true; } }
-      if (shadeSoon && now > shadeSoon) { shadeSoon = 0; shadowAt.x = 1e9; dirty = true; }
+      if (shadeSoon && now > shadeSoon) { shadeSoon = 0; SUN_ASK.far = SUN_ASK.near = dirty = true; }
     }
     if (now - glanced > 260 && wait.hidden) { glanced = now; const high = !me.air && me.foot > 5 && world.ways.some((way) => Math.hypot(way.top[0] - me.x, way.top[1] - me.z) < 3); if (high && !climbed) guide.made('climb'); if (high || me.foot < 1) climbed = high; guide.look(mode === 'fly' ? null : tipAt(world, { ...me, face: view.yaw }), now); listen(now); places.look(me, now, mode === 'fly'); }
     const pace = mode === 'fly' ? 0 : speed / WALK; if (Math.abs(pace - me.pace) > .005) { me.pace += (pace - me.pace) * Math.min(1, dt * 9); dirty = true; }
@@ -512,10 +513,8 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
      grass?.follow(me.x, me.z, mode !== 'fly'); world.cull(camera.position.x, camera.position.z, sight);
     // 影子只罩住身边一圈，走远了再重画。
     const shadeReach = mode === 'fly' ? clamp(view.height * 2.6, 90, 420) : small ? 60 : 85 + Math.round(lift * 4) * 45; const [px, pz] = mode === 'fly' ? [me.x + sy * shadeReach * .7, me.z + cy * shadeReach * .7] : [me.x + sy * shadeReach * .45, me.z + cy * shadeReach * .45];
-    if (Math.hypot(px - shadowAt.x, pz - shadowAt.z) > shadeReach * .2 || Math.abs(shadowAt.y - shadeReach) > 12) {
-      shadowAt.set(px, shadeReach, pz); sun.target.position.set(px, 0, pz); { const [sx, sh, sz] = sunFrom(city, hour); sun.position.set(px + sx, sh, pz + sz); } const box = sun.shadow.camera; Object.assign(box, { left: -shadeReach, right: shadeReach, top: shadeReach, bottom: -shadeReach, near: 1, far: 900 }); box.updateProjectionMatrix(); person.group.visible = false; renderer.shadowMap.needsUpdate = true;
-      const shown = mode === 'follow' && view.back2 > 1.2; if (!weak) renderer.render(scene, camera); person.group.visible = shown;
-    }
+    const fineReach = mode === 'fly' ? shadeReach * .45 : small ? 22 : 30; const [nx, nz] = mode === 'fly' ? [px, pz] : [me.x, me.z]; // 细的那张跟着人走
+    const [sx, sh, sz] = sunFrom(city, hour); sun.target.position.set(px, 0, pz); sun.position.set(px + sx, sh, pz + sz); if (!weak) { sunMap.draw(renderer, scene, { tier: small ? 'small' : tier === 'fine' ? 'fine' : 'plain', split: Boolean(skins), from: [sx, sh, sz], far: [shadeReach, px, pz], near: [fineReach, nx, mode === 'fly' ? 0 : me.y, nz], hide: person.group, hurry: shadowAt.x > 1e8 }); if (sunMap.busy()) dirty = true; } shadowAt.x = 0;
     shade ??= makeShade(renderer, scene, sun, AIR.uFog, { most: 200, small: small || weak, real: !weak });
     shade.draw({ hero: mode === 'fly' || me.wet > .3 ? null : { x: me.x, y: me.y - (me.air ? Math.max(0, me.y - footing()) : 0), z: me.z, real: Boolean(skins && person.casters), air: me.air ? Math.max(0, me.y - footing()) : 0 }, me, people: life?.feet() ?? [], beasts, from: sunFrom(city, hour), night: hour === 'night', bulbs: life?.bulbs() ?? [], heroBody: skins ? person : null, crowd: skins ? life?.casters ?? null : null, height: world.height, inside: (x, z, y) => Boolean(world!.rooms.inside(x, z, y)) });
     if (mirror) { // 倒影：只在水边、机器跑得动时画
@@ -541,5 +540,5 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   leave.addEventListener('click', () => { dialog.close(); close(); }); into.addEventListener('click', () => { const door = arrive.doors?.[spotNow]; if (door) { dialog.close(); close(); door.open(); } }); dialog.addEventListener('close', close);
   label(); setMode('follow'); setStep(step); dialog.focus(); if (!weak && !savedHero()) chooser.show(true); raf = requestAnimationFrame(frame);
   // 检查用：读出和改动位置。
-  return { state: () => ({ x: me.x, z: me.z, mode, step, city: city.name, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, boat: punts?.mine ? { x: punts.mine.x, z: punts.mine.z, turn: punts.mine.turn, speed: punts.mine.speed } : null, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), get places() { return places; }, cross, talk, ferry, punts: () => punts, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], guts: () => ({ renderer, scene, camera, sun, grass, mirror, river, shade, /** 检查倒影用：不管显卡快慢都开。 */ reflect: (on: boolean) => { mirrored = on; dirty = true; } }), /** 量速度用。 */ stageOf: () => ({ scene, camera }), info: () => ({ ...renderer.info.render, ratio, far, rich: Boolean(skins), tier: skins?.scan?.tier ?? null, mirror: Boolean(mirror?.on()) }), close: () => dialog.close() };
+  return { state: () => ({ x: me.x, z: me.z, mode, step, city: city.name, ready: Boolean(world) && wait.hidden, name: spotNow, yaw: view.yaw, y: me.foot, air: me.air, afloat: me.afloat, boat: punts?.mine ? { x: punts.mine.x, z: punts.mine.z, turn: punts.mine.turn, speed: punts.mine.speed } : null, room: world?.rooms.inside(me.x, me.z, me.foot) ?? null }), get places() { return places; }, cross, talk, ferry, punts: () => punts, shoot, near: () => near, goTo, /** 直接站到某处，不找空地。 */ put: (x: number, z: number, y = 0) => { me.x = x; me.z = z; me.foot = me.y = y; me.air = false; me.hops = me.want = 0; me.slip = null; dirty = true; shadowAt.x = 1e9; }, jump, look: (yaw: number, pitch: number) => { view.yaw = yaw; view.pitch = pitch; dirty = true; }, world: () => world, setHour, people: () => life?.crowd() ?? 0, folks: () => life?.folks() ?? [], guts: () => ({ renderer, scene, camera, sun, grass, mirror, river, shade, pace: SUN_PACE, /** 检查倒影用：不管显卡快慢都开。 */ reflect: (on: boolean) => { mirrored = on; dirty = true; } }), /** 量速度用。 */ stageOf: () => ({ scene, camera }), info: () => ({ ...renderer.info.render, ratio, far, rich: Boolean(skins), tier: skins?.scan?.tier ?? null, mirror: Boolean(mirror?.on()) }), close: () => dialog.close() };
 }

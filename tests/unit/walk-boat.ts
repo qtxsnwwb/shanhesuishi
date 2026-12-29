@@ -28,6 +28,6 @@ export function rowed(world: WalkWorld, name: string) {
 /** 城按次序分几份，各用一个文件跑，好同时跑；一个年代一条，机器忙时才不会一条拖得太久。 */
 export const boatsIn = (share: number, of: number) => describe.each(CITIES.filter((_, i) => i % of === share).map((city) => [city.name, city] as const))('%s', (name, city) => {
   const show = city.walk?.show ?? 0; const counts: number[] = [];
-  it.each([...city.steps.keys()])('第 %i 步：停着的船上得去、划得动', (step) => { const world = isYmy(city) ? buildYmy(city, step) : buildWorld(city, step); counts.push(moored(world, `${name} ${step}`).length); if (step === show) rowed(world, `${name} ${step}`); world.dispose(); });
+  it.each([...city.steps.keys()])('第 %i 步：停着的船上得去、划得动', (step) => { const world = isYmy(city) ? buildYmy(city, step) : buildWorld(city, step); counts.push(moored(world, `${name} ${step}`).length); if (step === show) rowed(world, `${name} ${step}`); world.dispose(); }, 180_000 /* 要先搭一座城，机器忙时很慢 */);
   it('有船可划', () => { console.log(name, counts.join(' ')); if (!isYmy(city)) expect(Math.max(...counts), `${name} 一条船也没有`).toBeGreaterThan(0); /* 西洋楼只有几方小水池，停不下船 */ });
 });
