@@ -1,0 +1,111 @@
+/** 走动提速：站着时隔几帧才画一次，一走起来帧帧都要画，处理器大半花在「一批一批交代给显卡」上。这里不改画面，只省白费的工夫：
+ *  一、料子没换的连续几批走近路（quicken）；二、成批的小件各配一个外壳（sole）；三、不会动的东西不再每帧重算位置（still）；四、远处的院子并成更大的片（flock）。 */
+import * as THREE from 'three';
+import { plainOf } from './walk-parts';
+import { gather } from './walk-sijing-far';
+import type { WalkWorld } from './walk-world';
+
+/** 上一批是怎么画的。vao 是三维库自己以为正绑着的那份顶点读法。 */
+type Last = { frame: number; camera: THREE.Camera; scene: THREE.Object3D; material: THREE.Material; version: number; many: boolean; dyed: boolean; hue: number; tangent: boolean; shaded: boolean; flipped: boolean; program: Program; vao: WebGLVertexArrayObject | null };
+type Program = { getUniforms: () => { setValue: (gl: WebGL2RenderingContext, name: string, value: unknown) => void } };
+/** 一个形状配一套着色程序，顶点怎么读已经记在哪一份里。 */
+type Kept = { program: Program; vao: WebGLVertexArrayObject; index: THREE.BufferAttribute; attributes: object; matrix: unknown; color: unknown };
+/** 三维库画每一批都要把料子、灯光、着色程序从头核对一遍，慢的处理器上一批二十微秒，一千批就超了一帧。
+ *  场景本来就按料子排好了队，前后两批多半只是形状和位置不同：核对过一次，后面的只换形状、换位置就画。
+ *  拿不准的（半透明、带骨架、自己写的着色程序、影子图）一律照原来的走。画出来一模一样，数批次的 info 也照记。 */
+export function quicken(renderer: THREE.WebGLRenderer) {
+  const gl = renderer.getContext() as WebGL2RenderingContext; const real = renderer.renderBufferDirect; const { properties, info } = renderer as unknown as { properties: { get: (of: unknown) => { currentProgram?: Program; uniforms?: Record<string, { value: unknown }> } }; info: THREE.WebGLInfo & { update: (count: number, mode: number, instances: number) => void } };
+  const shelf = new WeakMap<THREE.BufferGeometry, Kept[]>(); const forget = ({ target }: { target: THREE.BufferGeometry }) => { shelf.delete(target); target.removeEventListener('dispose', forget); };
+  /** 画过的形状和料子，关门时放手用；半路扔掉的就划掉。 */ const met = new Set<THREE.BufferGeometry | THREE.Material>(); const part = ({ target }: { target: THREE.BufferGeometry | THREE.Material }) => { met.delete(target); (target as THREE.Material).removeEventListener('dispose', part as never); }; const meet = (one: THREE.BufferGeometry | THREE.Material) => { if (met.has(one)) return; met.add(one); (one as THREE.Material).addEventListener('dispose', part as never); };
+  let last: Last | null = null; /** 走了近路，绑着的已经不是三维库以为的那份。 */ let strayed = false;
+  const plain = (material: THREE.Material, object: THREE.Mesh, geometry: THREE.BufferGeometry) => object.isMesh && !(object as THREE.SkinnedMesh).isSkinnedMesh && !(object as unknown as THREE.BatchedMesh).isBatchedMesh && !material.transparent && !(material as THREE.ShaderMaterial).isShaderMaterial && !(material as THREE.MeshBasicMaterial).wireframe && geometry.index !== null && !(geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && !geometry.morphAttributes.position && !geometry.morphAttributes.normal && !geometry.morphAttributes.color;
+  renderer.renderBufferDirect = ((camera: THREE.Camera, scene: THREE.Object3D | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: THREE.InstancedMesh, group: { start: number; count: number } | null) => {
+    const fit = scene !== null && plain(material, object, geometry); const { color, tangent } = geometry.attributes; const many = Boolean(object.isInstancedMesh); const hue = color ? color.itemSize : 0;
+    if (fit && last && last.frame === info.render.frame && last.material === material && last.version === material.version && last.camera === camera && last.scene === scene && last.many === many && last.dyed === Boolean(many && object.instanceColor) && last.hue === hue && last.tangent === Boolean(tangent) && last.shaded === object.receiveShadow && !(many && object.morphTexture) && last.flipped === object.matrixWorld.determinant() < 0) {
+      const kept = shelf.get(geometry)?.find((one) => one.program === last!.program); const index = geometry.index!;
+      if (kept && kept.index === index && kept.attributes === geometry.attributes && (!many || (kept.matrix === object.instanceMatrix && kept.color === object.instanceColor))) {
+        const uniforms = last.program.getUniforms(); uniforms.setValue(gl, 'modelViewMatrix', object.modelViewMatrix); uniforms.setValue(gl, 'normalMatrix', object.normalMatrix); uniforms.setValue(gl, 'modelMatrix', object.matrixWorld);
+        const { drawRange } = geometry; const from = Math.max(0, drawRange.start, group ? group.start : 0); const count = Math.min(drawRange.start + drawRange.count, group ? group.start + group.count : Infinity, index.count) - from; if (count <= 0 || (many && !object.count)) return;
+        gl.bindVertexArray(kept.vao); strayed = true; const wide = index.array.BYTES_PER_ELEMENT; const type = wide === 4 ? gl.UNSIGNED_INT : wide === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE;
+        if (many) gl.drawElementsInstanced(gl.TRIANGLES, count, type, from * wide, object.count); else gl.drawElements(gl.TRIANGLES, count, type, from * wide); info.update(count, gl.TRIANGLES, many ? object.count : 1); return;
+      }
+    }
+    meet(geometry); meet(material);
+    if (strayed) { if (last!.frame === info.render.frame) gl.bindVertexArray(last!.vao); strayed = false; } /* 绑回去，三维库才不会认错；换了一遍画的，它自己从头绑 */
+    real.call(renderer, camera, scene as THREE.Scene, geometry, material, object, group as unknown as THREE.Object3D); if (!fit) { last = null; return; }
+    const program = properties.get(material).currentProgram!; const vao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null; last = { frame: info.render.frame, camera, scene: scene!, material, version: material.version, many, dyed: Boolean(many && object.instanceColor), hue, tangent: Boolean(tangent), shaded: object.receiveShadow, flipped: object.matrixWorld.determinant() < 0, program, vao };
+    if (!vao) return; let list = shelf.get(geometry); if (!list) { list = []; shelf.set(geometry, list); geometry.addEventListener('dispose', forget as unknown as Parameters<typeof geometry.addEventListener>[1]); } const now: Kept = { program, vao, index: geometry.index!, attributes: geometry.attributes, matrix: many ? object.instanceMatrix : null, color: many ? object.instanceColor : null }; const at = list.findIndex((one) => one.program === program); if (at < 0) list.push(now); else list[at] = now;
+  }) as unknown as typeof renderer.renderBufferDirect;
+  /** 关门时叫：形状、料子、贴图有几百份是留着下回接着用的，三维库在它们身上挂着「扔掉时告诉我」，不摘掉，这块画布连同整座城就一直被拽着，
+   *  进出一回多占一百八十多兆。叫一声扔掉就摘了，东西本身还在，下回进城重新上传。 */
+  /** 有的只上传、没画过（一直在镜头外），城要扔之前整个数一遍才不漏。 */ const notice = (root: THREE.Object3D) => root.traverse((node) => { const { geometry, material } = node as THREE.Mesh; if (geometry) meet(geometry); if (material) [material].flat().forEach(meet); });
+  return { notice, letGo: () => {
+    const sheets = new Set<THREE.Texture>(); const pick = (value: unknown) => { if (Array.isArray(value)) value.forEach(pick); else if ((value as THREE.Texture | null)?.isTexture) sheets.add(value as THREE.Texture); };
+    met.forEach((one) => { if (!(one as THREE.Material).isMaterial) return; Object.values(one).forEach((value) => { if ((value as THREE.Texture | null)?.isTexture) sheets.add(value as THREE.Texture); }); const { uniforms } = properties.get(one); if (uniforms) Object.values(uniforms).forEach(({ value }) => pick(value)); });
+    [...met].forEach((one) => one.dispose()); sheets.forEach((one) => one.dispose()); met.clear(); last = null; renderer.renderBufferDirect = real;
+  } };
+}
+
+/** 几批小件共用一个形状时，three 每画一批都要把顶点怎么读重新交代一遍。给每批套一个自己的外壳：
+ *  顶点还是那一份，不多占显存，交代一次就记住了。外壳跟着这一批一起扔，扔的时候不动共用的顶点。 */
+function shell(mesh: THREE.InstancedMesh) {
+  const from = mesh.geometry as THREE.BufferGeometry; if (!from.boundingSphere) from.computeBoundingSphere(); const to = new THREE.BufferGeometry();
+  to.attributes = from.attributes; to.index = from.index; to.groups = from.groups; to.drawRange = from.drawRange; to.morphAttributes = from.morphAttributes; to.boundingSphere = from.boundingSphere; to.boundingBox = from.boundingBox; to.userData = from.userData; to.name = from.name; mesh.geometry = to;
+  const drop = () => { mesh.removeEventListener('dispose', drop); to.attributes = {}; to.index = null; to.dispose(); }; mesh.addEventListener('dispose', drop);
+}
+/** 一个形状头一批用原来的，第二批起套外壳。used 记着哪些形状用过了，分块搭的城前后几回要用同一份。 */
+export function sole(group: THREE.Object3D, used: Set<THREE.BufferGeometry>) {
+  group.traverse((node) => { if (!(node instanceof THREE.InstancedMesh)) return; if (used.has(node.geometry)) shell(node); else used.add(node.geometry); });
+}
+
+/** 分远近两档的院子（LOD）摆好就不动了：位置算一次，往后每帧跳过。只管直接挂在 group 上的，和整组全是 LOD 的（太湖石，进园以后才下载好）。 */
+export function still(group: THREE.Group) {
+  const done = new WeakSet<THREE.Object3D>(); const fixed = (one: THREE.Object3D) => one instanceof THREE.LOD || (one.children.length > 0 && one.children.every((child) => child instanceof THREE.LOD));
+  group.updateMatrixWorld = function (this: THREE.Group, force?: boolean) {
+    if (this.matrixAutoUpdate) this.updateMatrix(); if (this.matrixWorldNeedsUpdate || force) { this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; }
+    for (const child of this.children) { if (done.has(child)) continue; if (fixed(child)) { child.updateMatrixWorld(true); done.add(child); } else child.updateMatrixWorld(force); }
+  };
+}
+
+/** 并好的一大片：里头是哪几个小片，占多大地方。 */
+type Flock = { whole: THREE.Group; patches: THREE.Object3D[]; box: THREE.Box3 };
+/** 大片多宽。离开这么近就还用小片：镜头转开时看不见的小片能整片跳过。 */
+const WIDE = 230; const CLOSE = 36;
+/** 几块并好的小片再接成一块。形状都是 join 做的，存法一样，整段搬过来就行，不用一个点一个点算。 */
+function chain(shapes: THREE.BufferGeometry[]) {
+  const n = shapes.reduce((sum, { attributes }) => sum + attributes.position.count, 0); const m = shapes.reduce((sum, { index }) => sum + index!.count, 0); const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(shapes[0].attributes)) { const like = shapes[0].attributes[name] as THREE.BufferAttribute; const Kind = like.array.constructor as new (size: number) => THREE.TypedArray; const all = new Kind(n * like.itemSize); let at = 0; shapes.forEach(({ attributes }) => { const { array } = attributes[name] as THREE.BufferAttribute; all.set(array as unknown as ArrayLike<number>, at); at += array.length; }); out.setAttribute(name, new THREE.BufferAttribute(all, like.itemSize, like.normalized)); }
+  const index = n < 65536 ? new Uint16Array(m) : new Uint32Array(m); let [v, k] = [0, 0]; shapes.forEach((shape) => { const { array } = shape.index!; for (let i = 0; i < array.length; i += 1) index[k + i] = array[i] + v; v += shape.attributes.position.count; k += array.length; }); out.setIndex(new THREE.BufferAttribute(index, 1)); out.computeBoundingSphere(); return out;
+}
+/** 把 group 里已经并好的小片（walk-sijing-far.ts 的「远处一片」）按两百多米一格再接成大片。
+ *  小片和大片是同一批三角，换来换去画面一个点都不变，只是批次少了。 */
+function flock(group: THREE.Group) {
+  const cells = new Map<string, Array<{ patch: THREE.Object3D; box: THREE.Box3 }>>(); const made: THREE.BufferGeometry[] = [];
+  group.children.filter(({ name }) => name === '远处一片').forEach((patch) => { const box = new THREE.Box3(); patch.children.forEach((one) => { const shape = (one as THREE.Mesh).geometry; if (!shape.boundingBox) shape.computeBoundingBox(); box.union(shape.boundingBox!); }); const key = `${Math.floor((box.min.x + box.max.x) / 2 / WIDE)},${Math.floor((box.min.z + box.max.z) / 2 / WIDE)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push({ patch, box }); });
+  const flocks: Flock[] = []; cells.forEach((list) => {
+    if (list.length < 2) return; const sorts = new Map<string, { paint: THREE.Material; shapes: THREE.BufferGeometry[] }>(); list.forEach(({ patch }) => (patch.children as THREE.Mesh[]).forEach((mesh) => { const paint = mesh.material as THREE.Material; const key = `${paint.uuid}|${Boolean(mesh.geometry.attributes.color)}`; if (!sorts.has(key)) sorts.set(key, { paint, shapes: [] }); sorts.get(key)!.shapes.push(mesh.geometry); }));
+    const whole = new THREE.Group(); whole.name = '远处一大片'; sorts.forEach(({ paint, shapes }) => { const shape = shapes.length > 1 ? chain(shapes) : shapes[0]; if (shapes.length > 1) made.push(shape); const mesh = new THREE.Mesh(shape, paint); mesh.castShadow = mesh.receiveShadow = true; whole.add(mesh); });
+    whole.visible = false; group.add(whole); whole.updateMatrixWorld(true); whole.updateMatrixWorld = () => {}; const box = new THREE.Box3(); list.forEach((one) => box.union(one.box)); flocks.push({ whole, patches: list.map(({ patch }) => patch), box });
+  });
+  const lone = new Map<THREE.Object3D, THREE.Box3>(); cells.forEach((list) => list.forEach(({ patch, box }) => lone.set(patch, box)));
+  const gap = (box: THREE.Box3, x: number, z: number) => Math.hypot(Math.max(0, box.min.x - x, x - box.max.x), Math.max(0, box.min.z - z, z - box.max.z));
+  /** 小片自己该画、被这里藏掉的。 */ const hidden = new Set<THREE.Object3D>(); const hide = (patch: THREE.Object3D) => { patch.visible = false; hidden.add(patch); };
+  return {
+    /** 小片挑之前先叫：把上回藏掉的还原。gather 靠「小片露没露面」认自己换没换过，不还原，走近了一座座的房子就回不来。 */
+    back: () => { hidden.forEach((patch) => { patch.visible = true; }); hidden.clear(); },
+    /** 小片挑完以后再叫：一格里的小片全都在画、人又不在跟前，就换成一整块；整块都在雾外头的不画。 */
+    choose: (x: number, z: number, far: number) => {
+      flocks.forEach(({ whole, patches, box }) => { const off = gap(box, x, z); const on = off > CLOSE && patches.every(({ visible }) => visible); whole.visible = on && off < far; if (on) patches.forEach(hide); });
+      lone.forEach((box, patch) => { if (patch.visible && gap(box, x, z) > far) hide(patch); });
+    },
+    dispose: () => made.forEach((shape) => shape.dispose()),
+  };
+}
+
+/** 四十景、长春园搭好以后过一遍。四十景自己已经并过小片，长春园还没有，在这里补上。 */
+export function smooth(world: WalkWorld): WalkWorld {
+  const { group } = world; let own: ReturnType<typeof gather> | null = null;
+  if (!group.children.some(({ name }) => name === '远处一片')) { const plain = new Map<THREE.Material, THREE.Material>(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh && !Array.isArray(node.material)) { const from = plainOf(node.material); if (from) plain.set(node.material, from); } }); own = gather(group, plain); }
+  const flocks = flock(group);
+  return { ...world, cull: (x, z, far) => { flocks.back(); world.cull(x, z, far); own?.choose(x, z); flocks.choose(x, z, far); }, dispose: () => { flocks.dispose(); own?.dispose(); world.dispose(); } };
+}
