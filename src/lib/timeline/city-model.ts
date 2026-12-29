@@ -218,7 +218,7 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
   city.walls.forEach((wall, i) => { if (!wall.points.every(inside)) bad.push(`第 ${i + 1} 段墙超出画面`); });
   city.gates.forEach((gate) => { if (!inside(gate.at)) bad.push(`${gate.name}超出画面`); });
   city.steps.forEach((_, i) => {
-    const names = city.zones.filter((zone) => isLive(zone, i)).map((zone) => zone.name);
+    const names = city.zones.filter((zone) => isLive(zone, i) && !zone.mute).map((zone) => zone.name); // 不写名字的（一座座小土山）不怕重名
     if (new Set(names).size !== names.length) bad.push(`第 ${i + 1} 步有重名的地方`);
     if (!garden && !city.walls.some((wall) => isLive(wall, i) && !wall.old)) bad.push(`第 ${i + 1} 步没有城墙`);
   });

@@ -92,11 +92,11 @@ const units: Unit[] = [
 export const SIJING_POSTS: Array<Post & { from: number }> = [
   { from: 0, who: '侍卫', at: [17.6, 194.2], face: 0, doing: '守圆明园殿的门' }, { from: 0, who: '侍卫', at: [30.4, 194.2], face: 0, doing: '守圆明园殿的门' },
   { from: 0, who: '太监', at: [39.1, 200.4], walk: [[39.1, 200.4], [39.1, 180], [38.6, 168], [38.6, 148], [38.8, 140]], doing: '往九州清晏殿传话' },
-  { from: 0, who: '太监', at: [24, 109.4], face: Math.PI, doing: '在殿后头听差' }, { from: 0, who: '宫女', at: [73.9, 199], walk: [[73.9, 199], [73.9, 186]], doing: '给天地一家春送茶点' },
+  { from: 0, who: '太监', at: [24, 109.4], face: Math.PI, doing: '在殿后头听差' }, { from: 0, who: '宫女', at: [73.9, 169.4], walk: [[73.9, 169.4], [73.9, 157.6]], doing: '给天地一家春送茶点' },
   { from: 0, who: '太监', at: [58, 104.8], walk: [[32, 105], [80, 105], [96, 108.6]], doing: '沿湖去镂月开云' },
   { from: 0, who: '花匠', at: [161.9, 129.4], face: -Math.PI / 2, doing: '侍弄牡丹' }, { from: 0, who: '花匠', at: [157, 127.5], face: 0, doing: '给牡丹浇水' }, { from: 0, who: '花匠', at: [141, 14], face: 2.4, doing: '修竹子' },
   { from: 0, who: '太监', at: [115.6, -126.4], face: 0, doing: '守碧桐书院的院门' }, { from: 0, who: '太监', at: [27, -128], face: Math.PI, doing: '照看钟楼里的大钟' }, { from: 0, who: '太监', at: [28, -109], walk: [[28, -109], [28, -126], [36, -129.6]], doing: '去龙王殿上香' },
-  { from: 0, who: '宫女', at: [-66, -97], walk: [[-66, -97], [-66, -120]], doing: '往平安院送东西' }, { from: 0, who: '管园官员', at: [-54, -92.6], face: 0, doing: '查看曲桥的桩子' },
+  { from: 0, who: '宫女', at: [-66, -97], walk: [[-66, -97], [-66, -109]], doing: '往平安院送东西' }, { from: 0, who: '管园官员', at: [-54, -92.6], face: 0, doing: '查看曲桥的桩子' },
   { from: 0, who: '花匠', at: [-214, -53.4], face: 0, doing: '给菜地浇水' }, { from: 0, who: '花匠', at: [-202, -53.4], face: Math.PI, doing: '拔草' }, { from: 0, who: '挑水人', at: [-191.4, -69], walk: [[-191.4, -69.4], [-190, -76], [-190, -62], [-186, -58]], doing: '从井亭挑水到菜地' },
   { from: 0, who: '太监', at: [-140.4, 54], face: -Math.PI / 2, doing: '喂池里的鱼' }, { from: 0, who: '太监', at: [-148, 82], walk: [[-148, 82], [-148, 94.4], [-168, 95.2]], doing: '往书房送书' }, { from: 0, who: '管园官员', at: [-111.6, -16], walk: [[-111.6, -16], [-111, -58]], doing: '沿湖查看' },
   { from: 0, who: '侍卫', at: [-111.6, 66], face: Math.PI / 2, doing: '守桥头' }, { from: 0, who: '侍卫', at: [113.4, 40], face: -Math.PI / 2, doing: '守桥头' },
@@ -167,7 +167,7 @@ export function buildSijing(city: City, step: number, rich: Rich | undefined, pa
       [[part, 0], [`${part}~far`, rich?.small ? 34 : 44]].forEach(([name, far]) => { const level = new THREE.Group(); markPieces(name as string).forEach(({ paint, shape: whole }) => { const shape = greens && LEAFED.test(part) && paint === 'timber' ? stripped(whole, part) : whole; if (shape !== whole) own.push(shape); const mesh = new THREE.InstancedMesh(shape, massed(markSkin(paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(({ x, y, z, turn, stretch }, i) => mesh.setMatrixAt(i, place(x - cx, y, z - cz, turn, stretch, 1, 1))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, far as number, .08); });
       if (lod.levels.length) { lod.updateMatrixWorld(true); group.add(lod); }
     });
-    units.forEach(({ part, x, y, z, turn, stretch }) => { const [s, c] = [Math.sin(turn), Math.cos(turn)]; markSolids(part).forEach(({ box, roof, top, low = 0, turn: more = 0, ramp }) => { if (!box || roof) return; const [bx, bz] = [box[0] * stretch, box[1]]; blocks.add(x + bx * c + bz * s, z + bz * c - bx * s, box[2] * stretch, box[3], top + y, turn + more, low + y, ramp ?? false); }); });
+    units.forEach(({ part, x, y, z, turn, stretch }) => { const [s, c] = [Math.sin(turn), Math.cos(turn)]; markSolids(part).forEach(({ box, roof, top, low = 0, turn: more = 0, ramp }) => { if (!box || roof || (part === '月门' && top < .2)) return; /* 月门的门槛一拃高，抬脚就过，不算挡路 */ const [bx, bz] = [box[0] * stretch, box[1]]; blocks.add(x + bx * c + bz * s, z + bz * c - bx * s, box[2] * stretch, box[3], top + y, turn + more, low + y, ramp ?? false); }); });
 
     // 坦坦荡荡的鱼：乾隆皇帝诗里说有几千条，这里只放几百条。十来条一群，绕着圈慢慢游（示意）。
     if (rich) { const shoals = fishOf(PLAN.pools[0], rich.small ? 90 : 300); own.push(shoals.shape, shoals.paint, shoals.mesh); group.add(shoals.mesh); }
