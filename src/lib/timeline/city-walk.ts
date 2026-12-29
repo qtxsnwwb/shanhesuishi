@@ -8,7 +8,7 @@ import { dimBulbs, lightHour, loadLight, shadeParts, useLight, type Light } from
 import { loadMarks, markBoxes, useMarks } from './walk-marks';
 import { buildHongqiao, isHongqiao, loadHongqiao, TIDE } from './walk-hongqiao';
 import { buildGongwangfu, isGongwangfu, MOWN } from './walk-gongwangfu';
-import { buildYmy, isSijing, isYmy, loadYmy, makeYmyWater, ymyCalled, ymyLevel } from './walk-ymy';
+import { buildYmy, isleOf, isSijing, isYmy, loadYmy, makeYmyWater, ymyCalled, ymyLevel } from './walk-ymy';
 import { farLights, highAir } from './walk-far';
 import { dotsOf, loadKinds } from './walk-ahead';
 import { compileAhead, compileLater, compileNear, compileNew, drained, ready, rehearse } from './walk-warm';
@@ -178,7 +178,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const dressOf = (at: number) => (Array.isArray(walk.dress) ? walk.dress[at] : walk.dress) ?? 'tang'; let dress = dressOf(step); let person: ReturnType<typeof makeHero> = makePerson(dress); scene.add(person.group); let folks: Cast | null = null; let props: Props | null = null; let build: Build | null = null; /** 虹桥不是一座城，单独有一套模型。 */ let sample: Awaited<ReturnType<typeof loadHongqiao>> = null; /** 提前算好的柔光，现在只有虹桥有。 */ let baked: Light | null = null;
   cast.hidden = weak;
   /** 除了街上常见的几种人，这一步还要请谁来：宫里人、僧人、老人、农人。 */
-  const looksHere = (at: number) => { if (isYmy(city)) return [...YMY_KINDS]; const kinds = peopleOf(city, at); return looksAt(city.name, at, 'monk') && !kinds.includes('monk') ? [...kinds, 'monk' as const] : kinds; };
+  const looksHere = (at: number) => { if (isYmy(city)) return [...YMY_KINDS, ...(isleOf(city.name)?.kinds ?? [])]; const kinds = peopleOf(city, at); return looksAt(city.name, at, 'monk') && !kinds.includes('monk') ? [...kinds, 'monk' as const] : kinds; };
   /** 按朝代和选的人换上一身；新人物没下载成就还是原来的小人。 */
   const dressUp = () => { person.dispose(); dress = dressOf(step); person = folks ? makeHero(folks, Number(city.steps[step].time.match(/\d{4}/)?.[0]) >= 1796) : makePerson(dress); scene.add(person.group); if (skins && !folks) fade(person.group); dirty = true; };
   const recast = async () => { const at = step; const home = part; const got = await loadCast(dressOf(at), chooser.id, looksHere(at)); if (closed || at !== step || home !== part || !got || !folks) return; folks = { ...folks, hero: heroOf(chooser.id), body: got.body, head: got.head }; dressUp(); };

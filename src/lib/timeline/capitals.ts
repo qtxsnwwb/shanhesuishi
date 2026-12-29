@@ -47,8 +47,8 @@ const JOINED: Record<string, Omit<Capital, 'parts'> & { parts: Array<[name: stri
   },
   // 不是搬家：同一座园子分成几片来走，不写 move。
   圆明园: {
-    name: '圆明园', title: '圆明园', within: '北京', show: { part: 0, step: 2 }, parts: [['圆明园', '西洋楼'], ['圆明园四十景', '四十景'], ['长春园', '长春园']],
-    lead: '清代的皇家园林，不是都城。分成三片来走：长春园北边的西洋楼，石头砌的欧洲样式宫殿和喷泉；圆明园的四十景，先做后湖一圈九景；长春园，湖岛当中的含经堂、海岳开襟这些。',
+    name: '圆明园', title: '圆明园', within: '北京', show: { part: 0, step: 2 }, parts: [['圆明园', '西洋楼'], ['圆明园四十景', '四十景'], ['长春园', '长春园'], ['绮春园', '绮春园']],
+    lead: '清代的皇家园林，不是都城。分成四片来走：长春园北边的西洋楼，石头砌的欧洲样式宫殿和喷泉；圆明园的四十景，先做后湖一圈九景；长春园，湖岛当中的含经堂、海岳开襟这些；绮春园，约1814年的样子，比前三片晚二三十年。',
   },
 };
 const joinedIn = (city: City) => Object.values(JOINED).find(({ parts }) => parts.some(([name]) => name === city.name));
