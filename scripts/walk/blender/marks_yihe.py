@@ -194,6 +194,27 @@ def slab_wall(S, x0, y0, x1, y1, z, high=.95, thick=.30):
     S.put('lime', Part().beam((x0, y0 + high + .05, z - thick / 2), (x1, y1 + high + .05, z - thick / 2), thick + .12, .13), color=TOPSTONE)
 
 
+_steps_of = stairs
+
+
+def stairs(S, x, z, wide, high, run, low=0., turn=0., cheeks=True, **k):  # noqa: F811
+    """同各园的踏步，再在上头往里垫一截平的：坡和台基之间有十来厘米的缝，高台上人会掉进去。"""
+    _steps_of(S, x, z, wide, high, run, low, turn, cheeks, **k)
+    if cheeks:
+        with S.at(x, low, z, turn):
+            S.block(0, -.2, wide, .5, high)
+
+
+_wide_steps = steps
+
+
+def steps(S, x, z, wide, high, run, low=0., turn=0., **k):  # noqa: F811
+    """白石踏跺，上头同样往里垫一截平的。"""
+    _wide_steps(S, x, z, wide, high, run, low, turn, **k)
+    with S.at(x, low, z, turn):
+        S.block(0, -.2, wide, .5, high)
+
+
 def diamond(S, z0, half, run, H, wide, land, seed=1, tones=STONES):
     """「◇」形的两道石阶，贴着 z=z0 的墙：外面一臂从正中往两边升到一半，转角平台，里面一臂再折回正中。每臂平着走 run 米。"""
     h, xe, p = H / 2, half + run, .95
@@ -311,10 +332,10 @@ def ring_corridor(S):
     with S.at(0, B + h + .24, 0):
         for z in (zs, zn):
             with S.at(0, 0, z):
-                roll(S, w + d, d, 'xie', .72, step=.86)
+                roll(S, w + d, d, 'xie', .72, step=1.0)
         for s in (1, -1):
             with S.at(s * w / 2, -.02, (zs + zn) / 2, math.pi / 2):
-                roll(S, L - .6, d, 'xuan', .72, run=True, step=.86)
+                roll(S, L - .6, d, 'xuan', .72, run=True, step=1.0)
 
 
 # ---------- 佛香阁 ----------
@@ -335,7 +356,7 @@ def storey8(S, y, r, rin, h, k, base=False, words=None, dh=.6, opened=(), pin=.2
                     if base:
                         S.block(x, off, pin * 2, pin * 2, h)
                 beams(S, X if not S.far else X[[0, -1]], off, h, 0, k, small=not S.far, over=.10)
-                dou(S, X[[0, -1]], off, h, 0, dh, 1.05, .5)
+                dou(S, X[[0, -1]], off, h, 0, dh, 1.05 if base else 1.9, .5)
                 if not S.far:
                     for a, b in zip(X, X[1:]):
                         fringe(S, (a + pin, off), (b - pin, off), h - 1.02 * k)
@@ -493,7 +514,7 @@ def court_hall(S, w, d, h, nx, nz, base, thru=True, hem=0., wide=None, words=Non
     with S.at(0, base, 0):
         top = qhall(S, w, d, h, nx, nz, front=front, back=''.join('o' if i == m else 'w' for i in range(nx)) if thru else back or 'r', side=side, open_=1 if thru else 0, inside=room if thru else None, **k)
         if words:
-            plaque(S, words, h - .62 if one else h + k['dh'] + (k['over'] + k['inn']) * .42, d / 2 + (.75 if one else .55), 1.0, flat=True)
+            plaque(S, words, h - .90 if one else h + k['dh'] + (k['over'] + k['inn']) * .42, d / 2 + (.75 if one else .55), 1.0, flat=True)
     HEM[0] = 0.
     say('殿高', round(base + top, 2))
     return base + top
@@ -517,8 +538,8 @@ def throne_room(S, X, w, d, h, zs, back=-3.0):
         S.block(0, -.6, 6.6, 2.4, 2.4)
         for s in (1, -1):
             censer(S, s * 2.5, 1.2)
-            table(S, s * 5.4, -.9, 1.6, .5, .86, color=TAN)
-            vase(S, s * 5.4, .86, -.9, 1.1, (0x5d7f92, 0xb9c4bd)[s > 0])
+            table(S, s * 7.0, -.9, 1.6, .5, .86, color=TAN)
+            vase(S, s * 7.0, .86, -.9, 1.1, (0x5d7f92, 0xb9c4bd)[s > 0])
     for s in (1, -1):
         for z in (-1.4, 1.2):
             chair_(S, s * 9.4, z, -s * math.pi / 2)
@@ -593,7 +614,7 @@ def gate(S, n, w, d, h, base, words, k, dh, rise, over=1.4, skin=YY, roll_=False
                 S.box('q-wall', L, top, .3, (c, 0, 0), skip='tlr')
             S.block(c, 0, L, .4, h)
         if words:
-            plaque(S, words, h - .66, d / 2 + .62, .95, flat=True)
+            plaque(S, words, h - .95, d / 2 + .55, .95, flat=True)
 
 
 def with_juan(fn):
@@ -601,7 +622,8 @@ def with_juan(fn):
     was = Q.roof
 
     def go(T, w, d, r, kind='xie', tile='tile', color=None, trim='ridge', tcolor=None, over=2., **_):
-        juan(T, w - 2 * over, d - 2 * over, 'xie', over, tile, color, trim, tcolor, gable='white', gcolor=0xc8bfa8)
+        with T.at(0, .30, 0):
+            juan(T, w - 2 * over, d - 2 * over, 'xie', over, tile, color, trim, tcolor, gable='white', gcolor=0xc8bfa8)
     Q.roof = go
     try:
         fn()
@@ -802,13 +824,13 @@ def niche_frame():
     return Part().face([(x, y, .02) for x, y in pts], [(0, 0)] * 7)
 
 
-def niches(S, x0, x1, y0, y1, z, turn=0., gap=.74, skip=()):
+def niches(S, x0, x1, y0, y1, z, turn=0., gap=.70, skip=()):
     """墙上一排排小佛龛：绿框、黄底，里头一尊穿袍的小坐像，只有大形。"""
     if S.far:
         return
     nx, ny = max(1, round((x1 - x0) / gap)), max(1, round((y1 - y0) / (gap * 1.05)))
     a, b = (x1 - x0) / nx, (y1 - y0) / ny
-    figure = lambda: Part().lathe([(.18, .03), (.17, .10), (.085, .20), (.09, .30), (.045, .345), (.06, .41), (0, .48)], 5, sz=.55)
+    figure = lambda: Part().lathe([(.18, .03), (.16, .12), (.085, .21), (.085, .30), (.058, .40), (0, .48)], 4, math.pi / 4, math.pi * 2.25, sz=.62)
     with S.at(0, 0, 0, turn):
         for i in range(nx):
             x = x0 + a * (i + .5)
@@ -852,9 +874,9 @@ def zhihui(S):
                             S.block(0, 0, 2.5, .6, 4)
                 niches(S, -w / 2 + .4, w / 2 - .4, .95, H1 - .65, z + .02, skip=[(i * L - 1.85, i * L + 1.85, 5.2 if i == 0 else 4.15) for i in (-1, 0, 1)])
                 plaque(S, '智慧海' if t == 0 else '吉祥雲', 4.25, z + .10, .74, flat=True)
-        half, spring = (d - 2 * thick) / 2, 1.8  # 屋里：长长一道券顶
+        half, spring = (d - 2 * thick) / 2, 3.95  # 屋里：长长一道券顶
         if not S.far:
-            p, q = Part(), lambda a, x: (x, spring + math.sin(a) * half, math.cos(a) * half)
+            p, q = Part(), lambda a, x: (x, spring + math.sin(a) * 1.6, math.cos(a) * half)
             for k in range(12):
                 a0, a1 = math.pi * k / 12, math.pi * (k + 1) / 12
                 p.quad(q(a0, w / 2 - thick), q(a0, -w / 2 + thick), q(a1, -w / 2 + thick), q(a1, w / 2 - thick))
