@@ -26,7 +26,8 @@ if MINE.exists():
     Y_.KEEP.mkdir(exist_ok=True)
 Q.stamp = lambda key, fn: once(('qichun', key), fn)
 # 匾上的字（照旧写繁体）；一行四条，次序不能动
-Q.NAMES[:] = ['綺春園', '迎暉門', '迎暉殿', '中和堂', '敷春堂', '涵秋館', '展詩應律', '慶樂升平', '四宜書屋', '澄心堂', '正覺寺', '天王殿', '三聖殿', '最上樓', '文殊亭', '鑒碧亭', '春澤齋', '水心榭', '茂悦精舍', '生冬室', '含淳堂', '鳳麟洲', '繡漪軒', '蔚藻堂']
+Q.NAMES[:] = ['綺春園', '迎暉門', '迎暉殿', '中和堂', '敷春堂', '涵秋館', '展詩應律', '慶樂升平', '四宜書屋', '澄心堂', '正覺寺', '天王殿', '三聖殿', '最上樓', '文殊亭', '鑒碧亭', '春澤齋', '水心榭', '茂悦精舍', '生冬室', '含淳堂', '鳳麟洲', '繡漪軒', '蔚藻堂',
+              '清夏齋', '天臨海鏡', '寄情咸暢', '延壽寺', '延英論道', '含暉樓', '招涼榭', '暢和堂', '天心水面', '玩鶴亭', '暢惠軒', '綠滿軒', '護松扉', '排青幌', '環翠門', '喜雨山房']  # 第二批的接在后面；最多四十条
 BASEH = .72  # 三种殿的台基一样高，踏步、穿堂、抱厦才能通用
 FIVE = dict(n=5, w=18.4, d=9.2, h=4.1, porch=1.6)
 SEVEN = dict(n=7, w=25.6, d=9.6, h=4.3, porch=1.6)
@@ -35,8 +36,8 @@ RUN = .34 * 4  # 踏步四级
 
 
 # ---------- 能拼的殿 ----------
-def hall(S, n, w, d, h, porch, look='红绿步', top='xie'):
-    """走得进去的殿：前后都有廊子，正中一间前后敞着。不带踏步，踏步另摆。"""
+def hall(S, n, w, d, h, porch, look='红绿步', top='xie', rolls=1):
+    """走得进去的殿：前后都有廊子，正中一间前后敞着。不带踏步，踏步另摆。rolls 是几卷：两卷就是前后两个屋顶挨着，屋里当中多一排柱子。"""
     over = h * .30
     X, m = bays(w, n, 1.12), n // 2
     plinth(S, w + 1.5, d + 2.1, BASEH, steps_=False)
@@ -77,8 +78,16 @@ def hall(S, n, w, d, h, porch, look='红绿步', top='xie'):
             S.block(s * w / 2, 0, .55, 2 * q, h)
         S.box('q-lacquer', w, .06, d - .1, (0, h - .06, 0), color=0x4d3a2a if not S.far else None, skip='tlrkf')
         S.box('q-paint', w, .28, d, (0, h, 0), skip='tb')
-        with S.at(0, h + .34, 0):
-            juan(S, w, d, top, over, gable='white', gcolor=CREAM, step=.36)
+        if rolls > 1 and not S.far:
+            for x in X[1:-1]:
+                post(S, x, 0, h, .19, pole)
+                S.block(x, 0, .38, .38, h)
+        if rolls > 1:  # 两卷当中的天沟：两头山墙外各一块挡板
+            for s in (1, -1):
+                S.box('timber', .16, .86, 2.1, (s * (w / 2 + over - .02), h - .30, 0), color=0x5a2f24, skip='')
+        for k in range(rolls):
+            with S.at(0, h + .34, (k - (rolls - 1) / 2) * d / rolls):
+                juan(S, w, d / rolls, top, over, gable='white', gcolor=CREAM, step=.36 if rolls == 1 else .42)
 
 
 def steps_(S, wide):
@@ -120,9 +129,9 @@ def passage(S, wide=4.4, h=2.95):
 PORCH = (3, 11.4, 4.0, 3.55)  # 抱厦：几间、宽、深、柱高
 
 
-def annex(S, open_=False):
+def annex(S, open_=False, size=PORCH):
     """抱厦：原点在它自己的正中，朝 +z；背后贴着大殿的廊柱。open_ 是四面敞着的，人能从里头穿过去。"""
-    n, w, d, h = PORCH
+    n, w, d, h = size
     if not open_:
         S.o = S.o + Y(S.a) @ A(0, 0, 0)
         wing(S, n, w, d, h, BASEH, '红绿步', 0)
