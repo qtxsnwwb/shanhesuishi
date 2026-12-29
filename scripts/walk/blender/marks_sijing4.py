@@ -92,6 +92,8 @@ def tian(S):
                     with S.at(0, 0, 0, i * math.pi / 2):
                         S.box('lime', outs - ins, T, .2, (0, 0, -(outs - ins) / 2 - .1), color=BASE, skip='blrtk')
     with S.at(0, T, 0):
+        for x, z, w, d in ((0, 3 * U_, 7 * U_, U_), (3 * U_, 0, U_, 5 * U_), (1.25 * U_, 0, 2.5 * U_, U_), (0, 1.5 * U_, U_, 2 * U_)):  # 屋里铺方砖
+            S.box('brick', w, .02, d, (x, 0, z), color=0x7d7a72, skip='blrfk')
         W = [(k - 3.5) * U_ for k in range(8)]
         K = [-P, *W[1:-1], P]
         for i in range(2):
@@ -128,12 +130,12 @@ def tian_in(S):
         S.box('q-gilt', .1, .1, .02, (0, h - .3, 3.5 * U_ + 1.40), skip='k')
         board_(S, '澹泊寧靜', h - .72, 3.5 * U_ + 1.44, .56)
         with S.at(0, 0, -3 * U_):
-            folds(S, -.2, 3.0, 2.0)  # 屏风往前摆，后头留出走道通北门
-            couch(S, 0, .55, 2.4)
+            folds(S, -.45, 3.0, 2.0)  # 屏风往前摆，后头留出走道通北门
+            couch(S, 0, .3, 2.4)
             if S.far:
                 return
             for s in (1, -1):
-                vase(S, s * 1.75, 0, .3, 1.2)
+                vase(S, s * 1.75, 0, .05, 1.2)
                 shelf_(S, s * 5.6, -1.75, 1.7, 1.9, 0, 40 + s)
                 table(S, s * 8.4, -1.2, 1.4, .6, .82)
                 chair_(S, s * 8.4, -.4, math.pi)
