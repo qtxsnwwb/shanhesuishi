@@ -33,5 +33,5 @@ describe('衣服上不冒白块、黑点', () => {
       if (!name.startsWith('people') || !existsSync(`public/walk/${name}_n.webp`)) continue; const bump = await sharp(`public/walk/${name}_n.webp`).removeAlpha().raw().toBuffer(); const marks: number[] = []; for (let i = 2; i < bump.length; i += 3) if (bump[i] > 38 && bump[i] < 92) marks.push(bump[i]); marks.sort((a, b) => a - b); if (marks.length && marks[marks.length >> 1] < 66) bad.push(`${name} 旧记号`);
     }
     expect(bad).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 });

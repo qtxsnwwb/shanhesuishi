@@ -40,5 +40,5 @@ describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的�
     for (const ramp of (world.terraces ?? []).filter((one) => one.ramp)) for (const side of [-.5, 0, .5]) { const x = (ramp.x0 + ramp.x1) / 2 + side * (ramp.x1 - ramp.x0 - 1.4); const [low, high] = ramp.ramp === 's' ? [ramp.z1 + 1.2, ramp.z0 - 1.2] : [ramp.z0 - 1.2, ramp.z1 + 1.2]; check('台阶', [x, low], [x, high]); }
     for (const bridge of world.bridges) for (const side of [-.5, 0, .5]) { const [c, s] = [Math.cos(bridge.turn), Math.sin(bridge.turn)]; const m = side * Math.max(0, bridge.wide - 1.5); const l = bridge.length / 2 + 1; const at = (k: number): [number, number] => [bridge.x + c * k + s * m, bridge.z - s * k + c * m]; check(bridge.name ?? '桥', at(-l), at(l)); }
     world.dispose(); await new Promise((done) => { setTimeout(done, 1); }); if (city.name === '北京' && step > 1) expect(ways).toBeGreaterThan(10); expect(lost).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 });

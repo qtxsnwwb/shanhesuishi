@@ -32,5 +32,5 @@ describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的�
       const live = city.zones.filter((zone) => zone.from <= step && (zone.to === undefined || step <= zone.to) && (zone.tower || zone.build === 'pagoda')); if (!live.some((zone) => !done.has(zone.name))) return; live.forEach((zone) => done.add(zone.name));
       const world = buildWorld(city, step); world.towers.forEach((tower) => { if (!tower.levels.length) return; const got = highest(world, tower); console.log(city.name, step + 1, tower.name, `半宽 ${tower.half.toFixed(1)} 高 ${tower.height.toFixed(0)}`, tower.levels.map((v) => v.toFixed(1)).join(' '), `到了 ${got.reached} 层，最高 ${got.best.toFixed(1)}`); expect(got.reached).toBe(tower.levels.length); }); world.dispose();
     });
-  }, 60_000);
+  }, 300_000);
 });

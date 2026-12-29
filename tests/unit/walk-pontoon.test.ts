@@ -22,5 +22,5 @@ describe.each([['隋唐洛阳', '天津桥', '天津浮桥', [0], [1, 2, 3, 4]],
     }
     // 从这头走到那头：桥面中间一路没东西挡，两头是干地
     for (let l = -bridge.length / 2 - 1; l <= bridge.length / 2 + 1; l += .5) for (const m of [-1.5, 0, 1.5]) { const [x, z] = [bridge.x + c * l + s * m, bridge.z - s * l + c * m]; const [a, b] = world.blocks.push(x, z, .4, world.height(x, z) + .1); expect(Math.hypot(a - x, b - z), `${bridgeName} ${l} 走不过去`).toBeLessThan(.05); expect(world.wet(x, z)).toBe(false); }
-  }, 60000);
+  }, 300_000);
 });

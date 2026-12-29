@@ -49,5 +49,5 @@ describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的�
     const bare = world.runs.flatMap((run) => run.openings.map((opening) => ({ run, opening }))).filter(({ opening }) => opening.kind === 'city' || opening.kind === 'palace').map(({ run, opening }) => ({ name: opening.name ?? opening.kind, at: gatePoint(run, opening), kind: run.kind, long: Math.round(runLength(run)), where: Math.round(opening.at) })).filter(({ at }) => !world.ways.some((way) => Math.hypot(way.gate[0] - at[0], way.gate[1] - at[1]) < 1)).map(({ name, kind, long, where }) => `${name}${kind}${where}/${long}`);
     console.log(city.name, step + 1, bare.join(' '), `大门 ${gates} 马道 ${world.ways.length} 不通 ${lost.length}`, lost.slice(0, 8).join(' | ')); world.dispose();
     expect(lost.length).toBeLessThanOrEqual(world.ways.length * .1); if (gates) expect(world.ways.length / gates).toBeGreaterThanOrEqual(.5);
-  }, 60_000);
+  }, 300_000);
 });

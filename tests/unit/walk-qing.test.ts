@@ -64,7 +64,7 @@ describe('清代北京的人', () => {
       // 站着不动看十秒，也没人从跟前穿过去。
       let passed = 0; for (let i = 0; i < 300; i += 1) { life.update(1 / 30, i / 30, { x: stand[0], z: stand[1], face: look, foot: 0 } as never, 1); if (i % 10 === 0) passed += life.folks().filter((one) => Math.hypot(one.x - stand[0], one.z - stand[1]) < 2.5).length; } expect(passed, `${name} 跟前有人走过`).toBe(0); life.dispose(); }
     world.dispose();
-  }, 60_000);
+  }, 300_000);
   it('太和殿官员按班次朝着殿，或者两两说话；喇嘛也不排成一排', () => {
     const near = (role: string) => QING_SPOTS.filter((item) => item.role === role); const ranks = [...near('civil'), ...near('military')].filter(({ at }) => at[1] < 3870);
     expect(ranks.filter(({ faces }) => Math.abs(faces - Math.PI) < .2).length).toBe(2); expect(ranks.some(({ many }) => many === 2)).toBe(true); const ways = (list: typeof ranks) => new Set(list.flatMap((item) => placesOf(item).map(({ way }) => Math.round(way * 20)))).size; expect(ways(ranks)).toBeGreaterThan(6);

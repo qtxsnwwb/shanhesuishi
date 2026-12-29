@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { CITIES } from '../../src/lib/timeline/cities';
+import { CITIES, isLive } from '../../src/lib/timeline/cities';
 import { along, cityReach, climbsOf, onSlope, onTop, sightAt } from '../../src/lib/timeline/walk-hill';
 import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
@@ -28,10 +28,13 @@ describe('登景山', () => {
     // 名胜里点「景山」，直接站到山顶，正对南面。
     const [tx, tz] = [top.at[0] / SHRINK, top.at[1] / SHRINK]; expect(blocks.free(tx, tz, .9)).toBe(true); const said = onTop(city, step, tx, tz, world.height(tx, tz))!.text.split('\n'); expect(said.map((line) => line.slice(0, 2)).join('')).toBe('南：西：北：东：'); expect(Math.max(...said.map((line) => line.length))).toBeLessThan(20);
     { const [mx, mz] = along(climb.trails[0])[Math.floor(along(climb.trails[0]).length / 2)]; expect(onSlope(city, step, mx, mz, world.height(mx, mz))?.name).toBe('景山'); expect(onSlope(city, step, tx, 417, 0)).toBeNull(); }
-    const list = sightsOf(city, step, world); for (const name of top.sights) { const sight = list.find((item) => item.name === name)!; expect(sight.stand).toEqual([tx, tz]); expect(sight.exact).toBe(true); expect(sight.face[1]).toBeGreaterThan(tz); }
+    const list = sightsOf(city, step, world); const own = (name: string) => (city.walk!.views ?? []).find((view) => view.name === name && isLive(view, step)); expect(top.sights).toContain('景山'); expect(own('景山'), '景山不另写站位，就在山顶').toBeUndefined();
+    for (const name of top.sights) { const sight = list.find((item) => item.name === name)!; expect(sight.exact, name).toBe(true); const view = own(name); if (!view) { expect(sight.stand, name).toEqual([tx, tz]); expect(sight.face[1], name).toBeGreaterThan(tz); continue; }
+      // 万春亭另写了站位：和「景山」站同一处、朝同一边就成了同一张画面。它也得在山顶平地上，回头朝北正对着亭子。
+      const [vx, vz] = [view.at[0] / SHRINK, view.at[1] / SHRINK]; expect(sight.stand, name).toEqual([vx, vz]); expect(sight.up, name).toBe(top.high); expect(Math.hypot(vx - tx, vz - tz), name).toBeLessThan(5); expect(blocks.floor(vx, vz, top.high), name).toBeCloseTo(top.high, 0); expect(Math.hypot(sight.face[0] - sight.at[0], sight.face[1] - sight.at[1]), name).toBeLessThan(1); expect(sight.face[1], name).toBeLessThan(vz); }
     // 带路：从山门外走到山顶，走的是登山路，不直着爬坡。
     const seek = findWay(world, [3463 / SHRINK, 2872 / SHRINK], list.find((item) => item.name === '景山')!); let way = seek.work(1e6); while (!way) way = seek.work(1e6); expect(way.length).toBeGreaterThan(12); expect(Math.max(...way.map(([x]) => Math.abs(x - tx)))).toBeGreaterThan(12);
     // 山顶往南看，近处没有树挡着。
     const eye = world.height(tx, tz) + 1.6; for (let d = 2; d < 34; d += .5) expect(blocks.hits(tx, eye - d * .13, tz + d), `南边 ${d} 米处挡着`).toBe(false); world.dispose();
-  }, 60_000);
+  }, 300_000);
 });

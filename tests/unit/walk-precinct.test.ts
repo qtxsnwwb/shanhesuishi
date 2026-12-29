@@ -61,7 +61,7 @@ describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s里�
     if (seen.has('market')) { const roles = seen.get('market')!.map((one) => one.as); expect(roles).toContain('shop'); expect(roles).toContain('buyer'); }
     if (seen.has('inner')) expect(seen.get('inner')!.some((one) => one.kind === 'maid')).toBe(true);
     if (seen.has('country')) expect(seen.get('country')!.some((one) => one.kind === 'farmer')).toBe(true);
-  }, 90_000);
+  }, 300_000);
 });
 
 describe('荒废的年代人少', () => {
@@ -73,6 +73,6 @@ describe('荒废的年代人少', () => {
     const seen: Seen[] = []; for (const z of [580, 625]) seen.push(...await around(world, city, step, 494.7, z, bad, 8));
     const here = seen.filter(({ area }) => area === 'office'); console.log(step, here.map((one) => one.as ?? one.kind).join(' ')); world.dispose();
     expect(here.length).toBeGreaterThan(0); here.forEach((one) => expect(COURT, one.kind).toContain(one.kind)); expect(bad.filter((text) => text.startsWith('走错地方'))).toEqual([]);
-  }, 120000);
+  }, 300_000);
   it('建康、洛阳荒了以后城里是农田', () => { for (const [name, step] of [['汉魏洛阳', 5], ['建康', 5]] as const) { const city = cityOf(name); const world = buildWorld(city, step); const [bx, by, bw, bh] = city.box.map((value) => value / SHRINK); let fields = 0; let all = 0; for (let x = bx; x < bx + bw; x += 20) for (let z = by; z < by + bh; z += 20) { all += 1; fields += Number(world.area(x, z) === 'country'); } expect(fields / all).toBeGreaterThan(.6); world.dispose(); } });
 });

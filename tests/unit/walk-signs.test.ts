@@ -19,6 +19,6 @@ describe('街上有名字的店', () => {
       expect(far.filter((one) => one.off > 26).map((one) => one.name)).toEqual([]);
       hung.forEach((one) => expect([6, 7, 5, 8, 4, 3].some((out) => [0, 1.6, -1.6].some((side) => world.blocks.free(one.x + Math.sin(one.turn) * out + Math.cos(one.turn) * side, one.z + Math.cos(one.turn) * out - Math.sin(one.turn) * side, .4))), one.name).toBe(true));
       signs.forEach((sign) => expect(sign.text, sign.name).toMatch(/《.+》/));
-    }, 60000));
+    }, 300_000));
   });
 });

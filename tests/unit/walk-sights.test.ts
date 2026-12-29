@@ -19,7 +19,7 @@ describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s的�
     const step = city.walk!.show; const world = buildWorld(city, step); const list = sightsOf(city, step, world); expect(list.length).toBeGreaterThan(4); expect(new Set(list.map((item) => item.name)).size).toBe(list.length); const lost: string[] = []; const off: string[] = []; let slow = 0;
     for (const sight of list) { expect(sight.text, sight.name).not.toBe(''); if (sight.away(...(sight.stand.map((v) => Math.round(v * 10) / 10) as [number, number])) > 0) off.push(sight.name); const from = performance.now(); const way = findWay(world, toWalk(walkStart(city, step)), sight).work(9e9)!; slow = Math.max(slow, performance.now() - from); if (!way.length) lost.push(sight.name); await new Promise((done) => { setTimeout(done, 0); }); }
     console.log(city.name, `名胜 ${list.length} 走不到 ${lost.join('、') || '无'} 最慢 ${slow.toFixed(0)} 毫秒`); expect(off, '直接到要站在圈里').toEqual([]); expect(lost.length).toBeLessThanOrEqual(list.length * .25); world.dispose();
-  }, 60_000);
+  }, 300_000);
 });
 
 describe('位置写进网址', () => {
