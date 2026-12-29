@@ -6,7 +6,7 @@ import type { City, Point } from './city-model';
 export type CapitalPart = { city: City; tag: string };
 /** 搬家：往哪个方向、多远，配一张小地图。 */
 export type CapitalMove = { /** 新城在旧城的哪一边。 */ way: string; /** 旧城在新城的哪一边。 */ back: string; /** 两城中心相距多少公里（约数）。 */ far: number; text: string; basis: string; map: MoveMap };
-export type Capital = { name: string; title: string; lead: string; parts: CapitalPart[]; /** 封面和「走进都城」先看哪处城址的哪一步。 */ show: { part: number; step: number }; /** 没有搬过家的（圆明园的两片）不写。 */ move?: CapitalMove };
+export type Capital = { name: string; title: string; lead: string; parts: CapitalPart[]; /** 封面和「走进都城」先看哪处城址的哪一步。 */ show: { part: number; step: number }; move?: CapitalMove; /** 归在哪座都城名下：不和都城并排，从那座城的页面进去。 */ within?: string };
 
 /** 前面几处城址一共有多少步。 */
 export const stepsBefore = (capital: Pick<Capital, 'parts'>, part: number) => capital.parts.slice(0, part).reduce((sum, { city }) => sum + city.steps.length, 0);

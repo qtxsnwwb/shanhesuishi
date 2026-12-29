@@ -12,7 +12,7 @@ import { luckAt, pieces, setProp, setTree } from './walk-props';
 import { Blocks, inRing, SHRINK } from './walk-space';
 import plan from './walk-sijing-plan.json';
 import { FOOT_STONES, SHORE_STONES } from './walk-sijing-stones';
-import { lotusField, makePlants, peonyBed, plantsNow, trellis, vegBed, type Plants, type Stand } from './walk-plants';
+import { lotusField, makePlants, peonyBed, phoneLotus, plantsNow, trellis, vegBed, type Plants, type Stand } from './walk-plants';
 import { ringTest } from './walk-suburb';
 import { buildWorld, type Bridge, type Rich, type WalkWorld } from './walk-world';
 import type { Post } from './walk-ymy';
@@ -133,8 +133,8 @@ function stripped(whole: THREE.BufferGeometry, part: string) {
   for (let i = 0; i < index.count; i += 3) { const three = [0, 1, 2].map((k) => index.getX(i + k)); const high = Math.max(...three.map((k) => at.getY(k))); const [r, g, b] = [0, 1, 2].map((c) => three.reduce((sum, k) => sum + color.getComponent(k, c), 0)); const leaf = part === '藤架' ? high > 2.71 || g / b > 2.4 : g > r * 1.15 && (part === '菜畦' || high > .5); if (!leaf) keep.push(...three); }
   const shape = new THREE.BufferGeometry(); Object.entries(whole.attributes).forEach(([name, value]) => shape.setAttribute(name, value)); shape.setIndex(keep); return shape;
 }
-/** 画不画荷花：手机上先不画。开发时想在手机档量快慢，先在浏览器里记一笔 sessionStorage 的 shsh-lotus。 */
-export const lotusOn = (small: boolean) => !small || (import.meta.env.DEV && Boolean(globalThis.sessionStorage?.getItem('shsh-lotus')));
+/** 画不画荷花：手机上画不画由 walk-plants.ts 的 phoneLotus 管。开发时想在手机档量快慢，先在浏览器里记一笔 sessionStorage 的 shsh-lotus。 */
+export const lotusOn = (small: boolean) => { if (import.meta.env.DEV && globalThis.sessionStorage?.getItem('shsh-lotus')) phoneLotus.on = true; return !small || phoneLotus.on; };
 /** 搭园子。city 的坐标已经乘过，除以 SHRINK 就是米。 */
 export function buildSijing(city: City, step: number, rich: Rich | undefined, paving: { flat: THREE.Material; slab: THREE.Material; wash: THREE.Material; block: THREE.Material } | null): WalkWorld {
   let greens: Plants | null = null; /** 哪些八米见方的格子里或旁边有叶丛。 */ const leafy = new Set<string>(); const own: Array<{ dispose: () => void }> = []; const metres = ([x, z]: Point): Point => [x / SHRINK, z / SHRINK];

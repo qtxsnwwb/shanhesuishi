@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, cityIndex, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
+import { CAPITALS, CAPITAL_CITIES, CITIES, OLD_PATHS, capitalCover, capitalsForDynasty, checkCity, gardensOf, cityIndex, isSummer, locate, movedHash, stepCount, stepPath, stepSpan, walkPath, gridCells, ringArea, smoothRing, walkCover } from '../../src/lib/timeline/cities';
+import { GONGWANGFU } from '../../src/lib/timeline/walk-gongwangfu';
 import { siteEvents } from '../../src/lib/timeline/site-data';
 
 describe('都城布局数据', () => {
@@ -14,6 +15,11 @@ describe('都城布局数据', () => {
     });
   });
   it('每座城都有封面图', () => { CITIES.forEach((city) => expect(existsSync(resolve(`public${walkCover(city)}`)), city.name).toBe(true)); });
+  it('季节：北京 1790、1898 年和恭王府、圆明园是夏天，别的都是春天', () => {
+    const summer = CITIES.flatMap((city) => Array.from({ length: city.steps.length }, (_, step) => (isSummer(city, step) ? `${city.name}${step}` : '')).filter(Boolean));
+    expect(summer.filter((one) => !one.startsWith('圆明园'))).toEqual(['北京4', '北京5']); expect(isSummer(GONGWANGFU, 0)).toBe(true);
+    const garden = CITIES.find((city) => city.name === '圆明园'); if (garden) expect(isSummer(garden, 0)).toBe(true);
+  });
   it('顺序不重复', () => { expect(new Set(CITIES.map((city) => city.order)).size).toBe(CITIES.length); });
   it('隋唐长安：按尺寸算出的面积约 84 平方公里，坊数在 108 上下', () => {
     const city = CITIES.find((item) => item.name === '隋唐长安')!;
@@ -39,6 +45,10 @@ describe('七座都城', () => {
       expect(existsSync(resolve(`public${capitalCover(capital)}`)), capital.name).toBe(true);
     });
     expect([walkPath(find('长安')), walkPath(find('洛阳'))]).toEqual(['/c/长安/#walk-9', '/c/洛阳/#walk-9']);
+  });
+  it('圆明园归在北京名下，不算一座都城', () => {
+    expect(gardensOf('北京').map(({ name, within }) => [name, within])).toEqual([['圆明园', '北京']]); expect(gardensOf('汴京')).toEqual([]);
+    expect(CAPITALS.some(({ within }) => within)).toBe(false);
   });
   it('整条时间轴上的第几步，落在哪处城址；超出两头取头尾', () => {
     expect([-3, 0, 5, 6, 9, 99].map((at) => locate(find('长安'), at))).toEqual([{ part: 0, step: 0 }, { part: 0, step: 0 }, { part: 0, step: 5 }, { part: 1, step: 0 }, { part: 1, step: 3 }, { part: 1, step: 3 }]);

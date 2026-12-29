@@ -21,7 +21,7 @@ export function loadPlants(): Promise<Sheet | null> {
 }
 export const plantsNow = () => ready;
 
-export type PlantKind = '荷一' | '荷二' | '荷三' | '荷四' | '荷五' | '荷六' | '荷边' | '荷叶浮' | '牡丹一' | '牡丹二' | '藤顶' | '藤檐' | '藤干' | '黄杨球' | '灌木' | '萱草' | '玉簪' | '青菜' | '葱';
+export type PlantKind = '荷一' | '荷二' | '荷三' | '荷四' | '荷五' | '荷六' | '荷边' | '荷叶浮' | '牡丹一' | '牡丹二' | '藤顶' | '藤檐' | '藤蔓' | '藤干' | '黄杨球' | '灌木' | '萱草' | '玉簪' | '青菜' | '葱';
 export type Stand = { kind: PlantKind; x: number; z: number; /** 水面或地面多高。 */ y: number; turn: number; size: number; /** 白荷。 */ white?: boolean; /** 留几成叶子，1 是全留；荷塘边上稀一些。 */ full?: number };
 
 const luckAt = (x: number, z: number, k = 1) => { const v = Math.sin(x * 12.9898 * k + z * 78.233 + k * 3.7) * 43758.5453; return v - Math.floor(v); };
@@ -60,9 +60,9 @@ const stand = (kind: PlantKind, x: number, z: number, y: number, turn: number, s
  *  at 是架子正中，wide 顺着 turn 那个方向，deep 是另一边，high 是架顶多高；posts 是有藤干的柱脚。 */
 export function trellis({ at: [x, z], wide, deep, high, turn = 0, posts = [], floor = 0 }: { at: Point; wide: number; deep: number; high: number; turn?: number; posts?: Point[]; floor?: number }): Stand[] {
   const [c, s] = [Math.cos(turn), Math.sin(turn)]; const spot = (u: number, v: number): Point => [x + u * c + v * s, z - u * s + v * c]; const out: Stand[] = []; const [nu, nv] = [Math.max(1, Math.round(wide / 1.1)), Math.max(1, Math.round(deep / 1.1))];
-  for (let i = 0; i < nu; i += 1) for (let k = 0; k < nv; k += 1) { const [a, b] = spot(((i + .5) / nu - .5) * wide, ((k + .5) / nv - .5) * deep); out.push(stand('藤顶', a, b, floor + high, turn + Math.floor(luckAt(a, b, 1.7) * 4) * Math.PI / 2, .94 + luckAt(a, b, 2.9) * .16)); }
+  for (let i = 0; i < nu; i += 1) for (let k = 0; k < nv; k += 1) { const [a, b] = spot(((i + .5) / nu - .5) * wide, ((k + .5) / nv - .5) * deep); /* 有的地方厚、有的地方薄，顶上才不是一张平毯子 */ const heap = cloud(a / 1.7, b / 1.7, 5.3); out.push(stand('藤顶', a, b, floor + high - .06 + heap * .26, turn + Math.floor(luckAt(a, b, 1.7) * 4) * Math.PI / 2 + (luckAt(a, b, 2.3) - .5) * .5, .90 + heap * .42)); if (heap > .5) out.push(stand('藤顶', a + (luckAt(a, b, 3.1) - .5) * .7, b + (luckAt(a, b, 3.7) - .5) * .7, floor + high + .20 + heap * .22, turn + luckAt(a, b, 4.1) * 6.283, .55 + heap * .3)); }
   // 模型里垂的那面朝 -z；四条边各转一个方向
-  for (const [long, half, way] of [[wide, deep / 2, 0], [deep, wide / 2, Math.PI / 2], [wide, deep / 2, Math.PI], [deep, wide / 2, -Math.PI / 2]] as const) { const n = Math.max(1, Math.round(long / 1.05)); for (let i = 0; i < n; i += 1) { const u = ((i + .5) / n - .5) * long; const [p, q] = [u * Math.cos(way) - half * Math.sin(way), -u * Math.sin(way) - half * Math.cos(way)]; const [a, b] = spot(p, q); out.push(stand('藤檐', a, b, floor + high, turn + way, .92 + luckAt(a, b, 3.3) * .22)); } }
+  for (const [long, half, way] of [[wide, deep / 2, 0], [deep, wide / 2, Math.PI / 2], [wide, deep / 2, Math.PI], [deep, wide / 2, -Math.PI / 2]] as const) { const n = Math.max(1, Math.round(long / 1.05)); for (let i = 0; i < n; i += 1) { const u = ((i + .5) / n - .5) * long; const [p, q] = [u * Math.cos(way) - half * Math.sin(way), -u * Math.sin(way) - half * Math.cos(way)]; const [a, b] = spot(p, q); out.push(stand('藤檐', a, b, floor + high, turn + way, .56 + cloud(a / 1.3, b / 1.3, 6.1) * .62)); /* 隔一段垂下几串叶蔓，长短不一，最低也在人头顶上 */ if (luckAt(a, b, 7.7) < .6) out.push(stand('藤蔓', a, b, floor + high, turn + way + (luckAt(a, b, 8.3) - .5) * .5, Math.max(.3, Math.min(.62 + luckAt(a, b, 9.1) * .5, (high - 1.72) / 1.08)))); } }
   posts.forEach(([a, b], i) => { const size = high / 2.7; out.push(stand('藤干', a, b, floor, i * 2.1, size)); }); return out;
 }
 /** 顺着一条线种一溜：路边、台脚、墙根的草花，或者一排剪圆的黄杨。kinds 里轮着来，room 是间距，wander 是左右错开多少。 */
@@ -74,15 +74,15 @@ export function border(line: Point[], { kinds = ['萱草', '玉簪'], room = .55
 export function vegBed(ring: Point[], { crops = ['青菜', '青菜', '葱'], room = .34, rows = .46, edge = .25, level = 0, seed = 1 }: { crops?: PlantKind[]; room?: number; rows?: number; edge?: number; level?: number; seed?: number } = {}): Stand[] {
   let [long, way] = [0, 0]; ring.forEach(([x, z], i) => { const [a, b] = ring[(i + 1) % ring.length]; const l = Math.hypot(a - x, b - z); if (l > long) { long = l; way = Math.atan2(b - z, a - x); } });
   const [c, s] = [Math.cos(way), Math.sin(way)]; const flat = ring.map(([x, z]) => [x * c + z * s, z * c - x * s]); const [us, vs] = [flat.map(([u]) => u), flat.map(([, v]) => v)]; const out: Stand[] = []; let k = 0;
-  for (let v = Math.min(...vs) + edge; v <= Math.max(...vs) - edge + 1e-6; v += rows, k += 1) for (let u = Math.min(...us) + edge; u <= Math.max(...us) - edge + 1e-6; u += room) { const [p, q] = [u + (luckAt(u, v, seed + .1) - .5) * .07, v + (luckAt(u, v, seed + .2) - .5) * .07]; const [x, z] = [p * c - q * s, p * s + q * c]; if (!inRing(ring, x, z) || gapTo(ring, x, z, true) < edge * .8 || luckAt(u, v, seed + .5) < .04) continue; out.push(stand(crops[k % crops.length], x, z, level, luckAt(x, z, seed + .3) * 6.283, .8 + luckAt(x, z, seed + .4) * .4)); }
+  for (let v = Math.min(...vs) + edge; v <= Math.max(...vs) - edge + 1e-6; v += rows, k += 1) for (let u = Math.min(...us) + edge; u <= Math.max(...us) - edge + 1e-6; u += room) { const [p, q] = [u + (luckAt(u, v, seed + .1) - .5) * .07, v + (luckAt(u, v, seed + .2) - .5) * .07]; const [x, z] = [p * c - q * s, p * s + q * c]; if (!inRing(ring, x, z) || gapTo(ring, x, z, true) < edge * .8 || luckAt(u, v, seed + .5) < .04) continue; out.push(stand(crops[k % crops.length], x, z, level, luckAt(x, z, seed + .3) * 6.283, .50 + .34 * luckAt(x, z, seed + .4) + .46 * cloud(x / 1.1, z / 1.1, seed + .6))); }
   return out;
 }
 
 // ---------- 料子 ----------
 /** 光：正面受光照常算；太阳在叶子背后时，光透过来，叶子发亮的黄绿、花瓣发亮的粉。荷叶有一层蜡粉，斜看泛天光。 */
-const PLANT_LIGHT = `${LEAF_LIGHT}
+const PLANT_LIGHT = (plain: boolean) => `${LEAF_LIGHT}
   vec3 plantLight(vec3 colour, vec3 nw, float thin, vec3 glow, float wax, float deep, float blend) {
-    vec3 look = normalize(vWp - cameraPosition); float front = dot(nw, uSun); vec3 sum = colour * skyLight(nw) * (.34 + .66 * deep); float rim = 1.0 - abs(dot(nw, look)); rim *= rim; sum += skyLight(reflect(look, nw)) * wax * (.015 + .26 * rim * rim) * deep;
+    vec3 look = normalize(vWp - cameraPosition); float front = dot(nw, uSun); vec3 above = skyLight(nw); vec3 sum = colour * above * (.34 + .66 * deep); float rim = 1.0 - abs(dot(nw, look)); rim *= rim; sum += ${plain ? 'above' : 'skyLight(reflect(look, nw))'} * wax * (.015 + .26 * rim * rim) * deep;
     #if NUM_DIR_LIGHTS > 0
       float own = .30 + .70 * deep; float lit = own; if (blend > .01) { float dark = vPart.z < 6.5 ? (leafShade(vec2(2.7, .9)) + leafShade(vec2(-1.0, 2.4)) + leafShade(vec2(.7, -.9))) * .3333 : leafShade(vec2(1.2, .8)); lit = mix(own, mix(thin * .42, 1.0, dark), blend); /* 叶子薄，影子里还透下来一点 */ } vec3 beam = directionalLights[0].color * RECIPROCAL_PI; float awake = smoothstep(1.9, 4.0, uSunTint.r + uSunTint.g + uSunTint.b);
       sum += colour * beam * lit * max(front, 0.0); sum += colour * glow * beam * lit * thin * awake * (max(-front, 0.0) * .62 + .06); float shine = max(dot(nw, normalize(uSun - look)), 0.0); shine *= shine; shine *= shine; shine *= shine; sum += beam * lit * wax * shine * .16 * step(0.0, front);
@@ -111,38 +111,42 @@ function plantPaint(map: THREE.Texture, band: { value: THREE.Vector4 }, reach: {
       ['#include <normal_fragment_begin>', `vec3 nw = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); ${plain ? 'const float blend = 0.0;' : 'float blend = .9 * (1.0 - smoothstep(3.6, 6.6, vPart.z));'}
         ${plain ? '' : `if (vPart.z < (pad ? 6.5 : 2.6) && (pad || silk)) { vec3 px = dFdx(vWp), py = dFdy(vWp); vec3 r1 = cross(py, nw), r2 = cross(nw, px); float det = dot(px, r1); float h = relief * (pad ? gl_FrontFacing ? .0024 : .0014 : .0009) * (pad ? 1.0 - smoothstep(4.0, 6.5, vPart.z) : 1.0 - smoothstep(1.0, 2.6, vPart.z)); nw = normalize(abs(det) * nw - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }`}`],
       ['#include <normal_fragment_maps>', ''], ['#include <lights_lambert_fragment>', ''], ['#include <lights_fragment_begin>', ''], ['#include <lights_fragment_maps>', ''],
-      ['#include <lights_fragment_end>', 'reflectedLight.indirectDiffuse = plantLight(diffuseColor.rgb, nw, pad ? .95 : silk ? .75 : cut ? .9 : 0.0, silk ? vec3(1.0, .86, .80) : vec3(.80, 1.10, .50), pad ? 1.0 : cut ? .22 : .15, deep, blend);'], ['#include <bumpmap_pars_fragment>', `${PLANT_LIGHT}\n#include <bumpmap_pars_fragment>`],
+      ['#include <lights_fragment_end>', 'reflectedLight.indirectDiffuse = plantLight(diffuseColor.rgb, nw, pad ? (vMapUv.y < .5 ? .5 : .95) : silk ? .75 : cut ? .9 : 0.0, silk ? vec3(1.0, .86, .80) : vec3(.80, 1.10, .50), pad ? (vMapUv.y < .5 ? .12 : 1.0) : cut ? .22 : .15, deep, blend);'], ['#include <bumpmap_pars_fragment>', `${PLANT_LIGHT(plain)}\n#include <bumpmap_pars_fragment>`],
     ],
   }); if (sharp && !solid) feather(material); return material;
 }
 /** 荷底下的暗影。 */
 const gloomPaint = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, /* 水面自己往前挪了四格，得比它更靠前 */ polygonOffsetFactor: -6, polygonOffsetUnits: -8, /* 只是一块暗，不用算光，画起来最省；远了叶子自己就盖满了，不要它 */
-  vertexShader: 'attribute vec4 stand; varying vec3 vPool; void main() { vec4 at = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vPool = vec3(position.xz, stand.y * .52 * (1.0 - smoothstep(18.0, 32.0, -at.z))); gl_Position = vPool.z > .01 ? projectionMatrix * at : vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'varying vec3 vPool; void main() { gl_FragColor = vec4(.012, .022, .016, vPool.z * (1.0 - smoothstep(.25, 1.0, length(vPool.xy)))); }' });
+  vertexShader: 'attribute vec4 stand; varying vec3 vPool; void main() { vec4 at = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vPool = vec3(position.xz, stand.y * .52 * (1.0 - smoothstep(14.0, 27.0, -at.z))); gl_Position = vPool.z > .01 ? projectionMatrix * at : vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'varying vec3 vPool; void main() { gl_FragColor = vec4(.012, .022, .016, vPool.z * (1.0 - smoothstep(.25, 1.0, length(vPool.xy)))); }' });
 
 // ---------- 摆 ----------
 /** 同一份模型各用各的外壳；前一段是实心的，后一段带镂空（排法见 plant_shapes.py），各用一种料子。 */
 const share = (from: THREE.BufferGeometry) => { const to = new THREE.BufferGeometry(); Object.entries(from.attributes).forEach(([key, value]) => to.setAttribute(key, value)); to.setIndex(from.index); const [index, kind] = [from.index!, from.getAttribute('color')]; if (!kind) return to; let cut = index.count; while (cut > 0 && Math.abs(kind.getW(index.getX(cut - 1)) - .375) < .25) cut -= 3; if (cut) to.addGroup(0, cut, 0); if (cut < index.count) to.addGroup(cut, index.count - cut, 1); return to; };
 /** 哪一级从几米画到几米。 */
-const RINGS = { big: [5.4, 15], small: [-20, 9] } as const;
-export function makePlants(list: Stand[], small: boolean) {
+const RINGS = { big: [5.2, 14], small: [-20, 9] } as const;
+/** 手机画质画不画荷花。先关着：手机那一档只用电脑的显卡量过（多 1.6 到 2.2 毫秒），没在真手机上量过。 */
+export const phoneLotus = { on: false };
+export function makePlants(all: Stand[], small: boolean) {
+  const list = small && !phoneLotus.on ? all.filter(({ kind }) => !kind.startsWith('荷')) : all;
   const { kit, map } = ready!; const group = new THREE.Group(); const [near, mid] = small ? RINGS.small : RINGS.big; const reach = { value: 22 }; const sharp = !small; const bands = [0, 1, 2].map(() => ({ value: new THREE.Vector4() })); const paints = bands.map((band, level) => [true, false].map((solid) => plantPaint(map, band, reach, sharp, solid, small || level > 0)));
   /** 站得越高，细的、中等的越往脚下收；高过十来米全画远的。收到的数是这会儿的两道界。 */
-  const setBands = (lift: number, far: boolean) => { const [a, b] = far ? [-20, -20] : [near - lift * 1.2, Math.max(near - lift * 1.2 + 4.5, mid - lift * 1.6)]; bands[0].value.set(-2, -1, a - 1.5, a + 1.5); bands[1].value.set(a - 1.5, a + 1.5, b - 3, b + 3); if (far) bands[2].value.set(-2, -1, 1e5, 1e6); else bands[2].value.set(b - 3, b + 3, 1e5, 1e6); return [a, b]; };
+  const setBands = (lift: number, far: boolean) => { const [a, b] = far ? [-20, -20] : [near - lift * 1.2, Math.max(near - lift * 1.2 + 4.5, mid - lift * .7)]; bands[0].value.set(-2, -1, a - 1.5, a + 1.5); bands[1].value.set(a - 1.5, a + 1.5, b - 3, b + 3); if (far) bands[2].value.set(-2, -1, 1e5, 1e6); else bands[2].value.set(b - 3, b + 3, 1e5, 1e6); return [a, b]; };
   const kinds = [...new Set(list.map(({ kind }) => kind))]; const spin = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const matrices = list.map(({ x, y, z, turn, size }) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), spin.setFromAxisAngle(up, turn), new THREE.Vector3(size, size, size)));
   /** 镜头在水面底下，就是在画倒影：不画。 */
   const low = list.length ? Math.min(...list.map(({ y }) => y)) : 0; const under = (camera: THREE.Camera) => camera.matrixWorld.elements[13] < low;
   const meshOf = (shape: THREE.BufferGeometry, paint: THREE.Material | THREE.Material[], room: number, name: string) => { const mesh = new THREE.InstancedMesh(share(shape), paint, room); mesh.geometry.setAttribute('stand', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); mesh.name = name; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.count = 0; let kept = 0; mesh.onBeforeRender = (_r, _s, camera) => { kept = mesh.count; if (under(camera)) mesh.count = 0; }; mesh.onAfterRender = () => { mesh.count = kept; }; group.add(mesh); return mesh; };
-  const rows = kinds.map((kind) => { const own = list.map((one, i) => ({ one, i })).filter(({ one }) => one.kind === kind); return { own, meshes: ['', '~mid', '~far'].map((tail, level) => { const mesh = meshOf(kit.parts[kind + tail], paints[level], own.length, kind + tail); mesh.castShadow = level === 0 && !small; return mesh; }) }; });
+  const shadeOf = (shape: THREE.BufferGeometry, room: number, name: string) => { const mesh = meshOf(shape, paints[1], room, name); mesh.castShadow = true; let kept = 0; mesh.onBeforeRender = () => { kept = mesh.count; mesh.count = 0; }; mesh.onAfterRender = () => { mesh.count = kept; }; return mesh; };
+  const rows = kinds.map((kind) => { const own = list.map((one, i) => ({ one, i })).filter(({ one }) => one.kind === kind); return { own, meshes: ['', '~mid', '~far'].map((tail, level) => { const mesh = meshOf(kit.parts[kind + tail], paints[level], own.length, kind + tail); return mesh; }), /* 影子不逐片用细叶投：另用中等那级的外形，只进影子图，画面里不画 */ shade: small || kind === '荷叶浮' ? null : shadeOf(kit.parts[kind + '~mid'], own.length, kind + '影子') }; });
   const fill = (mesh: THREE.InstancedMesh, picks: Array<{ one: Stand; i: number }>) => { const stand = mesh.geometry.getAttribute('stand') as THREE.InstancedBufferAttribute; picks.forEach(({ one, i }, k) => { mesh.setMatrixAt(k, matrices[i]); stand.setXYZW(k, one.white ? 1 : 0, one.full ?? 1, luckAt(one.x, one.z, 2.3), 0); }); mesh.count = picks.length; mesh.visible = picks.length > 0; mesh.instanceMatrix.needsUpdate = stand.needsUpdate = true; };
   // 暗影：一张张小方片贴着水面
   const wet = list.map((one, i) => ({ one, i })).filter(({ one }) => one.kind.startsWith('荷')); const pool = new THREE.BufferGeometry(); pool.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap((k) => [Math.cos(k * Math.PI / 3) * 1.08, 0, Math.sin(k * Math.PI / 3) * 1.08]), 3)); pool.setIndex([0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4]);
   const gloom = gloomPaint(); if (wet.length) { const mesh = meshOf(pool, gloom, wet.length, '荷影'); fill(mesh, wet); const lift = new THREE.Matrix4(); wet.forEach(({ one, i }, k) => mesh.setMatrixAt(k, lift.copy(matrices[i]).scale(new THREE.Vector3(1.4, 1, 1.4)).setPosition(one.x, one.y + .008, one.z))); mesh.renderOrder = 1; mesh.receiveShadow = false; }
   let last = { x: 1e9, z: 1e9, lift: 0 }; type Pick = { one: Stand; i: number }; let lists: Pick[][][] = rows.map(() => [[], [], []]); const [seen, cone, ball, eyes] = [new THREE.Matrix4(), new THREE.Frustum(), new THREE.Sphere(), new THREE.Matrix4()];
-  /** 中等的、远的只送镜头里看得见的那些；近的要投影子，都送。 */
-  const send = (camera?: THREE.Camera) => { if (camera) cone.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, eyes.copy(camera.matrixWorld).invert())); rows.forEach(({ meshes }, k) => meshes.forEach((mesh, level) => fill(mesh, level && camera ? lists[k][level].filter(({ one }) => { ball.center.set(one.x, one.y + .7, one.z); ball.radius = 3.2; return cone.intersectsSphere(ball); }) : lists[k][level]))); };
+  /** 只送镜头里看得见的那些；投影子的另有一份，镜头转开也不少。 */
+  const send = (camera?: THREE.Camera) => { if (camera) cone.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, eyes.copy(camera.matrixWorld).invert())); rows.forEach(({ meshes }, k) => meshes.forEach((mesh, level) => fill(mesh, camera ? lists[k][level].filter(({ one }) => { ball.center.set(one.x, one.y + .7, one.z); ball.radius = 3.2; return cone.intersectsSphere(ball); }) : lists[k][level]))); };
   const settle = (x: number, z: number, high: number) => {
     const lift = Math.round(Math.max(0, high - 2) * 2) / 2; const far = lift > 8; if ((far ? last.lift > 8 : lift === last.lift) && Math.hypot(x - last.x, z - last.z) < 1) return false; last = { x, z, lift }; const [a, b] = setBands(lift, far);
-    lists = rows.map(({ own }) => { const three: Pick[][] = [[], [], []]; /* 近的先画，后头被挡住的就省了 */ for (const { item, gap } of own.map((item) => ({ item, gap: far ? 1e4 : Math.hypot(item.one.x - x, item.one.z - z) })).sort((p, q) => p.gap - q.gap)) { if (gap < a + 2.6) three[0].push(item); if (gap > a - 2.6 && gap < b + 4.1) three[1].push(item); if (gap > b - 4.1) three[2].push(item); } return three; }); return true;
+    lists = rows.map(({ own }) => { const three: Pick[][] = [[], [], []]; /* 近的先画，后头被挡住的就省了 */ for (const { item, gap } of own.map((item) => ({ item, gap: far ? 1e4 : Math.hypot(item.one.x - x, item.one.z - z) })).sort((p, q) => p.gap - q.gap)) { if (gap < a + 2.6) three[0].push(item); if (gap > a - 2.6 && gap < b + 4.1) three[1].push(item); if (gap > b - 4.1) three[2].push(item); } return three; }); rows.forEach(({ shade }, k) => { if (shade) /* 只有近处这一圈投影子，远的不投 */ fill(shade, kinds[k].startsWith('荷') ? lists[k][0].filter(({ one }) => Math.hypot(one.x - x, one.z - z) < 6.5) : lists[k][0]); }); return true;
   };
   const was = new THREE.Matrix4();
   settle(1e6, 1e6, 0); send();

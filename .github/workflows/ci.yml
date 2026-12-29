@@ -9,10 +9,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# 三件事分头跑：类型检查和构建、单元测试（四份）、端到端测试（四份）。
+# 走进都城的测试要一座座搭城，放在一条龙里会超过时限。
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
     steps:
@@ -31,9 +33,6 @@ jobs:
       - name: 类型检查
         run: npx tsc --noEmit -p .
 
-      - name: 单元测试
-        run: npx vitest run
-
       - name: 分享卡片缓存（内容没变的卡片不重画）
         uses: actions/cache@v4
         with:
@@ -43,6 +42,50 @@ jobs:
 
       - name: 构建
         run: npx astro build
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: 生成 Astro 类型声明
+        run: npx astro sync
+
+      - name: 单元测试（第 ${{ matrix.part }} 份）
+        run: npx vitest run --shard=${{ matrix.part }}/4
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
 
       # 页面全是中文，装上中文字体，避免排版宽度和本地差太多
       - name: 安装中文字体和浏览器
@@ -55,14 +98,14 @@ jobs:
           sudo apt-get install -y -o Acquire::http::Timeout=30 -o Acquire::Retries=3 fonts-noto-cjk
           npx playwright install --with-deps chromium
 
-      - name: 端到端测试
-        run: npx playwright test --reporter=line
+      - name: 端到端测试（第 ${{ matrix.part }} 份）
+        run: npx playwright test --reporter=line --shard=${{ matrix.part }}/4
 
       - name: 失败时上传报告
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report/
             test-results/

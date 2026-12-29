@@ -47,7 +47,7 @@ const JOINED: Record<string, Omit<Capital, 'parts'> & { parts: Array<[name: stri
   },
   // 不是搬家：同一座园子分成两片来走，不写 move。
   圆明园: {
-    name: '圆明园', title: '圆明园', show: { part: 0, step: 2 }, parts: [['圆明园', '西洋楼'], ['圆明园四十景', '四十景']],
+    name: '圆明园', title: '圆明园', within: '北京', show: { part: 0, step: 2 }, parts: [['圆明园', '西洋楼'], ['圆明园四十景', '四十景']],
     lead: '清代的皇家园林，不是都城。一片是长春园北边的西洋楼，石头砌的欧洲样式宫殿和喷泉；一片是圆明园的四十景，中式的殿堂、湖水和小岛。四十景先做后湖一圈九景。',
   },
 };
@@ -61,6 +61,8 @@ export const SITES: Capital[] = CITIES.flatMap((city): Capital[] => {
 
 /** 按真实大小做的园子（圆明园）不是都城：没有城墙、街坊，不参加比大小。 */
 export const CAPITALS = SITES.filter(({ parts }) => !parts[0].city.walk?.real);
+/** 归在这座都城名下的园子。 */
+export const gardensOf = (name: string) => SITES.filter(({ within }) => within === name);
 /** 都城的各处城址，一处一份。 */
 export const CAPITAL_CITIES = CITIES.filter((city) => !city.walk?.real);
 

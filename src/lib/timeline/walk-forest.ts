@@ -2,6 +2,7 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
+import { SUN_ASK } from './walk-sunmap';
 import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
 
@@ -11,19 +12,19 @@ const wood: { list: One[]; era: Era } = { list: [], era: 'tang' };
 export const clearWood = (era: Era) => { wood.list = []; wood.era = era; };
 
 const luckAt = (x: number, z: number, k = 1) => Math.abs(Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453) % 1;
-export const TREE = /^(broad|willow|pine|cypress|ginkgo|mulberry|bamboo|bush|orchard)/;
+export const TREE = /^(broad|willow|pine|cypress|ginkgo|mulberry|bamboo|bush|orchard|wutong)/;
 /** 各处叫的名字 → 真种哪一种。街上、坊里的阔叶树是槐和榆，两百来米一片换一种，一条街上不混；松和柏掺着种，明清的宫观坛庙多半是柏。
  *  银杏只给宋以后的城种，而且只在寺观里：一般说法是它原产南方，北宋时才移到开封。据说欧阳修、梅尧臣唱和鸭脚子（银杏）的诗讲过这事，没查到原文核对，别当史料引。 */
 export const kindOf = (name: string, x: number, z: number, luck: number, era: Era = wood.era) => {
   if (name.startsWith('broad')) return luckAt(Math.floor(x / 210) + .37, Math.floor(z / 210) + .71) < .62 ? 'huai' : 'yu';
   if (name.startsWith('willow')) return 'liu'; if (name.startsWith('cypress')) return 'bai'; if (name.startsWith('pine')) return luck < ({ ming: .8, song: .4, tang: .4, jin: .45, han: .5 }[era]) ? 'bai' : 'song';
-  if (name.startsWith('ginkgo')) return era === 'song' || era === 'ming' ? 'xing' : 'huai'; if (name.startsWith('mulberry')) return 'sang'; if (name.startsWith('bamboo')) return 'zhu'; if (name.startsWith('orchard')) return 'guo'; return 'guan';
+  if (name.startsWith('ginkgo')) return era === 'song' || era === 'ming' ? 'xing' : 'huai'; if (name.startsWith('mulberry')) return 'sang'; if (name.startsWith('bamboo')) return 'zhu'; if (name.startsWith('wutong')) return 'wu'; if (name.startsWith('orchard')) return 'guo'; return 'guan';
 };
 /** 种一棵。water 是它朝哪个方向临水（弧度）：水边的柳树要歪过去，条子垂到水面。 */
 export function plant(name: string, matrix: THREE.Matrix4, water?: number): boolean {
   const leaf = leafNow(); if (!leaf) return false; const e = matrix.elements; const [x, y, z] = [e[12], e[13], e[14]]; const luck = luckAt(x, z, 1.7); let kind = kindOf(name, x, z, luck); let size = Math.hypot(e[0], e[2]); let tall = e[5];
   if (name.startsWith('broad') && size > .5 && size < .76 && luck < .42) { kind = 'guo'; size *= 1.5; tall *= 1.5; } // 院子里的小树，有的是果树
-  const n = 1 + Math.floor(luckAt(z, x, 2.3) * (kind === 'liu' ? 2 : 3)); const one: One = { name: `${kind}${n}`, matrix, x, y, z, size, tall, turn: Math.atan2(e[8], e[0]) }; if (kind === 'guo') face(one, one.turn); if (kind === 'liu' && water !== undefined) lean(one, water); wood.list.push(one); return true;
+  const n = 1 + Math.floor(luckAt(z, x, 2.3) * (kind === 'liu' || kind === 'wu' ? 2 : 3)); const one: One = { name: `${kind}${n}`, matrix, x, y, z, size, tall, turn: Math.atan2(e[8], e[0]) }; if (kind === 'guo') face(one, one.turn); if (kind === 'liu' && water !== undefined) lean(one, water); wood.list.push(one); return true;
 }
 /** 种下的树各占多大一团枝叶：半宽、最低、最高。柳条垂得低，灌木贴着地。 */
 export type Crown = { x: number; z: number; wide: number; low: number; high: number };
@@ -42,7 +43,7 @@ function shoot(renderer: THREE.WebGLRenderer, leaf: Leaf, names: string[], sheet
   const strip = new THREE.WebGLRenderTarget(w * COLS, h, { samples: 4, minFilter: THREE.LinearFilter }); const eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 80); const scene = new THREE.Scene();
   const bare = (vertex: string, pixel: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `attribute vec4 color; varying vec4 vC; varying vec2 vU; varying float vN; void main() { vC = color; vU = uv; vN = normal.y; ${vertex} gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec4 vC; varying vec2 vU; varying float vN; ${pixel}` });
   const spray = bare('', `uniform sampler2D uMap; ${DULL} void main() { vec4 c = texture2D(uMap, vU); if (c.a < .36) discard; c.rgb = dull(c.rgb) * spring(vU); c.rgb *= (.80 + .34 * fract(vC.b * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vC.b) * .8); if (!gl_FrontFacing) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22); /* 朝上的亮些、朝下的暗些，远看一团团的才分得出来 */ gl_FragColor = vec4(sqrt(c.rgb * (.45 + .55 * vC.r) * (.56 + .62 * smoothstep(-.6, .9, vN))), 1.0); }`, { uMap: { value: leaf.map }, uSummer: SUMMER });
-  const bough = bare('', 'uniform sampler2D uA, uB; void main() { vec3 c = (vC.a > .5 ? texture2D(uA, vU) : texture2D(uB, vU)).rgb * vC.rgb; gl_FragColor = vec4(sqrt(c), 1.0); }', { uA: { value: leaf.bark[0] }, uB: { value: leaf.bark[1] } });
+  const bough = bare('', 'uniform sampler2D uA, uB; void main() { vec3 c = (vC.a > .5 && vC.a < .9 ? vec3(.30) : vC.a > .5 ? texture2D(uA, vU).rgb : texture2D(uB, vU).rgb) * vC.rgb; gl_FragColor = vec4(sqrt(c), 1.0); }', { uA: { value: leaf.bark[0] }, uB: { value: leaf.bark[1] } });
   const flat = new THREE.PlaneGeometry(2, 2); const copy = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uFrom: { value: strip.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vU; uniform sampler2D uFrom; void main() { gl_FragColor = texture2D(uFrom, vU); }' }); const board = new THREE.Scene(); board.add(new THREE.Mesh(flat, copy));
   const [target, auto, colour, alpha] = [renderer.getRenderTarget(), renderer.autoClear, renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()]; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
   names.forEach((name, row) => {
@@ -71,7 +72,7 @@ function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: 
     uniforms, head: `${CARD} uniform vec4 uBand; varying float vShow; varying float vRow;`, pixel: `varying vec4 vCell; varying vec3 vSee, vSide, vLift, vSpread, vHue; varying float vShow, vRow; uniform sampler2D uSheet; uniform float uRows; ${SIEVE} ${LOOK}`,
     vertex: [['#include <begin_vertex>', `vec3 transformed; { vec3 to = cameraPosition - spot.xyz - vec3(0.0, (body.y + body.z) * .5 * form.y, 0.0); float far = distance(spot.xz, cameraPosition.xz); vShow = smoothstep(uBand.x, uBand.y, far); vRow = body.w; vHue = treeTint(spot.xz); if (vShow <= 0.0 || far > uBand.w) { transformed = spot.xyz; vCell = vec4(0.0); vSpread = vec3(0.0); vSide = vLift = vSee = vec3(0.0); } else { stand(to, transformed); float y = max(0.0, transformed.y - spot.y); transformed += windAt(transformed, spot.xz, y, .12 + .03 * y, form.z); } }`]],
     paint: [
-      ['#include <map_fragment>', `{ /* 刚换成贴片时，一小撮一小撮地长出来，不用网点 */ if (vShow < 1.0 && fract(sin(dot(floor(vSpread.xy * vec2(30.0, 36.0)) + floor(vHue.xy * 70.0), vec2(12.9898, 78.233))) * 43758.5453) > vShow) discard; float g = sieve(); if (vCell.w > .5 ? g < 1.0 - vSpread.z : g > vSpread.z) discard; } vec4 seen = peek(vSpread.xy); vec3 rgb = seen.rgb / max(seen.a, .02); diffuseColor = vec4(rgb * rgb * vHue, seen.a);`], ['#include <color_fragment>', ''], ...(sharp ? [EDGE('.75')] : []),
+      ['#include <map_fragment>', `{ ${sharp ? '' : 'if (false)'} /* 刚换成贴片时，一小撮一小撮地长出来，不用网点。手机上不这么换：贴片离得近，一撮就是一个大方块，改成枝叶由细到粗地长（见下） */ if (vShow < 1.0 && fract(sin(dot(floor(vSpread.xy * vec2(30.0, 36.0)) + floor(vHue.xy * 70.0), vec2(12.9898, 78.233))) * 43758.5453) > vShow) discard; float g = sieve(); if (vCell.w > .5 ? g < 1.0 - vSpread.z : g > vSpread.z) discard; } vec4 seen = peek(vSpread.xy); vec3 rgb = seen.rgb / max(seen.a, .02); diffuseColor = vec4(rgb * rgb * vHue, seen.a);`], ['#include <color_fragment>', ''], ...(sharp ? [EDGE('.75')] : [/* 没有多点采样，硬切一刀边上全是方格：按疏密花样切，看着是化开的 */ ['#include <alphatest_fragment>', 'if (diffuseColor.a < mix(.92, .20 + .42 * sieve(), vShow)) discard; diffuseColor.a = 1.0;'] as [string, string]]),
       ['#include <normal_fragment_begin>', 'vec2 q = vSpread.xy * 2.0 - 1.0; float deep = .84; float blend = 0.0; vec3 nw = normalize(vSide * q.x * .95 + vLift * (q.y * .85 + .10) + vSee * sqrt(max(.05, 1.0 - dot(q, q) * .8)) * .85 + vec3(0.0, .22, 0.0));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
   });
@@ -84,12 +85,12 @@ function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: 
 // ---------- 林子 ----------
 const CELL = 16;
 export function makeForest(small: boolean) {
-  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); group.name = '林子'; const [NEAR, MID] = small ? [-20, 20] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
+  const leaf = leafNow()!; const all = wood.list; /* 下一座城另起一份，这座城的不受影响 */ const group = new THREE.Group(); group.name = '林子'; const [NEAR, MID] = small ? [-20, 24] : [15, 44]; const reach = { value: MID }; const eye = { value: new THREE.Vector2(1e6, 1e6) };
   const [nearBand, midBand, farBand] = [new THREE.Vector4(-2, -1, NEAR - 2, NEAR + 2), new THREE.Vector4(NEAR - 2, NEAR + 2, MID - 5, MID + 3), new THREE.Vector4(MID - 5, MID + 3, 0, 1e5)].map((value) => ({ value })); const [nearGate, midGate] = [new THREE.Vector2(-1, NEAR), new THREE.Vector2(NEAR, MID)].map((value) => ({ value }));
   const sharp = !small; const paints = { fine: { leaf: leafPaint(leaf, nearBand, reach, sharp), bark: barkPaint(leaf, nearBand, reach) }, mid: { leaf: leafPaint(leaf, midBand, reach, sharp), bark: barkPaint(leaf, midBand, reach) } }; const shades = { fine: { leaf: shadeOf(leaf, nearGate, eye), bark: shadeOf(null, nearGate, eye) }, mid: { leaf: shadeOf(leaf, midGate, eye), bark: shadeOf(null, midGate, eye) } };
   // 贴片
   const quad = new THREE.InstancedBufferGeometry(); /* 平看的一张、俯看的一张：俯看那张横坐标多加十，好认 */ quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 9, -1, 0, 11, -1, 0, 11, 1, 0, 9, 1, 0], 3)); quad.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3)); quad.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(16).fill(0), 2)); quad.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const pixels: [number, number] = small ? [96, 120] : [160, 192]; const sheet = { value: null as THREE.Texture | null }; const rows = { value: 1 }; const cardPaint = farPaint(sharp, sheet, rows, farBand, midGate, eye); const cards = new THREE.Mesh(quad, cardPaint.material); cards.customDepthMaterial = cardPaint.shade; cards.frustumCulled = false; cards.castShadow = cards.receiveShadow = true; group.add(cards);
+  const pixels: [number, number] = small ? [200, 240] /* 手机上贴片离得近，拍细些；树种多的城按 4096 的上限压矮 */ : [160, 192]; const sheet = { value: null as THREE.Texture | null }; const rows = { value: 1 }; const cardPaint = farPaint(sharp, sheet, rows, farBand, midGate, eye); const cards = new THREE.Mesh(quad, cardPaint.material); cards.customDepthMaterial = cardPaint.shade; cards.frustumCulled = false; cards.castShadow = cards.receiveShadow = true; group.add(cards);
   let plate: THREE.WebGLRenderTarget | null = null; let kinds: string[] = []; let known = -1; let stale = false; const cells = new Map<string, One[]>();
   /** 树多了（又开了一座院子）就重排一遍。 */
   const settle = () => {
@@ -99,7 +100,7 @@ export function makeForest(small: boolean) {
     ([['spot', spot], ['form', form], ['body', body]] as const).forEach(([name, value]) => quad.setAttribute(name, new THREE.InstancedBufferAttribute(value, 4))); quad.instanceCount = list.length; cards.visible = list.length > 0;
   };
   cards.onBeforeRender = (renderer) => {
-    if (!stale) return; stale = false; plate?.dispose(); const [w, h] = pixels; plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, pixels); sheet.value = plate.texture; renderer.shadowMap.needsUpdate = true; // 头一回影子里还没有贴片，下一帧补画
+    if (!stale) return; stale = false; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; SUN_ASK.far = SUN_ASK.near = true; // 头一回影子里还没有贴片，下一帧补画
   };
   // 近处的
   type Row = { mesh: THREE.InstancedMesh; room: number }; const meshes = new Map<string, Row>();

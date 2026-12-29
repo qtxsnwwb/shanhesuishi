@@ -55,8 +55,8 @@ class Clump:
 
     # ---------- 荷叶 ----------
     def pad(self, one, level, shade):
-        """one：叶心位置、半径、倾斜、起伏。细的四圈二十八瓣，粗的两圈十瓣，再远一张六边片。叶边就是模型的边，不靠镂空，画起来省。"""
-        c, R, tilt, dip, wave, ph, droop, turn, key, loose, old = (one[k] for k in ('at', 'R', 'tilt', 'dip', 'wave', 'ph', 'droop', 'turn', 'key', 'loose', 'old')); rings, n = {0: ((.09, .34, .66, .965), 28), 1: ((.55, .975), 10), 2: ((1.0,), 6)}[level]; box = CELL['老' if old else '面']
+        """one：叶心位置、半径、倾斜、起伏。细的四圈二十八瓣，粗的两圈十瓣，再远一张八边片。叶边就是模型的边，不靠镂空，画起来省。"""
+        c, R, tilt, dip, wave, ph, droop, turn, key, loose, old = (one[k] for k in ('at', 'R', 'tilt', 'dip', 'wave', 'ph', 'droop', 'turn', 'key', 'loose', 'old')); rings, n = {0: ((.09, .34, .66, .965), 28), 1: ((.60, 1.0), 8), 2: ((1.0,), 8)}[level]; box = CELL['老' if old else '面']
         grow = 1.0 if level < 2 else 1.10
 
         def high(p, q):  # 叶心凹下、往外翘起再放平，边上起伏，有的一侧垂下去
@@ -66,7 +66,7 @@ class Clump:
         p0 = np.minimum(p, 1); low = np.maximum(p0 - e, 0); dp = (high(p0 + e, q) - high(low, q)) / (p0 + e - low); dq = (high(p, q + e) - high(p, q - e)) / (2 * e) / np.maximum(p, .1); gx, gy = tilt[0] + dp * np.cos(q) - dq * np.sin(q), tilt[1] + dp * np.sin(q) + dq * np.cos(q); gx[0], gy[0] = tilt; N = np.stack([-gx, -gy, np.ones(len(p))], 1)
         U = np.stack([box[0] + (box[2] - box[0]) * (.5 + .5 * np.cos(q + turn) * p), box[1] + (box[3] - box[1]) * (.5 + .5 * np.sin(q + turn) * p)], 1)
         if level == 2:
-            F = [(1, 2, 3), (1, 3, 4), (1, 4, 5), (1, 5, 6)]
+            F = [(1, k, k + 1) for k in range(2, 8)]
         else:
             F = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [f for i in range(len(rings) - 1) for j in range(n) for f in ((1 + i * n + j, 1 + (i + 1) * n + j, 1 + (i + 1) * n + (j + 1) % n), (1 + i * n + j, 1 + (i + 1) * n + (j + 1) % n, 1 + i * n + (j + 1) % n))]
         V = V + c; tone = shade(V) if c[2] > .1 else np.full(len(V), .80) * shade(V); self.put(V, N, U, F, tone * (1 - .12 * (np.minimum(p, 1) < .12)), loose, key, LEAF)
@@ -74,7 +74,7 @@ class Clump:
     # ---------- 荷花 ----------
     def petal(self, c, azimuth, lean, curl, long, wide, cup, key, loose, level, inner, tone=1., twist=0., gather=0., blunt=False):
         """一瓣：从花托边上长出来，lean 是根上往外倒多少（0 竖直），curl 是越往尖上越往里收（负的往外翻），cup 是左右两边兜起来多少。瓣尖收成一个小尖。"""
-        x0, y0, x1, y1 = CELL['内瓣' if inner else '外瓣']; nu, nv = {0: (6, 4), 1: (2, 2), 2: (1, 2)}[level]; out, side = A(math.cos(azimuth), math.sin(azimuth), 0), A(-math.sin(azimuth), math.cos(azimuth), 0); t = np.linspace(0, 1, nu + 1) ** (.92 if level else 1.); fine = np.linspace(0, 1, 41); ang = lean - curl * fine; px, pz = np.concatenate([[0], np.cumsum(np.sin(ang[1:]) / 40)]) * long, np.concatenate([[0], np.cumsum(np.cos(ang[1:]) / 40)]) * long; V, N, U, F, T = [], [], [], [], []
+        x0, y0, x1, y1 = CELL['内瓣' if inner else '外瓣']; nu, nv = {0: (9 if blunt else 6, 4), 1: (4 if blunt else 2, 2), 2: (1, 2)}[level]; out, side = A(math.cos(azimuth), math.sin(azimuth), 0), A(-math.sin(azimuth), math.cos(azimuth), 0); t = np.linspace(0, 1, nu + 1) ** (.92 if level else 1.); fine = np.linspace(0, 1, 41); ang = lean - curl * fine; px, pz = np.concatenate([[0], np.cumsum(np.sin(ang[1:]) / 40)]) * long, np.concatenate([[0], np.cumsum(np.cos(ang[1:]) / 40)]) * long; V, N, U, F, T = [], [], [], [], []
         if gather:  # 花苞：调收拢的快慢，让瓣尖正好碰到正中
             for _ in range(30):
                 ang = lean - curl * fine; px = np.concatenate([[0], np.cumsum(np.sin(ang[1:]) / 40)]) * long; curl += (px[-1] + gather) / long * .9
@@ -124,7 +124,7 @@ class Clump:
         if stage != '苞' and level < 2:  # 花心：小莲蓬，外面一圈蕊
             self.pod(c + A(0, 0, .05 * size), size * (.46 if stage == '盛' else .38), key, loose, 0 if level == 0 else 2)
             for k, (r0, r1, h) in enumerate(((.08, .30, .34), (.09, .40, .25)) if level == 0 else ((.08, .36, .30),)):
-                self.lathe(c + A(0, 0, .07 * size), [(r0 * size, 0), (((r0 + r1) / 2 - .02) * size, h * .55 * size), (r1 * size, h * size)], 12 if level == 0 else 6, '蕊', key, loose, HAIR, turn + k * .3, .95)
+                self.lathe(c + A(0, 0, .07 * size), [(r0 * size, 0), (((r0 + r1) / 2 - .02) * size, h * .55 * size), (r1 * size, h * size)], 12 if level == 0 else 4, '蕊', key, loose, HAIR, turn + k * .3, .95)
 
 
 # ---------- 一小片荷 ----------
@@ -172,13 +172,13 @@ def lotus(plan, level):
             continue  # 远了，底下的小叶子看不见
         t.pad(one, level, shade)
         if c[2] > .1 and level < 2:
-            foot = c + A(r.normal(0, .07), r.normal(0, .07), -c[2] - .10); knee = (foot + c) / 2 + A(r.normal(0, .025), r.normal(0, .025), 0); root = float(shade(foot[None] + A(0, 0, .2))[0])
+            foot = c + A(r.normal(0, .07), r.normal(0, .07), -c[2] - .03); knee = (foot + c) / 2 + A(r.normal(0, .025), r.normal(0, .025), 0); root = float(shade(foot[None] + A(0, 0, .2))[0])
             t.rod(bend(foot, knee, c - A(0, 0, .004)) if level == 0 else [foot, c], .0085, .0062, 5 if level == 0 else 3, one['key'], one['loose'], (.30, .62 + .38 * root))
     for one in flowers:
         c = one['at']; r = np.random.default_rng(int(one['key'] * 99991)); loose = .22 + .20 * c[2]
         t.flower(c, one['stage'], one['size'], one['key'], loose, level, one['turn'])
         if level < 2:
-            foot = c + A(r.normal(0, .08), r.normal(0, .08), -c[2] - .10); t.rod(bend(foot, (foot + c) / 2 + A(r.normal(0, .03), r.normal(0, .03), 0), c + A(0, 0, .012)) if level == 0 else [foot, c], .0075, .0058, 5 if level == 0 else 3, one['key'], loose, (.25, .95))
+            foot = c + A(r.normal(0, .08), r.normal(0, .08), -c[2] - .03); t.rod(bend(foot, (foot + c) / 2 + A(r.normal(0, .03), r.normal(0, .03), 0), c + A(0, 0, .012)) if level == 0 else [foot, c], .0075, .0058, 5 if level == 0 else 3, one['key'], loose, (.25, .95))
     return t.pack()
 
 
@@ -209,9 +209,9 @@ def peony(seed, level, stems=9, tall=.92, wide=.56):
 
 
 # ---------- 藤 ----------
-def hang(t, at, out, name, size, key, tone, level, spread=.35, loose=(.15, .55)):
-    """一挂叶子：顶上挂在架子边，先朝外弹一点，再垂下来。"""
-    x0, y0, x1, y1 = CELL[name]; out = unit(A(out[0], out[1], 0)); side = A(-out[1], out[0], 0); nu = 2 if level == 0 else 1; V, U, N, T, L = [], [], [], [], []
+def hang(t, at, out, name, size, key, tone, level, spread=.35, loose=(.15, .55), crop=0.):
+    """一挂叶子：顶上挂在架子边，先朝外弹一点，再垂下来。crop：贴图顶上那根横枝裁掉几成。"""
+    x0, y0, x1, y1 = CELL[name]; y1 -= (y1 - y0) * crop; out = unit(A(out[0], out[1], 0)); side = A(-out[1], out[0], 0); nu = 2 if level == 0 else 1; V, U, N, T, L = [], [], [], [], []
     for i in range(nu + 1):
         k = i / nu; p = np.asarray(at, float) + out * size * spread * (1 - (1 - k) ** 2) + A(0, 0, -size * k * (1 - spread * .35))
         for s in (-1, 1):
@@ -229,6 +229,19 @@ def arbor(level):
         a = r.uniform(0, TAU); x, y = r.uniform(-.55, .55, 2); spray(t, A(x, y, r.uniform(.06, .22)), A(math.cos(a), math.sin(a), r.uniform(.05, .55)), A(0, 0, 1), 'teng1' if i % 2 else 'teng2', r.uniform(.50, .64) * grow, r.uniform(.02, .98), r.uniform(.25, .5), r.uniform(.72, 1), level, r.uniform(.3, .8), flip=True)
     for i in range(m):
         a = r.uniform(0, TAU); hang(t, A(*r.uniform(-.55, .55, 2), r.uniform(-.02, .08)), (math.cos(a), math.sin(a)), 'teng1' if i % 2 else 'teng2', r.uniform(.40, .62) * grow, r.uniform(.02, .98), r.uniform(.42, .62), level, .15)
+    return t.pack()
+
+
+def tendril(level):
+    """架边垂下来的几串叶蔓：一根细藤弯弯地挂着，叶子两边错开长，越往下越小。"""
+    r = np.random.default_rng(69); t = Clump(69)
+    for i, (x, long) in enumerate(((-.17, .92), (.06, .66), (.20, 1.08))):
+        turn = r.uniform(0, TAU); q = np.linspace(0, 1, (7, 4, 2)[level]); pts = np.stack([x + .05 * np.sin(q * 5 + turn), .04 + .10 * np.sin(q * 2.2) + .03 * np.sin(q * 6 + turn), .06 - long * q], 1)
+        if level < 2:
+            t.rod(pts, .007, .003, 3, .3 + .2 * i, .55, (.45, .8), '老枝')
+        n = (9, 5, 2)[level]
+        for k in range(n):
+            f = (k + .4) / n; p = np.array([np.interp(f, q, pts[:, j]) for j in range(3)]); a = turn + k * 2.6; hang(t, p, (math.cos(a), .35 + math.sin(a)), 'teng1' if (k + i) % 2 else 'teng2', (.40 - .16 * f) * r.uniform(.88, 1.12) * (1, 1.3, 2.1)[level], r.uniform(.02, .98), r.uniform(.70, 1), level, .55, (.2 + .5 * f, .35 + .5 * f), .27)
     return t.pack()
 
 
@@ -279,7 +292,7 @@ def greens(level):
     r = np.random.default_rng(83); t = Clump(83); keep = CELL['外瓣'], CELL['内瓣']; CELL['外瓣'] = CELL['内瓣'] = CELL['菜叶']
     for ring, (n, lean, long) in enumerate(((4, .30, .16), (5, .62, .21), (7, 1.0, .24)) if level < 2 else ((6, .75, .24),)):
         for k in range(n):
-            t.petal(A(0, 0, .0), k / n * TAU + ring * .7 + r.normal(0, .1), lean + r.normal(0, .08), -.40 + r.normal(0, .15), long * r.uniform(.9, 1.1), long * .74, .16, r.uniform(.02, .98), .12, min(level, 1), False, tone=(.75, .95, .85)[ring], blunt=True)
+            t.petal(A(0, 0, .0), k / n * TAU + ring * .7 + r.normal(0, .1), lean + r.normal(0, .08), -.40 + r.normal(0, .15), long * r.uniform(.9, 1.1), long * .74, .16, r.uniform(.02, .98), .12, min(level, 1), False, tone=(.62, .92, .74)[ring], blunt=True)
     CELL['外瓣'], CELL['内瓣'] = keep; t.bits = [(V, N, U, np.concatenate([C[:, :3], np.full((len(C), 1), LEAF)], 1), F) for V, N, U, C, F in t.bits]; return t.pack()
 
 
@@ -295,7 +308,7 @@ def onion(level):
 PLANS = {'荷一': patch(4, ('盛', '苞', '半', '盛')), '荷二': patch(15, ('半', '蓬', '盛')), '荷三': patch(26, ('盛', '苞', '半'), tall=1.12), '荷四': patch(37, ('苞', '蓬', '盛'), 22), '荷五': patch(48, (), 23, tall=.92), '荷六': patch(59, (), 22, tall=1.05),
          '荷边': patch(70, (), 20, 1.3, .36, 12, .82), '荷叶浮': patch(81, (), 15, 1.35, .3, 15, .9)}
 KINDS = {**{name: (lambda level, plan=plan: lotus(plan, level)) for name, plan in PLANS.items()}, '牡丹一': lambda level: peony(3, level), '牡丹二': lambda level: peony(8, level, 7, .78, .50),
-         '藤顶': arbor, '藤檐': drape, '藤干': climber, '黄杨球': bush, '灌木': lambda level: bush(level, .60, 1.05, 79, False), '萱草': lambda level: tuft(level, 'xuan', .62, 6, .35, 97), '玉簪': lambda level: tuft(level, 'zan', .52, 5, .25, 101), '青菜': greens, '葱': onion}
+         '藤顶': arbor, '藤檐': drape, '藤蔓': tendril, '藤干': climber, '黄杨球': bush, '灌木': lambda level: bush(level, .60, 1.05, 79, False), '萱草': lambda level: tuft(level, 'xuan', .62, 6, .35, 97), '玉簪': lambda level: tuft(level, 'zan', .52, 5, .25, 101), '青菜': greens, '葱': onion}
 
 
 def main(out=None):

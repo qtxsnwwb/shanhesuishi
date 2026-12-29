@@ -32,10 +32,18 @@ export const SIEVE = 'float sieve() { return fract(52.9829189 * fract(dot(floor(
 /** 光。nw 是朝向，thin 是透不透光，deep 是在树冠里多深（1 在外皮），blend 是用不用影子图（远了改用算的）。 */
 export const LEAF_LIGHT = `
   #if NUM_DIR_LIGHTS > 0
+  float leafShade(vec2 jit, float thin) {
+    #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+      vec4 sc = vDirectionalShadowCoord[0]; vec3 p = sc.xyz / sc.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0; vec3 way = vWp - cameraPosition;
+      if (thin <= 0.0) return sunSoft(directionalShadowMap[0], p); if (dot(way, way) < 64.0) return sunFour(directionalShadowMap[0], p); return sunQuick(directionalShadowMap[0], p, jit); /* 树干柔着取，八米以内的叶子取四格，再远两格 */
+    #else
+      return 1.0;
+    #endif
+  }
+  /* 只给散开多远：取两点，荷花、牡丹用 */
   float leafShade(vec2 jit) {
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      vec4 sc = vDirectionalShadowCoord[0]; vec3 p = sc.xyz / sc.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0; vec2 cell = 1.0 / directionalLightShadows[0].shadowMapSize;
-      return .5 * (texture2DCompare(directionalShadowMap[0], p.xy + jit * cell, p.z) + texture2DCompare(directionalShadowMap[0], p.xy - jit * cell, p.z));
+      vec4 sc = vDirectionalShadowCoord[0]; vec3 p = sc.xyz / sc.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0; return sunQuick(directionalShadowMap[0], p, jit);
     #else
       return 1.0;
     #endif
@@ -44,7 +52,7 @@ export const LEAF_LIGHT = `
   vec3 leafLight(vec3 colour, vec3 nw, float thin, float deep, float blend) {
     vec3 sum = colour * skyLight(nw) * (.42 + .58 * deep); vec3 look = normalize(vWp - cameraPosition); float front = dot(nw, uSun); float own = smoothstep(-.55, .60, front) * (.35 + .65 * deep);
     #if NUM_DIR_LIGHTS > 0
-      float shadeHere = blend > .01 ? leafShade(vec2(.8, .5)) : 1.0; float lit = mix(own, shadeHere, blend); vec3 beam = directionalLights[0].color * RECIPROCAL_PI;
+      float shadeHere = blend > .01 ? leafShade(vec2(.8, .5), thin) : 1.0; float lit = mix(own, shadeHere, blend); vec3 beam = directionalLights[0].color * RECIPROCAL_PI;
       float toward = max(dot(look, uSun), 0.0); float face = mix(max(front, 0.0), clamp(front * .62 + .38, 0.0, 1.0), step(.01, thin));
       sum += colour * beam * lit * face; float awake = smoothstep(1.9, 4.0, uSunTint.r + uSunTint.g + uSunTint.b); /* 夜里为 0：月光下叶子不透亮，免得发绿光 */ sum += colour * vec3(1.12, 1.14, .58) * beam * lit * thin * awake * (.16 * clamp(.4 - front, 0.0, 1.0) + .85 * toward * toward * toward);
     #endif
@@ -93,20 +101,20 @@ export function leafPaint(leaf: Leaf, band: Band, reach: { value: number }, shar
     uniforms: { uBand: band, uShadeReach: reach, uSummer: SUMMER }, head: `${FADE_HEAD} varying vec3 vTint; ${TINT}`, pixel: `varying vec4 vPart; varying vec3 vTint; uniform float uShadeReach; float leafMip = 0.0; ${SIEVE} ${DULL}`,
     vertex: [...fadeVertex('color.g', true), ['#include <uv_vertex>', '#include <uv_vertex>\nvTint = treeTint(instanceMatrix[3].xz);']],
     paint: [
-      ['#include <map_fragment>', `#include <map_fragment>\n${FULL('vec2(3072.0, 2048.0)')}\n{ /* 贴到镜头跟前的叶子让开：每一片有自己的远近，叶边先收细再没有，不化成一粒粒黑点 */ float nigh = distance(vWp, cameraPosition); if (nigh < 4.2) { float gone = 1.1 + 2.1 * fract(vPart.w * 13.7); if (nigh < gone) discard; diffuseColor.a *= smoothstep(gone - .3, gone + .8, nigh); } }`],
+      ['#include <map_fragment>', `#include <map_fragment>\n${FULL('vec2(3072.0, 2560.0)')}\n{ /* 贴到镜头跟前的叶子让开：每一片有自己的远近，叶边先收细再没有，不化成一粒粒黑点 */ float nigh = distance(vWp, cameraPosition); if (nigh < 4.2) { float gone = 1.1 + 2.1 * fract(vPart.w * 13.7); if (nigh < gone) discard; diffuseColor.a *= smoothstep(gone - .3, gone + .8, nigh); } }`],
       ['#include <color_fragment>', 'float deep = vColor.r; diffuseColor.rgb = dull(diffuseColor.rgb) * spring(vMapUv) * vTint * (.80 + .34 * fract(vPart.w * 7.7)) * mix(vec3(1.0), vec3(1.10, 1.02, .78), step(.86, vPart.w) * .8); if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.0, 1.12, .92), .22) * 1.05;'],
       ...(sharp ? [EDGE('smoothstep(.5, 2.0, leafMip)')] : []),
       ['#include <normal_fragment_begin>', 'vec3 nw = normalize(vWn); float blend = .85 * (1.0 - smoothstep(uShadeReach * .22, uShadeReach * .70, vPart.z));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
   }); if (sharp) feather(material); return material;
 }
-/** 树皮：阔叶树一种，松柏一种，看顶点颜色的第四位。 */
+/** 树皮：阔叶树一种，松柏一种，青桐一种（光滑的青绿皮，只留一点竖纹），看顶点颜色的第四位。 */
 export function barkPaint(leaf: Leaf, band: Band, reach: { value: number }) {
   return coat(new THREE.MeshLambertMaterial({ vertexColors: true }), 'bough', {
     uniforms: { uBand: band, uShadeReach: reach, uBarkA: { value: leaf.bark[0] }, uBarkB: { value: leaf.bark[1] }, uBarkAn: { value: leaf.barkN[0] }, uBarkBn: { value: leaf.barkN[1] } }, head: `${FADE_HEAD} varying vec2 vBark;`, pixel: `varying vec4 vPart; varying vec2 vBark; uniform float uShadeReach; uniform sampler2D uBarkA, uBarkB, uBarkAn, uBarkBn; ${SIEVE}`,
     vertex: [...fadeVertex('0.0'), ['#include <uv_vertex>', '#include <uv_vertex>\nvBark = uv;']],
     paint: [
-      ['#include <color_fragment>', `${PART} float deep = 1.0; bool rough = vColor.a > .5; vec3 tn; { vec3 c; if (rough) { c = texture2D(uBarkA, vBark).rgb; tn = texture2D(uBarkAn, vBark).xyz; } else { c = texture2D(uBarkB, vBark).rgb; tn = texture2D(uBarkBn, vBark).xyz; } diffuseColor.rgb = c * vColor.rgb; }`],
+      ['#include <color_fragment>', `${PART} float deep = 1.0; bool rough = vColor.a > .5; vec3 tn; { vec3 c; if (rough) { c = texture2D(uBarkA, vBark).rgb; tn = texture2D(uBarkAn, vBark).xyz; } else { c = texture2D(uBarkB, vBark).rgb; tn = texture2D(uBarkBn, vBark).xyz; } if (rough && vColor.a < .9) { c = vec3(.30) * (.80 + .20 * clamp(dot(c, vec3(2.6)), 0.0, 2.0)); tn = mix(vec3(.5, .5, 1.0), tn, .16); } diffuseColor.rgb = c * vColor.rgb; }`],
       ['#include <normal_fragment_begin>', `vec3 nw = normalize(vWn); float blend = 1.0 - smoothstep(uShadeReach * .45, uShadeReach * .92, vPart.z);
         if (vPart.z < 30.0) { vec3 px = dFdx(vWp), py = dFdy(vWp); vec2 du = dFdx(vBark), dv = dFdy(vBark); vec3 r1 = cross(py, nw), r2 = cross(nw, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); nw = normalize(nw + (T * (tn.x - .5) + B * (tn.y - .5)) * k * 2.2); }`], ['#include <normal_fragment_maps>', ''], ...lightSwaps('0.0'),
     ],

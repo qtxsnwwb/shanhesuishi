@@ -139,8 +139,8 @@ def wood(n=256):
 def greens(n=256):
     """青菜叶：中间一道白绿的帮子，越往上越细，侧脉斜着出去，叶面黄绿。"""
     k = n * 2; g = np.linspace(-1, 1, k)[None].repeat(k, 0); t = 1 - np.linspace(0, 1, k)[:, None].repeat(k, 1); fog = cloud(k, 7, 91)
-    c = mix(rgb(0x4c7a30), rgb(0x77a045), fog[..., None]); side = np.abs(np.sin((t * 1.0 - np.abs(g) * .42) * 26)) ** 14 * np.clip(1.1 - np.abs(g), 0, 1); c = mix(c, rgb(0xa9c47c), (.55 * side)[..., None])
-    rib = np.clip(1 - np.abs(g) / (.03 + .30 * (1 - t) ** 1.6), 0, 1) ** .6; c = mix(c, rgb(0xd9e2bd), (np.clip(rib * 1.3, 0, 1) * .72)[..., None]); return small(np.concatenate([c, (.6 + .4 * np.clip(.35 + .5 * rib + .4 * side, 0, 1))[..., None]], 2), 2)
+    c = mix(rgb(0x3a5a2b), rgb(0x587742), fog[..., None]); side = np.abs(np.sin((t * 1.0 - np.abs(g) * .42) * 26)) ** 14 * np.clip(1.1 - np.abs(g), 0, 1); c = mix(c, rgb(0x84a066), (.30 * side)[..., None])
+    rib = np.clip(1 - np.abs(g) / (.03 + .30 * (1 - t) ** 1.6), 0, 1) ** .6; c = mix(c, rgb(0xa3b886), (np.clip(rib * 1.3, 0, 1) * .72)[..., None]); return small(np.concatenate([c, (.6 + .4 * np.clip(.35 + .5 * rib + .4 * side, 0, 1))[..., None]], 2), 2)
 
 
 def main(cells):

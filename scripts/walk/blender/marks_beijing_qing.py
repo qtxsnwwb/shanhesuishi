@@ -7,6 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from marks_qing_lib import *  # noqa: E402,F401,F403
 from marks_qing_lib import _plain  # noqa: E402
+from buildings_lib import carved  # noqa: E402
+from marks_lion import lion_clay  # noqa: E402
 
 M = Marks('beijing-qing', '清代北京地标', 'ming')
 DECK = 8.35
@@ -55,27 +57,9 @@ def turtle():
     return part_of(thin(c.mesh('turtle', 1), 800))
 
 
-def lion():
-    """狮子：蹲坐，卷毛，前爪按球，坐在须弥座上。脸朝 -y。"""
-    c = Clay((-.62, -.85, 0), (.62, .85, 1.85), .034)
-    c.join(c.path([(0, .38, .34), (0, .22, .72), (0, -.06, 1.08)], [.40, .38, .34], fine=4))
-    c.join(c.egg((0, -.24, 1.38), (.34, .34, .33)), .08)
-    c.join(c.egg((0, -.50, 1.28), (.23, .20, .17)), .05)
-    c.cut(c.path([(-.14, -.72, 1.21), (.14, -.72, 1.21)], [.035, .035]), .02)
-    for s in (1, -1):
-        c.join(c.path([(s * .22, -.22, .92), (s * .26, -.44, .48), (s * .26, -.50, .10)], [.17, .125, .12], fine=3), .05)
-        c.join(c.egg((s * .26, -.58, .09), (.14, .18, .10)), .04)
-        c.join(c.path([(s * .32, .34, .36), (s * .44, .02, .20), (s * .42, -.18, .09)], [.24, .17, .11], fine=3), .05)
-        c.join(c.ball((s * .12, -.56, 1.45), .055), .02)
-        c.join(c.path([(s * .26, -.18, 1.62), (s * .38, -.10, 1.60)], [.08, .05]), .03)
-    rng = np.random.default_rng(9)
-    for i in range(46):  # 一粒粒卷毛
-        a, z = -1.2 + rng.random() * 5.5, .98 + rng.random() * .72
-        r = .33 * math.sqrt(max(.05, 1 - ((z - 1.36) / .48) ** 2)) + .04
-        c.join(c.ball((math.cos(a) * r, -.18 + math.sin(a) * r + .06, z), .075), .02)
-    c.join(c.path([(0, .60, .3), (.04, .74, .72), (0, .62, 1.12)], [.12, .15, .05], fine=4), .05)
-    c.join(c.ball((.27, -.60, .16), .17), .03)
-    return part_of(thin(c.mesh('lion', 1), 2600))
+def lion(cub=False):
+    """狮子：见 marks_lion.py。"""
+    return part_of(carved(lion_clay(cub), 'lion', 5600, 1, 1, 45))
 
 
 def beast_pair(S, paint, x, color=None, k=1.35, seatc=MARBLE):
@@ -85,7 +69,7 @@ def beast_pair(S, paint, x, color=None, k=1.35, seatc=MARBLE):
         if S.far:
             S.box(paint, 1., 1.9, 1.3, (s * x, .95, 0), color=color, top=.6)
         else:
-            S.put(paint, stamp('lion', lion), (s * x, .95, 0), scale=(-s * k, k, k), color=color)
+            S.put(paint, stamp('lion-cub' if s < 0 else 'lion-ball', lambda cub=s < 0: lion(cub)), (s * x, .95, 0), scale=(-s * k, k, k), color=color)
 
 
 def vat(S, x, z):

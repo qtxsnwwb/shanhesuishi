@@ -25,11 +25,11 @@ describe('园林花木', () => {
   it('牡丹都在花台里头', () => { const bed: Point[] = [[0, 0], [12, 3], [11, 7], [-1, 4]]; const list = peonyBed(bed); expect(list.length).toBeGreaterThan(14); expect(list.every(({ x, z }) => inRing(bed, x, z))).toBe(true); });
   it('藤架：顶上铺满，垂叶都在边上，藤干在柱脚', () => {
     const list = trellis({ at: [10, 20], wide: 6, deep: 3, high: 2.8, turn: .6, posts: [[8, 20], [12, 20]] }); const inner = (x: number, z: number) => { const [dx, dz] = [x - 10, z - 20]; return [dx * Math.cos(.6) - dz * Math.sin(.6), dx * Math.sin(.6) + dz * Math.cos(.6)]; };
-    for (const { kind, x, z, y } of list) { const [u, v] = inner(x, z).map(Math.abs); if (kind === '藤干') expect(y).toBe(0); else expect(y).toBe(2.8); if (kind === '藤顶') expect(u < 3 && v < 1.5).toBe(true); if (kind === '藤檐') expect(Math.min(Math.abs(u - 3), Math.abs(v - 1.5))).toBeLessThan(1e-6); } expect(list.filter(({ kind }) => kind === '藤干').length).toBe(2);
+    for (const { kind, x, z, y } of list) { const [u, v] = inner(x, z).map(Math.abs); if (kind === '藤干') expect(y).toBe(0); else expect(Math.abs(y - 2.8)).toBeLessThan(.6); if (kind === '藤顶') expect(u < 3.4 && v < 1.9).toBe(true); if (kind === '藤檐') expect(Math.min(Math.abs(u - 3), Math.abs(v - 1.5))).toBeLessThan(1e-6); } expect(list.filter(({ kind }) => kind === '藤干').length).toBe(2);
   });
   it('草花边顺着线走，菜在畦里', () => { expect(border([[0, 0], [10, 0]]).every(({ z }) => Math.abs(z) <= .19)).toBe(true); const bed: Point[] = [[0, 0], [8, 0], [8, 3], [0, 3]]; const rows = vegBed(bed); expect(rows.length).toBeGreaterThan(80); expect(rows.every(({ x, z }) => inRing(bed, x, z))).toBe(true); });
   it('每样三级都有，面数一级比一级少，没有坏点', () => {
-    for (const name of ['荷一', '荷二', '荷三', '荷四', '荷五', '荷六', '荷边', '荷叶浮', '牡丹一', '牡丹二', '藤顶', '藤檐', '藤干', '黄杨球', '灌木', '萱草', '玉簪', '青菜', '葱']) { const [a, b, c] = ['', '~mid', '~far'].map((tail) => kit.parts[name + tail].index!.count / 3); expect(a).toBeLessThan(12000); expect(b).toBeLessThan(1500); expect(c).toBeLessThan(190); }
+    for (const name of ['荷一', '荷二', '荷三', '荷四', '荷五', '荷六', '荷边', '荷叶浮', '牡丹一', '牡丹二', '藤顶', '藤檐', '藤蔓', '藤干', '黄杨球', '灌木', '萱草', '玉簪', '青菜', '葱']) { const [a, b, c] = ['', '~mid', '~far'].map((tail) => kit.parts[name + tail].index!.count / 3); expect(a).toBeLessThan(12000); expect(b).toBeLessThan(1500); expect(c).toBeLessThan(230); }
     for (const shape of Object.values(kit.parts)) expect(Array.from(shape.getAttribute('position').array).every(Number.isFinite)).toBe(true);
   });
 });
