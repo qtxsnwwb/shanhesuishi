@@ -328,7 +328,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const { color, slots } = doorway(plot(mouth, z), mouth, z + dir * f, dir, x - e, x + e); // 整块地只拦行人；自己能翻墙进来，碰到的是墙身、屋面、院墙。
     const solid = blocks.add(x, z, w, d, 3.6); solid.crowd = true; const bodies = [...houses.map((one) => blocks.add(one.x, one.z, one.w, one.d, EAVES * one.h, one.turn)), blocks.add(mouth, z + dir * (f - .5), 3, 1.9, EAVES * 2.5)]; houses.forEach((one) => tentBlock(blocks, one.x, 0, one.z, one.turn, one.w, one.d, one.h));
     const cut = ([a, b]: [number, number], at: number, draw: boolean) => ({ x: (a + b) / 2, z: at, length: b - a, turn: 0, high: 2, draw });
-    const fences = [cut([x - w / 2, x + w / 2], z - dir * f, false), cut([x - w / 2, mouth - 1.4], z + dir * f, true), cut([mouth + 1.4, x + w / 2], z + dir * f, true), ...[-e, e].map((side) => ({ x: x + side, z, length: d - .8, turn: Math.PI / 2, high: 2, draw: false }))].filter((item) => item.length > .2);
+    const fences = [cut([x - w / 2, x + w / 2], z - dir * f, false), /* 院墙收到门楼的山墙外皮 */ cut([x - w / 2, mouth - 1.5], z + dir * f, true), cut([mouth + 1.5, x + w / 2], z + dir * f, true), ...[-e, e].map((side) => ({ x: x + side, z, length: d - .8, turn: Math.PI / 2, high: 2, draw: false }))].filter((item) => item.length > .2);
     fences.forEach((item) => { blocks.add(item.x, item.z, item.length, .4, item.high, item.turn); wallCap(item.x, item.z, item.length, item.turn, item.high); }); if (!roomy) return;
     sites.push({ x, z, r: Math.min(w, d) / 2, solids: [solid, ...bodies], hide: [...hide, ...slots], houses, gate: { x: mouth, z: z + dir * (f - .5), turn: dir > 0 ? 0 : Math.PI, color }, fences });
   };
@@ -472,9 +472,9 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const put = (chunk: Chunk, lx: number, lz: number, w: number, d: number, h: number, turn: number, grand: boolean, clear = 17, room = 2.2) => { const [x, z] = f.at(lx, lz); if (w < 5 || !fitsIn(ring, f, lx, lz, (turn ? d : w) + 3, (turn ? w : d) + 3) || busy(x, z, w + 2, d + 2, f.turn + turn, zone, clear) || taken(x, z, w + 1, d + 1, f.turn + turn, room)) return false; hall(chunk, blocks, x, 0, z, w, d, h, f.turn + turn, { base: grand ? .8 : .4, over: grand ? 1.6 : 1, tiles: tilesOf(zone), columns: grand }); return true; };
     const chunk = fresh(); let set = false; /* 四面开门、院子又小的，照常留空就一座也摆不下：挪到正中，离门近一点再试 */
     for (const [lz, clear] of twin ? [[-f.d * .26, 17], [f.d * .26, 17]] : [[-f.d * .14, 17], [0, 12.5]]) { if (twin) set = false; for (const k of [.62, .5, .38, .28]) if (!set && put(chunk, 0, lz, Math.min(26, f.w * k), Math.min(8, Math.max(4.6, f.w * k * .4)), 4, 0, true, clear)) set = true; }
-    // 还是不行（院里伸着上城的马道，或者院子大半在山上）：从正中往外一圈圈找平地，先找大的
+    // 还是不行（院里伸着上城的马道）：摆一座三开间的，从正中往外一圈圈找平地，四周都留出能走人的空
     if (!set && !twin) { const gap = Math.max(2, Math.min(f.w, f.d) / 24); const spots: Point[] = []; for (let lx = 0; lx < f.w / 2; lx += gap) for (let lz = 0; lz < f.d / 2; lz += gap) for (const a of lx ? [1, -1] : [1]) for (const b of lz ? [1, -1] : [1]) spots.push([lx * a, lz * b]); spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
-      for (const reach of [.12, .5]) for (const k of [.5, .38, .32, .28]) { const w = Math.min(26, f.w * k); if (!set) set = spots.some(([lx, lz]) => Math.hypot(lx, lz) < Math.max(f.w, f.d) * reach && put(chunk, lx, lz, w, Math.min(8, Math.max(4.6, w * .4)), 4, 0, true, 12.5, 1.2)); } }
+      for (const w of [12, 10.5, 9]) if (!set) set = spots.some(([lx, lz]) => put(chunk, lx, lz, w, w * .5, 3.6, 0, true, 12.5, 2.4)); }
     for (const s of [1, -1]) for (const lz of f.d > 44 ? [.1, .34] : [.22]) put(chunk, s * (f.w / 2 - 5), f.d * lz, Math.min(11, f.d * .24), 3.6, 3, Math.PI / 2, false);
     finish(chunk);
   };
@@ -761,12 +761,16 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     const cloth = era === 'ming' ? [0xb8892f, 0xa3392c] : [0xa3392c, 0x35606e, 0xc99a3f];
     // 宫、衙署、寺观：左右对着摆。
     zones.filter(({ zone }) => ['palace', 'court', 'temple'].includes(zone.kind)).forEach(({ zone, ring, frame: f }) => {
-      const royalYard = zone.kind === 'palace'; for (let lz = -f.d / 2 + 7, i = 0; lz < f.d / 2 - 6; lz += 9, i += 1) for (let off = 8, k = 0; off < f.w / 2 - 5; off += 11, k += 1) {
+      const royalYard = zone.kind === 'palace'; /* 殿前那一条不立旗杆，只在台阶两侧各立一根（明清的宫院照旧） */ const fronts1 = royalYard && era !== 'ming' ? [...blocks.all()].filter((one) => one.hall && one.hw > 7 && inRing(ring, one.x, one.z)) : [];
+      const pole = (x: number, z: number, turn: number, color: number) => { const chunk = plot(x, z); chunk.put('stone', shapes.box, 'stone', place(x, 0, z, turn, .8, .45, .8)); chunk.put('stick', shapes.box, 'dark', place(x, .4, z, turn, .11, 5.2, .11)); chunk.put('flag', shapes.flag, 'flag', place(x + Math.cos(turn) * .5, 3, z - Math.sin(turn) * .5, turn, .9, 2.4, 1), color); blocks.add(x, z, .8, .8, 5.6); };
+      const before = (x: number, z: number) => fronts1.some((one) => { const [dx, dz] = [x - one.x, z - one.z]; const out = dx * one.sin + dz * one.cos; return out > 0 && out < one.hd + 40 && Math.abs(dx * one.cos - dz * one.sin) < one.hw + 3; });
+      fronts1.forEach((one, i) => { const spots = [1, -1].map((s): Point => { const [lx, lz] = [s * (one.hw * .44 + 3.4), one.hd + 2.4]; return [one.x + lx * one.cos + lz * one.sin, one.z - lx * one.sin + lz * one.cos]; }); if (spots.every(([x, z]) => inRing(ring, x, z) && blocks.free(x, z, .7) && !inWater(x, z))) spots.forEach(([x, z]) => pole(x, z, Math.atan2(one.sin, one.cos), cloth[i % cloth.length])); });
+      for (let lz = -f.d / 2 + 7, i = 0; lz < f.d / 2 - 6; lz += 9, i += 1) for (let off = 8, k = 0; off < f.w / 2 - 5; off += 11, k += 1) {
         const pair = [1, -1].map((s) => f.at(s * off, lz)); if (!pair.every(([x, z]) => inRing(ring, x, z) && spare(x, z, 3.6))) continue;
         const color = cloth[(i + k) % cloth.length]; pair.forEach(([x, z]) => {
           const chunk = plot(x, z); if (!royalYard || k % 3 === 2) { grow(x, z, .7 + extra() * .25); return; }
           if (era === 'ming' && k % 3 === 1) { chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, 1.5, .3, 1.5)); chunk.put('cauldron', shapes.cauldron, BRONZE, place(x, .3, z, extra() < .5 ? f.turn : f.turn + Math.PI / 2, 1, 1, 1)); blocks.add(x, z, 1.5, 1.5, 1.3); return; }
-          chunk.put('stone', shapes.box, 'stone', place(x, 0, z, f.turn, .8, .45, .8)); chunk.put('stick', shapes.box, 'dark', place(x, .4, z, f.turn, .11, 5.2, .11)); chunk.put('flag', shapes.flag, 'flag', place(x + Math.cos(f.turn) * .5, 3, z - Math.sin(f.turn) * .5, f.turn, .9, 2.4, 1), color); blocks.add(x, z, .8, .8, 5.6);
+          if (!before(x, z)) pole(x, z, f.turn, color);
         });
       }
     });

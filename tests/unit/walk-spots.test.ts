@@ -13,7 +13,7 @@ import { loadProps } from '../../src/lib/timeline/walk-props';
 import { sightsOf } from '../../src/lib/timeline/walk-sights';
 import { loadSkins } from '../../src/lib/timeline/walk-skin';
 import { frameOf, inRing, lineGap, toWalk } from '../../src/lib/timeline/walk-space';
-import { faults, nearby, onPath, polesOf, POOR, roadNear } from '../../src/lib/timeline/walk-spot';
+import { ahead, facadeAt, faults, nearby, onPath, polesOf, POOR, roadNear } from '../../src/lib/timeline/walk-spot';
 import { buildWorld, type WalkWorld } from '../../src/lib/timeline/walk-world';
 import { buildYmy, isYmy, loadYmy, realSize } from '../../src/lib/timeline/walk-ymy';
 import KNOWN from './walk-spots-known.json';
@@ -62,7 +62,7 @@ function bareYards(city: City, step: number, world: WalkWorld): string[] {
 
 describe('名胜和起点的落脚点', () => {
   it.each(cities.map((city) => [city.name, city] as const))('%s', async (name, city) => {
-    const wrong: string[] = []; const named: string[] = []; const swept = [0, 0, 0, 0];
+    const wrong: string[] = []; let fronts = 0; const named: string[] = []; const swept = [0, 0, 0, 0];
     for (const step of stepsOf(city)) {
       const world = await build(city, step); const poles = polesOf(world); const first = name === HONGQIAO.name; const start: Point = first ? [FIRST.x, FIRST.z] : toWalk(walkStart(city, step)); const look = first ? (FIRST.yaw * Math.PI) / 180 : walkLook(city, step);
       const spots = [{ name: '起点', stand: start, face: [start[0] + Math.sin(look) * 20, start[1] + Math.cos(look) * 20] as Point, high: 6, tip: undefined as number | undefined }, ...sightsOf(city, step, world)];
@@ -70,6 +70,8 @@ describe('名胜和起点的落脚点', () => {
         const list = faults(world, nearby(world, poles, spot.stand), spot); if (spot.name === '起点' && !onPath(world, spot.stand)) list.push({ what: `起点不在路上，最近的路在 ${roadNear(world, spot.stand)}`, bad: 1 }); const sum = list.reduce((all, { bad }) => all + bad, 0);
         const key = `${name}${step} ${spot.name}`; const text = `${key} 站 ${spot.stand.map((v) => v.toFixed(1))} 看 ${spot.face.map((v) => v.toFixed(1))} 差 ${sum.toFixed(2)}${list.length ? `：${list.map(({ what, bad }) => `${what} ${bad.toFixed(2)}`).join('、')}` : ''}`; lines.push(`${sum < POOR ? '  ' : known[key] ? '留' : '!!'} ${text}`); if (sum >= POOR && !known[key]) wrong.push(text);
       }
+      // 看殿要站在正面：正面朝哪边是殿自己记着的
+      for (const spot of spots.slice(1)) { const hall = facadeAt(world, spot.face); if (!hall) continue; fronts += 1; if (ahead(hall, ...spot.stand)) continue; const key = `${name}${step} ${spot.name} 背面`; lines.push(`${known[key] ? '留' : '!!'} ${key}`); if (!known[key]) wrong.push(`${name}${step} ${spot.name}：没站在殿的正面`); }
       bareYards(city, step, world).forEach((yard) => { const why = bare[`${name}${step} ${yard}`] ?? bare[`${name} ${yard}`]; lines.push(`${why ? '留' : '!!'} ${name}${step} ${yard} 没有主殿`); if (!why) wrong.push(`${name}${step} ${yard}：院里没有主殿`); });
       // 名牌：点哪处就写哪处；走开几步还在原地打转的，不许再写刚才那处的旧话（离开五步就按脚下算）
       const list = sightsOf(city, step, world); const dress = city.walk!.dress; const era = eraOf((Array.isArray(dress) ? dress[step] : dress) ?? 'tang');
@@ -84,6 +86,7 @@ describe('名胜和起点的落脚点', () => {
       }
       if (process.env.GATES) lines.push(`门楼 ${name}${step}：能进的院子 ${world.rooms.sites.filter((one) => one.gate).length} 处`); world.dispose();
     }
+    lines.push(`正面 ${name}：看殿的 ${fronts} 处都查过`);
     lines.push(`名牌扫描 ${name}：正中有房子 ${swept[0]} 次，只按远近挑写错 ${swept[1]} 次，看点自己正对着别处 ${swept[2]} 处，改后还写错 ${swept[3]} 次`);
     if (process.env.SPOTS) writeFileSync(process.env.SPOTS, lines.join('\n')); expect(wrong).toEqual([]); expect(named).toEqual([]); expect(swept[3], '名牌和画面正中的房子不是同一座').toBe(0);
   }, 900_000);
