@@ -26,6 +26,7 @@ export const NIGHTS: Record<string, { market?: boolean; text: string }> = {
   ming: { text: '明朝京城一更三点以后不许上街，犯夜的要挨打；急病、生孩子、办丧事和公差除外。' },
   qing: { text: '清朝京城入夜关上街口的栅栏，步军看守。夜里要开城门，得宫里拿出合符，和门上存的那半对得上才行，见《皇朝文献通考》。' },
   garden: { text: '圆明园夜里怎么守、点多少灯，没有查到。这里只在门口和路口立几盏宫灯，是示意。' },
+  isle: { text: '圆明园夜里怎么守、点多少灯，没有查到，所以这里没有画灯，只有月光。' },
 };
 
 type Tint = [number, number, number];
@@ -40,8 +41,8 @@ export const AIRS: Record<Hour, Air> = {
   dusk: { high: [.10, .16, .33], mid: [.36, .33, .45], haze: [.60, .40, .31], glow: [1.60, .70, .24], sun: [1, .50, .21], power: 3.9, lit: [1.45, .66, .36], shade: [.27, .23, .32], cover: .56, env: .66, fog: .0022, bright: 1.42, hill: [.10, .09, .14], soil: [[.88, 1.07, 1.02], [.76, 1.06, 1.48]] },
   night: { high: [.0035, .0075, .019], mid: [.009, .016, .034], haze: [.014, .020, .036], glow: [.030, .040, .062], sun: [.46, .64, 1], power: .8, lit: [.045, .056, .085], shade: [.010, .014, .026], cover: .42, env: 1.7, fog: .0026, bright: 2.6, hill: [.004, .006, .011], fill: [.026, .035, .050] },
 };
-/** 有的地方天气另定：圆明园四十景是盛夏晴天，云少些、天边清亮些。 */
-const CLEAR: Partial<Record<string, Partial<Record<Hour, Partial<Air>>>>> = { 圆明园四十景: { day: { haze: [.50, .68, .94], mid: [.34, .62, 1.06], cover: .60, fog: .0007 }, dawn: { fog: .0018 }, dusk: { fog: .0014 } } };
+/** 有的地方天气另定：圆明园四十景、长春园是盛夏晴天，云少些、天边清亮些。 */
+const CLEAR: Partial<Record<string, Partial<Record<Hour, Partial<Air>>>>> = { 圆明园四十景: { day: { haze: [.50, .68, .94], mid: [.34, .62, 1.06], cover: .60, fog: .0007 }, dawn: { fog: .0018 }, dusk: { fog: .0014 } }, 长春园: { day: { haze: [.50, .68, .94], mid: [.34, .62, 1.06], cover: .60, fog: .0007 }, dawn: { fog: .0018 }, dusk: { fog: .0014 } } };
 export const airOf = (city: Pick<City, 'name'>, hour: Hour): Air => ({ ...AIRS[hour], ...CLEAR[city.name]?.[hour] });
 const HEAVEN = `varying vec3 vWay; uniform vec3 uSun, uHaze, uGlow, uHigh, uMid, uDisc, uLit, uShade; uniform float uCover, uPlain;
   float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }

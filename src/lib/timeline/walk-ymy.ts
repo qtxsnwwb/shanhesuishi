@@ -10,14 +10,20 @@ import { markPieces } from './walk-marks';
 import { hue, massed, place, type Chunk, type Paint } from './walk-parts';
 import { luckAt, setTree } from './walk-props';
 import { buildSijing, SIJING, SIJING_CALLED, SIJING_FIRST } from './walk-sijing';
+import { CHANGCHUN, CHANGCHUN_GARDEN } from './walk-changchun';
+import type { Isles } from './walk-isles';
 import { coat, type Skins } from './walk-skin';
 import { inRing, SHRINK } from './walk-space';
 import { buildWorld, type Rich, type WalkWorld } from './walk-world';
 
 const NAME = '圆明园';
-/** 圆明园两片：西洋楼、四十景，都按真实大小走。 */
-export const isYmy = (city: Pick<City, 'name'>) => city.name === NAME || city.name === SIJING;
-export const isSijing = (city: Pick<City, 'name'>) => city.name === SIJING;
+/** 圆明三园里的几片：西洋楼、四十景、长春园，都按真实大小走。 */
+export const isYmy = (city: Pick<City, 'name'>) => city.name === NAME || isSijing(city);
+/** 按 walk-isles.ts 搭的园子，一座一行；绮春园做好了在这里添一行就行。 */
+export type IsleGarden = { called: Record<string, string>; first: { x: number; z: number; y: number; yaw: number; pitch: number; hour: 'day' }; posts: Array<Post & { from: number }>; words: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }>; make: () => Isles };
+export const isleOf = (name: string): IsleGarden | undefined => (name === CHANGCHUN ? CHANGCHUN_GARDEN : undefined);
+/** 湖岛那几片中式园林：四十景、长春园。雾、草、荷花、水面的画法一样。 */
+export const isSijing = (city: Pick<City, 'name'>) => city.name === SIJING || Boolean(isleOf(city.name));
 /** 街景里一格是七米，这座园子不缩小，所以数据先乘回去；园墙自己砌，不用带垛口的城墙。 */
 export const realSize = (city: City): City => (isReal(city) ? enlarge(city, SHRINK) : city);
 /** 头一眼：站在生肖水池西边，望着海晏堂。 */
@@ -95,8 +101,8 @@ export function fountains(step: number): Required<FountainPlan> {
   return plan;
 }
 /** 头一回进来先看哪里：西洋楼、四十景各有一处。 */
-export const firstView = (city: Pick<City, 'name'>) => (isSijing(city) ? SIJING_FIRST : YMY_FIRST);
-export const ymyCalled = (city: Pick<City, 'name'>, name: string) => (isSijing(city) ? SIJING_CALLED : YMY_CALLED)[name] ?? name;
+export const firstView = (city: Pick<City, 'name'>) => isleOf(city.name)?.first ?? (isSijing(city) ? SIJING_FIRST : YMY_FIRST);
+export const ymyCalled = (city: Pick<City, 'name'>, name: string) => (isleOf(city.name)?.called ?? (isSijing(city) ? SIJING_CALLED : YMY_CALLED))[name] ?? name;
 /** 园里各处叫什么：没有街，也不叫城外。 */
 export const YMY_CALLED: Record<string, string> = { 街上: '西洋楼园路', 城外: '西洋楼墙外' };
 /** 池水面多高：石池离地三十厘米，东头方河贴着地。算倒影用。 */
@@ -237,7 +243,7 @@ const offPath = (x: number, z: number) => { const r = Math.hypot(x - HILL.x, z -
 
 // ---------- 搭园子 ----------
 export function buildYmy(city: City, step: number, rich?: Rich): WalkWorld {
-  const own: Array<{ dispose: () => void }> = []; const paintOf = new Map<THREE.BufferGeometry, Paint>(); const skin = rich ? ownCoats() : null; if (isSijing(city)) return buildSijing(city, step, rich, skin);
+  const own: Array<{ dispose: () => void }> = []; const paintOf = new Map<THREE.BufferGeometry, Paint>(); const skin = rich ? ownCoats() : null; if (isSijing(city)) return (isleOf(city.name)?.make().build ?? buildSijing)(city, step, rich, skin);
   // 地标、水面、山照数据搭；别的地块只在平面图上用。
   const town: City = { ...city, walls: [], zones: city.zones.filter(({ kind }) => kind === 'water') };
   const world = buildWorld(town, step, rich, ({ blocks, group, paints, plot, lamps }) => {
