@@ -49,6 +49,8 @@ const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * 
 const SPAN = 24; const shoreBins = new Map<string, Array<[Point, Point]>>();
 PLAN.net.forEach(({ ring, holes }) => [ring, ...holes].forEach((one) => one.forEach((a, i) => { const b = one[(i + 1) % one.length]; for (let x = Math.floor((Math.min(a[0], b[0]) - SPAN) / SPAN); x <= Math.floor((Math.max(a[0], b[0]) + SPAN) / SPAN); x += 1) for (let z = Math.floor((Math.min(a[1], b[1]) - SPAN) / SPAN); z <= Math.floor((Math.max(a[1], b[1]) + SPAN) / SPAN); z += 1) { const key = `${x},${z}`; if (!shoreBins.has(key)) shoreBins.set(key, []); shoreBins.get(key)!.push([a, b]); } })));
 const offShore = (x: number, z: number) => (shoreBins.get(`${Math.floor(x / SPAN)},${Math.floor(z / SPAN)}`) ?? []).reduce((best, line) => Math.min(best, gap(line, x, z)), 1e9);
+/** 武陵春色的桃花溪，约 5 米宽，船从桃花洞里穿过去。 */
+const BROOKS: Array<{ line: Point[]; wide: number }> = [{ wide: 5, line: [[-247, -290], [-249, -276], [-249, -262], [-249, -246], [-249, -222], [-246, -210], [-238, -203], [-226, -200]] }];
 const WATERS: Net[] = [...PLAN.net, ...PLAN.pools.map((ring): Net => ({ ring, holes: [] }))]; const netTests = WATERS.map(({ ring, holes }) => [ringTest(ring), ...holes.map((hole) => ringTest(hole))]); const soaked = (x: number, z: number) => netTests.some(([out, ...isles]) => out(x, z) && !isles.some((isle) => isle(x, z)));
 /** 湖石一块块摊开：位置、多高、转多少。 */
 const STONES = [...SHORE_STONES, ...FOOT_STONES].flatMap(([, , , rocks]) => rocks);
@@ -289,7 +291,7 @@ export function buildSijing(city: City, step: number, rich: Rich | undefined, pa
     for (let i = -28; -380 + i * spread < 1070; i += 1) for (let k = -Math.ceil(590 / spread); -360 + k * spread < 740; k += 1) { const [x, z] = [-380 + i * spread, -360 + k * spread]; if (near(x, z)) tree(x, z, spread); }
     const wide = spread * 2; for (let x = -940; x < 1480; x += wide) for (let z = -940 - wide * Math.ceil(480 / wide); z < 960; z += wide) if (!near(x, z)) tree(x, z, wide);
 
-    return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...PLAN.spots.filter(({ part }) => part === '码头').map(({ at: [x, z] }): Point[] => [[x - 3.2, z - 3.2], [x + 3.2, z - 3.2], [x + 3.2, z + 3.2], [x - 3.2, z + 3.2]]), ...paths.map(({ line, wide }) => ribbon(line, wide)), ...PLAN.paddies.map(({ ring }) => ring), ...PLAN.swept], rivers: [], net: WATERS, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
+    return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...PLAN.spots.filter(({ part }) => part === '码头').map(({ at: [x, z] }): Point[] => [[x - 3.2, z - 3.2], [x + 3.2, z - 3.2], [x + 3.2, z + 3.2], [x - 3.2, z + 3.2]]), ...paths.map(({ line, wide }) => ribbon(line, wide)), ...PLAN.paddies.map(({ ring }) => ring), ...PLAN.swept], rivers: [], net: WATERS, brooks: BROOKS, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
   });
   /** 粉墙、石头换成园子里那套料子；假山石、小物件不换。 */
   const mine = new Set<unknown>(own); const swap = new Map<THREE.Material, THREE.Material>(); if (paving) ([['white', paving.wash], ['lime', paving.block], ['stone', paving.block]] as const).forEach(([name, next]) => { const old = hue(world.paints[name]); swap.set(old, next); swap.set(massed(old), massed(next)); });
