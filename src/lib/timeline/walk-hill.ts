@@ -1,5 +1,6 @@
 /** 能登的山：按城市数据 walk.climbs 修出登山路、山顶的平地、山前的门和墙，再写明站在山顶四面看得见什么。
  *  坐标是城市地图的米，高度是街景里的米。人走在山坡上只看坡面高低，所以路要先在坡面里挖平，再铺一级一级的石阶。 */
+import * as THREE from 'three';
 import { isLive, zoneRing, type City, type Climb } from './city-model';
 import { boxOf, place, type Chunk, type Paint } from './walk-parts';
 import { inRing, SHRINK } from './walk-space';
@@ -34,11 +35,15 @@ export function carve(climbs: Climb[], ground: Ground, flat: Array<readonly [x: 
   });
 }
 
+/** 没铺石头的山顶，踩平的那一圈半径几米。 */
+const CROWN = 3.6;
 /** 铺石阶：平缓处是一块接一块的石板，陡处一级一级往上，两边压一道牙子石。 */
 export function steps(climb: Climb, slope: (x: number, z: number) => number, chunk: Chunk) {
   const skin: Paint = climb.stone ? 'stone' : 'earth';
+  /* 土山顶是踩实的一圆块地：路走到边上就停，不再一块块土板在上头叠出锯齿。 */ const [tx, tz] = [climb.top.at[0] / SHRINK, climb.top.at[1] / SHRINK]; const flat = !climb.stone;
+  if (flat) { const pad = new THREE.CylinderGeometry(CROWN, CROWN + .7, 1.2, 28, 1); const p = pad.attributes.position; for (let i = 0; i < p.count; i += 1) { const a = Math.atan2(p.getZ(i), p.getX(i)); const k = 1 + Math.sin(a * 3 + 1) * .035 + Math.sin(a * 5) * .025; if (Math.hypot(p.getX(i), p.getZ(i)) > .1) p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } const uv = pad.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, p.getX(i) / 4.6, p.getZ(i) / 4.6); pad.computeVertexNormals(); chunk.weld(skin, pad, place(tx, slope(tx, tz) + .07 - .6, tz)); }
   climb.trails.forEach((trail) => { /* 陡的地方一级拆成几级，每级约一拃高，不然一步高过膝盖 */ const path = along(trail).flatMap(([x, z], i, all): Array<[number, number]> => { const next = all[i + 1]; if (!next) return [[x, z]]; const n = Math.max(1, Math.min(4, Math.round(Math.abs(slope(next[0], next[1]) - slope(x, z)) / .16))); return Array.from({ length: n }, (_, k) => [x + ((next[0] - x) * k) / n, z + ((next[1] - z) * k) / n]); }); path.slice(0, -1).forEach(([x, z], i) => {
-    const [u, v] = path[i + 1]; const long = Math.hypot(u - x, v - z); if (long < .03) return; const [mx, mz, turn] = [(x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z)]; const [sx, sz] = [Math.cos(turn) * climb.wide * .42, -Math.sin(turn) * climb.wide * .42]; const mid = slope(mx, mz); /* 石板盖住底下的草坡：两边高出来的也压住，最多抬一拃 */ const y = Math.min(mid + .16, Math.max(mid, slope(mx + sx, mz + sz), slope(mx - sx, mz - sz), slope(x, z), slope(u, v))) + .04;
+    const [u, v] = path[i + 1]; const long = Math.hypot(u - x, v - z); if (long < .03) return; const [mx, mz, turn] = [(x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z)]; if (flat && Math.hypot(mx - tx, mz - tz) < CROWN - .5) return; const [sx, sz] = [Math.cos(turn) * climb.wide * .42, -Math.sin(turn) * climb.wide * .42]; const mid = slope(mx, mz); /* 石板盖住底下的草坡：两边高出来的也压住，最多抬一拃 */ const y = Math.min(mid + .16, Math.max(mid, slope(mx + sx, mz + sz), slope(mx - sx, mz - sz), slope(x, z), slope(u, v))) + .04;
     const tall = .5 + Math.abs(slope(u, v) - slope(x, z)) * 1.6; /* 陡处一级比一级高出不少，石头要够厚，不然两级之间露黑缝 */ chunk.weld(skin, boxOf(climb.wide, tall, long + .1, 4.6), place(mx, y - tall, mz, turn));
     for (const s of [1, -1]) chunk.weld(skin, boxOf(.2, tall + .1, long + .1, 2.2), place(mx + Math.cos(turn) * s * (climb.wide / 2 + .1), y - tall, mz - Math.sin(turn) * s * (climb.wide / 2 + .1), turn));
   }); });

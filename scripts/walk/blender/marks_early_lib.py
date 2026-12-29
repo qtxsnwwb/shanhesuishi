@@ -141,7 +141,14 @@ def mound(S, w, d, h, seed=1, slope=.22, cell=.9, paint='earth', solid=True, bum
     q = lambda j, i: (g[j, i, 0], max(-.05, y[j, i]), g[j, i, 1])
     for j in range(m):
         for i in range(n):
-            p.quad(q(j + 1, i), q(j + 1, i + 1), q(j, i + 1), q(j, i))
+            four = [q(j + 1, i), q(j + 1, i + 1), q(j, i + 1), q(j, i)]
+            if S.far:
+                p.quad(*four)
+                continue
+            # 一片片断面，棱留着：抹圆了，网页里夯层会顺着弧面拉成一圈圈的水波纹。错开一丁点，免得又被焊到一起
+            for k, tri in enumerate(((0, 1, 2), (0, 2, 3)) if (i + j) % 2 else ((0, 1, 3), (1, 2, 3))):
+                e = 4e-5 * (1 + (i * 2 + j * 6 + k) % 12)
+                p.face([tuple(np.array(four[c]) + e) for c in tri], [(0, 0), (1, 0), (0, 1)])
     S.put(paint, p)
     if solid:
         S.block(0, 0, w, d, h)

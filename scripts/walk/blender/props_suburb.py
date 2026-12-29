@@ -114,8 +114,8 @@ def door(t, x, y, w, h, fine=True):
 def window(t, x, y, z, w, h, bars=7, fine=True):
     """直棂窗：一排竖木条。"""
     t.box(T, (x, y + .06, z), (w, .02, h), 0x17120e, vary=0)
-    t.box(T, (x, y, z + h / 2 + .04), (w + .2, .12, .08), OLD, vary=.05)
-    t.box(T, (x, y, z - h / 2 - .04), (w + .2, .14, .08), OLD, vary=.05)
+    t.box(T, (x, y, z + h / 2 + .03), (w + .2, .12, .08), OLD, vary=.05)
+    t.box(T, (x, y, z - h / 2 - .03), (w + .2, .14, .08), OLD, vary=.05)
     if fine:
         for s in (1, -1):
             t.box(T, (x + s * (w / 2 + .03), y, z), (.07, .11, h), OLD)
@@ -153,7 +153,7 @@ def hut_north_far(name, L, D, bays, seed):
     t = Thing(name, seed)
     h, w, rise = 2.35, .36, D * .40
     c = hexed(MUD)
-    t.box(E, (0, 0, h / 2), (L, D, h), c, vary=0)
+    t.box(E, (0, 0, h / 2 + .1), (L, D, h - .2), c, vary=0)
     t.box(E, (0, 0, .13), (L + .1, D + .1, .26), c * .80, vary=0)
     for s in (1, -1):
         gable(t, s * (L / 2 - w / 2), D, h, rise, w, c)
@@ -847,23 +847,20 @@ class Green(Thing):
                         C.append((base + .62 * (q0 if j < 2 else q1), (q0 if j < 2 else q1) * .6, b))
         self.bits.setdefault('blade', []).append((np.array(P, float), unit(N), np.array(uv, float), np.array(C, float)))
 
-    def row(self, x0, x1, y, z, high, tone, bright, wide=.62, tall=.34):
-        """一垄苗的立面：把柳条那张图倒过来，就是一排直立的秆叶。"""
-        n = (x1 - x0) / wide
-        off = self.r.uniform(0, 1)
-        P = [(x0, y, z), (x1, y, z), (x1, y, z + high), (x0, y, z + high)]
-        uv = [(off, .9), (off + n, .9), (off + n, .9 - tall), (off, .9 - tall)]
-        C = [(bright * .55, 0, tone), (bright * .55, 0, tone), (bright, .16, tone), (bright, .16, tone)]
-        for ids in ((0, 1, 2), (0, 2, 3)):
-            self.bits.setdefault('strand', []).append((np.array([P[i] for i in ids], float), np.tile((0, -.35, .94), (3, 1)), np.array([uv[i] for i in ids], float), np.array([C[i] for i in ids], float)))
-
-    def side(self, y0, y1, x, z, high, tone, bright, wide=.62, tall=.34):
-        n = (y1 - y0) / wide
-        P = [(x, y0, z), (x, y1, z), (x, y1, z + high), (x, y0, z + high)]
-        uv = [(0, .9), (n, .9), (n, .9 - tall), (0, .9 - tall)]
-        C = [(bright * .55, 0, tone), (bright * .55, 0, tone), (bright, .16, tone), (bright, .16, tone)]
-        for ids in ((0, 1, 2), (0, 2, 3)):
-            self.bits.setdefault('strand', []).append((np.array([P[i] for i in ids], float), np.tile((0, -.35, .94), (3, 1)), np.array([uv[i] for i in ids], float), np.array([C[i] for i in ids], float)))
+    def tufts(self, x0, x1, y, z, high, tone, bright, gap=.3, wide=.17, lean=.55, off=.13):
+        """一垄苗的省面样子：一撮两片，各往各的方向歪。平看是参差的苗尖，从高处看也有叶面，不会只剩一条线。"""
+        r = self.r
+        for i in range(int((x1 - x0) / gap)):
+            for side in (-1, 1):
+                x, y1 = x0 + (i + r.uniform(.1, .9)) * gap, y + side * off * r.uniform(.3, 1.2)
+                a, b = r.uniform(0, TAU), r.uniform(-.6, .6)
+                h, k = high * r.uniform(.72, 1.15), high * lean * r.uniform(.5, 1.2)
+                w = wide * r.uniform(.7, 1.2)
+                c, s = math.cos(a) * w / 2, math.sin(a) * w / 2
+                P = [(x - c, y1 - s, z), (x + c, y1 + s, z), (x + math.sin(b) * k, y1 + side * math.cos(b) * k, z + h)]
+                t = float(np.clip(tone + r.uniform(-.09, .09), 0, 1))
+                C = [(bright * .5, 0, t), (bright * .5, 0, t), (bright * 1.08, .3, t)]
+                self.bits.setdefault('blade', []).append((np.array(P, float), np.tile(unit(np.array((0, side * .35, 1.))), (3, 1)), np.zeros((3, 2)), np.array(C, float)))
 
     def hump(self, y, w, h, tone, bright, half=6., n=3, paint_='blade', soil=(.80, .76, .72)):
         """一垄：矮矮的一条脊，天上看就是一道道的绿。"""
@@ -883,20 +880,17 @@ def rows(n=8, half=6.):
     return [-half + half * 2 * (i + .5) / n for i in range(n)]
 
 
-def acre(name, seed, h, tone, bright, cards=True, w=1.36, side=0):
+def acre(name, seed, h, tone, bright, cards=True, w=1.36):
     """一亩庄稼的省面样子，12 米见方，八垄。"""
     t = Green(name, seed)
     for i, y in enumerate(rows()):
         if cards:  # 垄是土的，苗长在垄上；垄沟露一条黑一些的湿土
             k = 1 + .07 * math.sin(i * 2.7 + seed)
             t.hump(y, w, .13, 0, 0, n=3, paint_='ground', soil=(.60 * k, .55 * k, .47 * k))
-        else:
-            t.hump(y, w, h * .62, tone, bright * .82 * (1 + .08 * (i % 3)), n=2)
-        if cards:
-            for k in (-.24, .20):
-                t.row(-6, 6, y + k, .02, h * (1.12 + k * .5), tone, bright * (1 + k * .4), .36)
-    for i in range(side if cards else 0):
-        t.side(-6, 6, -5 + i * 5, .02, h * 1.02, tone, bright * .92)
+            t.tufts(-6, 6, y, .06, h, tone, bright * (1 + .06 * (i % 3 - 1)))
+        else:  # 水田：一撮撮插在水里，行间露着水
+            for k in (-.37, .37):
+                t.tufts(-6, 6, y + k, 0, h, tone, bright, .42, .12, .45, .05)
     return t
 
 
@@ -905,8 +899,7 @@ def beds():
     t = Green('acre-veg', 44)
     for i, y in enumerate(rows()):
         t.hump(y, 1.05, .12, 0, 0, n=1, paint_='ground')
-        for k in (-.20, .18):
-            t.row(-6, 6, y + k, .06, .27, (.12, .35, .22)[i % 3], 1.0 + k * .4, .42)
+        t.tufts(-6, 6, y, .08, .20, (.12, .35, .22)[i % 3], 1.0, .34, .24, 1.1, .12)
     return t
 
 
@@ -1107,7 +1100,7 @@ def everything():
     yield mulberry('mulberry2', 34)
     yield lotus(True), lotus(False)
     yield reeds('reeds', 35, True), reeds('reeds', 36, False)
-    for one in (acre('acre-green', 41, .62, .42, 1.0), acre('acre-gold', 42, .80, 1., 1.0), acre('acre-rice', 43, .22, .25, 1.15, False, .8), beds(), fallow()):
+    for one in (acre('acre-green', 41, .56, .42, 1.0), acre('acre-gold', 42, .74, 1., 1.0), acre('acre-rice', 43, .30, .25, 1.15, False), beds(), fallow()):
         yield None, one
     yield ears(crop('crop-gold', 52, .74, 1.1, 23, .30, .021), .72, 21), None
     yield crop('crop-green', 51, .58, .35, 25, .5, .028), None

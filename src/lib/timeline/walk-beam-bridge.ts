@@ -4,6 +4,7 @@
  *  桥面：两头是缓坡，跨水那一段是平的。x 顺着桥，z 横着桥，y=0 是街面。 */
 import * as THREE from 'three';
 import { bare, boxOf, place, type Chunk } from './walk-parts';
+import { stoneCourses } from './walk-masonry';
 
 /** 桥两头各多长的缓坡（街景里的米），正好是桥面伸到岸上的那一段。 */
 export const RAMP = 4.6;
@@ -30,10 +31,10 @@ export function beamBridge(chunk: Chunk, at: THREE.Matrix4, bridge: Beam, part: 
     const lean = (z: number, w = 1, stretch = long, way = 1) => new THREE.Matrix4().set(way * stretch, 0, 0, l, ((hq - hp) / long) * way * stretch, 1, 0, (hp + hq) / 2 + .03, 0, 0, way * w, z, 0, 0, 0, 1);
     const kit = (name: string, m: THREE.Matrix4) => { const list = part(name); list.forEach(({ paint, shape }) => chunk.weld(paint, shape, new THREE.Matrix4().multiplyMatrices(at, m))); return list.length > 0; };
     // 石梁：跨水的一段底下露空，岸上的一段是实的桥台。
-    const shore = Math.abs(l) > flat; put(boxOf(1, shore ? 1.6 : .34, wide, 4).translate(0, shore ? -1.65 : -.39, 0), lean(0));
+    const shore = Math.abs(l) > flat; const bed = shore ? .5 : .34; put(boxOf(1, bed, wide - (shore ? .06 : 0), 4).translate(0, -.012 - bed, 0), lean(0)); if (shore) stoneCourses(long, 1.2, wide, i).forEach((shape) => put(shape, lean(0, 1, 1)));
     // 桥面石板：横着一块一米多，隔一排错半块。
     const rows = Math.max(1, Math.round(long / .95)); const across = Math.round(wide / 1.2); const w = wide / across;
-    for (let r = 0; r < rows; r += 1) for (let k = 0; k <= across; k += 1) { const shift = ((i + r) % 2) * .5; const from = Math.max(0, (k - shift) * w); const to = Math.min(wide, (k + 1 - shift) * w); if (to - from < .1) continue; const each = long / rows; const x = p + (r + .5) * each; const m = lean((from + to) / 2 - wide / 2, to - from - .03, each - .025); m.elements[12] = x; m.elements[13] = hp + ((hq - hp) * (x - p)) / long + .03; kit('deck-stone', m); }
+    for (let r = 0; r < rows; r += 1) for (let k = 0; k <= across; k += 1) { const shift = ((i + r) % 2) * .5; const from = Math.max(0, (k - shift) * w); const to = Math.min(wide, (k + 1 - shift) * w); if (to - from < .1) continue; const each = long / rows; const x = p + (r + .5) * each; const m = lean((from + to) / 2 - wide / 2, to - from - .016, each - .014); m.elements[12] = x; m.elements[13] = hp + ((hq - hp) * (x - p)) / long + .03; kit('deck-stone', m); }
     for (const s of [1, -1]) {
       const z = (s * wide) / 2; kit('edge-stone', lean(z, 1, long * 1.004, s)); const rail = lean(z - s * .13, 1, long - .24); if (!kit('balustrade', rail)) put(boxOf(1, .86, .13, 4), rail);
       put(post.clone(), place(p, hp, z - s * .13)); if (i === cuts.length - 2) put(post.clone(), place(q, hq, z - s * .13));
