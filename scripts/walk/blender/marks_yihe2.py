@@ -13,7 +13,11 @@ import marks_ymy_lib as Y_  # noqa: E402
 from kit import Clay  # noqa: E402
 from marks_sijing import GREEN, balcony, fringe, lodge, post, storey  # noqa: E402
 from marks_sijing2 import chair_, table  # noqa: E402
-from marks_qichun import annex  # noqa: E402
+from marks_qichun import FIVE, annex, hall  # noqa: E402
+_KEEP = Y_.KEEP, kit.WORK, buildings_lib.WORK
+from marks_qichun2 import pass_, study7  # noqa: E402
+
+Y_.KEEP, kit.WORK, buildings_lib.WORK = _KEEP  # 上一行会把草稿目录改到绮春园去，改回来
 from marks_changchun import apron, qilin  # noqa: E402
 from marks_ymy_lib import part_of, thin  # noqa: E402
 from roof_juan import juan  # noqa: E402
@@ -511,6 +515,12 @@ def wenchang(S):
                 (apron(S, w, w, 1.0, 1.1, 1.1) if y == 0 else juan(S, w, w, 'xie', 1.2, gable='white', gcolor=0xc8bfa8, step=1.0, rafters=False))
 
 
+def ridge_gate(S):
+    """千峰彩翠城关：借绮春园的小城台，换一块匾。"""
+    pass_(S)
+    plaque(S, '千峰彩翠', 3.52, 3.02, .55, flat=True)
+
+
 if __name__ == '__main__':
     M = Y_.Marks('yihe-b', '颐和园宫殿区', 'ming')
     big = lambda w, h=7: ((w * .55, h * 1.05, w * 1.25), (0, h * .42, 0))
@@ -529,6 +539,10 @@ if __name__ == '__main__':
     M.add('铜鹤颐', beast, [((2.2, 2.0, 3.6), (0, 1.2, 0))], kind='鹤')
     M.add('铜鹿', beast, [((2.6, 2.0, 3.0), (0, 1.0, 0))], kind='鹿')
     M.add('铜瓶', bottle, [((2.0, 2.0, 3.2), (0, 1.0, 0))])
+    M.add('千峰关', ridge_gate, [big(10, 10)])  # 下面三件和绮春园第二批一模一样，单放一份，省得为几件房子多下载一整个文件
+    M.add('堂五卷颐', hall, [big(20, 9)], rolls=2, top='xuan', **{**FIVE, 'd': 13.6})
+    M.add('抱厦五颐', annex, [big(19, 7)], size=(5, 18.0, 4.0, 3.55))
+    M.add('陈设斋颐', study7, [((3, 5, 10), (0, 1.2, 0))])
     M.add('十七孔桥影', bridge17, [((60, 30, 150), (0, 0, 0), 40)])
     M.add('涵虚堂影', island, [big(40, 18)])
     M.add('清晏舫影', marble_boat, [((26, 10, 26), (0, 3, 0))])
