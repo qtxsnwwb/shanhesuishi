@@ -32,10 +32,10 @@ export const SIEVE = 'float sieve() { return fract(52.9829189 * fract(dot(floor(
 /** 光。nw 是朝向，thin 是透不透光，deep 是在树冠里多深（1 在外皮），blend 是用不用影子图（远了改用算的）。 */
 export const LEAF_LIGHT = `
   #if NUM_DIR_LIGHTS > 0
-  float leafShade(vec2 jit) {
+  float leafShade(vec2 jit, float thin) {
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       vec4 sc = vDirectionalShadowCoord[0]; vec3 p = sc.xyz / sc.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0; vec3 way = vWp - cameraPosition;
-      return dot(way, way) < 576.0 ? sunSoft(directionalShadowMap[0], p) : sunQuick(directionalShadowMap[0], p, jit); /* 二十四米以内柔着取，树干、荷叶上不见方格 */
+      if (thin <= 0.0) return sunSoft(directionalShadowMap[0], p); if (dot(way, way) < 64.0) return sunFour(directionalShadowMap[0], p); return sunQuick(directionalShadowMap[0], p, jit); /* 树干柔着取，八米以内的叶子取四格，再远两格 */
     #else
       return 1.0;
     #endif
@@ -44,7 +44,7 @@ export const LEAF_LIGHT = `
   vec3 leafLight(vec3 colour, vec3 nw, float thin, float deep, float blend) {
     vec3 sum = colour * skyLight(nw) * (.42 + .58 * deep); vec3 look = normalize(vWp - cameraPosition); float front = dot(nw, uSun); float own = smoothstep(-.55, .60, front) * (.35 + .65 * deep);
     #if NUM_DIR_LIGHTS > 0
-      float shadeHere = blend > .01 ? leafShade(vec2(.8, .5)) : 1.0; float lit = mix(own, shadeHere, blend); vec3 beam = directionalLights[0].color * RECIPROCAL_PI;
+      float shadeHere = blend > .01 ? leafShade(vec2(.8, .5), thin) : 1.0; float lit = mix(own, shadeHere, blend); vec3 beam = directionalLights[0].color * RECIPROCAL_PI;
       float toward = max(dot(look, uSun), 0.0); float face = mix(max(front, 0.0), clamp(front * .62 + .38, 0.0, 1.0), step(.01, thin));
       sum += colour * beam * lit * face; float awake = smoothstep(1.9, 4.0, uSunTint.r + uSunTint.g + uSunTint.b); /* 夜里为 0：月光下叶子不透亮，免得发绿光 */ sum += colour * vec3(1.12, 1.14, .58) * beam * lit * thin * awake * (.16 * clamp(.4 - front, 0.0, 1.0) + .85 * toward * toward * toward);
     #endif

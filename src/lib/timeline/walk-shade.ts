@@ -3,6 +3,7 @@
  *  软影——远处的人、画得慢的机器上所有的人，用一片中间深、边上化开的影子，朝背光那边拉长。脚跟底下那一小团暗影，两种都有。
  *  房子的影子另有一张大图，走远了才重画，不归这里管。 */
 import * as THREE from 'three';
+import { SUNMAP } from './walk-sunmap';
 
 /** 还没有真影子图时顶替的一格空图。料子里认的是能比远近的深度图，留空的话 three 会绑一张普通彩色图上去，显卡嫌对不上，整件东西就不画了。 */
 const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.needsUpdate = true;
@@ -45,8 +46,8 @@ const VERTEX = `attribute vec4 foot; attribute vec4 rise; attribute vec4 fall; v
     vec3 at = vec3(foot.x + way.x * s - way.y * t, foot.y + up + rise.z * t + .012, foot.z + way.y * s + way.x * t); vAt = vec2(s, t); vCast = fall; vPos = at; vSun = rise.w; vTouch = foot.w;
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0); vec3 nearer = at + normalize(cameraPosition - at) * .13; vec4 lift = projectionMatrix * viewMatrix * vec4(nearer, 1.0); gl_Position.z = lift.z / lift.w * gl_Position.w; }`;
 const PIXEL = `#include <packing>
-  varying vec2 vAt; varying vec4 vCast; varying vec3 vPos; varying float vSun, vTouch; uniform sampler2D uSunMap; uniform mat4 uSunAt; uniform vec3 uSunOn; uniform vec2 uFog;
-  float lit(vec2 p, float z) { return step(z, unpackRGBAToDepth(texture2D(uSunMap, vec2(p.x * uSunOn.z, p.y)))); }
+  varying vec2 vAt; varying vec4 vCast; varying vec3 vPos; varying float vSun, vTouch; uniform sampler2D uSunMap; uniform mat4 uSunAt; uniform vec3 uSunOn; uniform vec3 uSunTile; uniform vec2 uFog;
+  float lit(vec2 p, float z) { return step(z, unpackRGBAToDepth(texture2D(uSunMap, vec2((p.x + uSunTile.x) / uSunTile.z, p.y)))); }
   void main() { float s = vAt.x, t = vAt.y, len = vCast.z, k = clamp(s / len, 0.0, 1.0);
     float half_ = mix(.21, .14, smoothstep(.1, .8, k)), blur = mix(.06, .15, k); float body = (1.0 - smoothstep(half_ - blur, half_ + blur, abs(t))) * smoothstep(-.16, .04, s) * (1.0 - smoothstep(len - .22, len + .14, s)) * mix(1.0, .74, k);
     float seen = 1.0; if (vSun > .5 && uSunOn.x > .5) { vec3 q = (uSunAt * vec4(vPos, 1.0)).xyz; q.z -= .0012; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0) { float e = uSunOn.y; seen = (lit(q.xy + vec2(e, 0.0), q.z) + lit(q.xy - vec2(e, 0.0), q.z) + lit(q.xy + vec2(0.0, e), q.z) + lit(q.xy - vec2(0.0, e), q.z)) * .25; } }
@@ -60,7 +61,7 @@ const NEAR = 13;
 export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun: THREE.DirectionalLight, fog: { value: THREE.Vector2 }, { most, small, real }: { most: number; small: boolean; /** 机器画得动真影子。 */ real: boolean }) {
   const buffers = ['foot', 'rise', 'fall'].map(() => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); one.setUsage(THREE.DynamicDrawUsage); return one; });
   const flat = new THREE.PlaneGeometry(1, 1, 2, 6); const shape = new THREE.InstancedBufferGeometry(); shape.index = flat.index; shape.setAttribute('position', flat.attributes.position); shape.setAttribute('uv', flat.attributes.uv); ['foot', 'rise', 'fall'].forEach((name, i) => shape.setAttribute(name, buffers[i])); shape.instanceCount = 0;
-  const uniforms = { uSunMap: { value: null as THREE.Texture | null }, uSunAt: { value: sun.shadow.matrix }, uSunOn: { value: new THREE.Vector3() }, uFog: fog };
+  const uniforms = { uSunMap: { value: null as THREE.Texture | null }, uSunAt: { value: sun.shadow.matrix }, uSunOn: { value: new THREE.Vector3() }, uSunTile: SUNMAP.uSunTile, uFog: fog };
   const paint = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: PIXEL, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); const soft = new THREE.Mesh(shape, paint); soft.frustumCulled = false; soft.renderOrder = 1; scene.add(soft);
   // ---- 真影子 ----
   const wide = small ? 768 : 1024; const reach = NEAR + 2; let map: THREE.WebGLRenderTarget | null = null; const stage = new THREE.Scene(); stage.matrixWorldAutoUpdate = true;
@@ -91,7 +92,7 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
       const slip = (air * flatLong) / fy; foot.setXYZW(n, one.x + dx * slip * sunny, one.y, one.z + dz * slip * sunny, DARK.touch * Math.max(0, 1 - air) * (now.night ? .7 : 1)); rise.setXYZW(n, at.mid, at.tip, at.side, sunny); cast.setXYZW(n, dx, dz, len, at.inside && sunny ? 0 : dark); n += 1;
     };
     if (now.hero) put(now.hero, now.hero.air); now.people.forEach((one) => put(one, 0)); now.beasts.forEach((one) => { if (n >= most || Math.hypot(one.x - now.me.x, one.z - now.me.z) > 50) return; const [dx, dz] = [Math.sin(one.way), Math.cos(one.way)]; foot.setXYZW(n, one.x - dx * one.long * .5, one.y, one.z - dz * one.long * .5, 0); rise.setXYZW(n, 0, 0, 0, 0); cast.setXYZW(n, dx, dz, one.long, now.night ? .22 : DARK.belly); n += 1; }); shape.instanceCount = n; soft.visible = n > 0; buffers.forEach((one) => { one.needsUpdate = true; });
-    const big = sun.shadow.map?.texture ?? null; uniforms.uSunMap.value = big; uniforms.uSunOn.value.set(big ? 1 : 0, 1.2 / sun.shadow.mapSize.x, 1 / sun.shadow.getFrameExtents().x);
+    const big = sun.shadow.map?.texture ?? null; uniforms.uSunMap.value = big; uniforms.uSunOn.value.set(big ? 1 : 0, 1.2 / sun.shadow.mapSize.x, 0);
   };
   return { /** 软影那一层；画倒影时要藏起来。 */ mesh: soft, /** 每帧画正图之前调一次。 */ draw: (now: ShadeNow) => lay(now, film(now)), /** 只用软影（量快慢时对比用）。 */ simple: (on: boolean) => { plain = on; }, real: () => FOLK.uFolkOn.value.w > 0, dispose: () => { FOLK.uFolkOn.value.w = 0; FOLK.uFolkMap.value = BLANK; stage.clear(); map?.depthTexture?.dispose(); map?.dispose(); shape.dispose(); flat.dispose(); paint.dispose(); soft.removeFromParent(); } };
 }

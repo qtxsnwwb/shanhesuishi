@@ -9,6 +9,7 @@
  *    water.dispose();
  *  方向一律和街景的朝向同一套：0 朝南（+z），90 度朝东（+x）。 */
 import * as THREE from 'three';
+import { SUNMAP } from './walk-sunmap';
 import type { Point } from './city-model';
 import { seeded } from './walk-parts';
 import { AIR, coat, type Skins } from './walk-skin';
@@ -117,8 +118,8 @@ const JETS = `uniform highp sampler2D uJets; uniform float uNow; const float G =
   vec2 turnOf(float seed, float life) { float n = floor(512.0 / life); float t = uNow * n / 512.0 + seed; return vec2(mod(floor(t), n), fract(t)); }`;
 /** 光：散在水里的天光，加上太阳。逆着太阳看，水珠把光往前散，特别亮。照不到太阳的地方（楼的影子里）只有天光。 */
 const LIGHT = `#include <packing>
-  uniform vec3 uSun, uSunTint, uAbove, uBeside, uBelow, uToward; uniform float uAmple, uShadeOn; uniform highp sampler2D uShadeMap; uniform mat4 uShadeAt;
-  float sunlit(vec3 p) { if (uShadeOn < .5) return 1.0; vec4 q = uShadeAt * vec4(p, 1.0); vec3 c = q.xyz / q.w; if (min(c.x, c.y) < 0.0 || max(c.x, c.y) > 1.0 || c.z > 1.0) return 1.0; return step(c.z - .002, unpackRGBAToDepth(textureLod(uShadeMap, vec2(c.x / uShadeOn, c.y), 0.0))); }
+  uniform vec3 uSun, uSunTint, uAbove, uBeside, uBelow, uToward; uniform float uAmple, uShadeOn; uniform highp sampler2D uShadeMap; uniform mat4 uShadeAt; uniform vec3 uSunTile;
+  float sunlit(vec3 p) { if (uShadeOn < .5) return 1.0; vec4 q = uShadeAt * vec4(p, 1.0); vec3 c = q.xyz / q.w; if (min(c.x, c.y) < 0.0 || max(c.x, c.y) > 1.0 || c.z > 1.0) return 1.0; return step(c.z - .002, unpackRGBAToDepth(textureLod(uShadeMap, vec2((c.x + uSunTile.x) / uSunTile.z, c.y), 0.0))); }
   vec3 spray(vec3 p, float lit) { float f = max(dot(normalize(p - cameraPosition), uSun), 0.0); float glow = .62 + .8 * f * f + 3.0 * pow(f, 14.0); return (mix(uBeside, uAbove, .6) + uToward * .3) * uAmple * .74 + uSunTint * lit * glow * .3183; }`;
 const HAZE = `uniform vec3 uHaze, uGlow, uSun; uniform vec2 uFog;
   vec3 misty(vec3 c, vec3 p) { float far = distance(p, cameraPosition); vec3 way = (p - cameraPosition) / far; float mist = 1.0 - exp(-far * uFog.x); mist = max(mist * mix(1.0, .55, clamp(way.y * 5.0, 0.0, 1.0)), smoothstep(uFog.y * .62, uFog.y * .97, far)); return mix(c, mix(uHaze, uGlow, pow(max(dot(way, uSun), 0.0), 5.0) * .8), mist); }`;
@@ -247,7 +248,7 @@ export function makeFountains(scene: THREE.Object3D, plan: FountainPlan, { skins
   const air = skins ? AIR : { ...AIR, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunTint: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uFog: { value: new THREE.Vector2(0, 420) }, uAbove: { value: new THREE.Color() }, uBeside: { value: new THREE.Color() }, uBelow: { value: new THREE.Color() }, uToward: { value: new THREE.Color() }, uAmple: { value: 1 } }; let lookNow: Hour | null = null;
   const plainHour = (hour: Hour) => { if (skins || hour === lookNow) return; lookNow = hour; const look = LOOKS[hour]; air.uSun.value.set(...look.from).normalize(); air.uSunTint.value.setHex(look.sun).multiplyScalar(look.power * .8); air.uHaze.value.setHex(look.low); air.uGlow.value.setHex(look.low); air.uAbove.value.setHex(look.mid).multiplyScalar(.6); air.uBeside.value.setHex(look.low).multiplyScalar(.45); };
   plainHour('day');
-  const noise = keep(noiseMap()); const drops = keep(dropMap()); const shared = { uJets: { value: jets }, uNow: { value: 0 }, uPix: { value: .001 }, uSwell: { value: 1 }, uWind: { value: new THREE.Vector2(...wind) }, uNoise: { value: noise }, uDrops: { value: drops }, uPlain: { value: skins ? 0 : 1 }, uShadeOn: { value: 0 }, uShadeMap: { value: null as THREE.Texture | null }, uShadeAt: { value: new THREE.Matrix4() } };
+  const noise = keep(noiseMap()); const drops = keep(dropMap()); const shared = { uJets: { value: jets }, uNow: { value: 0 }, uPix: { value: .001 }, uSwell: { value: 1 }, uWind: { value: new THREE.Vector2(...wind) }, uNoise: { value: noise }, uDrops: { value: drops }, uPlain: { value: skins ? 0 : 1 }, uShadeOn: { value: 0 }, uSunTile: SUNMAP.uSunTile, uShadeMap: { value: null as THREE.Texture | null }, uShadeAt: { value: new THREE.Matrix4() } };
   const paint = (vertexShader: string, fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) => { const one = keep(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...air, ...shared }, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...more })); one.userData.misty = true; return one; };
 
   // ---- 占多大地方 ----
@@ -292,7 +293,7 @@ export function makeFountains(scene: THREE.Object3D, plan: FountainPlan, { skins
     now += dt; clock += dt; follows.forEach(({ names, rule, from }) => { const open = rule(clock - from); names.forEach((name, i) => set(name, Boolean(open[i]))); }); loose.forEach(({ i, beat }) => turnTap(i, beatOn(beat, clock))); if (now > 512) rewind(); if (told) { jets.needsUpdate = true; told = false; } shared.uNow.value = now; if (view.hour) plainHour(view.hour);
     const { camera, renderer, sun } = view; spot.setFromMatrixPosition(camera.matrixWorld); const away = Math.max(0, spot.distanceTo(ball.center) - ball.radius); shared.uPix.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / camera.zoom / Math.max(1, renderer.domElement.height);
     share = Math.max(.1, Math.min(1, 1.12 - away / 85)); bits.instanceCount = Math.ceil(list.length * share); shared.uSwell.value = swellBase * share ** -.35; group.visible = away < 420; spray.visible = list.length > 0 && away < 260;
-    const shade = sun?.castShadow && renderer.shadowMap.enabled ? sun.shadow.map : null; shared.uShadeOn.value = shade ? sun!.shadow.getFrameExtents().x : 0; if (shade) { shared.uShadeMap.value = shade.texture; shared.uShadeAt.value.copy(sun!.shadow.matrix); }
+    const shade = sun?.castShadow && renderer.shadowMap.enabled ? sun.shadow.map : null; shared.uShadeOn.value = shade ? 1 : 0; if (shade) { shared.uShadeMap.value = shade.texture; shared.uShadeAt.value.copy(sun!.shadow.matrix); }
     if (ripples && surface && away < 70) ripples.draw(renderer);
     heard += dt; if (view.on && !sound) sound = makeFountainSound(); if (sound) { sound.toggle(Boolean(view.on)); if (view.on && heard > .2) { heard = 0; const at: Spot = view.me ? [view.me.x, view.me.y + 1.6, view.me.z] : [spot.x, spot.y, spot.z]; let yaw = view.yaw; if (yaw === undefined) { camera.getWorldDirection(facing); yaw = Math.atan2(facing.x, facing.z); } sound.hear(loudAt(ports.flatMap((port, i) => (times[i].open ? [port.source] : [])), at, yaw)); } }
     let open = 0; for (const one of times) if (one.open) open += 1; stir.value += ((times.length ? open / times.length : 0) - stir.value) * Math.min(1, dt * .8);
