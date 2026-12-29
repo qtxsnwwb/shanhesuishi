@@ -19,20 +19,23 @@ def maps(p, tri):
     lo = np.floor(p[:, :2].min(0) / CELL).astype(int)
     n = np.ceil(p[:, :2].max(0) / CELL).astype(int) - lo + 1
     low, top = np.full(n, np.inf), np.full(n, -np.inf)
-    for t in p[tri]:
-        a, b, c = t[:, :2]
-        area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-        if abs(area) < 1e-9:
+    q = p[tri]
+    A, B, C = q[:, 0], q[:, 1], q[:, 2]
+    area = (B[:, 0] - A[:, 0]) * (C[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C[:, 0] - A[:, 0])
+    i0, i1 = np.ceil(q[..., :2].min(1) / CELL).astype(int), np.floor(q[..., :2].max(1) / CELL).astype(int)
+    wide = (i1 - i0).max(1) + 1
+    good = (np.abs(area) > 1e-9) & (i1 >= i0).all(1)
+    for k in (2, 4, 8, 16, 32, 64, 128, 256):  # 差不多大的面一起算
+        is_ = np.nonzero(good & (wide <= k) & (wide > (k // 2 if k > 2 else 0)))[0]
+        if not len(is_):
             continue
-        i0, i1 = np.ceil(t[:, :2].min(0) / CELL).astype(int), np.floor(t[:, :2].max(0) / CELL).astype(int)
-        if (i1 < i0).any():
-            continue
-        x, y = np.meshgrid(np.arange(i0[0], i1[0] + 1), np.arange(i0[1], i1[1] + 1), indexing='ij')
-        X, Y = x * CELL, y * CELL
-        u = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / area
-        v = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / area
-        ok = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
-        z = (t[0, 2] + u * (t[1, 2] - t[0, 2]) + v * (t[2, 2] - t[0, 2]))[ok]
+        gx, gy = (v.ravel()[None] for v in np.meshgrid(np.arange(k), np.arange(k), indexing='ij'))
+        x, y = i0[is_, :1] + gx, i0[is_, 1:] + gy
+        X, Y, a, b, c, w = x * CELL, y * CELL, A[is_, :, None], B[is_, :, None], C[is_, :, None], area[is_, None]
+        u = ((X - a[:, 0]) * (c[:, 1] - a[:, 1]) - (Y - a[:, 1]) * (c[:, 0] - a[:, 0])) / w
+        v = ((b[:, 0] - a[:, 0]) * (Y - a[:, 1]) - (b[:, 1] - a[:, 1]) * (X - a[:, 0])) / w
+        ok = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (x <= i1[is_, :1]) & (y <= i1[is_, 1:])
+        z = (a[:, 2] + u * (b[:, 2] - a[:, 2]) + v * (c[:, 2] - a[:, 2]))[ok]
         at = (x[ok] - lo[0], y[ok] - lo[1])
         np.minimum.at(low, at, z)
         np.maximum.at(top, at, z)

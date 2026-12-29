@@ -364,6 +364,11 @@ class Ridge:
             cover(self.out[-1:])
         self.note.append(f'山芯还露 {open_.mean():.0%}')
 
+    @staticmethod
+    def dipped(x):
+        """层理斜着走，每七米错断一次，长山的一头才不会斜到地底下去。"""
+        return x - math.floor(x / 7 + .5) * 7
+
     def course(self, z, kinds, big=1., bare=.1, thick=1.):
         """一皮：沿着山芯这一圈摆，前后两面从左往右，两头各收一块。"""
         q, slope = self.q, math.tan(DIP)
@@ -374,7 +379,7 @@ class Ridge:
                 s = big * q.uniform(.70, 1.30)
                 long, wide = KINDS[kind]['size'][0] * s, KINDS[kind]['size'][1] * s
                 c = x + long * .5
-                at = z + c * slope
+                at = z + self.dipped(c) * slope
                 y, y2 = self.edge(c, at, side), self.edge(c + .25, at + .25 * slope, side)
                 if y is None or q.random() < bare:
                     x += .35 if y is None else long * .55
@@ -386,11 +391,11 @@ class Ridge:
         for end in self.ends:  # 两头
             way = 1 if end == 0 else -1
             xs = np.linspace(self.ridge[end, 0], self.ridge[:, 0].mean(), 160)
-            hit = next((x for x in xs if np.interp(x, *self.ridge.T) > z + x * slope), None)
+            hit = next((x for x in xs if np.interp(x, *self.ridge.T) > z + self.dipped(x) * slope), None)
             if hit is not None and q.random() > bare:
                 kind = q.choice(kinds)
                 s = big * q.uniform(.7, .95)
-                self.put(kind, hit + way * KINDS[kind]['size'][1] * s * .22, self.mid(hit) + q.uniform(-.1, .1), z + hit * slope, math.pi / 2 + q.normal(0, .3), (s, s, 1.))
+                self.put(kind, hit + way * KINDS[kind]['size'][1] * s * .22, self.mid(hit) + q.uniform(-.1, .1), z + self.dipped(hit) * slope, math.pi / 2 + q.normal(0, .3), (s, s, 1.))
 
     def cull(self, p, t, low=-.30):
         """埋在山芯里、地底下的面不要。"""
@@ -610,4 +615,17 @@ def bat_bank(have):
     return h
 
 
-PILES = {'青石山样': sample_hill, '两山': gate_hills, '蝠池岸': bat_bank}
+def hill_blocks(both):
+    """两道山挡路的块：每一米半一块，跟着山脊拐；路口让出三米宽。"""
+    out = []
+    for r, way in ((both.a, 1), (both.b, -1)):
+        for c in np.arange(GATE + .05, 33.2, 1.5):
+            x = way * (c + .75)
+            high, half = float(np.interp(x, *r.ridge.T)), float(np.interp(x, *r.foot.T))
+            out.append({'box': [round(x, 2), round(-float(r.mid(x)), 2), 1.5, round(half * 1.9, 2)], 'top': round(max(high, .5), 2)})
+    return out
+
+
+PILES = {'两山': gate_hills, '蝠池岸': bat_bank}  # sample_hill 是定叠法用的小样，不进零件库
+FAR = {'两山': 3000, '蝠池岸': 900}  # 远处简化版多少面
+SOLID = {'两山': hill_blocks}

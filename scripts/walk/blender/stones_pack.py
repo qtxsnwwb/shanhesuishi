@@ -164,6 +164,75 @@ def lay(name, hill, stock):
     return out
 
 
+def shell(name, hill, most, step=.14):
+    """整座山的远处简化版：把石头和山芯画成一格格的实心块，外皮抹一遍，减到 most 个面。剪影照着近处的走，换的时候不跳。
+    贴图坐标：每个面各自贴着一块大石头的皮，远看只要有石头的斑驳就行。"""
+    import openvdb
+    from stone_pile import maps
+    P = [(have[k]['co'] * np.asarray(s)) @ np.asarray(t).T + np.asarray(m) for k, m, t, s in hill.out]
+    lo, hi = np.min([p.min(0) for p in P], 0) - .5, np.max([p.max(0) for p in P], 0) + .5
+    lo[2] = -.5
+    n = np.ceil((hi - lo) / step).astype(int)
+    xs, ys, zs = (lo[i] + np.arange(n[i]) * step for i in range(3))
+    full = np.zeros(n, bool)
+    x, y = np.meshgrid(xs, ys, indexing='ij')
+    if hasattr(hill, 'core'):
+        for i, z in enumerate(zs):
+            at = np.stack([x, y, x * 0 + z], -1)
+            full[..., i] = hill.inside(at, 0) if hasattr(hill, 'inside') else hill.core(x, y) > z
+    for (kind, *_), p in zip(hill.out, P):
+        a, low, top = maps(p, have[kind]['tri'])  # maps 的格子是 .04 米，取离得最近的那格
+        i = np.nonzero((xs > p[:, 0].min()) & (xs < p[:, 0].max()))[0]
+        j = np.nonzero((ys > p[:, 1].min()) & (ys < p[:, 1].max()))[0]
+        u, v = np.clip(np.round(xs[i] / .04).astype(int) - a[0], 0, low.shape[0] - 1), np.clip(np.round(ys[j] / .04).astype(int) - a[1], 0, low.shape[1] - 1)
+        under_, over = low[np.ix_(u, v)][..., None], top[np.ix_(u, v)][..., None]
+        full[np.ix_(i, j)] |= (zs >= under_ - step * .3) & (zs <= over + step * .3)
+    d = full.astype('f4')
+    for ax in (0, 1, 2):
+        d = np.apply_along_axis(lambda r: np.convolve(r, (.25, .5, .25), 'same'), ax, d).astype('f4')
+    grid = openvdb.FloatGrid(1.)
+    grid.copyFromArray(np.ascontiguousarray(.5 - d, 'f4'))
+    p, tri, quad = grid.convertToPolygons(0., 0.)
+    ob = kit.make(name, np.asarray(p) * step + lo, np.asarray(quad).tolist() + np.asarray(tri).tolist())
+    kit.only(ob)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    mod = ob.modifiers.new('d', 'TRIANGULATE')
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    mod = ob.modifiers.new('d', 'DECIMATE')
+    mod.ratio = most / len(ob.data.polygons)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    co, t = kit.points(ob), np.array([tuple(f.vertices) for f in ob.data.polygons])
+    kit.drop(ob)
+    t = t[(co[t][..., 2] > -.25).any(1)]
+    g = np.cross(co[t[:, 1]] - co[t[:, 0]], co[t[:, 2]] - co[t[:, 0]])
+    nor = np.zeros_like(co)
+    for k in range(3):
+        np.add.at(nor, t[:, k], g)
+    nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
+    flat = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+    dark = dim(co, nor, grove(co, t))
+    big = max(where, key=lambda k: where[k][2])
+    ux, uy, us = where[big]
+    q, uv = np.random.default_rng(3), np.zeros((len(t), 3, 2))
+    a = np.abs(flat)
+    side = np.where((a[:, 2] > a[:, 0]) & (a[:, 2] > a[:, 1]), 2, np.where(a[:, 0] > a[:, 1], 0, 1))
+    for f, c in enumerate(co[t]):
+        w = c[:, {0: [1, 2], 1: [0, 2], 2: [0, 1]}[side[f]]] * 150  # 一米一百五十点，和近处差不多密
+        w -= w.min(0)
+        w *= min(1, us * .8 / max(w.max(), 1))
+        w += q.uniform(0, us * .9 - w.max(0)) + us * .05
+        uv[f] = (w + (ux, uy)) / (W, H)
+    uv[..., 1] = 1 - uv[..., 1]
+    nor = nor[t] * .5 + flat[:, None] * .5
+    nor /= np.maximum(np.linalg.norm(nor, axis=2, keepdims=True), 1e-9)
+    kit.say(name, '更远', '面', len(t), '最高', round(float(co[:, 2].max()), 2), '近处最高', round(float(hi[2] - .5), 2))
+    v = np.repeat(dark[t].reshape(-1, 1), 3, 1)
+    return {'position': co[t].reshape(-1, 3) @ TURN.T, 'normal': nor.reshape(-1, 3) @ TURN.T, 'uv': uv.reshape(-1, 2), 'color': np.concatenate([v, np.ones((len(v), 1))], 1)}, np.arange(len(t) * 3)
+
+
 parts, size = {}, {}
 one = np.eye(3)
 piles, hills = {}, {}
@@ -175,6 +244,8 @@ for name, fn in getattr(lib, 'PILES', {}).items():
         continue
     piles[name], hills[name] = hill.out, hill
     core = getattr(hill, 'core', None)
+    if 'fast' in opt:  # 摆法没动、上次查过了，不再查一遍
+        continue
     got = sound(hill.out, have, lambda p, t: BVHTree.FromPolygons([Vector(v) for v in p], t.tolist()), core)
     kit.say(name, got, '接住不到三分之一', [f'{hill.out[i][0]}@{np.round(hill.out[i][1], 1).tolist()} {u:.2f}' for i, u in enumerate(under(hill.out, have, core)) if u < 1 / 3], hill.note)
 for name in have:
@@ -189,8 +260,22 @@ for name, bits in piles.items():
         kit.drop(ob)
 if 'try' in opt:
     raise SystemExit
+FAR = getattr(lib, 'FAR', {})
+for name, hill in hills.items():
+    parts[f'{name}~shell|q-{which}'] = shell(name, hill, FAR.get(name, 700))
+ALONE = getattr(lib, 'ALONE', {})  # 只有一处用的大山另存一个文件，别的城只要单块石头，不用多下载
+for file, names in ALONE.items():
+    mine = {f'{k}~shell|q-{which}': parts.pop(f'{k}~shell|q-{which}') for k in names}
+    kit.write(OUT / f'{file}.bin', mine)
+    pack(OUT / f'{file}.bin')
 kit.write(OUT / f'{which}.bin', parts, {'note': '石头由 scripts/walk/blender/stones.py 捏，贴图 stone/%s_d、_n' % which})
 pack(OUT / f'{which}.bin')
 stock = unpack(OUT / f'{which}.bin')[1]
-add(OUT / f'{which}.bin', {'piles': {k: lay(k, h, stock) for k, h in hills.items()}})
+laid = {k: lay(k, h, stock) for k, h in hills.items()}
+# solid：挡路的块，写法和地标一样（walk-marks.ts 的 Solid），x、z 是网页里的方向
+solid = {k: fn(hills.get(k)) for k, fn in getattr(lib, 'SOLID', {}).items()}
+for file, names in ALONE.items():
+    add(OUT / f'{file}.bin', {'piles': {k: laid.pop(k) for k in names}})
+    kit.say(file, '压成', (OUT / f'{file}.bin').stat().st_size // 1024, 'KB')
+add(OUT / f'{which}.bin', {'piles': laid, 'solid': solid})
 kit.say('压成', (OUT / f'{which}.bin').stat().st_size // 1024, 'KB')
