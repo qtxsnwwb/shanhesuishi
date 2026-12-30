@@ -96,7 +96,7 @@ export type SuburbTools = {
   /** 踩秃的地面。 */ bare: (ring: Point[]) => void; /** 贴地铺一片。 */ lay: (geometry: THREE.BufferGeometry, y: number, name: Paint) => void; signs: Signed[]; fronts: Array<[number, number, number]>; box1: THREE.BufferGeometry;
 };
 type Crop = 'gold' | 'green' | 'veg' | 'fallow' | 'melon' | 'rice';
-
+
 /** 一亩苗的省面样子。苗叶做上记号（贴图坐标填 1），走到跟前自己缩下去，让位给真苗（walk-trees.ts 的 blade）：一片叶子十几厘米宽，贴着镜头看是一根根大三角。 */
 const acreOf = (crop: string) => { const list = pieces(`acre-${crop}`, true); list.forEach(({ paint, shape }) => { if (paint !== 'blade' || shape.userData.soft) return; shape.userData.soft = true; shape.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(shape.attributes.position.count * 2).fill(1), 2)); }); return list; };
 /** 种一块地，横平竖直：x、z 是中心，w、d 是宽深。十二米左右一块块拼，被房子占住的那块不种。没有新料子时返回 false，由各处按老样子画。 */
