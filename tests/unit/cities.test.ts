@@ -15,9 +15,9 @@ describe('都城布局数据', () => {
     });
   });
   it('每座城都有封面图', () => { CITIES.forEach((city) => expect(existsSync(resolve(`public${walkCover(city)}`)), city.name).toBe(true)); });
-  it('季节：北京 1790、1898 年和恭王府、圆明园是夏天，别的都是春天', () => {
+  it('季节：北京 1790、1898 年和恭王府、圆明园三园、颐和园是夏天，别的都是春天', () => {
     const summer = CITIES.flatMap((city) => Array.from({ length: city.steps.length }, (_, step) => (isSummer(city, step) ? `${city.name}${step}` : '')).filter(Boolean));
-    expect(summer.filter((one) => !one.startsWith('圆明园'))).toEqual(['北京4', '北京5']); expect(isSummer(GONGWANGFU, 0)).toBe(true);
+    expect(summer.filter((one) => !/^(圆明园|长春园|绮春园|颐和园)/.test(one))).toEqual(['北京4', '北京5']); expect(isSummer(GONGWANGFU, 0)).toBe(true);
     const garden = CITIES.find((city) => city.name === '圆明园'); if (garden) expect(isSummer(garden, 0)).toBe(true);
   });
   it('顺序不重复', () => { expect(new Set(CITIES.map((city) => city.order)).size).toBe(CITIES.length); });
@@ -46,8 +46,8 @@ describe('七座都城', () => {
     });
     expect([walkPath(find('长安')), walkPath(find('洛阳'))]).toEqual(['/c/长安/#walk-9', '/c/洛阳/#walk-9']);
   });
-  it('圆明园归在北京名下，不算一座都城', () => {
-    expect(gardensOf('北京').map(({ name, within }) => [name, within])).toEqual([['圆明园', '北京']]); expect(gardensOf('汴京')).toEqual([]);
+  it('圆明园、颐和园归在北京名下，不算都城', () => {
+    expect(gardensOf('北京').map(({ name, within }) => [name, within])).toEqual([['圆明园', '北京'], ['颐和园', '北京']]); expect(gardensOf('汴京')).toEqual([]);
     expect(CAPITALS.some(({ within }) => within)).toBe(false);
   });
   it('整条时间轴上的第几步，落在哪处城址；超出两头取头尾', () => {

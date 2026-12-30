@@ -61,6 +61,8 @@ city = {
 flat_ = lambda m: re.sub(r'\s+', '', m[0]).replace(',', ', ')
 for z in zones:
     if not 15 <= len(z['text']) <= 80: print('字数', z['name'], len(z['text']))
+from cites import cite
+cite(marks)
 for m in marks:
     if m.get('text') and len(m['text']) > 90: print('长', m['name'], len(m['text']))
 print('说明', len(city['steps'][0]['text']), '房子', len(marks), '成批', len(spots), '名胜', len(views))

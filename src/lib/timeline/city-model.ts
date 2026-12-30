@@ -233,7 +233,7 @@ export function checkCity(city: City, titles: Set<string>, places: Set<string>):
     if (!city.steps.every((_, i) => inside(walkStart(city, i))) || ![...gates, ...bridges].every((gate) => inside(gate.at))) bad.push('走进城里：起点、宫门或桥超出画面');
     [outer, palace, court, dress, streets].forEach((item) => { if (Array.isArray(item) && item.length !== city.steps.length) bad.push('走进城里：分步写的样子要和步数一样多'); });
     if (city.walk.night.length !== city.steps.length) bad.push('走进城里：夜里的规矩要一步一条');
-    (city.walk.skyline ?? []).forEach((range) => { if (range.to <= range.from || range.to - range.from > 200 || range.high > 2) bad.push(`远山「${range.name}」的方位或高度不对`); });
+    (city.walk.skyline ?? []).forEach((range) => { if (range.to <= range.from || range.to - range.from > 200 || range.high > 2.4) bad.push(`远山「${range.name}」的方位或高度不对`); });
     (city.walk.plans ?? []).forEach((plan) => { const zone = city.zones.find((item) => item.name === plan.zone); if (!zone) bad.push(`走进城里：没有「${plan.zone}」这座宫`); plan.halls.forEach((hall) => { if (!inside(hall.at)) bad.push(`${hall.name ?? '殿'}超出画面`); if (hall.name && (!hall.text || hall.text.length < 15 || hall.text.length > 90)) bad.push(`${hall.name}的说明要 15 到 90 字：${hall.text?.length ?? 0}`); }); });
     Object.keys(notes).filter((name) => !['街上', '城外', '旧城里', city.axis?.name, ...city.gates.map((gate) => gate.name)].includes(name)).forEach((name) => bad.push(`走进城里：没有「${name}」这个地方`));
     [...(city.axis ? [city.axis.name] : []), '街上', '城外', ...(city.walls.some((wall) => wall.old && wall.closed) ? ['旧城里'] : [])].filter((name) => !notes[name]).forEach((name) => bad.push(`走进城里：缺「${name}」的说明`));

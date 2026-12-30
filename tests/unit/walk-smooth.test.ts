@@ -12,7 +12,7 @@ const worldOf = (group: THREE.Group) => ({ group, cull: vi.fn(), dispose: vi.fn(
 const drawn = (group: THREE.Group) => group.children.filter(({ visible }) => visible).reduce((sum, one) => sum + (one instanceof THREE.LOD ? 1 : (one.children as THREE.Mesh[]).reduce((n, { geometry }) => n + geometry.index!.count / 36, 0)), 0);
 
 describe('远处的院子并成片', () => {
-  const group = new THREE.Group(); for (let x = 0; x < 6; x += 1) for (let z = 0; z < 6; z += 1) group.add(house(x * 30 + 5, z * 30 + 5)); const world = smooth(worldOf(group)); const names = () => group.children.filter(({ visible }) => visible).map((one) => one.name || 'LOD');
+  const group = new THREE.Group(); for (let x = 0; x < 6; x += 1) for (let z = 0; z < 6; z += 1) group.add(house(x * 20 + 5, z * 20 + 5)); const world = smooth(worldOf(group)); const names = () => group.children.filter(({ visible }) => visible).map((one) => one.name || 'LOD');
   it('站得远时只画大片，一座不少', () => { world.cull(-400, 0, 2000); expect(names()).not.toContain('LOD'); expect(names()).toContain('远处一大片'); expect(drawn(group)).toBe(36); });
   it('走近了一座座的房子要回来，也不重着画', () => { world.cull(-400, 0, 2000); world.cull(20, 20, 2000); expect(names()).toContain('LOD'); expect(names()).not.toContain('远处一大片'); expect(drawn(group)).toBe(36); });
   it('来回走几趟都不丢', () => { for (const x of [-400, 90, -400, -20, 60, 400, 150, -60]) { world.cull(x, 40, 2000); expect(drawn(group)).toBe(36); } });

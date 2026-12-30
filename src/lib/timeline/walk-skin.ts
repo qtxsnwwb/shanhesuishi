@@ -131,8 +131,8 @@ export function loadSkins(small: boolean, tier: Tier | null = null, keep = false
     const [wave, leaf, needle, strand, hide, sd, sn] = await shared();
     return { ...(Object.fromEntries(pairs) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), slab: { d: sd, n: sn }, wave, leaf, needle, strand, hide };
   })().catch(() => { loading = null; return null; }));
-  let tick = 0; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = window.setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
-  return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), tired]).finally(() => window.clearInterval(tick));
+  let tick: ReturnType<typeof setInterval> | undefined; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
+  return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), tired]).finally(() => clearInterval(tick));
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */
 export const restSkins = (skins: Skins) => { FLAT.forEach((name) => { skins[name].d.dispose(); skins[name].n.dispose(); }); [skins.wave, skins.leaf, skins.needle, skins.strand, skins.hide, skins.slab.d, skins.slab.n].forEach((texture) => texture.dispose()); if (skins.scan) restScan(skins.scan); };
