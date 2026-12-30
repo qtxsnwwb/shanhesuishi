@@ -16,14 +16,26 @@ from marks_lion import lion_clay  # noqa: E402
 from marks_qichun import RUN, steps_  # noqa: E402
 
 STONE_, DARK_, ROAD = 0xd6d1c4, 0x8f8b80, 0xb7b2a5
+lion = lambda faces: Y_.clay_part('颐石狮', faces, lambda: lion_clay(False).mesh('lion', 1), lion_clay)
 hump = lambda rise, L: lambda x: rise * (1 - (2 * x / L) ** 2)
 wave = lambda rise, L: lambda x: rise * math.cos(math.pi * x / L) ** 2 if abs(x) < L / 2 else 0.
 
 
 # ---------- 桥身 ----------
+def sides(p, a, b, ya, yb, deck, wide, plain, low):
+    """桥洞上头的一条桥墙。上沿、下沿都压在石线底下，角点是黑的，所以中间再分两道，看得见的那一条才不会跟着发黑。"""
+    ta, tb = deck(a) - .02, deck(b) - .02
+    room = min(ta - ya, tb - yb)
+    rows = [(ya, yb), (ta, tb)] if plain or room < low + .27 else [(ya, yb), (ya + low, yb + low), (ta - .25, tb - .25), (ta, tb)]
+    for s in (1, -1):
+        for (l0, l1), (h0, h1) in zip(rows, rows[1:]):
+            q = [(a, l0, s * wide / 2), (b, l1, s * wide / 2), (b, h1, s * wide / 2), (a, h0, s * wide / 2)]
+            p.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]))
+
+
 def body(S, L, wide, deck, holes, color=0xc6c1b3, foot=-1.3, wall=None, sharp=True):
     """桥身：桥面、两边桥墙、桥洞。holes 是 (离正中多远, 半宽, 洞顶多高, 样子)；样子 arch 半圆往上拉长，flat 平梁方口。洞脚伸到水底下。"""
-    xs = np.linspace(-L / 2, L / 2, (24 if S.far else 48) + 1)
+    xs = np.linspace(-L / 2, L / 2, ((14 if len(holes) > 9 else 24) if S.far else 48) + 1)
     top, face, belly, ring = Part(), Part(), Part(), Part()
     for a, b in zip(xs, xs[1:]):
         top.quad((a, deck(a), wide / 2), (b, deck(b), wide / 2), (b, deck(b), -wide / 2), (a, deck(a), -wide / 2))
@@ -33,15 +45,14 @@ def body(S, L, wide, deck, holes, color=0xc6c1b3, foot=-1.3, wall=None, sharp=Tr
         c, r, hi, kind = hole
         u = min(1., abs(x - c) / r)
         return hi if kind == 'flat' else max(foot, foot + (hi - foot) * (1 - u ** 2.6) ** .5 if hi - foot > r * 1.35 else hi - r + r * math.sqrt(max(0, 1 - u * u)))
-    m = 6 if S.far else 16
+    many = len(holes) > 9
+    m = (4 if many else 6) if S.far else 12 if many else 16
     cut = sorted({*[round(float(x), 4) for x in xs], *[round(c + r * math.sin(math.pi * (k / m - .5)), 4) for c, r, _, _ in holes for k in range(m + 1)]})
     of = lambda x: next((h for h in holes if abs(x - h[0]) < h[1]), None)
     for a, b in zip(cut, cut[1:]):
         h = of((a + b) / 2)
         ya, yb = (under(a, h), under(b, h)) if h else (foot, foot)
-        for s in (1, -1):
-            q = [(a, ya, s * wide / 2), (b, yb, s * wide / 2), (b, deck(b) - .02, s * wide / 2), (a, deck(a) - .02, s * wide / 2)]
-            face.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]))
+        sides(face, a, b, ya, yb, deck, wide, S.far or not h, .40 if h and h[3] == 'flat' else .24)
         if h:
             belly.quad((a, ya, -wide / 2), (b, yb, -wide / 2), (b, yb, wide / 2), (a, ya, wide / 2))
     S.put('lime', face, color=wall or color).put('lime', belly, color=DARK_)
@@ -54,12 +65,12 @@ def body(S, L, wide, deck, holes, color=0xc6c1b3, foot=-1.3, wall=None, sharp=Tr
             for s in (1, -1):
                 S.box('lime', 2 * r + 1., .36, .14, (c, hi, s * (wide / 2 + .04)), color=STONE_, skip='')
             continue
-        pts = [(c + r * math.sin(t), under(c + r * math.sin(t), (c, r, hi, kind))) for t in np.linspace(-math.pi / 2, math.pi / 2, 7 if S.far else 19)]
+        pts = [(c + r * math.sin(t), under(c + r * math.sin(t), (c, r, hi, kind))) for t in np.linspace(-math.pi / 2, math.pi / 2, 7 if S.far else 15 if many else 19)]
         pts = [p for p in pts if p[1] > -.5]
         for s in (1, -1):
             for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
                 ring.beam((x0, y0 + .02, s * wide / 2), (x1, y1 + .02, s * wide / 2), .16, .34, skip='bf')
-    if ring.f:
+    if ring.f and not (S.far and many):
         S.put('lime', ring, color=STONE_)
     # 挡船的桥墩，水里还有分水尖
     edge = [-L / 2 + 1.5] + [q for c, r, _, _ in holes for q in (c - r, c + r)] + [L / 2 - 1.5]
@@ -93,11 +104,14 @@ def rails(S, L, wide, deck, k, n, head='knob', skip=()):
                 q.beam((a, deck(a) + up, z), (b, deck(b) + up, z), th, hh)
             q.beam((a, deck(a) - .10, s * (wide / 2 + .03)), (b, deck(b) - .10, s * (wide / 2 + .03)), .16, .24)
             for x in (a, b) if i == k - 1 else (a,):
-                S.box('lime', .24, 1.12, .24, (x, deck(x) - .05, z), color=STONE_, skip='b')
+                if head == 'lion':  # 一百多根，方方的就行，省面
+                    q.beam((x, deck(x) - .05, z), (x, deck(x) + 1.07, z), .24, .24)
+                else:
+                    S.box('lime', .24, 1.12, .24, (x, deck(x) - .05, z), color=STONE_, skip='b')
                 if S.far:
                     continue
                 if head == 'lion':
-                    S.put('lime', Y_.clay_part('颐望柱狮', 90, lambda: lion_clay(True)), (x, deck(x) + 1.06, z), 0 if s < 0 else math.pi, scale=(.26, .26, .26), color=0xc9c4b6)
+                    S.put('lime', lion(110), (x, deck(x) + 1.06, z), 0 if s < 0 else math.pi, scale=(.26, .26, .26), color=0xc9c4b6)
                 else:
                     S.put('lime', once(('ming', 'knob'), lambda: Part().lathe([(.08, 0), (.12, .06), (.11, .16), (0, .24)], 8)), (x, deck(x) + 1.07, z), color=STONE_)
         S.put('lime', q, color=STONE_)
@@ -111,7 +125,7 @@ def tread_lines(S, L, wide, deck, a, b, gap=.34):
     for i in range(int((b - a) / gap)):
         for s in (1, -1):
             x = s * (a + (i + .5) * gap)
-            p.box(.07, .05, wide - .7, (x, deck(x) - .01, 0), skip='b') if hasattr(p, 'box') else p.beam((x, deck(x) + .012, -wide / 2 + .35), (x, deck(x) + .012, wide / 2 - .35), .07, .05)
+            p.beam((x, deck(x) + .012, -wide / 2 + .35), (x, deck(x) + .012, wide / 2 - .35), .07, .05)
     S.put('lime', p, color=0xcac5b8)
 
 
@@ -187,7 +201,7 @@ def bridge_17(S):
         r = 3.35 - .17 * abs(i - 8)
         holes.append((c, r, deck(abs(c) + r) - .62, 'arch'))
     body(S, L, wide, deck, holes, color=0xcdc8ba)
-    rails(S, L, wide, deck, 20 if S.far else 63, 40, 'lion')
+    rails(S, L, wide, deck, 16 if S.far else 63, 40, 'lion')
     if not S.far:
         for s in (1, -1):  # 桥墙上口一道突出来的石线
             q = Part()
@@ -199,7 +213,7 @@ def bridge_17(S):
         for s in (1, -1):
             x, z = a * (L / 2 - 1.0), s * (wide / 2 + .75)
             S.box('lime', 1.5, .7, .95, (x, 0, z), color=0xc9c4b6)
-            S.put('lime', Y_.clay_part('颐桥头兽', 160 if S.far else 1500, lambda: lion_clay(False)), (x, .7, z), a * math.pi / 2, scale=(.82, .82, .82), color=0xc2bdaf)
+            S.put('lime', lion(80 if S.far else 1500), (x, .7, z), a * math.pi / 2, scale=(.82, .82, .82), color=0xc2bdaf)
             S.block(x, z, 1.5, 1.0, 2.2)
 
 
@@ -220,9 +234,7 @@ def jade_belt(S):
             ya = foot
         if abs(b) >= R - 1e-4 and hole:
             yb = foot
-        for s in (1, -1):
-            q = [(a, ya, s * wide / 2), (b, yb, s * wide / 2), (b, deck(b) - .02, s * wide / 2), (a, deck(a) - .02, s * wide / 2)]
-            face.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]))
+        sides(face, a, b, ya, yb, deck, wide, S.far or not hole, .30)
         if hole:
             belly.quad((a, ya, -wide / 2), (b, yb, -wide / 2), (b, yb, wide / 2), (a, ya, wide / 2))
     S.put('lime', road, color=0xcbc6b9).put('lime', face, color=0xdcd8cc).put('lime', belly, color=0xa09c90)
@@ -277,7 +289,7 @@ def xing(S):
     dike_bridge(S, L, wide, rise, [(-6.8, 1.9, 1.75, 'flat'), (0, 2.7, 2.3, 'flat'), (6.8, 1.9, 1.75, 'flat')], '长方', 8.0, 5.0)
     for a in (1, -1):
         for s in (1, -1):
-            S.put('lime', Y_.clay_part('颐桥头兽', 160 if S.far else 1500, lambda: lion_clay(False)), (a * 3.8, 1.0, s * (wide / 2 + .55)), 0 if s > 0 else math.pi, scale=(.44, .44, .44), color=0xc2bdaf)
+            S.put('lime', lion(160 if S.far else 1500), (a * 3.8, 1.0, s * (wide / 2 + .55)), 0 if s > 0 else math.pi, scale=(.44, .44, .44), color=0xc2bdaf)
 
 
 def small_pailou(S):
@@ -421,7 +433,7 @@ def hanxu(S):
         ashlar(S, box4(*sorted((s * (half + run), s * w / 2)), 0, H), z=b, seed=73 + s, tones=RUBBLE, rough=.35, row=.62, long=1.3)
         ashlar(S, box4(*sorted((s * 2.3, s * w / 2)), 0, H), 0, a, math.pi, seed=76 + s, tones=RUBBLE, rough=.35, row=.62, long=1.3)
         t = s * math.pi / 2
-        stairs(S, s * half, b + wide / 2 - .15, wide - .3, H, run, 0., t, cheeks=False, n=33)
+        stairs(S, s * half, b + wide / 2 - .13, wide - .26, H, run, 0., t, cheeks=False, n=33)
         slab_wall(S, s * half, H, s * (half + run), 0, b + wide)
         S.block(s * (half + run / 2), b + wide - .15, run, .3, H + p)
         fence(S, (s * (w / 2 - .25), b - .25), (s * (half + .1), b - .25), H)

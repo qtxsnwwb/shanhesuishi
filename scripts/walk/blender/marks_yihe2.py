@@ -1,7 +1,7 @@
-"""颐和园第一批（约 1896—1898 年）东边宫殿区、德和园大戏楼和远处影子要新做的件，写成 public/walk/marks/yihe-b.bin；前山和长廊在 marks_yihe.py。
+"""颐和园第一批（约 1896—1898 年）东边宫殿区、德和园大戏楼要新做的件，写成 public/walk/marks/yihe-b.bin；前山和长廊在 marks_yihe.py。
 有出处的：东宫门、仁寿殿是灰瓦、没有正脊的卷棚顶；仁寿殿坐西朝东、四面有廊；大戏楼高约 21 米，三层，三块匾从上往下是庆演昌辰、承平豫泰、欢胪荣曜；看戏廊一边十间；东宫门外牌楼四柱七楼。
 照照片看的：大戏楼底层绿柱子、红矮栏，二层三层红柱红栏，砖台石边。
-推测的：东宫门照五间做；大戏楼各层多高；铜龙铜凤只做大形；桥、岛、石船、文昌阁只是远看的影子，第二批再细做。"""
+推测的：东宫门照五间做；大戏楼各层多高；铜龙铜凤只做大形。湖上的桥、岛、石船、文昌阁在 marks_yihe3.py。"""
 import sys
 from pathlib import Path
 
@@ -416,105 +416,6 @@ def bottle(S):
     S.put('q-bronze', Part().lathe([(.24, 0), (.27, .06), (.20, .14), (.34, .42), (.38, .70), (.30, .95), (.15, 1.12), (.13, 1.42), (.24, 1.56), (.21, 1.57), (.10, 1.40), (0, 1.40)], 9 if S.far else 22), (0, .55, 0))
 
 
-# ---------- 远处的影子 ----------
-def bridge17(S):
-    """十七孔桥的影子：长约 146 米（公开地图上量的），桥面拱起，十七个孔当中大、两头小。第二批再细做。"""
-    L, H, wide, N = 146., 6.6, 6.6, 17
-    top = lambda x: .9 + (H - .9) * (1 - (2 * x / L) ** 2) ** 1.0
-    X = [-L / 2]
-    size = [4.6 + 3.2 * (1 - abs(i - 8) / 8) for i in range(N)]
-    pier = 2.0
-    k = (L * .93) / (sum(size) + pier * (N + 1))
-    x = -L * .465
-    n = 4 if S.far else 8
-    stone, road = Part(), Part()
-    holes = []
-    for s in size:
-        x += pier * k
-        holes.append((x, x + s * k))
-        x += s * k
-    xs = sorted({-L / 2, L / 2, *[h[0] for h in holes], *[h[1] for h in holes], *[a + (b - a) * (1 - math.cos(math.pi * j / n)) / 2 for a, b in holes for j in range(1, n)]})
-
-    def low(x):
-        for a, b in holes:
-            if a - 1e-6 <= x <= b + 1e-6:
-                m, r = (a + b) / 2, (b - a) / 2
-                return min(top(m) - .8, r * 1.25) * math.sqrt(max(0, 1 - ((x - m) / r) ** 2))
-        return -1.
-    for a, b in zip(xs, xs[1:]):
-        solid = not any(p - 1e-6 <= a and b <= q + 1e-6 for p, q in holes)
-        ya, yb = (-1., -1.) if solid else (low(a), low(b))
-        for s in (1, -1):
-            q = [(a, ya, s * wide / 2), (b, yb, s * wide / 2), (b, top(b) + .75, s * wide / 2), (a, top(a) + .75, s * wide / 2)]
-            stone.face(q if s > 0 else q[::-1], [(0, 0)] * 4)
-        road.quad((a, top(a), wide / 2), (b, top(b), wide / 2), (b, top(b), -wide / 2), (a, top(a), -wide / 2))
-        if not solid:
-            stone.quad((a, ya, -wide / 2), (b, yb, -wide / 2), (b, yb, wide / 2), (a, ya, wide / 2))
-        else:
-            for x_, s in ((a, -1), (b, 1)):
-                q = [(x_, -1, -wide / 2), (x_, -1, wide / 2), (x_, .2, wide / 2), (x_, .2, -wide / 2)]
-                stone.face(q[::s], [(0, 0)] * 4)
-    S.put('lime', stone, color=0xcdc8ba).put('lime', road, color=0xb7b2a4)
-    m = 12 if S.far else 62
-    for i in range(m + 1):
-        x = -L / 2 + L * i / m
-        for s in (1, -1):
-            S.box('lime', .3, 1.25, .3, (x, top(x), s * wide / 2), color=0xd6d1c4, skip='b')
-
-
-def island(S):
-    """南湖岛涵虚堂的影子：石台上一座大殿，灰瓦。第二批再细做。"""
-    S.box('lime', 34, 7.6, 24, color=0xb7b2a4, skip='b')
-    S.box('lime', 34.6, .3, 24.6, (0, 7.6, 0), color=0xc9c4b6)
-    with S.at(0, 7.9, 0):
-        S.box('q-lacquer', 21, 5.4, 11, skip='tb')
-        for x in np.linspace(-10.8, 10.8, 8):
-            for s in (1, -1):
-                S.box('q-lacquer', .4, 5.4, .4, (x, 0, s * 6.4), skip='tb')
-        S.box('q-paint', 22.2, .8, 13.2, (0, 5.0, 0), skip='tb')
-        with S.at(0, 5.8, 0):
-            juan(S, 22, 13, 'xie', 1.6, gable='white', gcolor=0xc8bfa8, step=1.2, rafters=False)
-
-
-def marble_boat(S):
-    """清晏舫（石舫）的影子：石头船身，上头两层洋式的木楼，1893 年改建。第二批再细做。"""
-    n = 9
-    p = Part()
-    half = lambda t: 3.6 * min(1, 4.5 * (1 - abs(t))) ** .6
-    for i in range(n):
-        a, b = -1 + 2 * i / n, -1 + 2 * (i + 1) / n
-        for s in (1, -1):
-            q = [(s * half(a) * .86, -1, a * 18), (s * half(a), 1.7, a * 18), (s * half(b), 1.7, b * 18), (s * half(b) * .86, -1, b * 18)]
-            p.face(q if s > 0 else q[::-1], [(0, 0)] * 4)
-        p.face([(half(a), 1.7, a * 18), (-half(a), 1.7, a * 18), (-half(b), 1.7, b * 18), (half(b), 1.7, b * 18)], [(0, 0)] * 4)
-    S.put('lime', p, color=0xc9c4b6)
-    for y, L, w in ((1.7, 25, 5.4), (4.9, 21, 4.8)):
-        S.box('white', w - 1.4, 3.0, L - 1.6, (0, y, 0), color=0xb9b6a8, skip='tb')
-        S.box('white', w + .5, .24, L + .5, (0, y + 3.0, 0), color=0xd2cec0)
-        for z in np.linspace(-L / 2, L / 2, 9):
-            for s in (1, -1):
-                S.box('white', .24, 3.0, .24, (s * w / 2, y, z), color=0xd9d6ca, skip='tb')
-    S.box('white', 3.4, .9, 12, (0, 8.1, 0), color=0xb9b6a8, skip='b')
-
-
-def wenchang(S):
-    """文昌阁的影子：城关上一座三层的楼，灰瓦。第二批再细做。"""
-    for s in (1, -1):
-        S.box('brick', 6.4, 7.0, 13, (s * 5.2, 0, 0), color=0x9d9c92, skip='b')
-    S.box('brick', 4.2, 2.6, 13, (0, 4.4, 0), color=0x9d9c92, skip='')
-    S.box('brick', 17.2, .9, 13.4, (0, 7.0, 0), color=0x8f8e86, skip='b')
-    with S.at(0, 7.9, 0):
-        for y, w in ((0, 9.4), (4.0, 7.4)):
-            S.box('q-lacquer', w - 1.6, 3.4, w - 1.6, (0, y, 0), skip='tb')
-            for i in range(4):
-                with S.at(0, y, 0, i * math.pi / 2):
-                    for x in np.linspace(-w / 2, w / 2, 4)[:-1]:
-                        S.box('q-lacquer', .3, 3.2, .3, (x, 0, w / 2), skip='tb')
-            S.box('q-paint', w, .5, w, (0, y + 2.9, 0), skip='tb')
-            with S.at(0, y + 3.4, 0):
-                (apron(S, w, w, 1.0, 1.1, 1.1) if y == 0 else juan(S, w, w, 'xie', 1.2, gable='white', gcolor=0xc8bfa8, step=1.0, rafters=False))
-
-
 def ridge_gate(S):
     """千峰彩翠城关：借绮春园的小城台，换一块匾。"""
     pass_(S)
@@ -543,10 +444,6 @@ if __name__ == '__main__':
     M.add('堂五卷颐', hall, [big(20, 9)], rolls=2, top='xuan', **{**FIVE, 'd': 13.6})
     M.add('抱厦五颐', annex, [big(19, 7)], size=(5, 18.0, 4.0, 3.55))
     M.add('陈设斋颐', study7, [((3, 5, 10), (0, 1.2, 0))])
-    M.add('十七孔桥影', bridge17, [((60, 30, 150), (0, 0, 0), 40)])
-    M.add('涵虚堂影', island, [big(40, 18)])
-    M.add('清晏舫影', marble_boat, [((26, 10, 26), (0, 3, 0))])
-    M.add('文昌阁影', wenchang, [big(22, 18)])
     if 'join' in args():
         M.only = None
     M.save({})

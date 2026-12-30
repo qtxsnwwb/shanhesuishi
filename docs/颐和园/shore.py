@@ -42,7 +42,7 @@ def waters():
     old = soft(MAIN)
     for x0, z0, x1, z1 in ((402, 96, 420, 216), (336, 96, 420, 124), (361, 118, 384, 130)): old = old.difference(box(x0, z0, x1, z1))  # 乐寿堂码头到玉澜堂这一段今天的岸紧贴着房子，读数有几米误差，往湖里让出一条走路的岸
     old = max(getattr(old, 'geoms', [old]), key=lambda a: a.area); big = Polygon(BIG).buffer(0); g = big.difference(FRONT).union(old.intersection(FRONT)).buffer(.2).buffer(-.2); g = max(getattr(g, 'geoms', [g]), key=lambda a: a.area)
-    dike = LineString([(-722, 1012), (-692, 1056)]).buffer(6); g = Polygon(g.exterior).difference(dike)  # 团城湖和藻鉴堂湖当中的堤，图上有个小闸口，填实
+    dike = LineString([(-712, 1027), (-702, 1041)]).buffer(9, cap_style=2); g = Polygon(g.exterior).difference(dike)  # 团城湖和藻鉴堂湖当中的堤，图上有个小闸口，填实
     return [(max(getattr(g, 'geoms', [g]), key=lambda a: a.area), [Polygon(v) for v in ISLES.values()]), (Polygon(TUAN2).difference(dike), [Polygon(ZHIJING2)]), (Polygon(GENGZHI), [])]
 if __name__ == '__main__':
     from PIL import Image, ImageDraw

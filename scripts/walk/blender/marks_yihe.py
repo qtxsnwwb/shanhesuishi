@@ -217,13 +217,13 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., **k):  # noqa: F811
 
 def diamond(S, z0, half, run, H, wide, land, seed=1, tones=STONES):
     """「◇」形的两道石阶，贴着 z=z0 的墙：外面一臂从正中往两边升到一半，转角平台，里面一臂再折回正中。每臂平着走 run 米。"""
-    h, xe, p = H / 2, half + run, .95
+    h, xe, p = H / 2, half + run, .95  # 踏步比栏板朝里的一面还多伸进去四厘米：差一点就露一道黑缝
     n = round(h / .162)
     for s in (1, -1):
         t = s * math.pi / 2
-        stairs(S, s * half, z0 + wide / 2 - .17, wide - .34, h, run, h, t, cheeks=False, n=n)  # 里面一臂
+        stairs(S, s * half, z0 + wide / 2 - .13, wide - .26, h, run, h, t, cheeks=False, n=n)  # 里面一臂
         S.block(s * (half + run / 2), z0 + wide / 2, run, wide, h)
-        stairs(S, s * xe, z0 + wide * 1.5 - .17, wide - .34, h, run, 0., -t, cheeks=False, n=n)  # 外面一臂
+        stairs(S, s * xe, z0 + wide * 1.5 - .13, wide - .26, h, run, 0., -t, cheeks=False, n=n)  # 外面一臂
         S.box('lime', land, .12, wide * 2, (s * (xe + land / 2), h - .12, z0 + wide), color=0xc9c4b6, skip='b')
         S.block(s * (xe + land / 2), z0 + wide, land, wide * 2, h)
         side = [(half, 0), (xe + land, 0), (xe + land, h + p), (xe, h + p), (half, p)]
