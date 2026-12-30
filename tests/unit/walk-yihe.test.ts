@@ -9,6 +9,7 @@ import { isLive, readHash, walkHash } from '../../src/lib/timeline/city-model';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
 import { toWalk } from '../../src/lib/timeline/walk-space';
 import { planAt, YIHE_FIRST, YIHE_POSTS, YIHE_WORDS } from '../../src/lib/timeline/walk-yihe';
+import { ridge } from '../../src/lib/timeline/walk-yihe-hide';
 import plan from '../../src/lib/timeline/walk-yihe-plan.json';
 import { buildYmy, realSize } from '../../src/lib/timeline/walk-ymy';
 
@@ -63,4 +64,9 @@ describe('颐和园', () => {
     const bad = YIHE_POSTS.filter(({ from }) => from === 0).flatMap(({ doing, at, walk = [], up }) => [at, ...walk].filter(([x, z]) => { const feet = up ?? before.height(x, z); const [px, pz] = before.blocks.push(x, z, .3, feet + .05); return Math.hypot(px - x, pz - z) > .01 || before.wet(x, z); }).map((spot) => [doing, spot])); expect(bad).toEqual([]);
   }, 900_000);
   it('没有山的园子照旧是平地', () => { const flat = buildYmy(realSize(CITIES.find((item) => item.name === '绮春园')!), 0); expect(flat.height(-218, 1420)).toBeLessThan(.5); }, 120_000);
+  it('山挡得住的才藏：隔着山望不见地面，望得见高塔；山前的、绕过山头的不藏', () => {
+    const blocked = ridge((x, z) => Math.max(0, 60 - Math.abs(z) * .8) * (Math.abs(x) < 200 ? 1 : 0), [-250, -100, 250, 100]);
+    expect(blocked(0, 2, 180, 0, 5, -200)).toBe(true); expect(blocked(0, 2, 180, 0, 160, -200)).toBe(false); expect(blocked(0, 2, 180, 0, 5, 120)).toBe(false);
+    expect(blocked(230, 2, 180, 230, 5, -200)).toBe(false); expect(blocked(0, 80, 180, 0, 75, -200)).toBe(false); expect(blocked(0, 2, 180, 0, 5, -200, .3)).toBe(false);
+  });
 });

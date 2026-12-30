@@ -3,6 +3,8 @@
  *  房子摆在哪写在 src/cities/颐和园.json，山、小路、墙、长廊、花木写在 walk-yihe-plan.json，都由 docs/颐和园/layout_yihe.py 算好、查过不相撞。依据见 docs/颐和园/资料.md。 */
 import plan from './walk-yihe-plan.json';
 import { isles, type Isles } from './walk-isles';
+import type { WalkWorld } from './walk-world';
+import { hideBehind } from './walk-yihe-hide';
 import { QINGYI_POSTS, QINGYI_WORDS } from './walk-yihe-old';
 import type { IsleGarden, Post } from './walk-ymy';
 
@@ -64,5 +66,7 @@ let kept: { step: number; garden: () => Isles } | null = null;
 const gardenAt = (step: number) => { if (kept?.step !== step) kept = { step, garden: isles(planAt(step)) }; return kept.garden(); };
 /** 昆明湖边、船上、桥上看得远：湖面南北一千八百多米，照平常的雾，从南湖岛看不到对面的万寿山。离水越近放得越开；后山的小水面不算。 */
 const lakeside = (wet: (x: number, z: number) => boolean) => { let [was, now] = ['', 1]; return (x: number, z: number) => { const key = `${Math.round(x / 4)},${Math.round(z / 4)}`; if (key === was) return now; was = key; now = 1; if (z > 120 || (x < -330 && z > -60)) for (const [r, more] of [[0, 1.8], [14, 1.8], [30, 1.8], [55, .9]]) if (Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((a) => wet(x + Math.cos(a) * r, z + Math.sin(a) * r))) { now = 1 + more; break; } return now; }; };
-const make: IsleGarden['make'] = () => ({ heapHigh: (x, z) => gardenAt(kept?.step ?? 1).heapHigh(x, z), build: (city, step, ...rest) => { const world = gardenAt(step).build(city, step, ...rest); return { ...world, open: lakeside(world.wet), detour: 620 /* 从前山走去南湖岛，得先绕到最东边的堤上 */ }; } });
+/** 桥头引道两边（底下是岸、不是水的那一截）各立一道看不见的短墙，紧贴在栏杆外头。人本来就上不去；可带路先看的大概图不认栏杆，以为从岸边能横着上桥，照着它找会把半座山都翻一遍也找不到。 */
+const flank = (world: WalkWorld) => { for (const { x, z, turn, length, wide, name } of world.bridges) { if (!name) continue; const [c, s] = [Math.cos(turn), -Math.sin(turn)]; for (const end of [1, -1]) for (const side of [1, -1]) { const at = (l: number): [number, number] => [x + c * l * end - s * side * (wide / 2 + .55), z + s * l * end + c * side * (wide / 2 + .55)]; const far = length / 2 - .6; let near = far; while (near > length / 4 && !world.water(...at(near - .5))) near -= .5; if (far - near < 1.8) continue; const [u, v] = at((far + near) / 2); world.blocks.add(u, v, far - near, .5, world.height(u, v) + 2, turn, -1); } } };
+const make: IsleGarden['make'] = () => ({ heapHigh: (x, z) => gardenAt(kept?.step ?? 1).heapHigh(x, z), build: (city, step, ...rest) => { const garden = gardenAt(step); const world = garden.build(city, step, ...rest); flank(world); const hide = hideBehind(world.group, garden.heapHigh, [-480, -340, 520, 110]); return { ...world, grow: (camera) => { const fresh = world.grow?.(camera) ?? false; hide.look(camera.position); return fresh; }, open: lakeside(world.wet), detour: 620 /* 从前山走去南湖岛，得先绕到最东边的堤上 */ }; } });
 export const YIHE_GARDEN: IsleGarden = { called: YIHE_CALLED, first: YIHE_FIRST, posts: YIHE_POSTS, words: YIHE_WORDS, make };

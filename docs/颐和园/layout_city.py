@@ -39,7 +39,7 @@ city = {
     'walk': {'real': True, 'season': 'summer', 'show': 1, 'start': [0, 179], 'look': 180, 'steps': ['清漪园', '颐和园'], 'streets': 'walled', 'shops': 0, 'dress': 'qing', 'outer': 'brick', 'palace': 'brick', 'court': 'brick', 'night': ['yihe', 'yihe'],
              'skyline': [{'name': '西山', 'from': 225, 'to': 318, 'high': 2.2}, {'name': '军都山', 'from': 322, 'to': 392, 'high': 1}],
              'bridges': [], 'notes': {'街上': '园里的路。来往的是太监、宫女、侍卫、值守的官员、匠役、船工，颐和园那时还有进来唱戏的戏班，没有老百姓。', '城外': '园里的山和水。湖岸照公开地图简化，山的高低按房子前后次序估，树、小路和石头是示意。西边两处湖心岛只供远看。'},
-             'marks': marks, 'views': [{'name': n, 'from': 0, 'at': [r1(v) for v in a], 'face': [r1(v) for v in f], **({'up': eye} if eye else {}), **({'near': 2.4} if eye or high(*a) > 2.5 else {}), **still.get(n, {})} for n, a, f, eye in views]},
+             'marks': marks, 'views': [{'name': n, 'from': 0, 'at': [r1(v) for v in a], 'face': [r1(v) for v in f], **({'up': eye} if eye else {}), **({'near': 2.4} if eye or high(*a) > 2.5 or (a[0] > 612 and -175 < a[1] < -20) else {}), **still.get(n, {})} for n, a, f, eye in views]},
     'compare': {'outline': [list(p) for p in HUB], 'palace': [464, 148, 188, 84], 'size': '约 3 平方公里', 'step': 1},
     'sizes': [
         {'what': '全园', 'value': '今天约3平方公里，水面约占四分之三', 'basis': '文献'},
