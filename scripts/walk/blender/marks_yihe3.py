@@ -293,8 +293,38 @@ def xing(S):
 
 
 def small_pailou(S):
-    """三间四柱的木牌楼，灰瓦。荇桥两头、龙王庙前三座都用它，字没有刻。"""
-    Q.pailou(S, [2.1, 3.0, 2.1], high=3.9, tile=0x5d625f)
+    """三间四柱三楼的木牌楼，柱子不出头，灰瓦。荇桥两头、龙王庙前三座都用它，匾上没有写字。"""
+    widths, high = [2.1, 3.0, 2.1], 4.0
+    xs = np.concatenate([[0], np.cumsum(widths)]) - sum(widths) / 2
+    lift = [high, high + 1.0, high]
+    for j, x in enumerate(xs):
+        top = max(lift[i] for i in (j - 1, j) if 0 <= i < 3)
+        S.put('q-lacquer', Part().lathe([(.22, 0), (.20, top)], 6 if S.far else 12), (x, 0, 0))
+        S.box('q-marble', .74, 1.15, .74, (x, 0, 0), color=0xc9c4b6, skip='b')
+        S.block(x, 0, .76, .76, top)
+        if not S.far:
+            S.box('q-marble', .82, .12, .82, (x, 1.15, 0), color=0xc9c4b6)
+            for f in (1, -1):
+                S.put('q-lacquer', Part().beam((0, .3, f * 1.6), (0, high - .9, f * .12), .13, .13), (x, 0, 0))
+                S.box('q-marble', .4, .34, .4, (x, 0, f * 1.65), color=0xc9c4b6)
+                S.block(x, f * 1.5, .34, .7, 1.2)
+    for i in range(3):
+        a, b, y = xs[i] + .19, xs[i + 1] - .19, lift[i]
+        w, c = b - a, (a + b) / 2
+        for f in (1, -1):
+            t, X = (0., [a, b]) if f > 0 else (math.pi, [-b, -a])
+            for name, y0, y1, z in (('small', y - 1.45, y - 1.12, .13), ('board', y - 1.12, y - .42, .05), ('big', y - .42, y, .15)):
+                v0, v1 = Q.V(name)
+                S.put('q-paint', Part().quad((X[0], y0, z), (X[1], y0, z), (X[1], y1, z), (X[0], y1, z), [(0, v0), (1, v0), (1, v1), (0, v1)]), turn=t)
+        S.box('q-lacquer', w, .35, .25, (c, y - 1.455, 0), skip='lrfk')
+        S.box('q-lacquer', w, .44, .29, (c, y - .425, 0), skip='lrfk')
+        if not S.far:
+            for s, x in ((1, a), (-1, b)):
+                S.put('q-paint', cell(Part().slab([(0, 0), (0, -.45), (.16, -.34), (.4, -.16), (.7, 0)], .09), 'green'), (x, y - 1.45, 0), scale=(s, 1, 1))
+        for f in (0, math.pi):
+            dou(S, np.array([-w / 2, w / 2]) + (c if f == 0 else -c), .13, y, f, .50, .45, .38)
+        with S.at(c, y + .46, 0):
+            redress(S, lambda T: Q.roof(T, w + (.75 if i == 1 else .45), 1.8, .95, 'xie', over=.5, solid=False, lite=True, ends=not S.far, gable=.5, **GREY), Q.SWAP)
 
 
 # ---------- 廓如亭、铜牛、文昌阁 ----------
@@ -343,25 +373,30 @@ def kuoru(S):
 
 
 def ox_clay():
-    """卧着的牛：腿蜷在身下，昂着头往前看，弯角、竖耳、尾巴贴着后腿。脸朝 -y。"""
-    c = Clay((-.75, -1.45, 0), (.75, 1.35, 1.75), .024)
-    c.join(c.path([(0, .95, .50), (0, .45, .62), (0, -.15, .60), (0, -.62, .66)], [.40, .50, .50, .42], (1.12, 1, .92), fine=6))
+    """卧着的牛：腿蜷在身下，脖子粗短，昂着头往前看，弯角、横着的耳朵、尾巴贴着后腿。脸朝 -y。"""
+    c = Clay((-.85, -1.65, 0), (.85, 1.45, 1.85), .022)
+    c.join(c.path([(0, .98, .50), (0, .45, .64), (0, -.15, .66), (0, -.55, .70)], [.42, .52, .55, .46], (1.10, 1, .96), fine=6))
+    c.join(c.egg((0, -.42, 1.04), (.26, .36, .20)), .14)  # 肩上鼓起的一块
+    c.join(c.egg((0, .86, .82), (.30, .26, .16)), .12)  # 胯骨
     for s in (1, -1):
-        c.join(c.egg((s * .34, .72, .38), (.26, .46, .34)), .10)  # 后腿
-        c.join(c.path([(s * .52, .88, .16), (s * .56, .40, .11), (s * .50, .10, .10)], [.15, .11, .10], fine=4), .05)
-        c.join(c.egg((s * .30, -.52, .40), (.22, .34, .34)), .10)  # 前腿
-        c.join(c.path([(s * .40, -.60, .14), (s * .42, -.98, .12), (s * .40, -.72, .08)], [.13, .11, .09], fine=4), .05)
-    c.join(c.path([(0, -.58, .82), (0, -.84, 1.04), (0, -.96, 1.24)], [.36, .29, .24], (.85, 1, 1.1), fine=5), .10)
-    c.join(c.path([(0, -.92, 1.32), (0, -1.12, 1.26), (0, -1.33, 1.12)], [.215, .17, .125], (1.0, 1, .95), fine=5), .06)
-    c.join(c.path([(0, -.62, .60), (0, -.86, .78), (0, -.98, 1.0)], [.14, .12, .08], (.4, 1, 1)), .06)  # 颈下的垂皮
+        c.join(c.egg((s * .36, .74, .42), (.28, .48, .38)), .08)  # 后腿
+        c.join(c.path([(s * .56, .98, .17), (s * .62, .50, .12), (s * .56, .14, .10)], [.16, .115, .10], fine=4), .05)
+        c.join(c.egg((s * .62, .06, .085), (.11, .15, .085)), .02)  # 蹄子
+        c.join(c.egg((s * .34, -.55, .46), (.24, .34, .40)), .08)  # 前腿
+        c.join(c.path([(s * .44, -.62, .17), (s * .48, -1.02, .13), (s * .44, -.78, .08)], [.15, .12, .10], fine=4), .05)
+        c.join(c.egg((s * .47, -1.10, .12), (.12, .12, .115)), .03)
+    c.join(c.path([(0, -.52, .86), (0, -.76, 1.00), (0, -.92, 1.16)], [.42, .35, .27], (.82, 1, 1.12), fine=5), .12)  # 脖子
+    c.join(c.path([(0, -.66, .46), (0, -.92, .62), (0, -1.02, .86)], [.16, .15, .10], (.42, 1, 1)), .08)  # 颈下的垂皮
+    c.join(c.path([(0, -.94, 1.26), (0, -1.14, 1.20), (0, -1.38, 1.04)], [.245, .205, .160], (1.02, 1, .96), fine=5), .06)
+    c.join(c.egg((0, -1.43, 1.00), (.175, .13, .13)), .05)  # 宽宽的口鼻
+    c.cut(c.egg((0, -1.55, .945), (.15, .10, .012)), .012)
     for s in (1, -1):
-        c.join(c.path([(s * .10, -.90, 1.46), (s * .26, -.88, 1.55), (s * .30, -.94, 1.70)], [.062, .050, .014], fine=5), .015)
-        c.join(c.path([(s * .17, -.84, 1.36), (s * .34, -.80, 1.38), (s * .42, -.80, 1.34)], [.05, .065, .02], (1, .5, 1), fine=4), .015)
-        c.join(c.ball((s * .145, -1.08, 1.34), .035), .008)
-        c.join(c.ball((s * .06, -1.42, 1.13), .030), .01)
-    c.join(c.path([(0, 1.26, .72), (.16, 1.32, .50), (.40, 1.22, .30), (.60, .96, .26)], [.05, .042, .045, .06], fine=6), .02)
-    for y in (-.3, .0, .3, .6):  # 脊梁骨微微鼓着
-        c.join(c.ball((0, y, 1.08 - abs(y - .1) * .04), .055), .05)
+        c.join(c.path([(s * .13, -.90, 1.43), (s * .33, -.90, 1.47), (s * .47, -.97, 1.58), (s * .44, -1.05, 1.76)], [.078, .068, .050, .014], fine=6), .02)
+        c.join(c.path([(s * .20, -.86, 1.30), (s * .40, -.80, 1.28), (s * .54, -.80, 1.19)], [.055, .088, .022], (1, .5, 1), fine=5), .02)
+        c.join(c.egg((s * .165, -1.10, 1.335), (.062, .075, .045)), .03)  # 眉骨
+        c.join(c.ball((s * .188, -1.13, 1.28), .040), .008)
+        c.cut(c.egg((s * .075, -1.555, 1.035), (.030, .03, .022)), .012)
+    c.join(c.path([(0, 1.36, .78), (.20, 1.42, .52), (.50, 1.28, .30), (.72, .98, .24)], [.055, .045, .048, .07], fine=6), .02)
     return c.mesh('ox', 1)
 
 
@@ -370,7 +405,7 @@ def bronze_ox(S):
     for y, w, d, h in ((0, 2.3, 3.6, .22), (.22, 2.0, 3.3, .42), (.64, 2.15, 3.45, .16)):
         S.box('lime', w, h, d, (0, y, 0), color=(0xb9b4a6, 0xc4bfb1, 0xcac5b8)[int(y * 2)] if y < .7 else STONE_, skip='b' if not y else '')
     if not S.far:  # 石座四面一道道卷浪
-        curl = once(('yihe', 'curl'), lambda: Part().lathe([(.16, 0), (.13, .05), (.07, .03), (0, .06)], 8))
+        curl = once(('yihe', 'curl'), lambda: Part().lathe([(.17, 0), (.15, .035), (.11, .02), (.08, .04), (0, .05)], 14))
         for t, w, off in ((0, 2.0, 1.65), (math.pi / 2, 3.3, 1.0), (math.pi, 2.0, 1.65), (-math.pi / 2, 3.3, 1.0)):
             with S.at(0, 0, 0, t):
                 n = round(w / .36)
@@ -379,7 +414,7 @@ def bronze_ox(S):
                         x = -w / 2 + w * (i + .5 + sh) / n
                         if abs(x) < w / 2 - .1:
                             S.put('lime', curl, (x, y, off), spin('x', math.pi / 2), color=0xd2cdc0)
-    S.put('q-bronze', Y_.clay_part('颐铜牛', 260 if S.far else 5200, ox_clay), (0, .80, .05), scale=(1.12, 1.12, 1.12))
+    S.put('q-bronze', Y_.clay_part('颐铜牛', 260 if S.far else 6400, ox_clay), (0, .80, .02), scale=(1.06, 1.06, 1.06))
     S.block(0, 0, 2.3, 3.6, 2.4)
 
 
@@ -439,6 +474,8 @@ def hanxu(S):
         fence(S, (s * (w / 2 - .25), b - .25), (s * (half + .1), b - .25), H)
         fence(S, (s * (w / 2 - .25), b - .25), (s * (w / 2 - .25), a + .25), H)
         fence(S, (s * (w / 2 - .25), a + .25), (s * 2.3, a + .25), H)
+        tri = [(half, H), (half + run, 0), (half + run, H)]  # 踏步上头露出来的那块三角墙
+        ashlar(S, tri if s > 0 else [(-x, y) for x, y in tri[::-1]], z=b, seed=80 + s, tones=RUBBLE, rough=.35, row=.62, long=1.3)
     ashlar(S, [(-half - run, 0), (half + run, 0), (half, H + p), (-half, H + p)], z=b + wide, seed=79)
     slab_wall(S, -half, H, half, H, b + wide)
     S.box('lime', half * 2, .14, wide, (0, H - .14, b + wide / 2), color=0xc9c4b6, skip='b')
@@ -478,6 +515,13 @@ def dragon_king(S):
         with S.at(0, 1.0, 0):
             sitter(S, (0, .1, 0), 1.05, 0x8a6a1f)
             halo(S, 1.4, -.6, 1.1)
+            # 冕：黑板子前后垂着珠串，和佛像分得开
+            S.box('tint', .44, .22, .46, (0, 1.74, .02), color=0x23211e)
+            S.box('tint', .50, .05, .92, (0, 1.95, .04), color=0x23211e, skip='')
+            if not S.far:
+                for z in (.48, -.40):
+                    for x in np.linspace(-.20, .20, 6):
+                        S.box('q-gilt', .025, .26, .025, (x, 1.70, z), skip='tb')
         for s in (1, -1):
             S.box('q-lacquer', .16, 2.6, .16, (s * 1.7, 1.0, .8), skip='b')
             S.box('tint', .5, 2.2, .06, (s * 1.35, 1.2, .82), color=0xb98524)
@@ -497,14 +541,26 @@ def arch_bay(S, x, z, turn, L, h, sill=0., glass=True, pin=.17, solid=True):
     """石舫的一间：两边方柱，当中半圆拱；有窗的装玻璃，拱里是一格格彩色的扇面。原点在这一间底边正中，朝 +z。"""
     r, n = L / 2 - pin, 4 if S.far else 12
     spring = h - .42 - r
+    if S.far:  # 远看：一块白墙，上面一块玻璃、半圆的一片彩色
+        with S.at(x, 0, z, turn):
+            for f in (0, math.pi):
+                w = Part()
+                if glass:
+                    w.quad((-L / 2, 0, .1), (L / 2, 0, .1), (L / 2, h, .1), (-L / 2, h, .1))
+                    S.put('tint', Part().quad((-r, sill, .12), (r, sill, .12), (r, spring, .12), (-r, spring, .12)), turn=f, color=0x4d5a5e)
+                    S.put('tint', Part().quad((-r, spring, .12), (r, spring, .12), (r * .6, spring + r * .8, .12), (-r * .6, spring + r * .8, .12)), turn=f, color=0x5a5f6a)
+                else:
+                    w.quad((-L / 2, spring + r * .5, .1), (L / 2, spring + r * .5, .1), (L / 2, h, .1), (-L / 2, h, .1)).quad((-L / 2, 0, .1), (-r, 0, .1), (-r, h, .1), (-L / 2, h, .1)).quad((r, 0, .1), (L / 2, 0, .1), (L / 2, h, .1), (r, h, .1))
+                S.put('white', w, turn=f, color=MAR)
+        return
     with S.at(x, 0, z, turn):
         p, inner = Part(), Part()
         for s in (1, -1):
-            p.quad(*[(a, y, .10) for a, y in (((s * r, sill), (s * L / 2, sill), (s * L / 2, spring), (s * r, spring)) if s > 0 else ((-L / 2, sill), (-r, sill), (-r, spring), (-L / 2, spring)))])
+            p.quad(*[(a, y, .10) for a, y in (((r, sill), (L / 2, sill), (L / 2, h), (r, h)) if s > 0 else ((-L / 2, sill), (-r, sill), (-r, h), (-L / 2, h)))])
         for k in range(n):
             a0, a1 = math.pi - math.pi * k / n, math.pi - math.pi * (k + 1) / n
             q0, q1 = (math.cos(a0) * r, spring + math.sin(a0) * r), (math.cos(a1) * r, spring + math.sin(a1) * r)
-            x0, x1 = (-L / 2 if k == 0 else q0[0]), (L / 2 if k == n - 1 else q1[0])
+            x0, x1 = q0[0], q1[0]
             p.quad((*q0, .10), (*q1, .10), (x1, h, .10), (x0, h, .10))
             inner.quad((*q0, -.10), (*q0, .10), (*q1, .10), (*q1, -.10))
         for s in (1, -1):
@@ -566,6 +622,9 @@ def white_rail(S, a, b, y, solid=True):
     L, turn = math.dist(a, b), -math.atan2(b[1] - a[1], b[0] - a[0])
     m = (a + b) / 2
     with S.at(m[0], y, m[1], turn):
+        if S.far:
+            S.box('white', L, .85, .10, (0, .06, 0), color=MAR2, skip='lrb')
+            return
         S.box('white', L, .09, .16, (0, .86, 0), color=MAR)
         S.box('white', L, .10, .16, (0, .04, 0), color=MAR2)
         if S.far:
@@ -618,7 +677,7 @@ def stone_boat(S):
     stairs(S, 0, -17.9, 2.6, F, 2.9, 0., math.pi, n=9)
     # 两只仿的轮子
     for s in (1, -1):
-        S.put('lime', Part().lathe([(0, 0), (2.05, 0), (2.05, .34), (1.85, .42), (1.80, .30), (1.40, .30), (1.36, .42), (1.18, .42), (1.14, .30), (.62, .30), (.58, .46), (.34, .46), (.30, .34), (0, .40)], 12 if S.far else 30), (s * 3.85, .95, -1.2), spin('z', -s * math.pi / 2), color=0xc0bbad)
+        S.put('lime', Part().lathe([(0, 0), (2.05, 0), (2.05, .40), (0, .40)] if S.far else [(0, 0), (2.05, 0), (2.05, .34), (1.85, .42), (1.80, .30), (1.40, .30), (1.36, .42), (1.18, .42), (1.14, .30), (.62, .30), (.58, .46), (.34, .46), (.30, .34), (0, .40)], 12 if S.far else 30), (s * 3.85, .95, -1.2), spin('z', -s * math.pi / 2), color=0xc0bbad)
         S.box('lime', .5, .5, 4.6, (s * 4.0, 2.55, -1.2), color=0xc6c1b3, skip='')
         S.block(s * 4.1, -1.2, .7, 4.2, 3.0, -1.3)
     # 一层
