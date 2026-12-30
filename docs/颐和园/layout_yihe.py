@@ -139,4 +139,5 @@ def hall(part, x, z, turn=S, *info, front='踏宽', back='踏宽', sign=None, ro
     for k in (sign and '颐匾' + sign, room):
         if k: spot(k, x, z, turn, up)
 exec((HERE / 'layout_rooms.py').read_text(encoding='utf-8'))
+exec((HERE / 'layout_lake.py').read_text(encoding='utf-8'))
 exec((HERE / 'layout_write.py').read_text(encoding='utf-8'))

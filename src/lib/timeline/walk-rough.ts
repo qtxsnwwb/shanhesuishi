@@ -19,9 +19,9 @@ export class Queue {
 
 const SIDE = 3.3; /** 比起点再多漫这么远：起点身后一带也心里有数。 */ const MORE = 40; /** 要穿墙才过得去的，多算这么远：比沿着院墙绕到门口还远才管用。 */ const WALL = 400; /** 墙和房子画在细一号的格子上，每个大格分成六六三十六格：一米多宽的门洞也看得出来。 */ const FINE = 6; const BIT = SIDE / FINE;
 type Bridge = { x: number; z: number; turn: number; length: number };
-export function roughMap(wet: (x: number, z: number) => boolean, bridges: Bridge[], blocks: Blocks, height: (x: number, z: number) => number, from: Point, to: { at: Point; stand: Point; away: (x: number, z: number) => number }) {
+export function roughMap(wet: (x: number, z: number) => boolean, bridges: Bridge[], blocks: Blocks, height: (x: number, z: number) => number, from: Point, to: { at: Point; stand: Point; away: (x: number, z: number) => number }, /** 四面留多少米绕路。 */ room = 320) {
   // 图有多大：起点、终点都框进去，四面再留出绕路的余地
-  const room = 320; const [x0, z0] = [Math.min(from[0], to.stand[0]) - room, Math.min(from[1], to.stand[1]) - room]; const nx = Math.ceil((Math.abs(from[0] - to.stand[0]) + room * 2) / SIDE); const nz = Math.ceil((Math.abs(from[1] - to.stand[1]) + room * 2) / SIDE);
+  const [x0, z0] = [Math.min(from[0], to.stand[0]) - room, Math.min(from[1], to.stand[1]) - room]; const nx = Math.ceil((Math.abs(from[0] - to.stand[0]) + room * 2) / SIDE); const nz = Math.ceil((Math.abs(from[1] - to.stand[1]) + room * 2) / SIDE);
   const cell = (x: number, z: number) => { const [i, k] = [Math.floor((x - x0) / SIDE), Math.floor((z - z0) / SIDE)]; return i < 1 || k < 1 || i >= nx - 1 || k >= nz - 1 ? -1 : i * nz + k; };
   /** 墙和房子占了哪些细格。 */ const wall = new Uint8Array(nx * nz * FINE * FINE); const tall = nz * FINE; const solid = (x: number, z: number) => wall[Math.floor((x - x0) / BIT) * tall + Math.floor((z - z0) / BIT)] === 1;
   /** 每格挑一个站得住的点代表它：当中是水、是墙就往边上找。0 没看过，1 有，2 整格是水。 */

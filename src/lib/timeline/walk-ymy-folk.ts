@@ -10,7 +10,7 @@ import { SIJING, SIJING_POSTS, SIJING_WORDS } from './walk-sijing';
 import { isleOf, POSTS, WORDS, type Post } from './walk-ymy';
 
 /** 归哪类人、穿哪套衣服。 */
-const WEARS: Record<Post['who'], [Folk, QingRole]> = { 侍卫: ['warden', 'guard'], 太监: ['eunuch', 'eunuch'], 宫女: ['maid', 'maid'], 管水匠役: ['man', 'worker'], 挑水人: ['porter', 'porter'], 花匠: ['man', 'worker'], 西洋画师: ['official', 'missionary'], 管园官员: ['official', 'civil'], 大臣: ['official', 'civil'], 武官: ['official', 'military'], 皇子: ['man', 'bannerman'], 先生: ['man', 'scholar'], 农夫: ['farmer', 'farmer'], 扮店家的太监: ['man', 'vendor'], 戏班: ['man', 'player'], 僧人: ['monk', 'monk'], 喇嘛: ['monk', 'lama'] };
+const WEARS: Record<Post['who'], [Folk, QingRole]> = { 侍卫: ['warden', 'guard'], 太监: ['eunuch', 'eunuch'], 宫女: ['maid', 'maid'], 管水匠役: ['man', 'worker'], 船工: ['man', 'worker'], 挑水人: ['porter', 'porter'], 花匠: ['man', 'worker'], 西洋画师: ['official', 'missionary'], 管园官员: ['official', 'civil'], 大臣: ['official', 'civil'], 武官: ['official', 'military'], 皇子: ['man', 'bannerman'], 先生: ['man', 'scholar'], 农夫: ['farmer', 'farmer'], 扮店家的太监: ['man', 'vendor'], 戏班: ['man', 'player'], 僧人: ['monk', 'monk'], 喇嘛: ['monk', 'lama'] };
 /** 要提前下载哪几种人。 */
 export const YMY_KINDS = ['warden', 'eunuch', 'maid', 'official'] as const;
 type One = { post: Post; kind: Folk; role: QingRole; called: string; x: number; z: number; y: number; way: number; speed: number; phase: number; pause: number; look: number; color: number; size: number; fixed: boolean; go: number; moving: boolean; real?: boolean; route: Point[]; next: number; step: 1 | -1; why?: 'talk' };
