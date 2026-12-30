@@ -120,7 +120,9 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   const walkers: Walker[] = []; const DIRS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
   /** 地上摆的木桶、货担、摊子：人站着、走着都让开。 */
   const goods = goodsOn(laidOut(), (name) => [...(pieces(name, true).length ? pieces(name, true) : pieces(name))].map(({ shape }) => shape), world.height); const GIRTH = .26;
-  const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z) && (world.footing?.(x, z, false) ?? true) && goods.free(x, z, Math.min(r, GIRTH));
+  /** 石台的边上不站人：多层石台一圈一圈的窄沿，站上去像悬在栏板外头。 */
+  const rim = (x: number, z: number) => { if (!world.terraces?.length) return false; const y = world.height(x, z); return y > .3 && [[.6, 0], [-.6, 0], [0, .6], [0, -.6]].some(([a, b]) => y - world.height(x + a, z + b) > .9); };
+  const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z) && !rim(x, z) && (world.footing?.(x, z, false) ?? true) && goods.free(x, z, Math.min(r, GIRTH));
   /** 玩家刚落脚的地方，和身后镜头架着的地方：站着的人都让开；走动的人随他们走过。 */
   let landed: Point[] = []; const roomy = (x: number, z: number) => landed.every(([a, b], i) => Math.hypot(x - a, z - b) > (i ? CLEAR * .8 : CLEAR));
   /** 能停下来站着的地方。 */
@@ -228,7 +230,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   const moveAll = (dt: number, me: { x: number; z: number; face?: number }) => {
     tick += 1; if (Math.hypot(was[0] - me.x, was[1] - me.z) > 25) { filled = false; walkers.length = 0; landed = [[me.x, me.z], ...(me.face === undefined ? [] : [.5, 1].map((k): Point => [me.x - Math.sin(me.face!) * EYE * k, me.z - Math.cos(me.face!) * EYE * k]))]; standAt = shopAt = guardAt = [1e9, 0]; } was = [me.x, me.z]; // 一下子到了别处，跟前的人重新安排
     // 门口的兵：离得近的门才站；宫门、衙门口的是侍卫。
-    if (Math.hypot(guardAt[0] - me.x, guardAt[1] - me.z) > 20) { guardAt = [me.x, me.z]; guards = world.left < .35 ? [] : world.posts.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 95).slice(0, 14).map(([x, z, turn]) => ({ ...make(have('warden') && [9, -9].some((out) => isClosed(world.area(x + Math.sin(turn) * out, z + Math.cos(turn) * out))) ? 'warden' : 'guard', x, z, turn, 1e9), size: 1.03, color: 0, look: 0, fixed: true })); }
+    if (Math.hypot(guardAt[0] - me.x, guardAt[1] - me.z) > 20) { guardAt = [me.x, me.z]; guards = world.left < .35 ? [] : world.posts.filter(([x, z]) => Math.hypot(x - me.x, z - me.z) < 95).slice(0, 14).map(([x, z, turn]) => ({ ...make(have('warden') && [9, -9].some((out) => isClosed(world.area(x + Math.sin(turn) * out, z + Math.cos(turn) * out))) ? 'warden' : 'guard', x, z, turn, 1e9), size: .99 + .053 * luckAt(x, z, 3), color: Math.floor(luckAt(x, z, 1.3) * 99), look: luckAt(x, z, 4.2), fixed: true })); }
     if (qing && Math.hypot(standAt[0] - me.x, standAt[1] - me.z) > 15) { standAt = [me.x, me.z]; stand(me); }
     // 附近的铺子，和守着铺子的人；夜禁关了门就没人守。
     if (Math.hypot(shopAt[0] - me.x, shopAt[1] - me.z) > 10) { shopAt = [me.x, me.z]; const far = (front: Front) => Math.hypot(front[0] - me.x, front[1] - me.z); shops = fronts.filter((front) => far(front) < 80 && !isClosed(world.area(front[0], front[1]))); keepers = busyNow < .3 ? [] : [...shops].sort((a, b) => far(a) - far(b)).slice(0, Math.min(60, most)).map(keeperOf).filter((one): one is Walker => Boolean(one) && roomy(one!.x, one!.z) && standing.every((other) => Math.hypot(other.x - one!.x, other.z - one!.z) > 1.2)).slice(0, Math.min(26, Math.round(most * .22 * Math.sqrt(world.left) * (qing?.share(me.x, me.z) ?? 1))));
@@ -259,7 +261,7 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   };
   const robeFor = (one: Walker) => { const robes = robesOf(one.kind, dress); return robes[one.color % robes.length]; };
   const draw = (me: { x: number; z: number }) => {
-    if (folk) { const all = everyone(); const copies = all.map((one) => ({ ...one, real: false, moving: one.lead ? one.moving : one.pause <= 0, doing: one.go > .97 ? 0 : DOING[one.why!] ?? 0, robe: robeFor(one) })); folk.draw(copies, me); all.forEach((one, i) => { one.real = copies[i].real; }); return; } if (!cast) return;
+    if (folk) { const all = everyone(); const copies = all.map((one) => ({ ...one, identity: one, real: false, moving: one.lead ? one.moving : one.pause <= 0, doing: one.go > .97 ? 0 : DOING[one.why!] ?? 0, robe: robeFor(one) })); folk.draw(copies, me); all.forEach((one, i) => { one.real = copies[i].real; }); return; } if (!cast) return;
     const count = Object.fromEntries(KINDS.map((kind) => [kind, 0])) as Record<Kind, number>;
     everyone().forEach((one) => { const { gait, pair } = cast[one.kind]; const i = count[one.kind]; if (i >= most) return; count[one.kind] += 1; matrix.compose(pos.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); pair.forEach((mesh) => mesh.setMatrixAt(i, matrix)); pair[0].setColorAt(i, color.setHex(robeFor(one))); gait.setXY(i, one.phase, (one.lead ? one.moving : one.pause <= 0) ? 1 : 0); });
     KINDS.forEach((kind) => { const { gait, pair } = cast[kind]; gait.needsUpdate = true; pair.forEach((mesh) => { mesh.count = count[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); });

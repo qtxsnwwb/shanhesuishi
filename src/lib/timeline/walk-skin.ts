@@ -117,7 +117,7 @@ const FLAT = ['earth', 'grass', 'rammed', 'brick', 'stone', 'plaster', 'tile', '
 type Name = (typeof FLAT)[number];
 export type Skins = Record<Name, { d: THREE.Texture; n: THREE.Texture }> & { /** 没有缝的整石。 */ slab: { d: THREE.Texture; n: THREE.Texture }; wave: THREE.Texture; leaf: THREE.Texture; needle: THREE.Texture; strand: THREE.Texture; hide: THREE.Texture; /** 扫描来的真材质；有它就不用上面那些程序画的。 */ scan?: Scan; /** 朱漆、彩画、琉璃、宫墙照旧用原来的（整座城）。 */ keep?: boolean };
 let loading: Promise<Skins | null> | null = null; let common: Promise<[wave: THREE.Texture, leaf: THREE.Texture, needle: THREE.Texture, strand: THREE.Texture, hide: THREE.Texture, slabD: THREE.Texture, slabN: THREE.Texture]> | null = null;
-/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了一分半（patience 更长的按它），才先不用，下载接着进行。
+/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了五分钟（老贴图一分半；patience 更长的按它），才先不用，下载接着进行，下好了再换（city-walk.ts 的 lateSkins）。
  *  按秒一下一下数，不看钟：电脑忙、主线程堵着的工夫不算在里头。 */
 export function loadSkins(small: boolean, tier: Tier | null = null, keep = false, patience = tier ? 25000 : 12000): Promise<Skins | null> {
   const loader = new THREE.TextureLoader(); const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
@@ -131,7 +131,7 @@ export function loadSkins(small: boolean, tier: Tier | null = null, keep = false
     const [wave, leaf, needle, strand, hide, sd, sn] = await shared();
     return { ...(Object.fromEntries(pairs) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), slab: { d: sd, n: sn }, wave, leaf, needle, strand, hide };
   })().catch(() => { loading = null; return null; }));
-  let tick = 0; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = window.setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(90_000, patience)) done(null); }, 1000); });
+  let tick = 0; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = window.setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
   return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), tired]).finally(() => window.clearInterval(tick));
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */
@@ -262,9 +262,9 @@ const courtyard = (era: Era, skins: Skins): Record<'court' | 'way', THREE.Materi
       ['#include <color_fragment>', `#include <color_fragment>
       vec2 gp = vec2(vWp.x, -vWp.z); vec3 land = landAt(vWp.xz); vec2 cell = gp / uTile.xy; float row = floor(cell.y); cell.x += uTile.z * mod(row, 2.0); vec2 id = floor(cell), f = cell - id; vec3 h = hs(id); vec2 gap = min(f, 1.0 - f) * uTile.xy; float soft = max(fwidth(gp.x) + fwidth(gp.y), .0015);
       float clear = smoothstep(.16, .03, soft); float worn = hs(id + 7.3).y; float wide = .0025 + .006 * step(.86, worn) * h.z; float seam = (1.0 - smoothstep(wide, wide + soft * .8 + .003, min(gap.x, gap.y))) * clear; vec2 mid = (id + .5 - vec2(uTile.z * mod(row, 2.0), 0.0)) * uTile.xy;
-      float big = ns(gp / 9.0) * .6 + ns(gp / 2.7 + 5.0) * .4, vast = ns(gp / 41.0 + 3.0); vec2 slab0 = (floor(mid / (uTile.xy * 12.0)) + .5) * uTile.xy * 12.0; float gone = uTile.w >= 1.0 ? 0.0 : step(uTile.w + landAt(vec2(slab0.x, -slab0.y)).r * .5, ns(slab0 / 19.0 + 11.0) * .8 + ns(slab0 / 7.0) * .2); /* 铺没铺，一整片一整片地定，边是直的 */ vec2 own = gp / 1.5 + h.xy * 3.0; vec3 tex = texture2D(uSkinD, own).rgb, tn = texture2D(uSkinN, own).rgb; float grain = dot(tex, vec3(.33));
+      float big = ns(gp / 9.0) * .6 + ns(gp / 2.7 + 5.0) * .4, vast = ns(gp / 41.0 + 3.0); float lack = ns(mid / 19.0 + 11.0) * .8 + ns(mid / 7.0) * .2 - uTile.w - landAt(vec2(mid.x, -mid.y)).r * .5; float gone = uTile.w >= 1.0 ? 0.0 : step(0.0, lack + (h.y - .5) * .07), buried = uTile.w >= 1.0 ? 0.0 : smoothstep(-.17, .0, lack + (big - .5) * .10); /* 铺没铺，一块砖一块砖地定；快到头的砖先埋进土里，才接得上夯土 */ vec2 own = gp / 1.5 + h.xy * 3.0; vec3 tex = texture2D(uSkinD, own).rgb, tn = texture2D(uSkinN, own).rgb; float grain = dot(tex, vec3(.33));
       vec3 c = tex * uTint * mix(1.0, .80 + .36 * h.x, max(clear, .35)) * (.72 + .30 * big + .26 * vast); c = mix(c, c * vec3(1.10, 1.0, .86), step(.80, h.y) * .7 * clear); float chip = step(.88, h.z) * smoothstep(.10, .03, gap.x + gap.y + (grain - .3) * .12) * clear; seam = max(seam, chip * .7);
-      vec3 dust = texture2D(uEarthD, gp / 2.6).rgb; c = mix(c, dust * 1.05, smoothstep(.55, .95, big * .7 + land.r * .7) * .38); c = mix(c, vec3(.060, .058, .040) + dust * .16, seam * .85); c = mix(c, dust * (.92 + .24 * big), gone); c *= 1.0 - .40 * land.r; diffuseColor.rgb *= c; vec2 lean = ((tn.xy - .5) * .7 + (h.xy - .5) * .05 * clear) * (1.0 - gone) + (f - .5) * 2.0 * seam * .22;`],
+      vec3 dust = texture2D(uEarthD, gp / 2.6).rgb; c = mix(c, dust * 1.05, smoothstep(.55, .95, big * .7 + land.r * .7) * .38); c = mix(c, vec3(.060, .058, .040) + dust * .16, seam * .85); c = mix(c, dust * (.92 + .24 * big), max(gone, buried * .82)); c *= 1.0 - .40 * land.r; diffuseColor.rgb *= c; vec2 lean = ((tn.xy - .5) * .7 + (h.xy - .5) * .05 * clear) * (1.0 - gone) + (f - .5) * 2.0 * seam * .22;`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(.92 - .16 * smoothstep(.4, .8, big) + .08 * gone, .05, 1.0);'],
       ['#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(lean.x, 0.0, -lean.y, 0.0)).xyz);'],
     ],

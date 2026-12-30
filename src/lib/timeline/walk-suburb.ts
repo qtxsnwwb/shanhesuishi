@@ -97,13 +97,15 @@ export type SuburbTools = {
 };
 type Crop = 'gold' | 'green' | 'veg' | 'fallow' | 'melon' | 'rice';
 
+/** 一亩苗的省面样子。苗叶做上记号（贴图坐标填 1），走到跟前自己缩下去，让位给真苗（walk-trees.ts 的 blade）：一片叶子十几厘米宽，贴着镜头看是一根根大三角。 */
+const acreOf = (crop: string) => { const list = pieces(`acre-${crop}`, true); list.forEach(({ paint, shape }) => { if (paint !== 'blade' || shape.userData.soft) return; shape.userData.soft = true; shape.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(shape.attributes.position.count * 2).fill(1), 2)); }); return list; };
 /** 种一块地，横平竖直：x、z 是中心，w、d 是宽深。十二米左右一块块拼，被房子占住的那块不种。没有新料子时返回 false，由各处按老样子画。 */
 export function sow(plot: (x: number, z: number) => Chunk, [x, z, w, d]: [x: number, z: number, w: number, d: number], crop: 'green' | 'veg', free: (x: number, z: number) => boolean, bare: (ring: Point[]) => void, high = 1): boolean {
   if (!hasProps() || !pieces('hut-n').length) return false; const [nx, nz] = [Math.max(1, Math.round(w / 12)), Math.max(1, Math.round(d / 12))]; const [tw, td] = [w / nx, d / nz];
   for (let i = 0; i < nx; i += 1) for (let k = 0; k < nz; k += 1) {
     const [cx, cz] = [x + (i - (nx - 1) / 2) * tw, z + (k - (nz - 1) / 2) * td]; let hit = 0; for (const a of [-.42, -.2, 0, .2, .42]) for (const b of [-.42, -.2, 0, .2, .42]) hit += Number(!free(cx + a * tw, cz + b * td)); if (hit > 2) continue;
     const [e, f] = [tw / 2 + .7, td / 2 + .7]; bare([[cx - e, cz - f], [cx + e, cz - f], [cx + e, cz + f], [cx - e, cz + f]]);
-    pieces(`acre-${crop}`, true).forEach(({ paint, shape }) => plot(cx, cz).put('tuft', shape, paint, place(cx, .02, cz, 0, tw / 12, high, td / 12)));
+    acreOf(crop).forEach(({ paint, shape }) => plot(cx, cz).put('tuft', shape, paint, place(cx, .02, cz, 0, tw / 12, high, td / 12)));
     for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) { const [px, pz] = [cx + (a * tw) / 12, cz + (b * td) / 12]; setProp(plot(px, pz), `crop-${crop}`, place(px, .02, pz, 0, tw / 12, high, td / 12)); }
   }
   return true;
@@ -190,7 +192,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
   // ---- 田 ---- 十二米见方一块块拼：近处一垄一垄的苗，远处一大片；再走近长出真苗来。
   const lean = city.axis ? Math.atan2(city.axis.points[1][0] - city.axis.points[0][0], city.axis.points[1][1] - city.axis.points[0][1]) : 0; const tilt = (Math.abs(lean) < .8 ? lean : 0) + (south ? .13 : 0);
   const [tc, ts] = [Math.cos(tilt), Math.sin(tilt)];
-  const acre = (chunk: Chunk, crop: Crop, x: number, z: number, wide1: number, deep: number, high: number, y: number) => { if (!drawn) return; pieces(`acre-${crop}`, true).forEach(({ paint, shape }) => chunk.put('tuft', shape, paint, place(x, y, z, tilt, wide1 / 12, high, deep / 12))); };
+  const acre = (chunk: Chunk, crop: Crop, x: number, z: number, wide1: number, deep: number, high: number, y: number) => { if (!drawn) return; acreOf(crop).forEach(({ paint, shape }) => chunk.put('tuft', shape, paint, place(x, y, z, tilt, wide1 / 12, high, deep / 12))); };
   /** 一块田：cx、cz 是中心，nx、nz 是几块拼成。 */
   const field = (cx: number, cz: number, nx: number, nz: number, crop: Crop) => {
     const [w, d] = [nx * 12 - 1.6, nz * 12 - 1.6]; const [tw, td] = [w / nx, d / nz]; const good: Point[] = [];

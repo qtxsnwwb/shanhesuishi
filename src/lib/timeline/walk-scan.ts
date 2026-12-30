@@ -92,7 +92,7 @@ const BASE = `uniform sampler2D uNoise; uniform float uTide; float gloss = .95; 
 /** 按朝向铺：竖着的面横向顺着墙、竖向是高度；平着的面就用东西、南北。 */
 const LAY = `${BASE} uniform sampler2D uSkinD, uSkinN; uniform vec4 uSkin; uniform vec3 uTint;
   vec3 layN, layT, layB; vec2 layAt; bool layFlat;
-  void layOut() { layN = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); layFlat = abs(layN.y) > .72; if (layFlat) { layAt = vec2(vWp.x, -vWp.z); layT = vec3(1.0, 0.0, 0.0); layB = vec3(0.0, 0.0, -1.0); } else { layT = normalize(vec3(layN.z, 0.0, -layN.x)); layB = cross(layN, layT); layAt = vec2(dot(vWp.xz, layT.xz), vWp.y / max(.35, layB.y)); } }
+  void layOut() { layN = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); layFlat = abs(layN.y) > .72; if (layFlat) { layAt = vec2(vWp.x, -vWp.z); layT = vec3(1.0, 0.0, 0.0); layB = vec3(0.0, 0.0, -1.0); } else { layT = normalize(vec3(layN.z, 0.0, -layN.x)); layB = cross(layN, layT); float way = floor(atan(layN.x, layN.z) / .1309 + .5) * .1309; /* 圆台、圆墙：朝向差一丝，离原点一千多米就错开好几米，起一道道竖纹；横向按七度半一档取整，一档里贴图是连着的 */ layAt = vec2(vWp.x * cos(way) - vWp.z * sin(way), vWp.y / max(.35, layB.y)); } }
   vec3 bend(vec2 k) { return normalize((viewMatrix * vec4(layN + layT * k.x + layB * k.y, 0.0)).xyz); }
   vec3 eyeAt() { vec3 v = normalize(cameraPosition - vWp); return vec3(dot(v, layT), dot(v, layB), max(dot(v, layN), 0.0)); }
 `;

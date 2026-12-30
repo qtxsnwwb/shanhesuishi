@@ -191,6 +191,14 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     arrive = { view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
   };
 
+  /** 网慢，贴图没等齐，先用简单的样子进了城：说一声，接着等；下齐了、人在岸上闲着，就原地换成细致的。 */
+  let tardy = false; const lateSkins = async () => {
+    if (tardy) return; tardy = true; const free = () => !closed && wait.hidden && !hopping && !punts?.mine && !me.air; const pause = (ms: number) => new Promise((done) => { window.setTimeout(done, ms); });
+    void (async () => { while (!closed && !wait.hidden) await pause(500); if (!closed && !skins) places.say('网络有点慢，先用简单的样子；细致的下好后会自动换上', performance.now()); })();
+    const got = await loadSkins(small, tier, !isHongqiao(city), 1_200_000); while (got && !closed && !free()) await pause(500); tardy = false; if (!got || closed || skins) return;
+    skins = undefined; shadowAt.x = 1e9; arrive = { ...arrive, place: undefined, view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
+  };
+
   const openPlaces = () => makePlaces(city, scene, sheet, { here: () => me, opened: () => { fold(); chart.classList.remove('is-big'); hushTalk(); release(); }, ground: () => { if (mode === 'fly') setMode('follow'); dialog.focus(); }, jumpTo: (sight) => { visit(sight); dialog.focus(); } });
   let places = openPlaces(); corner.append(chart, places.row); dialog.append(places.mark, places.news, places.panel, album.box);
 
@@ -231,7 +239,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const goTo = (x: number, z: number) => { me.x = x; me.z = z; if (mode !== 'fly') { if (world!.wet(x, z)) land(x, z); else landOpen(x, z); faceOpen(); } raiseHere(); dirty = true; shadowAt.x = 1e9; };
 
   /** 直接到一处名胜，脸朝着它。 */
-  const travel = (sight: Sight) => { if (mode === 'fly') { goTo(...sight.stand); return; } if (sight.exact) { land(...sight.stand); if (sight.up !== undefined) { [me.x, me.z] = sight.stand; me.foot = me.y = sight.up; } raiseHere(); dirty = true; shadowAt.x = 1e9; } else goTo(...sight.stand); const [dx, dz] = [sight.face[0] - me.x, sight.face[1] - me.z]; const yaw = Math.atan2(dx, dz); const off = Math.hypot(dx, dz); if (off > 4 && ((sight.exact && isSijing(city)) || clear(yaw) > Math.min(14, off * .75))) view.yaw = me.face = yaw; /* 正对着墙就不转，照最开阔的一边看 */ view.pitch = tiltOf(sight.high, sight.tip, off, mode === 'eyes' ? .02 : .1); };
+  const travel = (sight: Sight) => { if (mode === 'fly') { goTo(...sight.stand); return; } if (sight.exact) { land(...sight.stand); if (sight.up !== undefined) { [me.x, me.z] = sight.stand; me.foot = me.y = sight.up; } raiseHere(); dirty = true; shadowAt.x = 1e9; } else goTo(...sight.stand); const [dx, dz] = [sight.face[0] - me.x, sight.face[1] - me.z]; const yaw = Math.atan2(dx, dz); const off = Math.hypot(dx, dz); if (off > 4 && ((sight.exact && (isSijing(city) || /* 站处是挑好的：挡在前头的多半就是要看的那座殿的台阶、檐柱 */ clear(yaw) > 3)) || clear(yaw) > Math.min(14, off * .75))) view.yaw = me.face = yaw; else if (off > 4 && sight.exact) { /* 正对着墙：从那边往两旁找，头一个看得开的就朝它，别照着上一处的方向 */ const turn = [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, 2.8, -2.8].find((a) => clear(yaw + a) > 14 && clear(yaw + a + Math.PI) > 4); if (turn === undefined) faceOpen(); else view.yaw = me.face = yaw + turn; } else if (sight.exact) faceOpen(); view.pitch = tiltOf(sight.high, sight.tip, off, mode === 'eyes' ? .02 : .1); };
   const visit = (sight: Sight) => { travel(sight); places.ask(sight); };
   /** 头一回搭好以后，去该去的地方。 */
   const settleIn = () => {
@@ -352,7 +360,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     performance.mark('进城:开始'); let came = 0; const fetched = <T>(one: T | Promise<T>) => { const got = Promise.resolve(one); void got.then(() => { came += 1; if (!closed && turn === turnNo && !wait.hidden) tell('正在准备模型和贴图', came * .04); }); return got; }; tell('正在准备模型和贴图', 0);
     const cover = fetched(skins === undefined ? loadSkins(small, tier, !isHongqiao(city)) : skins); const glowing = isHongqiao(city) && !weak ? loadLight('hongqiao') : null;
     // 贴图一到就换上、先把画法发去编，不等别的文件。
-    const early = Promise.all([cover, glowing, loadKinds()]).then(async ([got, light, kinds]) => { listed = kinds; await shadeParts(got ? light : null); if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; baked = got ? light : null; useLight(baked); if (got) enrich(); } if (!world) foresee(next, turn); });
+    const early = Promise.all([cover, glowing, loadKinds()]).then(async ([got, light, kinds]) => { listed = kinds; await shadeParts(got ? light : null); if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; baked = got ? light : null; useLight(baked); if (got) enrich(); else void lateSkins(); } if (!world) foresee(next, turn); });
     void Promise.all([cover, fetched(loadCast(dressOf(next), chooser.id, looksHere(next))), fetched(loadProps(eraOf(dressOf(next)), !isYmy(city) && !isGongwangfu(city) && city.zones.some((zone) => zone.kind === 'garden' && isLive(zone, next)))), fetched(loadBuild(eraOf(dressOf(next)))), fetched(loadMarks(city, next)), bridge ?? (isYmy(city) ? Promise.all([loadYmy(small), isSijing(city) ? loadPlants() : null]) : null), early]).then(([, crew, things, trims, own]) => { performance.mark('进城:文件齐'); if (closed || turn !== turnNo) return; folks = skins ? crew : null; props = things; build = trims; useMarks(skins || isGongwangfu(city) ? own : null); begin(); });
   }
   /** 换早晚：天色、日头、雾、灯；夜里没有夜市的城，街上就没人。 */
@@ -448,7 +456,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
 
   // ---- 每一帧 ----
   let closed = false; /** prep 是正在编译，先不画；spin 是遮着画面转到第几面，-1 是没在转；ahead 是转之前朝哪。 */ let prep = false; /** 正在空演（walk-warm.ts 的 rehearse）。 */ let act: ReturnType<typeof rehearse> | null = null; let faraway: THREE.Object3D[] = []; let spin = -1; let ahead = 0; let spotNow = ''; let last = performance.now(); let [sinceSlow, frames, spent] = [0, 0, 0]; let [wide, high, barHigh] = [0, 0, 84]; let raf = 0; let drewAt = -1; let mapAt = 0; let [lively, heard, cost] = [0, 0, 0]; let shadeSoon = 0; let shedAt = 0; let indoors = 0; const going = { x: 0, z: 0 };
-  const fit = () => { wide = stage.clientWidth; high = stage.clientHeight; barHigh = bar.offsetHeight + 20; renderer.setSize(wide, high, false); mirror?.size(wide * ratio, high * ratio); camera.aspect = wide / high; camera.updateProjectionMatrix(); dirty = true; };
+  const fit = () => { wide = stage.clientWidth; high = stage.clientHeight; barHigh = bar.offsetHeight + 20; renderer.setSize(wide, high, false); mirror?.size(wide * ratio, high * ratio); camera.aspect = wide / high; camera.updateProjectionMatrix(); dirty = true; /* 改了大小画布就空了，马上补画一遍，不然要闪一下白 */ if (world && wait.hidden) renderer.render(scene, camera); };
   const watch = new ResizeObserver(fit); watch.observe(stage); fit();
   /** 脚下最高能踩到哪：地面、水面、台基、台阶、桌面。 */
   const footing = (feet = me.foot) => Math.max(world!.ground(me.x, me.z, feet), world!.blocks.floor(me.x, me.z, feet));

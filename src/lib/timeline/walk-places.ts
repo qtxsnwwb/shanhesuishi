@@ -49,7 +49,7 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   };
 
   return {
-    row, panel, mark, news, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => { finish(); return list; }, /** 眼下算好的，没算完是空的。 */ ready: () => list, /** 趁空接着算。 */ work: finish, pending: () => Boolean(todo), ask, asked: () => named, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
+    row, panel, mark, news, say, isOpen: () => !panel.hidden, close: () => toggle(false), list: () => { finish(); return list; }, /** 眼下算好的，没算完是空的。 */ ready: () => list, /** 趁空接着算。 */ work: finish, pending: () => Boolean(todo), ask, asked: () => named, goal: () => goal, /** 路线，检查用。 */ way: () => way, lead: go,
     find: (called: string) => { finish(); return list.find((item) => item.name === called) ?? null; },
     /** 换了年代：重新列一遍，要去的地方还在就接着带。 */
     reset(next: WalkWorld, step: number) { world = next; named = null; list = []; todo = sightsBit(city, step, next); const old = goal?.name; stop(); chosen = null; if (old) finish(); const same = list.find((item) => item.name === old); if (same) go(same); showCount(); if (!panel.hidden) fill(); },
