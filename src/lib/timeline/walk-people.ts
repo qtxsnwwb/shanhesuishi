@@ -1,6 +1,8 @@
 /** Blender 做的人：六个可以选的主角，和街上的行人。衣服随朝代换，脸和发式是各人自己的。
  *  形象都是示意，不对应史书里哪个人。零件由 scripts/walk/blender/people.py、heads.py 做出来，放在 public/walk/people、heads。 */
+import { blink, glance } from './walk-expression';
 import * as THREE from 'three';
+import { fitDress } from './walk-figure';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dress } from './city-model';
 import { FLESH, PART, RIM, stuffOf, weave, TINGE } from './walk-cloth';
@@ -16,12 +18,12 @@ export type HeroId = 'scholar' | 'ranger' | 'noble' | 'lady' | 'swords' | 'girl'
 /** skin 是脸的肤色，手跟着它走；dye 是衣服染什么颜色；hat 是戴不戴当朝的帽子；qing 是到了清朝的样子（男子一律剃发留辫、戴帽）。 */
 type Hero = { id: HeroId; name: string; note: string; qing?: string; female: boolean; skin: number; dye: number; hat: boolean };
 export const HEROES: Hero[] = [
-  { id: 'scholar', name: '书生', note: '戴当朝的冠帽', qing: '戴瓜皮帽，垂辫', female: false, skin: 0xe8bb98, dye: 0x5f7d86, hat: true },
-  { id: 'ranger', name: '侠客', note: '高束马尾', qing: '戴竹笠，垂辫', female: false, skin: 0xd9aa84, dye: 0x3d4a52, hat: false },
-  { id: 'noble', name: '公子', note: '玉簪束发', qing: '戴红绒结小帽，垂辫', female: false, skin: 0xf0c3a0, dye: 0xb9c4c0, hat: false },
-  { id: 'lady', name: '仕女', note: '高挽云髻', female: true, skin: 0xf4cbab, dye: 0xd9b98a, hat: false },
-  { id: 'swords', name: '侠女', note: '利落长马尾', female: true, skin: 0xeab98f, dye: 0x6f8fa0, hat: false },
-  { id: 'girl', name: '少女', note: '双髻垂辫', female: true, skin: 0xf8d2b6, dye: 0xe0a59a, hat: false },
+  { id: 'scholar', name: '书生', note: '青玉冠束发', qing: '戴瓜皮帽，垂辫', female: false, skin: 0xf6cdb6, dye: 0x5f7d86, hat: false },
+  { id: 'ranger', name: '侠客', note: '高束马尾', qing: '戴竹笠，垂辫', female: false, skin: 0xe2b08b, dye: 0x3d4a52, hat: false },
+  { id: 'noble', name: '公子', note: '玉簪束发', qing: '戴红绒结小帽，垂辫', female: false, skin: 0xf7d4c2, dye: 0xb9c4c0, hat: false },
+  { id: 'lady', name: '仕女', note: '云髻配汉服', female: true, skin: 0xffddcb, dye: 0xd9b98a, hat: false },
+  { id: 'swords', name: '侠女', note: '长马尾水手服', female: true, skin: 0xffdccb, dye: 0x6f8fa0, hat: false },
+  { id: 'girl', name: '少女', note: '蓝绸洛丽塔', female: true, skin: 0xffded2, dye: 0xe0a59a, hat: false },
 ];
 export const heroOf = (id: string | null | undefined) => HEROES.find((one) => one.id === id) ?? HEROES[0];
 
@@ -50,11 +52,37 @@ export function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
     const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(`${base()}${name}_c.webp`), loader.loadAsync(`${base()}${name}_n.webp`)]); if (!kit) throw new Error(name);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
-    if (name.startsWith('heads/')) await Promise.all(['face~mid', 'face~far', 'face'].map((part) => kit.parts[part] && calm(kit.parts[part], kit.parts.face))); /* 要参考的朝向都在动手改之前抄好了 */
+    if (name.startsWith('heads/')) {
+      const faces = ['face~mid', 'face~far', 'face'].map((part) => kit.parts[part]).filter(Boolean); await Promise.all(faces.map((one) => calm(one, kit.parts.face ?? kit.parts['face~mid']))); /* 要参考的朝向都在动手改之前抄好了 */
+      if (name === 'heads/girl' || name === 'heads/swords') faces.forEach(softenPhiltrum);
+    }
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { name, kit, map, relief };
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
 }
+/** 鼻底向下的法线在顶光下会把鼻孔连成一条黑线。只柔化鼻底和人中交界，保留鼻尖和唇峰。 */
+function softenPhiltrum(face: THREE.BufferGeometry) {
+  const p = face.getAttribute('position'), n = face.getAttribute('normal');
+  const q = new THREE.Vector3(), forward = new THREE.Vector3(0, .09, 1).normalize();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    if (Math.abs(x) >= .022 || p.getZ(i) < .052 || y < 1.54 || y > 1.564) continue;
+    const k = Math.exp(-((x / .014) ** 4 + ((y - 1.552) / .0068) ** 2));
+    q.fromBufferAttribute(n, i).lerp(forward, k * (.74 - .2 * n.getY(i))).normalize();
+    n.setXYZ(i, q.x, q.y, q.z);
+  }
+}
+
+/** 玩家专属衣装，不替换行人共用的衣服。加载失败时保留当朝的衣装。 */
+export async function heroBody(hero: Hero, dress: Dress) {
+  const traditional = dress === 'qing' ? (hero.female ? 'qing/qi' : 'qing/pao') : `people/${hero.female ? 'woman' : 'man'}-${dress}`;
+  if (hero.id === 'lady') return (await figure('people/woman-tang')) ?? figure(traditional);
+  const style = hero.id === 'swords' ? 'sailor' : hero.id === 'girl' ? 'lolita' : null;
+  if (!style) return figure(traditional);
+  const [body, kit] = await Promise.all([figure(traditional), loadKit('people/' + style)]);
+  return body && kit?.parts.body ? { ...body, kit, name: 'people/' + style } : body;
+}
+
 let hair: Promise<THREE.Texture | null> | null = null;
 const loadHair = () => { hair ??= new THREE.TextureLoader().loadAsync(`${base()}heads/hair.webp`).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { hair = null; return null; }); return hair; };
 /** 收走显卡里的，内存里留着。 */
@@ -73,7 +101,7 @@ const HATTED: Folk[] = ['man', 'student', 'official', 'eunuch']; const HELD: Fol
 /** 一座城要用到的人。主角没下载成就返回 null，退回老样子；行人缺了哪种，街上就还用原来的。 */
 export async function loadCast(dress: Dress, id: HeroId, also: Folk[]): Promise<Cast | null> {
   if (dress === 'qing') return qingCast(id, also);
-  const hero = heroOf(id); const [body, head, strands] = await Promise.all([figure(`people/${hero.female ? 'woman' : 'man'}-${dress}`), figure(`heads/${hero.id}`), loadHair()]); if (!body || !head || !strands) return null;
+  const hero = heroOf(id); const [body, head, strands] = await Promise.all([heroBody(hero, dress), figure(`heads/${hero.id}`), loadHair()]); if (!body || !head || !strands) return null;
   const folk: Cast['folk'] = {}; const files: Record<Folk, [string, string[]]> = { man: [`man-${dress}`, ['scholar', 'ranger', 'noble']], woman: [`woman-${dress}`, ['lady', 'swords', 'girl']], porter: ['porter', ['porter']], guard: [guardOf(dress), ['guard']], monk: ['monk', ['monk']], elder: ['elder', ['elder']], farmer: ['farmer', ['porter']], ...courtFiles(dress) };
   await Promise.all((['man', 'woman', 'porter', 'guard', ...also] as Folk[]).map(async (kind) => { const [name, faces] = files[kind]; const [one, ...heads] = await Promise.all([figure(`people/${name}`), ...faces.map((face) => figure(`heads/${face}`))]); if (one && heads.every(Boolean)) folk[kind] = { body: one, heads: heads as Figure[], manes: heads.map((own) => (HATTED.includes(kind) ? heads[0] : own)) as Figure[], tint: kind === 'elder' ? 0xb4aea4 : INK }; }));
   for (const kind of also) if (!folk[kind] && STAND_IN[kind]) folk[kind] = folk[STAND_IN[kind]!]; // 衣服没下载成的，先穿平常的
@@ -82,7 +110,7 @@ export async function loadCast(dress: Dress, id: HeroId, also: Folk[]): Promise<
 
 /** 清朝：主角穿长衫、旗袍，行人交给 walk-people-qing.ts。folk 里只是占个位，表示这种人齐了。 */
 async function qingCast(id: HeroId, also: Folk[]): Promise<Cast | null> {
-  const hero = heroOf(id); const kinds = [...new Set<Folk>(['man', 'woman', 'porter', 'guard', ...also])]; const [body, head, strands, qing] = await Promise.all([figure(hero.female ? 'qing/qi' : 'qing/pao'), figure(`heads/${hero.id}`), loadHair(), loadQing(kinds, ['player', 'banner'])]); if (!body || !head || !strands || !qing) return null;
+  const hero = heroOf(id); const kinds = [...new Set<Folk>(['man', 'woman', 'porter', 'guard', ...also])]; const [body, head, strands, qing] = await Promise.all([heroBody(hero, 'qing'), figure(`heads/${hero.id}`), loadHair(), loadQing(kinds, ['player', 'banner'])]); if (!body || !head || !strands || !qing) return null;
   return { dress: 'qing', hero, body, head, hair: strands, qing, folk: Object.fromEntries(kinds.map((kind) => [kind, { body, heads: [head], manes: [head], tint: INK }])) };
 }
 
@@ -118,7 +146,30 @@ function skinOf(figureOf: Figure, name: string, extra: Extra = {}, dye = 0xfffff
 const INK = 0x65594f; const WET: [string, string] = ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .14, texture2D(normalMap, vNormalMapUv).b);'];
 type Extra = { head?: string; vertex?: Array<[string, string]>; tone?: boolean };
 const toned = (extra: Extra): Array<[string, string]> => (extra.tone ? [['#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.rgb *= mix(1.0, vTone, .6);']] : []); const pixel = (extra: Extra) => (extra.tone ? 'varying float vTone;' : '');
-export const faceOf = (head: Figure, name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.relief, roughness: .52, vertexColors: true }), `face-${name}`, { head: extra.head, vertex: extra.vertex, pixel: `#define FOLK_FACE\n${pixel(extra)}`, paint: [WET, ['#include <normal_fragment_maps>', RELIEF], ...toned(extra)] });
+// 两眼一起短暂移开视线再回正。只动眼球那一格的颜色坐标，每毫米对应 .09/26。
+// 用城里的时钟，静止模式和选人头像都保留默认视线。
+const GAZE: [string, string] = ['#include <uv_vertex>', `#include <uv_vertex>
+  if (min(uv.x, uv.y) > .905) {
+    float t = mod(uTime, 12.5);
+    float glance = smoothstep(2.1,2.22,t) - smoothstep(2.88,3.04,t);
+    float nearLook = smoothstep(5.7,5.82,t) - smoothstep(6.12,6.26,t);
+    float backLook = smoothstep(9.35,9.51,t) - smoothstep(10.46,10.61,t);
+    vec2 shift = vec2(.86,-.20)*glance + vec2(.18,-.46)*nearLook + vec2(-.66,.14)*backLook;
+    vMapUv = clamp(vMapUv - shift*(.09/26.), vec2(.906), vec2(.994));
+  }`];
+// 主角皮肤的背光面加暖色反光，减轻强日照下鼻翼和下颌的硬阴影。
+const PORCELAIN: [string, string] = ['#include <opaque_fragment>', `{
+  float skin = 1.0 - smoothstep(.896, .905, min(vMapUv.x, vMapUv.y));
+  vec3 wn = inverseTransformDirection(normal, viewMatrix);
+  vec3 fill = skyLight(vec3(0., .32, 0.)) * diffuseColor.rgb;
+  float soft = 1.0 - smoothstep(-.38, .68, dot(wn, uSun));
+  float edge = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+  outgoingLight += skin * fill * (vec3(.31,.205,.17) * soft + vec3(.30,.25,.23) * edge + .06);
+  float bounce = smoothstep(1.3, 5.8, uSunTint.r) * soft * (1.0 - smoothstep(-.72, .42, wn.y));
+  outgoingLight += skin * bounce * diffuseColor.rgb * uSunTint * .072;
+}
+#include <opaque_fragment>`];
+export const faceOf = (head: Figure, name: string, extra: Extra = {}) => coat(new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.relief, roughness: .52, vertexColors: true }), `face-${name}`, { head: extra.head, vertex: extra.vertex, pixel: `#define FOLK_FACE\n${pixel(extra)}`, paint: [WET, ['#include <normal_fragment_maps>', RELIEF], ...toned(extra), ...(name.startsWith('portrait') ? [PORCELAIN] : [])] });
 /** 头发：一片片贴着发丝的薄片，空的地方不画。睫毛在贴图右上角，远了糊成一条黑线，像眯着眼，就不画。 */
 /** 贴图一缩小，一根根头发就糊成半透明的一整片，发片露出方头方脑的边。所以每片按横向分成十来绺，根上错开、梢上长短不一地收尖，中间是实的；远得分不清绺了就按占几成来算。
  *  密的、散的、稀稀几根的三格都这么画，越散分得越开。底发那一层走到发际线边上也从梢上收（见 hem）。 */
@@ -131,7 +182,22 @@ const SOLID: [string, string] = ['#include <color_fragment>', 'diffuseColor.rgb 
 const FACE_US: [string, string] = ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;'];
 // 大屏画面有抗锯齿，发梢按透明程度占几个采样点，边上是软的；画布的透明度不能动，不然发梢会透出网页底色。小屏没有抗锯齿，还是一刀切
 const FEATHER = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const; const SOFTEN: [string, string] = [LASH[0], `${LASH[1]}\ndiffuseColor.a = smoothstep(.12, .62, diffuseColor.a); if (diffuseColor.a < .03) discard;`];
-export const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => { const soft = !matchMedia('(max-width: 760px), (max-height: 480px)').matches; return coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: .46, vertexColors: true, side: THREE.DoubleSide, ...(soft ? FEATHER : { alphaTest: .34 }) }), `mane-${name}${soft ? '-soft' : ''}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [soft ? SOFTEN : LASH, SOLID, FACE_US, RIM(.32)] }); };
+// 用发片横向纹理的导数求发丝方向，亮带随头转动，睫毛保持深色。
+const SILK: [string, string] = ['#include <opaque_fragment>', `{
+  vec3 along = dFdx(vViewPosition) * dFdy(vMapUv.x) - dFdy(vViewPosition) * dFdx(vMapUv.x);
+  along *= inversesqrt(max(1.e-18, dot(along, along)));
+  vec3 eye = normalize(vViewPosition);
+  vec3 sun = mat3(viewMatrix) * uSun;
+  vec3 halfway = normalize(eye + sun);
+  float band = dot(along, halfway);
+  float shine = exp(-band * band * 15.0) * smoothstep(-.25, .75, dot(normal, sun));
+  float fiber = smoothstep(.08, .65, texture2D(map, vMapUv).r);
+  if (vMapUv.x < .748) {
+    outgoingLight += skyLight(vec3(0., .3, 0.)) * vec3(.066,.056,.067) * (.26 + fiber) * shine * vColor.r;
+  }
+}
+#include <opaque_fragment>`];
+export const maneOf = (map: THREE.Texture, name: string, tint = INK, extra: Extra = {}) => { const soft = !matchMedia('(max-width: 760px), (max-height: 480px)').matches; return coat(new THREE.MeshStandardMaterial({ map, color: tint, roughness: name.startsWith('portrait') ? .64 : .46, vertexColors: true, side: THREE.DoubleSide, ...(soft ? FEATHER : { alphaTest: .34 }) }), `mane-${name}${soft ? '-soft' : ''}`, { head: extra.head, vertex: extra.vertex, pixel: pixel(extra), paint: [soft ? SOFTEN : LASH, SOLID, FACE_US, ...(name.startsWith('portrait') ? [SILK] : []), RIM(.32)] }); };
 /** 贴着头皮的那层底发是按网格剪出来的，边上一格一格像锯齿。认出这一层（贴图坐标都在密的那格当中一小块），把靠边的点挪到发梢那一段，让它自己收尖，和底下画的头发接上。
  *  bare：戴帽子的人不要刘海和鬓角那几缕，帽檐底下只留贴头的头发。 */
 export function hem(mane: THREE.BufferGeometry, bare = false): THREE.BufferGeometry {
@@ -145,7 +211,7 @@ export function hem(mane: THREE.BufferGeometry, bare = false): THREE.BufferGeome
   const rim = [...new Set([...edges].filter(([, n]) => n === 1).flatMap(([key]) => key.split(',').map(Number)))]; const to = new Float32Array(at.count * 2); const [p, q] = [new THREE.Vector3(), new THREE.Vector3()];
   for (let i = 0; i < at.count; i += 1) { let v = uv.getY(i); if (rim.length && cap(i)) { p.fromBufferAttribute(at, i); let near = 9; for (const k of rim) near = Math.min(near, p.distanceToSquared(q.fromBufferAttribute(at, k))); v = Math.max(Math.min(v, .7), 1.02 - Math.min(1, Math.sqrt(near) / .022) * .36); } to[i * 2] = uv.getX(i); to[i * 2 + 1] = v; }
   const one = new THREE.BufferGeometry(); Object.entries(mane.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setAttribute('uv', new THREE.BufferAttribute(to, 2));
-  if (bare) { const keep: number[] = []; for (let i = 0; i < index.count; i += 3) { const three = [0, 1, 2].map((k) => index.getX(i + k)); if (three.every((k) => uv.getX(k) > .251 && uv.getX(k) < .749)) continue; keep.push(...three); } one.setIndex(keep); } else one.setIndex(index);
+  if (bare) { const keep: number[] = []; for (let i = 0; i < index.count; i += 3) { const three = [0, 1, 2].map((k) => index.getX(i + k)); if (three.every((k) => uv.getX(k) > .251 && uv.getX(k) < .749) && !three.every(k => at.getY(k)<1.55 && at.getZ(k)>.037)) continue; keep.push(...three); } one.setIndex(keep); } else one.setIndex(index);
   return one;
 }
 /** 披着披帛的人，背后的长发收短一点，发梢留在披帛里头，不从下沿漏出来。 */
@@ -179,7 +245,7 @@ export function inside(mane: THREE.BufferGeometry, base: number, slope: number):
   const one = new THREE.BufferGeometry(); Object.entries(mane.attributes).forEach(([name, value]) => one.setAttribute(name, value)); one.setIndex(keep); return one;
 }
 /** 脖子根比有的领子还粗，皮肉会从后领上、领口边戳出来。照这件衣服的领子量一圈，把脖子收进里头；领子以上的不动。 */
-export function tuck(face: THREE.BufferGeometry, body: THREE.BufferGeometry): THREE.BufferGeometry {
+export function tuck(face: THREE.BufferGeometry, body: THREE.BufferGeometry, fitted = false): THREE.BufferGeometry {
   const [low, step, n, m, mid] = [1.36, .008, 36, 20, -.02]; const tight = new Float32Array(n * m).fill(9); const [cloth, index] = [body.getAttribute('position'), body.index!]; const [a, b, c, p] = [0, 1, 2, 3].map(() => new THREE.Vector3());
   const spot = (x: number, y: number, z: number) => { const j = Math.floor((y - low) / step); return j < 0 || j >= m ? -1 : j * n + (Math.floor((Math.atan2(x, z - mid) / (Math.PI * 2) + 1) * n) % n); };
   for (let i = 0; i < index.count; i += 3) {
@@ -189,7 +255,10 @@ export function tuck(face: THREE.BufferGeometry, body: THREE.BufferGeometry): TH
   const from = face.getAttribute('position'); const to = new Float32Array(from.count * 3);
   for (let i = 0; i < from.count; i += 1) {
     const [x, y, z] = [from.getX(i), from.getY(i), from.getZ(i)]; let room = 9; if (y < low + step * m) { const turn = Math.floor((Math.atan2(x, z - mid) / (Math.PI * 2) + 1) * n) % n; const row = Math.max(0, Math.floor((y - low) / step)); for (let j = Math.max(0, row - 1); j <= Math.min(m - 1, row + 1); j += 1) for (const d of [-1, 0, 1]) room = Math.min(room, tight[j * n + ((turn + d + n) % n)]); }
-    const r = Math.hypot(x, z - mid); const k = room < 9 && r > room - .004 ? Math.max(.62, (room - .004) / r) : 1; to.set([x * k, y, mid + (z - mid) * k], i * 3);
+    const r = Math.hypot(x, z - mid); let k = room < 9 && r > room - .004 ? Math.max(.62, (room - .004) / r) : 1;
+    // 新颈圈已经按领口收窄。中衣封顶的布片会把领口上方整圈误压细一截，只在领内收紧。
+    if (fitted) k = mix(k, 1, THREE.MathUtils.smoothstep(y, 1.432, 1.475));
+    to.set([x * k, y, mid + (z - mid) * k], i * 3);
   }
   // 后脑正中是贴图的接缝，两边的点各有各的法线，光头上看得出一道棱：同一个位置的归成一个
   const facing = face.getAttribute('normal'); const even = new Float32Array(from.count * 3); const sums = new Map<string, THREE.Vector3>(); const key = (i: number) => `${from.getX(i).toFixed(4)},${from.getY(i).toFixed(4)},${from.getZ(i).toFixed(4)}`;
@@ -209,22 +278,49 @@ export function drape(mane: THREE.BufferGeometry, body: THREE.BufferGeometry) {
 export function makeHero(cast: Cast, late = false) {
   const { hero, body: dressed, head } = cast; const { wide, slim } = shapeInfo(dressed); const spots = pivots(wide, slim); const group = new THREE.Group(); const body = new THREE.Group(); group.add(body);
   const bones = spots.map(() => new THREE.Bone()); bones.forEach((bone, i) => { const up = UP[i]; bone.position.copy(spots[i]); if (up >= 0) { bone.position.sub(spots[up]); bones[up].add(bone); } });
-  /** 手腕：平时跟着前臂，握橹时才单独转。 */ const palms = ([1, -1] as const).map((s, i) => palmOf(dressed.kit.parts.body, s, spots[4 + i * 2], wide)); const wrists = palms.map((palm, i) => { const bone = new THREE.Bone(); bone.position.copy(palm?.wrist ?? spots[4 + i * 2]).sub(spots[4 + i * 2]); bones[4 + i * 2].add(bone); bones.push(bone); return bone; }); body.add(bones[0]); body.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones);
-  const own: Array<{ dispose: () => void }> = [skeleton];
-  const [cloth, face, mane] = [skinOf(dressed, 'hero', {}, hero.dye, handTint(hero)), faceOf(head, 'hero'), maneOf(cast.hair, 'hero')]; own.push(cloth, face, mane);
+  /** 两位女生的专属衣装是顶点色的，已经裁好；仕女的裙子收一收腰身。穿衣、躲头发、握桨都认这一件。 */
+  const tailored = !!dressed.kit.extra.wardrobe; const outfit = !tailored && (hero.id === 'lady' || hero.id === 'swords') ? fitDress(dressed.kit.parts.body, hero.id) : dressed.kit.parts.body;
+  /** 手腕：平时跟着前臂，握橹时才单独转。 */ const palms = ([1, -1] as const).map((s, i) => palmOf(outfit, s, spots[4 + i * 2], wide)); const wrists = palms.map((palm, i) => { const bone = new THREE.Bone(); bone.position.copy(palm?.wrist ?? spots[4 + i * 2]).sub(spots[4 + i * 2]); bones[4 + i * 2].add(bone); bones.push(bone); return bone; }); body.add(bones[0]); body.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones);
+  const own: Array<{ dispose: () => void }> = [skeleton]; if (outfit !== dressed.kit.parts.body) own.push(outfit);
+  const hairColor = hero.id === 'girl' ? 0x916054 : hero.id === 'ranger' ? 0x514547 : 0x48404a;
+  const cloth = tailored
+    ? coat(new THREE.MeshStandardMaterial({ roughness: .76, vertexColors: true, side: THREE.DoubleSide }), 'wardrobe', { pixel: '#define FOLK_SELF', paint: [RIM(.20)] })
+    : skinOf(dressed, 'hero', {}, hero.dye, handTint(hero));
+  const lead = hero.id === 'girl' || hero.id === 'swords' ? hero.id : null;
+  // 名字参与材质缓存键，避免两种眼形复用同一顶点程序。
+  const portrait = lead ? `portrait-${lead}` : 'portrait';
+  const face = faceOf(head, portrait, { vertex: lead ? [glance(lead), blink(lead, false)] : [GAZE] });
+  const mane = maneOf(cast.hair, portrait, hairColor, lead ? { vertex: [blink(lead, true)] } : {});
+  own.push(cloth, face, mane);
   /** 画影子图用的替身，不进画面。 */ const casters = new THREE.Group(); const night = ghost(); own.push(night);
   const wear = (geometry: THREE.BufferGeometry, material: THREE.Material) => { const one = new THREE.BufferGeometry(); one.index = geometry.index; for (const [from, to] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['color', 'color'], ['bone', 'skinIndex'], ['load', 'skinWeight'], ['sway', 'sway']]) if (geometry.getAttribute(from)) one.setAttribute(to, from === 'load' ? whole(geometry) : geometry.getAttribute(from)); const mesh = new THREE.SkinnedMesh(one, material); mesh.bind(skeleton, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = material !== face && material !== shorn?.skin; mesh.receiveShadow = true; /* 脸给自己投影，脖子上会出一道道横纹 */ body.add(mesh); own.push(one); const thin = material === face || material === shorn?.skin ? slimmer(one) : one; if (thin !== one) own.push(thin); const dark = new THREE.SkinnedMesh(thin, night); dark.bind(skeleton, new THREE.Matrix4()); dark.frustumCulled = false; casters.add(dark); return one; };
   /** 身上那件：手上的点归手腕管；另备一份握住杆的手。 */
   const dress = (one: THREE.BufferGeometry) => {
-    const bone = (dressed.kit.parts.body.getAttribute('bone') as THREE.BufferAttribute).clone(); palms.forEach((palm, i) => palm?.list.forEach((at) => bone.setX(at, 11 + i))); one.setAttribute('skinIndex', bone); const open = { position: one.getAttribute('position'), normal: one.getAttribute('normal') }; let shut: ReturnType<typeof clench> | null = null;
-    return (on: boolean) => { if (on && !shut) { shut = clench(dressed.kit.parts.body, palms.filter((palm) => palm !== null)); if (wide) for (const [i, palm] of palms.entries()) if (palm) tieBack(dressed.kit.parts.body, shut, i ? -1 : 1, [spots[3 + i * 2], spots[4 + i * 2], palm.wrist], palm.list); } const now = on ? shut! : open; if (one.getAttribute('position') === now.position) return; one.setAttribute('position', now.position); one.setAttribute('normal', now.normal); };
+    const bone = (outfit.getAttribute('bone') as THREE.BufferAttribute).clone(); palms.forEach((palm, i) => palm?.list.forEach((at) => bone.setX(at, 11 + i))); one.setAttribute('skinIndex', bone); const open = { position: one.getAttribute('position'), normal: one.getAttribute('normal') }; let shut: ReturnType<typeof clench> | null = null;
+    return (on: boolean) => { if (on && !shut) { shut = clench(outfit, palms.filter((palm) => palm !== null)); if (wide) for (const [i, palm] of palms.entries()) if (palm) tieBack(outfit, shut, i ? -1 : 1, [spots[3 + i * 2], spots[4 + i * 2], palm.wrist], palm.list); } const now = on ? shut! : open; if (one.getAttribute('position') === now.position) return; one.setAttribute('position', now.position); one.setAttribute('normal', now.normal); };
   };
-  const shorn = cast.qing && !hero.female ? shaven(cast.qing, hero.id, head, dressed.kit.parts.body, cast.hair, late) : null;
+  const shorn = cast.qing && !hero.female ? shaven(cast.qing, hero.id, head, outfit, cast.hair, late) : null;
   let grasp: (on: boolean) => void;
   if (shorn) {
-    own.push(shorn.cloth, shorn.skin, shorn.strand); grasp = dress(wear(dressed.kit.parts.body, cloth)); wear(shorn.gear, shorn.cloth); wear(under(unshade(tuck(head.kit.parts.face, dressed.kit.parts.body)), shorn.hat), shorn.skin); if (shorn.lash) wear(shorn.lash, shorn.strand);
-  } else { grasp = dress(wear(dressed.kit.parts.body, cloth)); if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) { const gear = gearOf('hero'); own.push(gear); wear(head.kit.parts.gear, gear); } wear(tuck(head.kit.parts.face, dressed.kit.parts.body), face); wear(hem(head.kit.parts.mane), mane).setAttribute('position', drape(head.kit.parts.mane, dressed.kit.parts.body)); }
+    own.push(shorn.cloth, shorn.skin, shorn.strand); grasp = dress(wear(outfit, cloth)); wear(shorn.gear, shorn.cloth); wear(under(unshade(tuck(head.kit.parts.face, outfit, true)), shorn.hat), shorn.skin); if (shorn.lash) wear(shorn.lash, shorn.strand);
+  } else {
+    grasp = dress(wear(outfit, cloth));
+    if (hero.hat && dressed.kit.parts.hat) wear(dressed.kit.parts.hat, cloth); else if (head.kit.parts.gear) { const gear = gearOf('hero'); own.push(gear); wear(head.kit.parts.gear, gear); }
+    // 专属衣领按头模的颈围缝制，领内衬片不参与挤压脖子。
+    wear(tailored ? head.kit.parts.face : tuck(head.kit.parts.face, outfit, true), face); wear(hem(head.kit.parts.mane), mane).setAttribute('position', drape(head.kit.parts.mane, outfit));
+  }
   const [neck, arms, fores, thighs, shins] = [bones[2], [bones[3], bones[5]], [bones[4], bones[6]], [bones[7], bones[9]], [bones[8], bones[10]]]; const loose = wide ? .45 : .95; /** 清朝的长衫、旗袍窄，步子、抬脚都小些，不然小腿从后下摆戳出来。 */ const [stride, kick] = cast.qing ? [.66, .16] : [1, 1];
+  // 在绑定后调整颈骨，让头、发饰和投影跟着走。颈根与长发保留原来的胸骨权重。
+  const neckPose = dressed.kit.extra.neckPose as { drop: number; scale: number } | undefined;
+  if (neckPose) {
+    neck.position.y -= neckPose.drop;
+    neck.scale.setScalar(neckPose.scale);
+  } else if (dressed.name === 'people/man-tang') {
+    // 唐代男子圆领比其他男装前领低约 46 毫米，其余高领不需要再降低。
+    neck.position.y -= .031;
+  } else if (hero.id === 'lady' && dressed.name === 'people/woman-tang') {
+    neck.position.y -= .010;
+  }
   /** 摇橹：先摆好身子，再把两手放到橹把上。胳膊挂在胸上，手的位置要换到胸的坐标里算。 */
   const [elbow, still] = [new THREE.Vector3(), new THREE.Quaternion()];
   const scull = (row: Rowing) => {
@@ -246,7 +342,9 @@ export function makeHero(cast: Cast, late = false) {
       if (wide) fores.forEach((fore, i) => { fore.rotation.y = (i ? 1 : -1) * FOLD * (1 - go); }); // 宽袖站着时两手拢在身前
       bones[1].rotation.y = Math.sin(beat) * .07 * go; bones[0].rotation.y = -Math.sin(beat) * .05 * go; neck.rotation.y = -Math.sin(beat) * .05 * go; body.position.y = (Math.abs(Math.cos(beat)) - .5) * .034 * go; body.rotation.x = .03 * go + .07 * run;
     }
-    if (row) { scull(row); return; } grasp(false); if (!wet) return;
+    if (row) { scull(row); return; } grasp(false);
+    if (dressed.kit.extra.wardrobe === 'lolita' && !air && !wet) { arms[0].rotation.z = .105; arms[1].rotation.z = -.105; } // 裙撑宽过手腕，摆臂时留出裙摆的宽度
+    if (!wet) return;
     // 不动时直着身子踩水，只露肩膀和头；往前游时放平身子，两臂往前伸、往两边划。
     const { k, go, beat, low } = wet; const lean = mix(.1, 1.3, go); const pull = (1 - Math.cos(beat)) / 2; body.rotation.x = mix(body.rotation.x, lean, k); body.position.y = mix(body.position.y, mix(-1.2, -.25, go) + Math.sin(beat) * mix(.025, .04, go) - low, k); body.position.z = -.8 * go * k; neck.rotation.x = -lean * .62 * k;
     arms.forEach((arm, i) => { const s = i ? -1 : 1; arm.rotation.x = mix(arm.rotation.x, mix(-.55, 0, go), k); arm.rotation.z = mix(0, s * mix(1.05 + Math.sin(beat) * .3, mix(2.6, 1, pull), go), k); fores[i].rotation.x = mix(fores[i].rotation.x, 0, k); });

@@ -32,7 +32,7 @@ if MINE.exists():
 Q.stamp = stamp = lambda key, fn: once(('qichun', key), fn)
 # 匾上的字（照旧写繁体），两批共用；一行四条，次序不能动，最多四十条
 Q.NAMES[:] = ['雲輝玉宇', '星拱瑤樞', '排雲門', '排雲殿', '德暉殿', '雲外天香', '氣象昭回', '式揚風教', '眾香界', '祇樹林', '智慧海', '吉祥雲', '頤和園', '仁壽門', '仁壽殿', '壽協仁符', '玉瀾堂', '宜芸館', '樂壽堂', '水木自親', '頤樂殿', '慶演昌辰', '承平豫泰', '驩臚榮曜',
-              '聽鸝館', '景福閣', '邀月門', '留佳', '寄瀾', '秋水', '清遙', '涵虛', '罨秀', '寶雲閣', '轉輪藏', '德和園', '千峰彩翠']
+              '聽鸝館', '景福閣', '邀月門', '留佳', '寄瀾', '秋水', '清遙', '涵虛', '罨秀', '寶雲閣', '轉輪藏', '德和園', '千峰彩翠', '涵虛堂', '文昌閣', '清晏舫']
 YEL, GRN = 0xc58a26, 0x2f6b58  # 黄瓦、蓝绿剪边
 YY = dict(tile='q-glaze', color=YEL, trim='q-glaze', tcolor=YEL)
 YG = dict(tile='q-glaze', color=YEL, trim='q-glaze', tcolor=GRN)
@@ -191,7 +191,10 @@ def slab_wall(S, x0, y0, x1, y1, z, high=.95, thick=.30):
         x0, y0, x1, y1 = x1, y1, x0, y0
     zi = z - thick
     S.put('lime', Part().face([(x1, y1, zi), (x0, y0, zi), (x0, y0 + high, zi), (x1, y1 + high, zi)], [(0, 0)] * 4), color=0xb9b4a6)
-    S.put('lime', Part().beam((x0, y0 + high + .05, z - thick / 2), (x1, y1 + high + .05, z - thick / 2), thick + .12, .13), color=TOPSTONE)
+    # 压顶石分成几段：两头的角点埋在墙里，烘出来是黑的，只有两头有角点的话整条都跟着黑，远看像一道黑缝
+    long = math.hypot(x1 - x0, y1 - y0); k = min(.3, .5 / long); at = lambda t: (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + high + .05, z + .02 - (thick + .08) / 2)  # 朝外只挑出两厘米：挑多了，从底下往上看是一道黑
+    for q, r in (((0, 1),) if S.far or long < 1.2 else ((0, k), (k, .5), (.5, 1 - k), (1 - k, 1))):
+        S.put('lime', Part().beam(at(q), at(r), thick + .08, .13), color=TOPSTONE)
 
 
 _steps_of = stairs
@@ -217,13 +220,13 @@ def steps(S, x, z, wide, high, run, low=0., turn=0., **k):  # noqa: F811
 
 def diamond(S, z0, half, run, H, wide, land, seed=1, tones=STONES):
     """「◇」形的两道石阶，贴着 z=z0 的墙：外面一臂从正中往两边升到一半，转角平台，里面一臂再折回正中。每臂平着走 run 米。"""
-    h, xe, p = H / 2, half + run, .95
+    h, xe, p = H / 2, half + run, .95  # 踏步比栏板朝里的一面还多伸进去四厘米：差一点就露一道黑缝
     n = round(h / .162)
     for s in (1, -1):
         t = s * math.pi / 2
-        stairs(S, s * half, z0 + wide / 2 - .17, wide - .34, h, run, h, t, cheeks=False, n=n)  # 里面一臂
+        stairs(S, s * half, z0 + wide / 2 - .13, wide - .26, h, run, h, t, cheeks=False, n=n)  # 里面一臂
         S.block(s * (half + run / 2), z0 + wide / 2, run, wide, h)
-        stairs(S, s * xe, z0 + wide * 1.5 - .17, wide - .34, h, run, 0., -t, cheeks=False, n=n)  # 外面一臂
+        stairs(S, s * xe, z0 + wide * 1.5 - .13, wide - .26, h, run, 0., -t, cheeks=False, n=n)  # 外面一臂
         S.box('lime', land, .12, wide * 2, (s * (xe + land / 2), h - .12, z0 + wide), color=0xc9c4b6, skip='b')
         S.block(s * (xe + land / 2), z0 + wide, land, wide * 2, h)
         side = [(half, 0), (xe + land, 0), (xe + land, h + p), (xe, h + p), (half, p)]

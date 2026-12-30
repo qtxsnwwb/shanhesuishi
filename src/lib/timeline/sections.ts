@@ -3,6 +3,9 @@ import { THEMES } from './themes';
 
 export type Section = { name: string; note: string; href: string };
 
+/** 项目在 GitHub 上的地址。 */
+export const REPO_URL = 'https://github.com/qtxsnwwb/shanhesuishi';
+
 export const SECTIONS: Section[] = [
   { name: '都城布局', note: '七座都城，走进去逛街', href: '/c/' },
   { name: '军事', note: '战役沙盘、名将、兵制', href: '/military/' },

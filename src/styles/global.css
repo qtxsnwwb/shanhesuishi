@@ -150,6 +150,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); 
 .catalog-panel a:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: -2px; }
 .catalog-panel-all { display: block; padding: .65rem .75rem .35rem; color: var(--cinnabar); font-family: var(--font-kai); font-size: .95rem; letter-spacing: .08em; text-align: center; text-decoration: none; }
 .catalog-panel-all:hover { text-decoration: underline; text-underline-offset: .25em; }
+/* 项目地址：跳到站外，和站内按钮隔一道线；窗口不够宽时顶栏里不放，只留目录面板最下面那一行 */
+.repo-bar { display: none; }
+@media (min-width: 1000px) {
+  .repo-bar { display: flex; align-items: center; gap: .4em; height: 2.3rem; margin-left: .35rem; padding: 0 .4rem 0 .8rem; border-left: 1px solid var(--line-soft); color: var(--ink-soft); font-size: 1rem; text-decoration: none; }
+  .repo-bar:hover { color: var(--cinnabar-deep); }
+  .repo-bar:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 1px; }
+}
+.repo-bar svg { flex: none; width: 1.05rem; height: 1.05rem; }
+.repo-row { display: flex; align-items: center; gap: .7rem; margin-top: .4rem; padding: .6rem .75rem; border-top: 1px solid var(--line-soft); background: rgba(168, 143, 102, .14); color: var(--ink); text-decoration: none; }
+.repo-row svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.repo-row span { display: grid; gap: .1rem; }
+.repo-row strong { font-size: 1.05rem; font-weight: 600; letter-spacing: .06em; }
+.repo-row i { margin-left: auto; font-style: normal; }
+.repo-row:hover { background: rgba(168, 50, 42, .07); }
+.repo-row:hover strong { color: var(--cinnabar); }
 
 .site-header .walk-panel p { position: static; margin: 0; padding: .3rem .4rem .6rem; background: none; color: var(--ink-soft); font-size: .95rem; letter-spacing: .02em; white-space: normal; }
 /* 七座城排成 3＋4；手机上头一座占满一排，其余两个一排 */

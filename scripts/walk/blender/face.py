@@ -178,6 +178,10 @@ def paint(key, look, v, g):
     front = st(-nor[..., 1], -.05, .25) * st(-Y, -45, -20)
     face = hit & (Y < 25) & (Z < 40) & (Z > -90)
     rgb, lin = skin(look, atlas, pos, nor, {'face': face & (ax < 55)})
+    if look.get('portrait'):
+        from court_material import bake_portrait
+        wet = bake_portrait(look, rgb, pos, hit, up, low)
+        return finish(key, look, v, g, w, eye, up, low, hit, Z, faces, T, rgb, lin, wet)
     red = lin[..., 0] / np.maximum(lin[..., 1], 1e-3)
     mouth = q[sorted({i for fs, _ in lips() for i in fs})]
     zc = float((np.percentile(mouth[:, 2], 20) + np.percentile(mouth[:, 2], 80)) / 2)
@@ -286,17 +290,27 @@ def paint(key, look, v, g):
     alb = np.clip(rgb, 0, 1)
     wet = np.zeros((SIZE, SIZE))
     wet[:] = lip * (.6 if f else .2) * (1 - inside)
+    return finish(key, look, v, g, w, eye, up, low, hit, Z, faces, T, alb, lin, wet)
+
+
+def finish(key, look, v, g, w, eye, up, low, hit, Z, faces, T, alb, lin, wet):
     a, b, e0, e1 = (int(round(k * SIZE)) for k in EYE)
     n_ = b - a
     gy, gx = np.mgrid[0:n_, 0:n_]
     ex, ez = (gx + .5) / n_ * 26 - 13, 13 - (gy + .5) / n_ * 26
     alb[SIZE - e1:SIZE - e1 + n_, a:b] = iris(ex, ez, look)
-    wet[SIZE - e1:SIZE - e1 + n_, a:b] = 1
+    wet[SIZE - e1:SIZE - e1 + n_, a:b] = .67 if look.get('portrait') else 1
     hit[SIZE - e1 - 6:SIZE - e1 + n_ + 6, a - 6:b + 6] = True
     tone = hexed(look['skin']) ** 2.2
     edge = blur(hit.astype('f4'), 26)  # 脸皮这片的边上收成底色，和脖子接得上
     k = st(edge, .93, .62)[..., None] * hit[..., None]
+    if look.get('portrait'):
+        # UV 在眼裂和口缝也会断开，那里必须保留眼线和唇色。
+        k *= (1 - st(Z,-86,-80)*st(Z,12,5))[...,None]
     dim = np.array([.80, .70, .68]) if look.get('style') else np.ones(3)  # 脖子在下巴的影子里，比脸深一点
+    if look.get('portrait'):
+        # 颌下的两块 UV 用相同的底色和高度渐变，阴影由真实曲面和顶点遮蔽承担。
+        dim = np.array([.94, .91, .89])
     alb = alb * (1 - k) + tone * (1 - (1 - dim) * st(-Z, 62, 92)[..., None]) * k
     n0, n1, n2, n3 = (int(round(k * SIZE)) for k in NECK)
     down = np.linspace(0, 1, n3 - n2)[:, None, None]  # 上头挨着下巴，暗一点
@@ -314,11 +328,11 @@ def paint(key, look, v, g):
     Image.fromarray(np.round(nm * 255).astype('u1')).save(WORK / f'face-{key}_n.png')
     shop = Path(__file__).resolve().parents[3] / 'public' / 'walk' / 'heads'
     shop.mkdir(parents=True, exist_ok=True)
-    for kind, a_, q in (('c', out, 86), ('n', np.round(nm * 255).astype('u1'), 82)):
+    for kind, a_, q in (('c', out, 95 if look.get('portrait') else 86), ('n', np.round(nm * 255).astype('u1'), 82)):
         px = look.get('px', 1024) // (1 if kind == 'c' else 2)
         Image.fromarray(a_).resize((px, px), Image.LANCZOS).save(shop / f'{key}_{kind}.webp', quality=q, method=6)
     # ---- 形状 ----
-    neck = neck_faces(w, eye)
+    neck = neck_faces(w, eye, look.get('portrait', False))
     used = sorted({i for fc, _ in faces for i in fc} | {i for fc in neck for i in fc})
     back = {i: k for k, i in enumerate(used)}
     uv = remap(np.array([T[i] for _, t in faces for i in t]))
@@ -338,7 +352,7 @@ def paint(key, look, v, g):
         near = lip_[(np.abs(lip_[:, 0] - x) < 2.5) & (np.abs(lip_[:, 2] - seam_) < 6)]
         plug.append((x, (near[:, 1].min() if len(near) else 0) + 8.5, seam_))
     np.savez(WORK / f'face-{key}.npz', v=w[used] / 1000, eye=eye / 1000, faces=np.array([[back[i] for i in (fc if len(fc) == 4 else fc + fc[-1:])] for fc, _ in faces]), uv=uv, up=up, low=low, ball=ball, plug=np.array(plug) / 1000, index=np.array(used))
-    print(key, len(faces), '面', '高', round(w[:13380, 2].max()), '眼', eye.round(1), '嘴', round(zc, 1))
+    print(key, len(faces), '面', '高', round(w[:13380, 2].max()), '眼', eye.round(1), '嘴', round(seam_, 1))
 
 
 def lum_of(a):
@@ -370,7 +384,25 @@ def iris(x, z, look):
     k = st(r, R + .35, R - .25)[..., None]
     out = white * (1 - k) + np.clip(col, 0, 1) * k
     out = out * (1 - .42 * st(z, 3.0, 8.0))[..., None]  # 上眼皮压下来的影子
-    for (a, b, s, w) in ((-2.3, 2.5, 1.05 * big ** 2, 1.), (2.3, -2.6, .62 * big, .55)):
+    lights = ((-2.3, 2.5, 1.05 * big ** 2, 1.), (2.3, -2.6, .62 * big, .55))
+    if look.get('portrait'):
+        # 眼白外缘透出血色，眼睑在眼球曲面上留一小片软阴影。
+        edge = st(abs(x), 3.5, 12.5)
+        out *= 1 - (1-k) * ((.19 + edge*.25 + st(abs(z),1.6,5)*.16)[...,None]
+                               * np.array([.83,1.02,1.06]))
+        # 上眼皮的投影和虹膜下缘的暖色弧光
+        out *= (1 - .56 * st(z, -1.3, 4.1) - .32 * st(r, R, 13))[..., None]
+        # 虹膜下半圈留一线透光，偏上方映入柔光，暗瞳和眼睑阴影仍然分开。
+        arc = np.exp(-((r - R * .61)/1.26)**2) * st(-z + .27*x, -.6, 3.6)
+        out += (arc * (1+.27*rays))[..., None] * np.array([.092, .052, .023])
+        window = np.exp(-((x+1.9)/2.9)**2 - ((z-1.18)/1.25)**2) * k[...,0]
+        out += window[...,None] * np.array([.042,.049,.063])
+        lights = ((-1.95, 1.14, .81 * big, 1.), (-.59, 1.28, .32 * big, .7), (2.62, -2.16, .45 * big, .51))
+    if look.get('portrait') in ('swords','girl'):
+        # 窗光靠近瞳孔上缘，下半圈的透光保留虹膜自身颜色。
+        out *= (1-.24*st(r,3.65,2.35))[...,None]
+        lights = ((-2.1, 1.12, 1.0 * big, 1.),(-.63,1.16,.36,.72),(2.35,-2.02,.49,.78))
+    for a, b, s, w in lights:
         h = st(np.hypot(x - a, z - b), s + .3, s - .3)[..., None] * w
         out = out * (1 - h) + h * .97
     return out
@@ -450,21 +482,39 @@ def eyeball(v, g, lid=None):
     return np.array([*c, (q[:, 0].max() - q[:, 0].min()) / 2])
 
 
-def neck_faces(w, eye):
+def neck_faces(w, eye, portrait=False):
     """脖子：原来的贴图把它画在身子那片上，这里另摊到贴图的空角里。"""
     T = H.base()[1]
-    return [f for f, t in H.base()[2]['body'] if min(T[i][0] for i in t) <= BOX[0] and eye[2] - 172 < min(w[i][2] for i in f) and np.mean([w[i][2] for i in f]) < eye[2] - 60 and max(abs(w[i][0]) for i in f) < 85 and np.mean([w[i][1] for i in f]) > eye[1] + 5]
+    # 调整过下颏后，耳下第一圈颈部四边形会跨过旧的高度截线。
+    top, bottom, front = (43, 186, -3) if portrait else (60, 172, 5)
+    return [f for f, t in H.base()[2]['body']
+            if min(T[i][0] for i in t) <= BOX[0]
+            and eye[2] - bottom < min(w[i][2] for i in f)
+            and np.mean([w[i][2] for i in f]) < eye[2] - top
+            and max(abs(w[i][0]) for i in f) < 85
+            and np.mean([w[i][1] for i in f]) > eye[1] + front]
 
 
 def main(keys):
     looks = json.load(open(Path(__file__).with_name('faces.json'), encoding='utf8'))
     for key in keys or looks:
         look = looks[key]
+        if key in ('scholar', 'lady'):
+            from portrait_style import profile, expression
+            look = profile(key, look)
+        elif key in ('girl', 'swords', 'noble', 'ranger'):
+            from ensemble_faces import character, features
+            from portrait_style import expression
+            look = character(key, looks)
         s = H.person(look['female'], **look.get('person', {}))
         s.update(look['sliders'])
         v = H.stylize(H.refine(H.shape(s), **look.get('fix', {})), **look.get('style', {}))
         if look.get('style'):
             v = H.shut(v)
+        if look.get('portrait'):
+            v = expression(v, H, look['female'])
+            if look['portrait'] == key:
+                v = features(v, H, key)
         paint(key, look, v, H.ground(v))
 
 

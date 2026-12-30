@@ -31,7 +31,7 @@ describe('颐和园', () => {
   });
   it('名胜不重名，从码头都走得到，也不下水', async () => {
     const list = sightsOf(city, 0, world); const lost: string[] = []; const wet: string[] = []; const start = toWalk(walkStart(city, 0)); expect(new Set(list.map(({ name }) => name)).size).toBe(list.length);
-    for (const name of ['云辉玉宇牌楼', '排云门', '排云殿', '德晖殿', '佛香阁', '佛香阁前看昆明湖', '转轮藏', '宝云阁铜亭', '众香界', '智慧海', '东宫门', '仁寿殿', '玉澜堂', '宜芸馆', '乐寿堂', '德和园大戏楼', '颐乐殿', '邀月门', '留佳亭', '寄澜亭', '秋水亭', '清遥亭', '石丈亭', '景福阁', '画中游', '听鹂馆', '写秋轩']) expect(list.some((one) => one.name === name), name).toBe(true);
+    for (const name of ['云辉玉宇牌楼', '排云门', '排云殿', '德晖殿', '佛香阁', '佛香阁前看昆明湖', '转轮藏', '宝云阁铜亭', '众香界', '智慧海', '东宫门', '仁寿殿', '玉澜堂', '宜芸馆', '乐寿堂', '德和园大戏楼', '颐乐殿', '邀月门', '留佳亭', '寄澜亭', '秋水亭', '清遥亭', '石丈亭', '景福阁', '画中游', '听鹂馆', '写秋轩', '十七孔桥', '玉带桥', '涵虚堂', '龙王庙', '廓如亭', '铜牛', '文昌阁', '知春亭', '清晏舫', '荇桥', '绣漪桥', '景明楼旧址']) expect(list.some((one) => one.name === name), name).toBe(true);
     for (const sight of list) { await new Promise((done) => { setTimeout(done, 1); }); const way = findWay(world, start, sight).work(9e9); if (!way?.length) lost.push(sight.name); else if (way.some(([x, z]) => world.wet(x, z) && world.blocks.floor(x, z, 1) < .3)) wet.push(sight.name); }
     expect(lost).toEqual([]); expect(wet).toEqual([]);
   }, 900_000);
@@ -39,6 +39,12 @@ describe('颐和园', () => {
     const bad = YIHE_POSTS.flatMap(({ doing, at, walk = [], up }) => [at, ...walk].filter(([x, z]) => { const feet = up ?? world.height(x, z); const [px, pz] = world.blocks.push(x, z, .3, feet + .05); return Math.hypot(px - x, pz - z) > .01 || world.wet(x, z) || (up !== undefined && Math.abs(foot(x, z, feet + .2) - feet) > .15); }).map((spot) => [doing, spot]));
     expect(bad).toEqual([]); expect(world.blocks.free(YIHE_FIRST.x, YIHE_FIRST.z, .3)).toBe(true);
   });
+  it('湖上的桥：两头落在岸上，桥面走得过去，玉带桥两头往上翘', () => {
+    const lost = plan.bridges.flatMap(({ x, z, turn, length, name }) => [1, -1].map((s) => [x + Math.cos(turn) * (length / 2 + 1.2) * s, z - Math.sin(turn) * (length / 2 + 1.2) * s]).filter(([a, b]) => world.wet(a, b)).map((at) => `${name} ${at}`)); expect(lost).toEqual([]);
+    for (const { x, z, turn, length, beam } of plan.bridges) { let last = 0; for (let l = -length / 2 + .05; l < length / 2; l += .3) { const high = world.height(x + Math.cos(turn) * l, z - Math.sin(turn) * l); expect(Math.abs(high - last)).toBeLessThan(.38); expect(high).toBeGreaterThan(beam ? -.01 : 0); last = high; } }
+    const jade = plan.bridges.find(({ name }) => name === '玉带桥')!; const at = (l: number) => world.height(jade.x + Math.cos(jade.turn) * l, jade.z - Math.sin(jade.turn) * l); expect(at(0)).toBeCloseTo(8.3, 1); expect(at(17)).toBeLessThan(.7);
+  });
+  it('西堤六座桥从北到南排着，远处的影子已经拿掉', () => { const six = ['界湖桥', '豳风桥', '玉带桥', '镜桥', '练桥', '柳桥'].map((name) => plan.bridges.find((one) => one.name === name)!.z); expect([...six].sort((a, b) => a - b)).toEqual(six); expect(JSON.stringify(city.walk!.marks)).not.toMatch(/桥影|堂影|舫影|阁影/); });
   it('话都不长，句句有出处', () => { YIHE_WORDS.forEach(({ says }) => says.forEach(([text, source]) => { expect(text.length).toBeLessThan(60); expect(source.length).toBeGreaterThan(5); })); });
   it('没有山的园子照旧是平地', () => { const flat = buildYmy(realSize(CITIES.find((item) => item.name === '绮春园')!), 0); expect(flat.height(-218, 1420)).toBeLessThan(.5); }, 120_000);
 });
