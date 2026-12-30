@@ -117,7 +117,7 @@ const FLAT = ['earth', 'grass', 'rammed', 'brick', 'stone', 'plaster', 'tile', '
 type Name = (typeof FLAT)[number];
 export type Skins = Record<Name, { d: THREE.Texture; n: THREE.Texture }> & { /** 没有缝的整石。 */ slab: { d: THREE.Texture; n: THREE.Texture }; wave: THREE.Texture; leaf: THREE.Texture; needle: THREE.Texture; strand: THREE.Texture; hide: THREE.Texture; /** 扫描来的真材质；有它就不用上面那些程序画的。 */ scan?: Scan; /** 朱漆、彩画、琉璃、宫墙照旧用原来的（整座城）。 */ keep?: boolean };
 let loading: Promise<Skins | null> | null = null; let common: Promise<[wave: THREE.Texture, leaf: THREE.Texture, needle: THREE.Texture, strand: THREE.Texture, hide: THREE.Texture, slabD: THREE.Texture, slabN: THREE.Texture]> | null = null;
-/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了一分半（patience 更长的按它），才先不用，下载接着进行。
+/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了五分钟（老贴图一分半；patience 更长的按它），才先不用，下载接着进行，下好了再换（city-walk.ts 的 lateSkins）。
  *  按秒一下一下数，不看钟：电脑忙、主线程堵着的工夫不算在里头。 */
 export function loadSkins(small: boolean, tier: Tier | null = null, keep = false, patience = tier ? 25000 : 12000): Promise<Skins | null> {
   const loader = new THREE.TextureLoader(); const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
@@ -131,7 +131,7 @@ export function loadSkins(small: boolean, tier: Tier | null = null, keep = false
     const [wave, leaf, needle, strand, hide, sd, sn] = await shared();
     return { ...(Object.fromEntries(pairs) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), slab: { d: sd, n: sn }, wave, leaf, needle, strand, hide };
   })().catch(() => { loading = null; return null; }));
-  let tick = 0; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = window.setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(90_000, patience)) done(null); }, 1000); });
+  let tick = 0; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = window.setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
   return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), tired]).finally(() => window.clearInterval(tick));
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */
