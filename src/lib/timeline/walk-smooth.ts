@@ -115,6 +115,7 @@ function lump(group: THREE.Group) {
   group.children.forEach((one) => { if (!(one instanceof THREE.Mesh) || one instanceof THREE.InstancedMesh || Array.isArray(one.material) || one.children.length || one.name || one.renderOrder || !one.visible || !one.frustumCulled || one.userData.own) return; const paint = one.material as THREE.Material; const shape = one.geometry as THREE.BufferGeometry; if (paint.transparent || !shape.index || shape.groups.length) return;
     if (!shape.boundingSphere) shape.computeBoundingSphere(); one.updateMatrix(); spot.copy(shape.boundingSphere!.center).applyMatrix4(one.matrix); const kind = Object.entries(shape.attributes).map(([name, value]) => `${name}${value.itemSize}${(value as THREE.BufferAttribute).array.constructor.name}`).sort().join(); const key = `${paint.uuid}|${kind}|${one.castShadow}${one.receiveShadow}|${one.castShadow ? `${Math.floor(spot.x / HILLS)},${Math.floor(spot.z / HILLS)}` : ''}`; if (!heaps.has(key)) heaps.set(key, []); heaps.get(key)!.push(one); });
   heaps.forEach((list) => { if (list.length < 2) return; const shapes = list.map((one) => { const still = one.matrix.equals(SAME); return still ? one.geometry as THREE.BufferGeometry : (one.geometry as THREE.BufferGeometry).clone().applyMatrix4(one.matrix); }); const shape = chain(shapes); made.push(shape); const mesh = new THREE.Mesh(shape, list[0].material); mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow; list.forEach((one) => group.remove(one)); group.add(mesh); });
+  /* 铺满整个园子的大草地放到最后画：先画它，满屏的草色多半又被房子、路、水盖掉，主板自带的显卡上白费一毫秒多 */ group.children.forEach((one) => { if (one instanceof THREE.Mesh && !(one instanceof THREE.InstancedMesh) && !one.castShadow && !one.renderOrder && ((one.geometry as THREE.BufferGeometry).boundingSphere?.radius ?? 0) > 900 && (one.geometry as THREE.BufferGeometry).index?.count === 6 && !(one.material as THREE.Material).transparent) one.renderOrder = .5; });
   return { dispose: () => made.forEach((shape) => shape.dispose()) };
 }
 const SAME = new THREE.Matrix4();
@@ -122,14 +123,14 @@ const SAME = new THREE.Matrix4();
 /** 整个在雾外头的不画：三维库自己只认镜头框，几百米外早就叫雾盖严了的院子、土山照样一批批交代。
  *  雾在看得见的九成七处就全盖住了（walk-skin.ts），所以藏起来看不出来。 */
 function mist() {
-  type One = { item: THREE.Object3D; x: number; z: number; r: number }; const all: One[] = []; const hidden: THREE.Object3D[] = []; const ball = new THREE.Sphere();
+  type One = { item: THREE.Object3D; x: number; z: number; r: number; /** 最远一档是空的（太湖石）：过了这么远本来就什么也不画，整堆跳过，省得每帧翻几千个空壳。 */ out: number }; const all: One[] = []; const hidden: THREE.Object3D[] = []; const ball = new THREE.Sphere();
   /** 收进来：分远近的院子，单块的地、土山。 */
   const add = (items: THREE.Object3D[]) => items.forEach((item) => { if (!(item instanceof THREE.LOD) && !(item instanceof THREE.Mesh)) return; if (!item.frustumCulled) return; item.updateMatrixWorld(true); const whole = new THREE.Box3(); const own = new THREE.Box3();
     (item instanceof THREE.LOD ? item.levels.map(({ object }) => object) : [item]).forEach((level) => level.traverse((node) => { if (!(node instanceof THREE.Mesh)) return; if (node instanceof THREE.InstancedMesh) { if (!node.boundingSphere) node.computeBoundingSphere(); ball.copy(node.boundingSphere!); } else { const shape = node.geometry as THREE.BufferGeometry; if (!shape.boundingSphere) shape.computeBoundingSphere(); ball.copy(shape.boundingSphere!); } if (ball.radius < 0) return; whole.union(ball.applyMatrix4(node.matrixWorld).getBoundingBox(own)); }));
-    if (!whole.isEmpty()) all.push({ item, x: (whole.min.x + whole.max.x) / 2, z: (whole.min.z + whole.max.z) / 2, r: Math.hypot(whole.max.x - whole.min.x, whole.max.z - whole.min.z) / 2 }); });
+    if (!whole.isEmpty()) all.push({ item, x: (whole.min.x + whole.max.x) / 2, z: (whole.min.z + whole.max.z) / 2, r: Math.hypot(whole.max.x - whole.min.x, whole.max.z - whole.min.z) / 2, out: item instanceof THREE.LOD && !item.levels[item.levels.length - 1].object.children.length ? item.levels[item.levels.length - 1].distance + 2 : Infinity }); });
   return {
     add, /** 上回藏掉的先还原，和 flock 的 back 一个道理。 */ back: () => { hidden.forEach((item) => { item.visible = true; }); hidden.length = 0; },
-    choose: (x: number, z: number, far: number) => all.forEach(({ item, x: cx, z: cz, r }) => { if (item.visible && Math.hypot(cx - x, cz - z) - r > far) { item.visible = false; hidden.push(item); } }),
+    choose: (x: number, z: number, far: number) => all.forEach(({ item, x: cx, z: cz, r, out }) => { if (item.visible && (Math.hypot(cx - x, cz - z) - r > far || (out < 1e6 && Math.hypot(item.position.x - x, item.position.z - z) > out))) { item.visible = false; hidden.push(item); } }),
   };
 }
 
@@ -139,7 +140,7 @@ export function smooth(world: WalkWorld): WalkWorld {
   if (!group.children.some(({ name }) => name === '远处一片')) { const plain = new Map<THREE.Material, THREE.Material>(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh && !Array.isArray(node.material)) { const from = plainOf(node.material); if (from) plain.set(node.material, from); } }); own = gather(group, plain); }
   const lumps = lump(group); const fog = mist(); fog.add(group.children); const flocks = [flock(group)];
   /** 走近了才下载的几份（四十景的福海、北边、西北角）立好以后自成一组，到了再并一遍。 */ const known = new WeakSet(group.children); let many = group.children.length;
-  const late = () => { if (group.children.length === many) return; many = group.children.length; group.children.forEach((one) => { if (known.has(one)) return; known.add(one); if (!one.children.some((item) => item instanceof THREE.LOD && item.levels.length < 3)) return; fog.add(one.children); flocks.push(flock(one as THREE.Group)); }); };
+  const late = () => { if (group.children.length === many) return; many = group.children.length; group.children.forEach((one) => { if (known.has(one)) return; known.add(one); if (!one.children.some((item) => item instanceof THREE.LOD)) return; fog.add(one.children); flocks.push(flock(one as THREE.Group)); }); };
   /** 画倒影前会拿近些的距离再叫一遍：那时只收树木小件，院子和土山照正图的来，不然水里会少一截对岸。 */ let main = { x: NaN, z: NaN, far: 0 };
   return { ...world, cull: (x, z, far) => { if (x !== main.x || z !== main.z || far > main.far * .9) main = { x, z, far }; flocks.forEach((one) => one.back()); fog.back(); world.cull(x, z, far); late(); own?.choose(x, z); flocks.forEach((one) => one.choose(x, z, main.far)); fog.choose(x, z, main.far); }, dispose: () => { lumps.dispose(); flocks.forEach((one) => one.dispose()); own?.dispose(); world.dispose(); } };
 }
