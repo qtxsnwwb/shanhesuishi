@@ -4,13 +4,13 @@
 import plan from './walk-yihe-plan.json';
 import { isles, type Isles } from './walk-isles';
 import type { WalkWorld } from './walk-world';
-import { hideBehind } from './walk-yihe-hide';
+import { hideBehind, joinLoners } from './walk-yihe-hide';
 import { QINGYI_POSTS, QINGYI_WORDS } from './walk-yihe-old';
 import type { IsleGarden, Post } from './walk-ymy';
 
 export const YIHE = '颐和园';
 /** 街景里各处叫什么：没有街，也不叫城外。 */
-export const YIHE_CALLED: Record<string, string> = { 街上: '颐和园园路', 城外: '颐和园' };
+export const YIHE_CALLED: Record<string, string> = { 街上: '园路', 城外: '颐和园' };
 /** 头一眼：站在湖边码头上，朝北望着云辉玉宇牌楼、排云门，一直望到佛香阁。 */
 export const YIHE_FIRST = { x: 0, z: 181, y: 0, yaw: 180, pitch: 9, hour: 'day' } as const;
 /** 站在哪、干什么。园里没有老百姓；不照真人做，也不出现太后和皇帝。站在石台、殿前台子上的写 up（脚下多高），只站着不走动。 */
@@ -68,5 +68,5 @@ const gardenAt = (step: number) => { if (kept?.step !== step) kept = { step, gar
 const lakeside = (wet: (x: number, z: number) => boolean) => { let [was, now] = ['', 1]; return (x: number, z: number) => { const key = `${Math.round(x / 4)},${Math.round(z / 4)}`; if (key === was) return now; was = key; now = 1; if (z > 120 || (x < -330 && z > -60)) for (const [r, more] of [[0, 1.8], [14, 1.8], [30, 1.8], [55, .9]]) if (Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((a) => wet(x + Math.cos(a) * r, z + Math.sin(a) * r))) { now = 1 + more; break; } return now; }; };
 /** 桥头引道两边（底下是岸、不是水的那一截）各立一道看不见的短墙，紧贴在栏杆外头。人本来就上不去；可带路先看的大概图不认栏杆，以为从岸边能横着上桥，照着它找会把半座山都翻一遍也找不到。 */
 const flank = (world: WalkWorld) => { for (const { x, z, turn, length, wide, name } of world.bridges) { if (!name) continue; const [c, s] = [Math.cos(turn), -Math.sin(turn)]; for (const end of [1, -1]) for (const side of [1, -1]) { const at = (l: number): [number, number] => [x + c * l * end - s * side * (wide / 2 + .55), z + s * l * end + c * side * (wide / 2 + .55)]; const far = length / 2 - .6; let near = far; while (near > length / 4 && !world.water(...at(near - .5))) near -= .5; if (far - near < 1.8) continue; const [u, v] = at((far + near) / 2); world.blocks.add(u, v, far - near, .5, world.height(u, v) + 2, turn, -1); } } };
-const make: IsleGarden['make'] = () => ({ heapHigh: (x, z) => gardenAt(kept?.step ?? 1).heapHigh(x, z), build: (city, step, ...rest) => { const garden = gardenAt(step); const world = garden.build(city, step, ...rest); flank(world); const hide = hideBehind(world.group, garden.heapHigh, [-480, -340, 520, 110]); return { ...world, grow: (camera) => { const fresh = world.grow?.(camera) ?? false; hide.look(camera.position); return fresh; }, open: lakeside(world.wet), detour: 620 /* 从前山走去南湖岛，得先绕到最东边的堤上 */ }; } });
+const make: IsleGarden['make'] = () => ({ heapHigh: (x, z) => gardenAt(kept?.step ?? 1).heapHigh(x, z), build: (city, step, ...rest) => { const garden = gardenAt(step); const world = garden.build(city, step, ...rest); flank(world); const walls = joinLoners(world.group); let sight = 0; const hide = hideBehind(world.group, garden.heapHigh, [-480, -340, 520, 110]); return { ...world, grow: (camera) => { const fresh = world.grow?.(camera) ?? false; hide.look(camera.position, sight); return fresh; }, /* 画倒影前后会拿近的、远的各叫一遍，末了总是远的 */ cull: (x, z, far) => { sight = far; world.cull(x, z, far); walls.choose(x, z, far); }, dispose: () => { walls.dispose(); world.dispose(); }, open: lakeside(world.wet), detour: 620 /* 从前山走去南湖岛，得先绕到最东边的堤上 */ }; } });
 export const YIHE_GARDEN: IsleGarden = { called: YIHE_CALLED, first: YIHE_FIRST, posts: YIHE_POSTS, words: YIHE_WORDS, make };
