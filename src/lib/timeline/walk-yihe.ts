@@ -51,5 +51,5 @@ export const YIHE_WORDS: IsleGarden['words'] = [
 const garden = isles(plan as unknown as Parameters<typeof isles>[0]);
 /** 昆明湖边、船上、桥上看得远：湖面南北一千八百多米，照平常的雾，从南湖岛看不到对面的万寿山。离水越近放得越开；后山的小水面不算。 */
 const lakeside = (wet: (x: number, z: number) => boolean) => { let [was, now] = ['', 1]; return (x: number, z: number) => { const key = `${Math.round(x / 4)},${Math.round(z / 4)}`; if (key === was) return now; was = key; now = 1; if (z > 120 || (x < -330 && z > -60)) for (const [r, more] of [[0, 1.8], [14, 1.8], [30, 1.8], [55, .9]]) if (Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((a) => wet(x + Math.cos(a) * r, z + Math.sin(a) * r))) { now = 1 + more; break; } return now; }; };
-const make: IsleGarden['make'] = () => { const all = garden(); return { ...all, build: (...rest) => { const world = all.build(...rest); return { ...world, open: lakeside(world.wet) }; } }; };
+const make: IsleGarden['make'] = () => { const all = garden(); return { ...all, build: (...rest) => { const world = all.build(...rest); return { ...world, open: lakeside(world.wet), detour: 620 /* 从前山走去南湖岛，得先绕到最东边的堤上 */ }; } }; };
 export const YIHE_GARDEN: IsleGarden = { called: YIHE_CALLED, first: YIHE_FIRST, posts: YIHE_POSTS, words: YIHE_WORDS, make };

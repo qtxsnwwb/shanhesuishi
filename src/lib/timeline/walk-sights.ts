@@ -113,7 +113,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number,
     const rail = Boolean(span(x0, z0) ?? span(x1, z1)); let g = stroll(x0, z0, x1, z1, f, rail ? Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15) : 3, .3); if (g === null) { /* 窄踏步一大步跨不上去：不是墙的话，改成碎步再试 */ const [px, pz] = world.blocks.push(x1, z1, .42, f + .6); if (Math.hypot(px - x1, pz - z1) < 1e-6) g = stroll(x0, z0, x1, z1, f, rail ? 7 : 5, .42); }
     if (g === null) return false; if (!feet!.has(next)) { feet!.set(next, g); const [px, pz] = world.blocks.push(x1, z1, .85, g); if (Math.hypot(px - x1, pz - z1) > 1e-6 || (rail && [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([a, b]) => !world.pass(x1, z1, x1 + a, z1 + b, g!)))) book.open[next] = 2; /* 挨着墙、栏杆：能走，但宁可离开些 */ } return true;
   };
-  /** 园子里先看个大概（walk-rough.ts）：绕着水过去还有多远。大概图上走不到的不作数，照直线远近从头找。 */ let rough = feet && !back ? roughMap(sunk, world.bridges, world.blocks, world.height, from, to) : null;
+  /** 园子里先看个大概（walk-rough.ts）：绕着水过去还有多远。大概图上走不到的不作数，照直线远近从头找。 */ let rough = feet && !back ? roughMap(sunk, world.bridges, world.blocks, world.height, from, to, world.detour) : null;
   /** 从目的地往回探一小片：漫不出去就是真的走不到，不用翻遍全园；漫到了人跟前，倒过来就是路。 */ let probe: Search | null = null; let probed = back || !feet;
   const look = () => { probed = true; probe = findWay(world, to.stand, { ...to, stand: from, away: (x, z) => Math.max(0, Math.hypot(x - from[0], z - from[1]) - 1) }, cell, to.up ?? world.height(...to.stand), true); };
   const hint = (id: number) => { if (!rough) return rest(id) * pull; let far = book.hint[id]; if (far < 0) { far = rough.far(from[0] + book.i[id] * cell, from[1] + book.k[id] * cell) * 1.2; book.hint[id] = far; } return far; };
