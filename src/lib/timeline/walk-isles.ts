@@ -8,6 +8,7 @@ import { hue, massed, place, type Paint } from './walk-parts';
 import { lotusField, makePlants, peonyBed, plantsNow, type Plants, type Stand } from './walk-plants';
 import { luckAt, setProp, setTree } from './walk-props';
 import { lotusOn } from './walk-sijing';
+import { rockOf } from './walk-rock';
 import { coat } from './walk-skin';
 import { lawnOf, slopePaint } from './walk-slope';
 import { Blocks, inRing, SHRINK } from './walk-space';
@@ -60,7 +61,7 @@ const rounded = (line: Point[]) => line.flatMap((p, i): Point[] => { const [a, b
 const ribbon = (line: Point[], wide: number): Point[] => { const side = (f: number) => line.map((p, i): Point => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - ((b[1] - a[1]) / long) * f, p[1] + ((b[0] - a[0]) / long) * f]; }); return [...side(wide / 2), ...side(-wide / 2).reverse()]; };
 
 // ---------- 一段段接起来的东西 ---------- 每段四米，零头按比例收一点；墙上的月门对准小路；游廊两头各接一个收口。
-type Unit = { part: string; x: number; z: number; y: number; turn: number; stretch: number; tall: number; deep: number };
+type Unit = { part: string; /** 画的是哪一件、放大几倍；不写就照 part。挡路总照 part。 */ look?: [string, number]; x: number; z: number; y: number; turn: number; stretch: number; tall: number; deep: number };
 const unitsOf = ({ part, line, gates = [], tall = 1 }: Run): Unit[] => {
   const list = line.slice(1).flatMap((b, i) => {
     const a = line[i]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
@@ -107,7 +108,8 @@ function islesOf(PLAN: IslePlan, brooks: Brooks): Isles {
   /** 墙、廊、码头这些，加上一块块太湖石（半埋进土里）。 */
   const unitsNow = (): Unit[] => [
     ...PLAN.runs.flatMap(unitsOf), ...PLAN.spots.map(({ part, at: [x, z], turn }): Unit => ({ part, x, z, y: 0, turn, stretch: 1, tall: 1, deep: 1 })),
-    ...PLAN.rocks.map(([part, x, z, turn, size]): Unit => ({ part, x, z, y: Math.min(heapHigh(x, z), heapHigh(x + size, z), heapHigh(x - size, z), heapHigh(x, z + size), heapHigh(x, z - size)) - size * .14, turn, stretch: size, tall: size, deep: size })),
+    // 独乐峰是恭王府那一块有名的石头，这里当普通立峰用的，画成别的样子
+    ...PLAN.rocks.map(([part, x, z, turn, size]): Unit => ({ part, look: part === '独乐峰' ? [luckAt(x, z) < .5 ? '太湖立乙' : '太湖立', 1.86] : [rockOf(part, x, z), 1], x, z, y: Math.min(heapHigh(x, z), heapHigh(x + size, z), heapHigh(x - size, z), heapHigh(x, z + size), heapHigh(x, z - size)) - size * .14, turn, stretch: size, tall: size, deep: size })),
   ];
 
   /** 搭园子。city 的坐标已经乘过，除以 SHRINK 就是米。 */
@@ -137,10 +139,10 @@ function islesOf(PLAN: IslePlan, brooks: Brooks): Isles {
       }
 
       // ---- 院墙、游廊、码头、石头 ---- 五十米一格合成一批，远了换粗的。
-      const units = unitsNow(); const cells = new Map<string, Unit[]>(); units.forEach((unit) => { const key = `${unit.part}|${Math.floor(unit.x / 50)},${Math.floor(unit.z / 50)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(unit); });
+      const units = unitsNow(); const cells = new Map<string, Unit[]>(); units.forEach((unit) => { const key = `${unit.look?.[0] ?? unit.part}|${Math.floor(unit.x / 50)},${Math.floor(unit.z / 50)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(unit); });
       cells.forEach((list, key) => {
         const part = key.split('|')[0]; const [cx, cz] = [list.reduce((sum, { x }) => sum + x, 0) / list.length, list.reduce((sum, { z }) => sum + z, 0) / list.length]; const lod = new THREE.LOD(); lod.position.set(cx, 0, cz);
-        ([[part, 0], [`${part}~far`, rich?.small ? 34 : 44]] as const).forEach(([name, far]) => { const level = new THREE.Group(); markPieces(name).forEach(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, massed(markSkin(paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(({ x, y, z, turn, stretch, tall, deep }, i) => mesh.setMatrixAt(i, place(x - cx, y, z - cz, turn, stretch, tall, deep))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, far, .08); });
+        ([[part, 0], [`${part}~far`, rich?.small ? 34 : 44]] as const).forEach(([name, far]) => { const level = new THREE.Group(); markPieces(name).forEach(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, massed(markSkin(paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(({ x, y, z, turn, stretch, tall, deep, look }, i) => { const k = look?.[1] ?? 1; mesh.setMatrixAt(i, place(x - cx, y, z - cz, turn, stretch * k, tall * k, deep * k)); }); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, far, .08); });
         if (lod.levels.length) { lod.updateMatrixWorld(true); group.add(lod); }
       });
       units.forEach(({ part, x, y, z, turn, stretch, tall, deep }) => { const [s, c] = [Math.sin(turn), Math.cos(turn)]; markSolids(part).forEach(({ box, roof, top, low = 0, turn: more = 0, ramp }) => { if (!box || roof || (part === '月门' && top < .2)) return; const [bx, bz] = [box[0] * stretch, box[1] * deep]; blocks.add(x + bx * c + bz * s, z + bz * c - bx * s, box[2] * stretch, box[3] * deep, top * tall + y, turn + more, low * tall + y, ramp ?? false); }); });

@@ -4,9 +4,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-CACHE = Path('D:/Projects/myProject/虹桥试做/石头/cache')
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'blender'))
+from stone_skin import SKIN, spread  # noqa: E402
+
+CACHE = Path('D:/Projects/myProject/虹桥试做/石头二/cache')
 OUT = Path(__file__).resolve().parents[2] / 'public/walk/stone'
 for which in sys.argv[1:]:
     plan = json.loads((CACHE / f'{which}.json').read_text(encoding='utf8'))
@@ -25,11 +28,21 @@ for which in sys.argv[1:]:
         d[at] = c * (lead / mean)
         n[at] = np.dstack([got['n'][..., 0], got['n'][..., 1], ao])
         fill[at] = got['d'].sum(-1) > 1e-4
+    # 大石头用的石皮，也压到同样深浅
+    got, (x, y), (sw, sh) = spread(np.load(CACHE / f'皮-{which}.npz'), which), SKIN[which]['at'], SKIN[which]['size']
+    ao = np.clip(got['ao'], 0, 1)
+    c, at = np.clip(got['d'], 0, 1) * (.62 + .38 * ao)[..., None], np.s_[y:y + sh, x:x + sw]
+    d[at] = c * (lead / c.mean((0, 1)))
+    n[at] = np.dstack([got['n'][..., 0], got['n'][..., 1], ao])
+    fill[at] = True
     # 空白处填平均色，缩小看不出黑边
     d[~fill] = d[fill].mean(0)
     n[~fill] = (.5, .5, .8)
     c = np.where(d <= .0031308, d * 12.92, 1.055 * np.maximum(d, 1e-6) ** (1 / 2.4) - .055)
     byte = lambda a: Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype('u1'))
-    byte(c).save(OUT / f'{which}_d.webp', quality=88, method=6)
-    byte(n).save(OUT / f'{which}_n.webp', quality=86, method=6)
+    # 石皮的麻点太碎，压不小又看不出来，朝向图先柔一点；两张都压到七十几，省一兆多下载
+    towards = byte(n)
+    towards.paste(towards.crop((x, y, x + sw, y + sh)).filter(ImageFilter.GaussianBlur(.9)), (x, y))
+    byte(c).save(OUT / f'{which}_d.webp', quality=74, method=6)
+    towards.save(OUT / f'{which}_n.webp', quality=66, method=6)
     print(which, w, h, f'占用 {fill.mean():.0%}', {p.name: p.stat().st_size // 1024 for p in OUT.glob(f'{which}*')})

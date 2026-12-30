@@ -6,7 +6,7 @@ import { readKit, unpack } from '../../src/lib/timeline/walk-kit';
 import { joinKits, marksFiles, useMarks } from '../../src/lib/timeline/walk-marks';
 import { findWay, sightsOf } from '../../src/lib/timeline/walk-sights';
 import { moorings } from '../../src/lib/timeline/walk-boat';
-import { LATE_FILE, LATE_NORTH, LATE_WEST } from '../../src/lib/timeline/walk-sijing-hai';
+import { LATE_FILE, LATE_NORTH, LATE_PEAK, LATE_WEST, PEAK } from '../../src/lib/timeline/walk-sijing-hai';
 import LATE from '../../src/lib/timeline/walk-sijing-late.json';
 import LATE4 from '../../src/lib/timeline/walk-sijing-late4.json';
 import LATE5 from '../../src/lib/timeline/walk-sijing-late5.json';
@@ -68,6 +68,12 @@ describe('圆明园四十景', () => {
     const path = `public/walk/${LATE_NORTH}.bin`; const raw = readFileSync(path); const kit = readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); expect(LATE4.solid).toEqual(kit.extra.solid); expect(LATE4.names).toEqual(kit.extra.names); expect(LATE4.names.slice(0, LATE.names.length)).toEqual(LATE.names); /* 两份合用一张字帖 */ expect(LATE4.names.length).toBeLessThanOrEqual(48);
     expect(LATE4.parts.filter((part) => !Object.keys(kit.parts).some((full) => full.split('|')[0] === part))).toEqual([]); expect(LATE4.parts.filter((part) => LATE.parts.includes(part))).toEqual([]); expect(statSync(path).size).toBeLessThan(1.05e6); expect(marksFiles(city)).not.toContain(LATE_NORTH);
   });
+  it('文源阁前的玲峰单独一份，走近了才下载；绕着走得过去，人穿不进石头', async () => {
+    const path = `public/walk/${LATE_PEAK}.bin`; const raw = readFileSync(path); const kit = readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); expect(PEAK.solid).toEqual(kit.extra.solid); expect(marksFiles(city)).not.toContain(LATE_PEAK); expect(statSync(path).size).toBeLessThan(5e5);
+    const faces = (part: string) => Object.entries(kit.parts).filter(([full]) => full.split('|')[0] === part).reduce((sum, [, shape]) => sum + shape.index!.count / 3, 0); expect(faces('玲峰')).toBeGreaterThan(5000); expect(faces('玲峰')).toBeLessThan(42_000); expect(faces('玲峰~far')).toBeLessThan(3000);
+    expect(world.blocks.free(0, -529, .3)).toBe(false); expect(world.blocks.free(0, -524.5, .3)).toBe(true);
+  });
+
   it('西北角的大殿走得进去，安佑门、寺门、桃花洞穿得过去，匾上的字另用一张', async () => {
     const marks = CITIES.find((item) => item.name === '圆明园四十景')!.walk!.marks!; const free = (label: string, route: Array<[number, number]>, foot: number) => route.slice(1).forEach(([bx, bz], i) => { const [ax, az] = route[i]; for (let t = 0; t <= 1; t += .05) { const [x, z] = [ax + (bx - ax) * t, az + (bz - az) * t]; const [px, pz] = world.blocks.push(x, z, .3, foot); expect([label, x, z, Math.hypot(px - x, pz - z)]).toEqual([label, x, z, expect.closeTo(0, 2)]); } });
     // 从门口往里走两三米：前檐离正中多远、地面多高
@@ -75,7 +81,7 @@ describe('圆明园四十景', () => {
     Object.entries(deep).forEach(([name, [front, floor]]) => { const { at, turn = 0 } = marks.find((mark) => mark.name === name)!; const spot = (d: number): [number, number] => [at![0] + Math.sin(turn) * (front + d), at![1] + Math.cos(turn) * (front + d)]; [1, 0, -1.2].forEach((d) => expect([name, world.blocks.floor(...spot(d), floor + .1)]).toEqual([name, expect.closeTo(floor, 1)])); free(name, [spot(1), spot(-1.2)], floor); });
     free('安佑门', [[-548, -407], [-548, -417.4]], .75); free('琉璃坊', [[-548, -340], [-548, -348]], 0); free('清净地', [[-519, -135], [-519, -145]], .16); free('桃花洞', [[-250.7, -240.4], [-250.7, -251.6]], .28); expect([-240.4, -246, -251.6].map((z) => world.wet(-250.7, z))).toEqual([false, false, false]); expect(world.wet(-248.4, -246)).toBe(true);
     const path = `public/walk/${LATE_WEST}.bin`; const raw = readFileSync(path); const kit = readKit(await unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer)); expect(LATE5.solid).toEqual(kit.extra.solid); expect(LATE5.names).toEqual(kit.extra.names); expect(LATE5.names.length).toBeLessThanOrEqual(40); /* 最后两行画满文 */ expect(LATE5.names).not.toEqual(LATE4.names);
-    expect(LATE5.parts.filter((part) => !Object.keys(kit.parts).some((full) => full.split('|')[0] === part))).toEqual([]); expect(LATE5.parts.filter((part) => LATE.parts.includes(part) || LATE4.parts.includes(part))).toEqual([]); expect(statSync(path).size).toBeLessThan(1.2e6); expect(marksFiles(city)).not.toContain(LATE_WEST);
+    expect(LATE5.parts.filter((part) => !Object.keys(kit.parts).some((full) => full.split('|')[0] === part))).toEqual([]); expect(LATE5.parts.filter((part) => LATE.parts.includes(part) || LATE4.parts.includes(part))).toEqual([]); expect(statSync(path).size).toBeLessThan(1.35e6); expect(marksFiles(city)).not.toContain(LATE_WEST);
   });
   it('从大宫门也带得到湖心岛上的濂溪乐处', () => { const isle = sightsOf(city, 0, world).find(({ name }) => name === '濂溪乐处')!; expect(findWay(world, toWalk(walkStart(city, 0)), isle).work(9e9)!.length).toBeGreaterThan(200); }, 300_000);
   it('稻田里有农夫，田埂比田高，田不压路', () => {

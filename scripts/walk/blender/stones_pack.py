@@ -16,11 +16,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
 from pack import add, pack, unpack  # noqa: E402
 from stone_pile import buried, outline, sound, under  # noqa: E402
+from stone_skin import SKIN  # noqa: E402
 
 opt = kit.args()
 which = opt.get('set', 'taihu')
 lib = importlib.import_module(f'stones_{which}')
-CACHE = Path('D:/Projects/myProject/虹桥试做/石头/cache')
+CACHE = Path('D:/Projects/myProject/虹桥试做/石头二/cache')
 OUT = kit.OUT / 'stone'
 OUT.mkdir(exist_ok=True)
 kit.clean()
@@ -29,18 +30,20 @@ if 'try' in opt:  # 没烘之前先试叠：只出转圈图
     have = {k: {**dict(np.load(CACHE / f'{k}-形.npz')), 'ao': np.zeros((64, 64))} for k in lib.ALL if (CACHE / f'{k}-形.npz').exists()}
 
 
-def layout(sizes, wide=2048):
-    """大的先放，一格一格往里塞。"""
-    cell = 64
-    n = wide // cell
-    full, out, deep = np.zeros((n * 4, n), bool), {}, 0
+def layout(sizes):
+    """大的先放，一格一格往里塞。总图多大、哪一条留给石皮写死在 stone_skin.py：狮子林、大石头的贴图坐标都照它算的，不能跟着变。"""
+    cell, (wide, high) = 64, SKIN[which]['sheet']
+    n, (x0, y0), (w, h) = wide // cell, SKIN[which]['at'], SKIN[which]['size']
+    full, out = np.zeros((high // cell, n), bool), {}
+    full[y0 // cell:(y0 + h) // cell, x0 // cell:(x0 + w) // cell] = True
     for name, s in sorted(sizes.items(), key=lambda v: -v[1]):
         k = -(-s // cell)
-        y, x = next((y, x) for y in range(n * 4) for x in range(n - k + 1) if not full[y:y + k, x:x + k].any())
+        y, x = next((y, x) for y in range(high // cell - k + 1) for x in range(n - k + 1) if not full[y:y + k, x:x + k].any())
         full[y:y + k, x:x + k] = True
         out[name] = (x * cell, y * cell, s)
-        deep = max(deep, (y + k) * cell)
-    return out, wide, 1 << int(np.ceil(np.log2(deep)))
+    if which == 'taihu':
+        assert out.get('独乐峰') == (0, 0, 1024), '独乐峰的皮要在左上角，狮子林借着它'
+    return out, wide, high
 
 
 where, W, H = layout({k: v['ao'].shape[0] for k, v in have.items()})
