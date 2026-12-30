@@ -1,6 +1,6 @@
 /** 福海一圈十一景、北边九景、西北角五景里新做的房子和两座大桥：零件文件大，走近了才下载，三处各一份（public/walk/marks/sijing-c.bin、sijing-d.bin、sijing-e.bin，scripts/walk/blender/marks_sijing3.py、marks_sijing4.py、marks_sijing5.py）。
  *  挡路的块、能踩的台面、说明牌进园就先立好（walk-sijing-late.json、walk-sijing-late4.json、walk-sijing-late5.json，由排版脚本从零件文件里抄出来），所以认路、看点、种树都不用等。
- *  先立的是看不见的空壳；形状到了，把空壳换成真的。 */
+ *  先立的是看不见的空壳，占好地就摘掉；形状到了，再立真的。 */
 import * as THREE from 'three';
 import type { City, Mark, Point } from './city-model';
 import { loadKit, type Kit } from './walk-kit';
@@ -42,8 +42,9 @@ export function comeLate(tools: Tools) { const all = LOTS.map((one) => waitFor(o
 function waitFor({ file, title, lot, names, hollow }: (typeof LOTS)[number], { city, group, bridges, paints, small, gone, dress }: Tools) {
   const known = new Set(lot.parts); const list = (city.walk?.marks ?? []).filter(({ part }) => known.has(part)).flatMap((mark): Array<{ mark: Mark; x: number; z: number; turn: number }> => { const at = markAt(mark); if (at) return [{ mark, x: at[0], z: at[1], turn: mark.turn ?? 0 }]; const bridge = bridges.find(({ name }) => name && name === mark.bridge); return bridge ? [{ mark, x: bridge.x, z: bridge.z, turn: bridge.turn + (mark.turn ?? 0) }] : []; });
   let asked = false;
+  // 空壳占好地、挂好牌就没用了：摘下来，不然三百多个看不见的壳每帧还一批批交代给显卡。
+  group.children.filter((item) => item instanceof THREE.LOD && (item.levels[0]?.object.children[0] as THREE.Mesh | undefined)?.geometry === hollow).forEach((item) => group.remove(item));
   const raise = (kit: Kit) => {
-    group.children.filter((item) => item instanceof THREE.LOD && (item.levels[0]?.object.children[0] as THREE.Mesh | undefined)?.geometry === hollow).forEach((item) => group.remove(item));
     const made = new THREE.Group(); made.name = title; const spare = new Blocks(); // 占地、牌子前头立过了，这里不再记
     withMarks({ parts: kit.parts, extra: { names } }, () => list.forEach(({ mark, x, z, turn }) => setMark(mark, x, z, turn, { group: made, blocks: spare, paints, lamps: [], signs: [], small })));
     group.add(made); dress(made);
