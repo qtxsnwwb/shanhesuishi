@@ -10,6 +10,7 @@ const drawn = (one: Drawn) => Boolean(one.material && (one.isMesh || one.isPoint
 export function sortKinds(scene: THREE.Object3D): { first: THREE.Object3D[]; later: THREE.Object3D[]; /** 都有哪几种。 */ kinds: Set<string> } {
   const seen = new Map<string, THREE.Object3D>(); const all = new Map<string, THREE.Object3D>();
   scene.traverseVisible((one) => { if (drawn(one)) { const key = kindOf(one); if (!seen.has(key)) seen.set(key, one); } });
+  /* 标了 soon 的：这会儿没露面，但一进去就可能碰上，也算眼前的 */ scene.traverse((one) => { if (one.userData.soon && drawn(one)) { const key = kindOf(one); if (!seen.has(key)) seen.set(key, one); } });
   scene.traverse((one) => { if (drawn(one)) { const key = kindOf(one); if (!seen.has(key) && !all.has(key)) all.set(key, one); } });
   return { first: [...seen.values()], later: [...all.values()], kinds: new Set([...seen.keys(), ...all.keys()]) };
 }

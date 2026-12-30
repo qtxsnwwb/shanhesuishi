@@ -499,6 +499,13 @@ export function makeCrowd(cast: Cast, most: number) {
       }); }
     }
   }
+  // 女子的头饰是单独一份画法，等第一位走近才造就要当场编译，卡住零点几秒：先造一排空的，进城时跟着一起编好。
+  for (const kind of ['woman', 'maid'] as const) {
+    const k = cast.folk[kind]?.heads.findIndex((head) => head.kit.parts['gear~mid']) ?? -1;
+    if (k < 0) continue;
+    rowFor(`${kind}|0|${k}|`).meshes.forEach((mesh) => { mesh.userData.soon = true; });
+    break;
+  }
   const tint = new THREE.Color(); const facesInStreet = streetFaces(), cutsInStreet = streetFaces(1.85);
   const names = new Map(Object.values(cast.folk).map(set => [set, set!.heads.map(h => h.name)] as const));
   const extras = makeTownGear(group, most); own.push(extras);
