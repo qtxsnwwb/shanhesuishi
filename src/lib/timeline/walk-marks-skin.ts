@@ -92,7 +92,7 @@ const inOld = (name: string) => [...name].map((letter) => OLD[letter] ?? letter)
 /** 匾额：蓝地金字，网页里现写。每条四个字以内，占四格；一行四条，上面十行是汉字，下面两行是满文（事先排好的图），和 marks_qing_lib.py 的 plaque 对着。
  *  大清门是石匾嵌青金石的字，断桥残雪是石牌坊，另用一种颜色。 */
 export function nameSheet(names: string[], rich: boolean): THREE.MeshStandardMaterial {
-  const key = `${names.join()}${rich}`; const ready = boards.get(key); if (ready) { boards.delete(key); boards.set(key, ready); return ready; } if (boards.size > 1) { const [[first, old]] = boards; old.map?.dispose(); old.dispose(); boards.delete(first); }
+  const key = `${names.join()}${rich}`; const ready = boards.get(key); if (ready) { boards.delete(key); boards.set(key, ready); return ready; } if (boards.size > 3) { const [[first, old]] = boards; old.map?.dispose(); old.dispose(); boards.delete(first); }
   const [w, h] = [128, 128]; const sheet = document.createElement('canvas'); [sheet.width, sheet.height] = [w * 16, h * 12]; const pen = sheet.getContext('2d')!; const face = (typeof getComputedStyle === 'function' && getComputedStyle(document.documentElement).getPropertyValue('--font-kai')) || 'KaiTi, serif';
   pen.fillStyle = '#173a6b'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.font = `${w * .86}px ${face}`; pen.lineWidth = 4;
   names.forEach((name, i) => { const [x, y] = [(i % 4) * 4 * w, Math.floor(i / 4) * h]; const stone = CARVED.has(name); if (stone || SHOP.has(name)) { pen.fillStyle = stone ? '#b8b2a3' : '#1d1613'; pen.fillRect(x, y, w * 4, h); } pen.fillStyle = pen.strokeStyle = stone ? '#1d3c78' : '#e8b84e'; inOld(name).forEach((letter, k) => { const at = [x + (k + .5) * w, y + .52 * h] as const; pen.fillText(letter, ...at); pen.strokeText(letter, ...at); }); });
