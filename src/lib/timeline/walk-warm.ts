@@ -77,7 +77,7 @@ type Rooms<T> = { sites: T[]; open: (site: T) => void; shut: (site: T) => void; 
  *  进城以后趁空把每一式的屋子各搭一间、发去编、当场收掉；搭和收在同一帧里做完，画面上看不见。 */
 export async function compileRooms<T extends Place>(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, rooms: Rooms<T>, kinds: Set<string>, alive: () => boolean) {
   const { group } = rooms; if (!group) return; const spare = new THREE.WebGLRenderTarget(1, 1); /* 影子是画到纹理里的，编译时也得站在纹理上，编出来的才是同一份 */
-  const darkSeen = new Set<string>(); const darken = (one: THREE.Object3D, list: THREE.Object3D[]) => { const got = shadeOf(one); if (!got || darkSeen.has(got[0])) return; darkSeen.add(got[0]); list.push(got[1]); };
+  const darkSeen = new Set<string>(); const shades = new Map<string, THREE.MeshDepthMaterial>(); const darken = (one: THREE.Object3D, list: THREE.Object3D[]) => { const got = shadeOf(one, shades); if (!got || darkSeen.has(got[0])) return; darkSeen.add(got[0]); list.push(got[1]); };
   const send = (list: THREE.Object3D[]) => { if (!list.length) return; const back = renderer.getRenderTarget(); renderer.setRenderTarget(spare); compile(renderer, scene, camera, list); renderer.setRenderTarget(back); };
   /* 城里原有的，走近了才画影子，也先编好 */ { const list: THREE.Object3D[] = []; scene.traverse((one) => { if (drawn(one)) darken(one, list); }); send(list); }
   /* 每一式抽四间：同一式里摆什么是随机的，灯、帘子不一定间间都有 */ const met = new Map<string, number>(); const picks: T[] = [];
@@ -89,9 +89,8 @@ export async function compileRooms<T extends Place>(renderer: THREE.WebGLRendere
   }
   spare.dispose(); if (alive()) performance.mark('进城:屋子编好');
 }
-/** 带贴图的料子画影子时，三维库要另编一份也带贴图的（镂空的更得带）；照它的规矩造一份一样的先编好。 */
-const shades = new Map<string, THREE.MeshDepthMaterial>();
-function shadeOf(one: Drawn): [string, THREE.Object3D] | null {
+/** 带贴图的料子画影子时，三维库要另编一份也带贴图的（镂空的更得带）；照它的规矩造一份一样的先编好。shades 是这一趟造过的：每次进城另起一份，不攥着上一座城的贴图。 */
+function shadeOf(one: Drawn, shades: Map<string, THREE.MeshDepthMaterial>): [string, THREE.Object3D] | null {
   const paint = one.material as THREE.MeshStandardMaterial; if (!one.castShadow || !paint || Array.isArray(paint) || !(paint.map || paint.alphaMap) || (one as THREE.Mesh).customDepthMaterial) return null; const key = `${Boolean(paint.map)}${Boolean(paint.alphaMap)}${paint.alphaTest > 0}${paint.side}${paint.shadowSide}`;
   if (!shades.has(key)) shades.set(key, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: paint.map, alphaMap: paint.alphaMap, alphaTest: paint.alphaTest, side: paint.shadowSide ?? (paint.side === THREE.FrontSide ? THREE.BackSide : paint.side === THREE.BackSide ? THREE.FrontSide : THREE.DoubleSide) })); return [`${key}${one.isInstancedMesh}${Boolean(one.instanceColor)}${one.isSkinnedMesh}`, Object.create(one, { material: { value: shades.get(key) } }) as THREE.Object3D];
 }
