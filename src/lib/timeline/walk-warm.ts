@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const nap = (ms: number) => new Promise((done) => setTimeout(done, ms));
 type Drawn = THREE.Object3D & { isMesh?: boolean; isPoints?: boolean; isLine?: boolean; isSprite?: boolean; isInstancedMesh?: boolean; isSkinnedMesh?: boolean; instanceColor?: unknown; geometry?: THREE.BufferGeometry; material?: THREE.Material | THREE.Material[] };
 /** 同一种材质，用在单个物件、成排小件、带骨架的人身上，要各编一套；这里认出是不是同一套。 */
-export const kindOf = (one: Drawn) => [one.isInstancedMesh ? 'i' : '', one.instanceColor ? 'c' : '', one.isSkinnedMesh ? 's' : '', one.type, Object.keys(one.geometry?.attributes ?? {}).sort().join('.'), ...[one.material ?? []].flat().map(({ uuid }) => uuid)].join('|');
+export const kindOf = (one: Drawn) => [one.isInstancedMesh ? 'i' : '', one.instanceColor ? 'c' : '', one.isSkinnedMesh ? 's' : '', one.type, Object.entries(one.geometry?.attributes ?? {}).map(([name, { itemSize }]) => (name === 'color' ? name + itemSize : name) /* 颜色占三位还是四位，要各编一份 */).sort().join('.'), ...[one.material ?? []].flat().map(({ uuid }) => uuid)].join('|');
 const drawn = (one: Drawn) => Boolean(one.material && (one.isMesh || one.isPoints || one.isLine || one.isSprite));
 /** 每一种只挑一件：first 是现在看得见的，later 是远处的、先收起来的。 */
 export function sortKinds(scene: THREE.Object3D): { first: THREE.Object3D[]; later: THREE.Object3D[]; /** 都有哪几种。 */ kinds: Set<string> } {
