@@ -79,7 +79,7 @@ export type WalkWorld = { /** 找路时用细格子、记着脚有多高（见 w
   /** 街道比正南正北斜多少。 */
   lean: number;
   paints: Record<Paint, THREE.Material>;
-  /** 荷塘这类跟着镜头换粗细的花木：每帧叫一次，返回要不要重画影子。 */ grow?: (camera: THREE.Camera) => boolean;
+  /** 荷塘这类跟着镜头换粗细的花木：每帧叫一次，返回要不要重画影子。 */ grow?: (camera: THREE.Camera) => boolean; /** 镜头定了以后、画之前叫：身后的树和细件不画（walk-trim.ts）。 */ trim?: (camera: THREE.Camera) => void;
   /** 站在这里看多远：平常的几倍（四十景的福海边）。 */ open?: (x: number, z: number) => number; /** 带路时四面留多少米绕路：湖大的园子要绕远，默认 320。 */ detour?: number; /** 要坐船才到得了的地方：从 from 去 to，先走到哪个码头。不用坐船就是 null。 */ ferry?: (from: Point, to: Point) => Point | null; refine: (x: number, z: number, flying: boolean) => boolean; cull: (x: number, z: number, far: number) => void; dispose: () => void;
   /** 分块搭（walk-grow.ts）：从人身边往外接着搭；rest 是还剩几块。 */ raise?: Grow; rest?: () => number; /** 拆掉太远的，手机上用。 */ shed?: Shed;
 };
@@ -868,7 +868,7 @@ export function buildWorld(city: City, step: number, rich?: Rich, guest?: Guest)
     /** 走近的换成细的；飞在天上不换。返回有没有换。 */
     refine: (x, z, flying) => { const [a, b] = [fine?.update(x, z, flying) ?? false, details?.update(x, z, flying) ?? false]; return a || b; },
     cull: (x, z, far) => { herd?.(x, z, far); parts.forEach((part) => { if (part.held) { part.group.visible = false; return; } const gap = Math.hypot(part.ball.center.x - x, part.ball.center.z - z) - part.ball.radius; part.group.visible = gap < Math.min(far, part.reach); if (part.group.visible) part.fades.forEach((one) => showFade(one, gap, far > 470)); }); },
-    raise: queue?.grow, shed: queue?.shed, rest: () => queue?.rest() ?? 0,
+    trim: fine?.trim, raise: queue?.grow, shed: queue?.shed, rest: () => queue?.rest() ?? 0,
     dispose: () => { queue?.stop(); worn.forEach((item) => item.dispose()); signs.dispose(); land?.dispose(); rooms.dispose(); fine?.dispose(); details?.dispose(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh) node.dispose(); else if (node instanceof THREE.Mesh && node.userData.own) node.geometry.dispose(); }); own.forEach((geometry) => geometry.dispose()); group.removeFromParent(); },
   };
 }

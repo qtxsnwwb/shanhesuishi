@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clearWood, makeForest, plant, TREE } from './walk-forest';
 import { loadKit, type Kit } from './walk-kit';
 import { loadLeaf } from './walk-leaf';
+import { front, makeWedge, send, share } from './walk-trim';
 import { massed, type Chunk, type Era, type Paint, type Slot } from './walk-parts';
 
 type Piece = { paint: Paint; shape: THREE.BufferGeometry };
@@ -74,11 +75,14 @@ export function makeFine(paintOf: (name: Paint, shape: THREE.BufferGeometry) => 
   placed.forEach((one) => { const key = `${Math.floor(one.x / CELL)},${Math.floor(one.z / CELL)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(one); });
   const reaches = new Map<string, [number, number]>(); const reach = (one: Placed) => { const key = one.name + (one.inside ? '|' : ''); if (!reaches.has(key)) reaches.set(key, reachOf(one.name, one.inside, small)); return reaches.get(key)!; };
   const heavy = new Map<string, number>(); const facesOf = (name: string) => { if (!heavy.has(name)) heavy.set(name, pieces(name).reduce((sum, { shape }) => sum + (shape.index?.count ?? shape.attributes.position.count) / 3, 0)); return heavy.get(name)!; };
-  type Row = { meshes: THREE.InstancedMesh[]; list: Piece[] }; const rows = new Map<string, Row>();
-  const rowOf = (name: string, rough: boolean) => { const key = rough ? `${name}~` : name; if (!rows.has(key)) { const list = (rough ? props?.far : props?.fine)?.get(name) ?? []; rows.set(key, { list, meshes: list.map(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, paintOf(paint, shape), rough ? crowd : room); mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = !(rough && small) && !/^bit-(pebbles|leaves|drift|skirt|sprout|weeds|stones)/.test(name); mesh.receiveShadow = true; group.add(mesh); return mesh; }) }); } return rows.get(key)!; };
-  const fill = (name: string, rough: boolean, all: Placed[]) => { if (!all.length && !rows.has(rough ? `${name}~` : name)) return; const { meshes, list } = rowOf(name, rough); meshes.forEach((mesh, q) => {
-    const dyed = list[q].paint === 'cloth' && (mesh.instanceColor || all.some((one) => one.tint !== undefined)); all.forEach((one, i) => { mesh.setMatrixAt(i, one.matrix); if (dyed) mesh.setColorAt(i, color.setHex(one.tint ?? 0xffffff)); });
-    if (mesh.instanceColor && !mesh.userData.dyed) { mesh.userData.dyed = true; mesh.material = massed(mesh.material as THREE.Material, true); } mesh.count = all.length; mesh.visible = all.length > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }); };
+  type Row = { meshes: THREE.InstancedMesh[]; list: Piece[]; /** 现在摆着的，按什么先后；多大一件。 */ order: Placed[]; wide: number }; const wedge = makeWedge(); const rows = new Map<string, Row>();
+  const rowOf = (name: string, rough: boolean) => { const key = rough ? `${name}~` : name; if (!rows.has(key)) { const list = (rough ? props?.far : props?.fine)?.get(name) ?? []; rows.set(key, { list, order: [], wide: sizeOf(name), meshes: list.map(({ paint, shape }) => { const mesh = new THREE.InstancedMesh(shape, paintOf(paint, shape), rough ? crowd : room); mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = !(rough && small) && !/^bit-(pebbles|leaves|drift|skirt|sprout|weeds|stones)/.test(name); mesh.receiveShadow = true; group.add(mesh); return mesh; }) }); } return rows.get(key)!; };
+  const fill = (name: string, rough: boolean, all: Placed[]) => { if (!all.length && !rows.has(rough ? `${name}~` : name)) return; lay(rowOf(name, rough), all, true); };
+  /** 镜头里的排前头，正图只画那一截（walk-trim.ts）。fresh 是刚换过一批，一定要重送。 */
+  const lay = ({ meshes, list, wide, order }: Row, all: Placed[], fresh: boolean) => { const [next, shown] = front(all, (one) => wedge.sees(one.x, one.z, wide * Math.max(1, one.matrix.getMaxScaleOnAxis()))); const same = !fresh && next.every((one, i) => one === order[i]); if (!same) { order.length = 0; order.push(...next); }
+    meshes.forEach((mesh, q) => { share(mesh, shown, next.length); mesh.visible = next.length > 0; if (same) return;
+      const dyed = list[q].paint === 'cloth' && (mesh.instanceColor || next.some((one) => one.tint !== undefined)); next.forEach((one, i) => { mesh.setMatrixAt(i, one.matrix); if (dyed) mesh.setColorAt(i, color.setHex(one.tint ?? 0xffffff)); });
+      if (mesh.instanceColor && !mesh.userData.dyed) { mesh.userData.dyed = true; mesh.material = massed(mesh.material as THREE.Material, true); } send(mesh.instanceMatrix, next.length); if (mesh.instanceColor) send(mesh.instanceColor, next.length); }); };
   let last = { x: 1e9, z: 1e9 }; let active: Placed[] = []; const shown = new Map<string, Placed[]>(); const queue = new Set<string>();
   /** 看看身边每件该画成什么样，和现在不一样的那几种排进队里。 */
   const plan = (x: number, z: number, far: boolean) => {
@@ -104,6 +108,7 @@ export function makeFine(paintOf: (name: Paint, shape: THREE.BufferGeometry) => 
       const moved = forest.update(x, z, far); const step = Math.hypot(x - last.x, z - last.z); if (step >= 2) { last = { x, z }; plan(x, z, far); } if (!queue.size) return moved;
       const jump = step > 12; let n = jump ? Infinity : 2; for (const name of queue) { if ((n -= 1) < 0) break; queue.delete(name); swap(name); } return jump || moved;
     },
+    /** 镜头定了以后、画之前叫。 */ trim: (camera: THREE.Camera) => { forest.trim(camera); if (wedge.turn(camera)) rows.forEach((row) => { if (row.order.length) lay(row, [...row.order], false); }); },
     dispose: () => { forest.dispose(); rows.forEach(({ meshes }) => meshes.forEach((mesh) => mesh.dispose())); group.removeFromParent(); },
   };
 }
