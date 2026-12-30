@@ -19,6 +19,16 @@ describe('远处的院子并成片', () => {
   it('雾外头的整片不画，回来又有', () => { world.cull(-900, 0, 300); expect(drawn(group)).toBe(0); world.cull(-100, 0, 2000); expect(drawn(group)).toBe(36); });
 });
 
+describe('看不见的不交代给显卡', () => {
+  /** 铺在地上的一块：cast 的当土山。 */
+  const sheet = (x: number, z: number, cast = false) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), paint); mesh.position.set(x, .02, z); mesh.receiveShadow = true; mesh.castShadow = cast; return mesh; };
+  const faces = (group: THREE.Group) => group.children.filter((one): one is THREE.Mesh => one instanceof THREE.Mesh && one.visible).reduce((sum, { geometry }) => sum + geometry.index!.count / 3, 0);
+  it('平铺的并成一块，土山按格并，面一个不少，位置算进形状里', () => { const group = new THREE.Group(); for (let i = 0; i < 9; i += 1) group.add(sheet(i * 50, 0), sheet(i * 50, 40, true)); const world = smooth(worldOf(group)); world.cull(0, 0, 2000); const flat = group.children.filter((one): one is THREE.Mesh => one instanceof THREE.Mesh && !one.castShadow); expect(flat).toHaveLength(1); flat[0].geometry.computeBoundingBox(); expect(flat[0].geometry.boundingBox!.max.x).toBeCloseTo(403); expect(flat[0].geometry.boundingBox!.max.y).toBeCloseTo(.02); expect(group.children.length).toBeLessThan(6); expect(faces(group)).toBe(36); });
+  it('雾外头的房子、土山不画，走近了回来；画倒影那一遍照正图来', () => { const group = new THREE.Group(); const far = house(600, 0); const hill = sheet(620, 30, true); group.add(far, hill); const world = smooth(worldOf(group)); world.cull(0, 0, 460); expect([far.visible, hill.visible]).toEqual([false, false]); world.cull(300, 0, 460); expect([far.visible, hill.visible]).toEqual([true, true]); world.cull(300, 0, 80); expect(far.visible).toBe(true); });
+  it('晚到的一组也并成大片，走近还原', () => { const group = new THREE.Group(); group.add(house(0, 0)); const world = smooth(worldOf(group)); world.cull(0, 0, 2000); const late = new THREE.Group(); const patch = (x: number) => { const one = new THREE.Group(); one.name = '远处一片'; const shape = new THREE.BoxGeometry(4, 3, 4).translate(x, 0, 500); one.add(new THREE.Mesh(shape, paint)); return one; }; late.add(house(300, 500), patch(320), patch(360)); group.add(late); world.cull(0, 0, 2000); const names = () => late.children.filter(({ visible }) => visible).map(({ name }) => name).filter(Boolean); expect(names()).toEqual(['远处一大片']); world.cull(340, 490, 2000); expect(names()).toEqual(['远处一片', '远处一片']); });
+  it('最远一档是空的（太湖石）：过了那么远整堆跳过', () => { const group = new THREE.Group(); const rock = house(0, 0); rock.addLevel(new THREE.Group(), 130); group.add(rock); const world = smooth(worldOf(group)); world.cull(125, 0, 2000); expect(rock.visible).toBe(true); world.cull(140, 0, 2000); expect(rock.visible).toBe(false); world.cull(100, 0, 2000); expect(rock.visible).toBe(true); });
+});
+
 describe('成批小件的外壳', () => {
   it('第二批起另套一个，顶点还是那一份；扔掉外壳不动原来的', () => { const shape = new THREE.BoxGeometry(); const lost = vi.fn(); shape.addEventListener('dispose', lost); const pair = [0, 1].map(() => new THREE.InstancedMesh(shape, paint, 2)); const group = new THREE.Group(); group.add(...pair); sole(group, new Set()); expect(pair[0].geometry).toBe(shape); expect(pair[1].geometry).not.toBe(shape); expect(pair[1].geometry.attributes.position).toBe(shape.attributes.position); pair[1].dispose(); expect(lost).not.toHaveBeenCalled(); });
 });
