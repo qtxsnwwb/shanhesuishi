@@ -11,7 +11,7 @@ type Slot = { value: THREE.Texture };
 /** 近看还要一层细纹，用全城都在用的那张整石（slab），按朝向铺；四米外淡掉。 */
 const FINE = `varying vec2 qUv; uniform sampler2D qD, qN, qF, qG; uniform vec3 qB; vec3 qk, qf; float qNear, qSoil = 0.0;
   void qFine() { vec3 w = abs(normalize(vWn)); vec2 at = w.y > max(w.x, w.z) ? vWp.xz : w.x > w.z ? vWp.zy : vWp.xy; at *= qB.x; qf = texture2D(qG, at).rgb; qNear = smoothstep(9.0, 2.0, distance(vWp, cameraPosition)); }`;
-/** 顶点颜色的红是石头挨着石头压出的暗处；蓝比红少的地方是山芯露出来的土和草。 */
+/** 顶点颜色的红是石头挨着石头压出的暗处；蓝比红少的地方是山芯露出来的土和草；绿也是零，山芯这一面画成石头（见 STONY）。 */
 export function stonePaint(kind: StoneKind, sheets: { d: Slot; n: Slot; slabD: Slot; slabN: Slot }) {
   const hard = kind === 'qing';
   return coat(new THREE.MeshStandardMaterial({ roughness: .93 }), `q-${kind}`, {
@@ -26,7 +26,9 @@ export function stonePaint(kind: StoneKind, sheets: { d: Slot; n: Slot; slabD: S
         { float mean = max(texture2D(qF, wide, 7.0).g, .02), rough = texture2D(qF, vWp.xz * 1.3 + vWp.y * vec2(.6, .5)).g / mean, far = texture2D(qF, vWp.xz * .21 + vWp.y * .3).g / mean; float up = normalize(vWn).y;
           /* 山芯是深色土石，朝上的地方长草；石头台面、石缝里也积一点土 */
           vec3 earth = mix(vec3(.052, .042, .029), vec3(.040, .056, .018), smoothstep(.80, 1.08, far + .35 * up - .14)) * (.35 + .65 * rough * rough);
-          float dust = smoothstep(.75, .98, up) * smoothstep(1.02, 1.14, far) * ${hard ? '.75' : '.45'} * smoothstep(.95, .45, vColor.r * qk.b); c = mix(c, earth, max(qSoil, dust)); }
+          float dust = smoothstep(.75, .98, up) * smoothstep(1.02, 1.14, far) * ${hard ? '.75' : '.45'} * smoothstep(.95, .45, vColor.r * qk.b); c = mix(c, earth, max(qSoil, dust));
+          /* 石洞的壁和顶、峭壁石缝里头：颜色跟着这张皮的平均色走，深浅照近看那张石纹 */
+          if (qSoil > .5 && vColor.g < .02) { vec3 wall = abs(normalize(vWn)); vec2 at = wall.y > max(wall.x, wall.z) ? vWp.xz : wall.x > wall.z ? vWp.zy : vWp.xy; float grain = texture2D(qF, at * .55).g / mean, big = texture2D(qF, at * .13 + .37).g / mean; c = texture2D(qD, vec2(.5), 12.0).rgb * (.30 + .42 * grain * big); } }
         c *= .55 + .45 * vColor.r;
         #endif
         diffuseColor.rgb = c; }`],
@@ -42,12 +44,14 @@ type Laid = { kinds: string[]; at: number[]; near: Half; far: Half };
 /** 叠山的一段：at 是这一段的正中，levels 是近、中、远三档的几何体（都已挪到以 at 为原点）。 */
 export type Heap = { at: [number, number, number]; paint: string; levels: Array<THREE.BufferGeometry | null> };
 const CUT = 9;
+/** 整座都是石头垒的山：洞壁、洞顶和石缝里头不露土。别的叠山是土石山，陡的地方照旧露土。 */
+const STONY = new Set(['滴翠岩']);
 const bytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 type Rows = { p: number[]; n: number[]; u: number[]; c: number[]; t: number[] };
 const shaped = ({ p, n, u, c, t }: Rows, [x, y, z]: Heap['at']) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.map((v, i) => v - [x, y, z][i % 3]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(n, (v, i) => (i % 4 === 3 ? 0 : Math.round(v * 127))), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(c), 4, true)); g.setIndex(t); g.computeBoundingSphere(); return g; };
 /** 一座叠山：文件里只有摆法，这里照着把单块石头拼起来，埋住的面不画。每隔九米切一段，走远了各换各的简化版。
  *  坐标是真实的米，原点就是摆法的原点。名字见 stones_qing.py、stones_taihu.py 的 PILES。 */
-function lay(parts: Kit['parts'], paint: string, laid: Laid, far: boolean) {
+function lay(parts: Kit['parts'], paint: string, laid: Laid, far: boolean, stony: boolean) {
   const half = far ? laid.far : laid.near; const [keep, dark] = [bytes(half.keep), bytes(half.dark)]; let [face, spot] = [0, 0]; const tone = (from: Uint8Array, i: number) => Math.round((.25 + .75 * ((from[i >> 1] >> ((i & 1) * 4)) & 15) / 15) * 255);
   const heaps = new Map<string, Rows>(); const heap = into(heaps);
   const [v, turn, move, size] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3()];
@@ -63,7 +67,7 @@ function lay(parts: Kit['parts'], paint: string, laid: Laid, far: boolean) {
   if (half.soil) { /* 山芯：蓝是零，料子里画成土和草 */
     const { p, t } = half.soil; const shade = bytes(half.soil.dark); const whole = new THREE.BufferGeometry(); whole.setAttribute('position', new THREE.Float32BufferAttribute(p.map((n) => n / 100), 3)); whole.setIndex(t); whole.computeVertexNormals(); const [P, N] = [whole.attributes.position, whole.attributes.normal];
     const names = new Map<Rows, Map<number, number>>(); for (let f = 0; f < t.length; f += 3) { const rows = heap(P.getX(t[f]), P.getZ(t[f])); if (!names.has(rows)) names.set(rows, new Map()); const mine = names.get(rows)!;
-      for (let k = 0; k < 3; k += 1) { const id = t[f + k]; if (!mine.has(id)) { mine.set(id, rows.p.length / 3); rows.p.push(P.getX(id), P.getY(id), P.getZ(id)); rows.n.push(N.getX(id), N.getY(id), N.getZ(id), 0); rows.u.push(.5, .5); const c = tone(shade, id); rows.c.push(c, c, 0, 255); } rows.t.push(mine.get(id)!); } }
+      for (let k = 0; k < 3; k += 1) { const id = t[f + k]; if (!mine.has(id)) { mine.set(id, rows.p.length / 3); rows.p.push(P.getX(id), P.getY(id), P.getZ(id)); rows.n.push(N.getX(id), N.getY(id), N.getZ(id), 0); rows.u.push(.5, .5); const c = tone(shade, id); rows.c.push(c, stony && N.getY(id) < .6 ? 0 : c, 0, 255); } rows.t.push(mine.get(id)!); } }
   }
   return heaps;
 }
@@ -78,7 +82,7 @@ const built = new WeakMap<Laid, Heap[]>();
 /** 一座叠山拼好的几段；头一回要用时才拼，拼好的留着。parts、piles 是几份零件库并起来的（石头和摆法可以不在一个文件里）。 */
 export function heapsIn({ parts, extra }: Kit, name: string): Heap[] {
   const laid = (extra.piles as Record<string, Laid> | undefined)?.[name]; if (!laid) return []; const kept = built.get(laid); if (kept) return kept;
-  const whole = Object.keys(parts).find((full) => full.startsWith(`${name}~shell|`)); const paint = whole?.split('|')[1] ?? ''; /* 单块石头那份没下载到 */ if (!whole || laid.kinds.some((kind) => !parts[`${kind}|${paint}`])) return []; const all = [lay(parts, paint, laid, false), lay(parts, paint, laid, true), split(parts[whole])];
+  const whole = Object.keys(parts).find((full) => full.startsWith(`${name}~shell|`)); const paint = whole?.split('|')[1] ?? ''; /* 单块石头那份没下载到 */ if (!whole || laid.kinds.some((kind) => !parts[`${kind}|${paint}`])) return []; const all = [lay(parts, paint, laid, false, STONY.has(name)), lay(parts, paint, laid, true, STONY.has(name)), split(parts[whole])];
   const heaps = [...new Set(all.flatMap((one) => [...one.keys()]))].map((key): Heap => {
     const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]; all.forEach((one) => one.get(key)?.p.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); })); const at = lo.map((v, i) => (v + hi[i]) / 2) as Heap['at'];
     return { at, paint, levels: all.map((one) => { const rows = one.get(key); return rows?.t.length ? shaped(rows, at) : null; }) };
