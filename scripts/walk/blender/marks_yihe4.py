@@ -401,6 +401,10 @@ def keep_block(S, w, d, h, color, rows=1, cap=True, seed=0, broken=False, door=T
     for t, a, b in ((0, w, d), (math.pi / 2, d, w), (math.pi, w, d), (-math.pi / 2, d, w)):
         m = Y(t)
         p.quad(*[m @ np.array(v) for v in ((-a / 2, 0, b / 2), (a / 2, 0, b / 2), (a / 2 - e, h, b / 2 - e), (-a / 2 + e, h, b / 2 - e))])
+    if not S.far:  # 墙角两面墙的边对不严，会透一线天光：里头再衬一层，左右各长出一点
+        for t, a, b in ((0, w, d), (math.pi / 2, d, w), (math.pi, w, d), (-math.pi / 2, d, w)):
+            m = Y(t)
+            p.quad(*[m @ np.array(v) for v in ((-a / 2 + .01, 0, b / 2 - .05), (a / 2 - .01, 0, b / 2 - .05), (a / 2 - e - .01, h - .02, b / 2 - e - .05), (-a / 2 + e + .01, h - .02, b / 2 - e - .05))])
     S.put('white', p, color=color)
     S.box('brick', w - 2 * e, .04, d - 2 * e, (0, h - .04, 0), color=0x8f8c82, skip='b')
     S.block(0, 0, w - .3, d - .3, h)
