@@ -63,6 +63,10 @@ for z in zones:
     if not 15 <= len(z['text']) <= 80: print('字数', z['name'], len(z['text']))
 from cites import cite
 cite(marks)
+# 照着「直接到」的照片挪过的看点：原先荇桥只看到桥头、石台正对着墙角
+SEEN = {'荇桥': ([-378.0, 60.6], None), '佛香阁石台': ([-19.8, 38.3], [2.0, 8.0])}
+for v in city['walk']['views']:
+    if v['name'] in SEEN: at, face = SEEN[v['name']]; v['at'] = at; v['face'] = face or v['face']
 for m in marks:
     if m.get('text') and len(m['text']) > 90: print('长', m['name'], len(m['text']))
 print('说明', len(city['steps'][0]['text']), '房子', len(marks), '成批', len(spots), '名胜', len(views))

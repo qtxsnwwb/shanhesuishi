@@ -435,7 +435,7 @@ for m in marks: m.pop('_')
 city = {
     'name': '绮春园', 'order': 13, 'short': '绮春园', 'title': '绮春园：小岛小园串起来的园子', 'dynasties': ['清'], 'places': ['北京'],
     'lead': '圆明园东南边的园子，由许多小园子合并而成，水面零碎，小岛一座连一座。这里是约1814年的样子，比前面的四十景、长春园晚二三十年。东路、中路做得细，西路和南园的位置只有大概。',
-    'box': [-1040, 700, 1070, 810], 'zones': zones, 'waters': [{'ring': n['ring'], 'holes': n['holes']} for n in NET], 'grids': [], 'rivers': [], 'gates': [], 'walls': [],
+    'box': [-1040, 700, 1070, 900], 'zones': zones, 'waters': [{'ring': n['ring'], 'holes': n['holes']} for n in NET], 'grids': [], 'rivers': [], 'gates': [], 'walls': [],
     'steps': [{'time': '1814 年前后', 'title': '绮春园', 'text': '绮春园原是怡亲王的赐园，叫交辉园，1770年前后改名归了圆明园，嘉庆年间大修，1809年建成新宫门，算是全盛。这里画约1814年，比四十景（约1783）和长春园（约1790）晚二三十年。1817年的河神庙、道光以后的庄严法界，那时还没有，都不画。'}],
     'walk': {'real': True, 'season': 'summer', 'show': 0, 'start': [A, 1430], 'look': 180, 'steps': ['绮春园'], 'streets': 'walled', 'shops': 0, 'dress': 'qing', 'outer': 'brick', 'palace': 'brick', 'court': 'brick', 'night': ['isle'],
              'skyline': [{'name': '西山', 'from': 225, 'to': 318, 'high': 1.5}, {'name': '军都山', 'from': 322, 'to': 392, 'high': 1}],
