@@ -3,6 +3,7 @@
  *  四、远处的院子并成更大的片（flock），晚下载的也并；五、铺在地上的小路、院子地、土山按料子并起来（lump）；六、整个在雾外头的不画（mist）；
  *  七、按格子搭的城，搭完以后焊死的大件全城合起来画（walk-span.ts），由 calm 管。 */
 import * as THREE from 'three';
+import { inOrder } from './walk-order';
 import { plainOf } from './walk-parts';
 import { NOTHING as NO_RIVER } from './walk-river';
 import { BLANK } from './walk-shade';
@@ -21,6 +22,7 @@ type Kept = { program: Program; vao: WebGLVertexArrayObject; index: THREE.Buffer
  *  场景本来就按料子排好了队，前后两批多半只是形状和位置不同：核对过一次，后面的只换形状、换位置就画。
  *  拿不准的（半透明、带骨架、自己写的着色程序、影子图）一律照原来的走。画出来一模一样，数批次的 info 也照记。 */
 export function quicken(renderer: THREE.WebGLRenderer) {
+  renderer.setOpaqueSort(inOrder as Parameters<THREE.WebGLRenderer['setOpaqueSort']>[0]);
   const gl = renderer.getContext() as WebGL2RenderingContext; const real = renderer.renderBufferDirect; const { properties, info } = renderer as unknown as { properties: { get: (of: unknown) => { currentProgram?: Program; uniforms?: Record<string, { value: unknown }> } }; info: THREE.WebGLInfo & { update: (count: number, mode: number, instances: number) => void } };
   const shelf = new WeakMap<THREE.BufferGeometry, Kept[]>(); const forget = ({ target }: { target: THREE.BufferGeometry }) => { shelf.delete(target); target.removeEventListener('dispose', forget); };
   /** 画过的形状和料子，关门时放手用；半路扔掉的就划掉。 */ const met = new Set<THREE.BufferGeometry | THREE.Material>(); const part = ({ target }: { target: THREE.BufferGeometry | THREE.Material }) => { met.delete(target); (target as THREE.Material).removeEventListener('dispose', part as never); }; const meet = (one: THREE.BufferGeometry | THREE.Material) => { if (met.has(one)) return; met.add(one); (one as THREE.Material).addEventListener('dispose', part as never); };
