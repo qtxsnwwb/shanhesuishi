@@ -154,6 +154,92 @@ class Rock:
             v = v * where(p)
         self.d[at] += (v * amount).astype('f4')
 
+    def plate(self, line, rows, k=0., edge=.22, rough=.06, seed=0):
+        """一片石头：line 是正面看的轮廓 [(x, z)]，圆滑地连起来；rows 是一节节的 高、半厚、中线偏多少；厚薄另有起伏，边上收圆。"""
+        q = np.array(line, float)
+        n, ring = len(q), []
+        for i in range(n):
+            a, b, c, d = (q[(i + j) % n] for j in (-1, 0, 1, 2))
+            for t in np.arange(6) / 6:
+                ring.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+        ring = np.array(ring)
+        s = self.step
+        lo, m = self.low[[0, 2]] - .3, [int((self.d.shape[i] * s + .6) / s) + 2 for i in (0, 2)]
+        x, z = np.meshgrid(*(a + np.arange(v) * s for a, v in zip(lo, m)), indexing='ij')
+        far, inside = np.full(x.shape, 99.), np.zeros(x.shape, bool)
+        for a, b in zip(ring, np.roll(ring, -1, 0)):
+            e = b - a
+            t = np.clip(((x - a[0]) * e[0] + (z - a[1]) * e[1]) / max(e @ e, 1e-12), 0, 1)
+            far = np.minimum(far, np.hypot(x - a[0] - e[0] * t, z - a[1] - e[1] * t))
+            if a[1] != b[1]:
+                inside ^= ((a[1] > z) != (b[1] > z)) & (x < e[0] * (z - a[1]) / e[1] + a[0])
+        far = np.where(inside, -far, far)
+        u, v = (self.x - lo[0]) / s, (self.z - lo[1]) / s
+        i, j = np.clip(u.astype(int), 0, m[0] - 2), np.clip(v.astype(int), 0, m[1] - 2)
+        u, v = np.clip(u - i, 0, 1), np.clip(v - j, 0, 1)
+        flat = ((far[i, j] * (1 - u) + far[i + 1, j] * u) * (1 - v) + (far[i, j + 1] * (1 - u) + far[i + 1, j + 1] * u) * v).astype('f4')
+        t = np.array(rows, float)
+        half, mid = (np.interp(self.z, t[:, 0], t[:, c]).astype('f4') for c in (1, 2))
+        half = half * (1 + self.soft(.55, seed + 21) * .34)
+        mid = mid + self.soft(.8, seed + 22) * rough * 2
+        fall = np.sqrt(np.clip(1 - np.clip(1 + flat / edge, 0, 1) ** 2, 0, 1))
+        d = np.maximum(np.abs(self.y - mid) - half * (.16 + .84 * fall), flat) + self.soft(.3, seed + 23) * rough
+        self.d = smin(self.d, d.astype('f4'), k)
+
+    def scoop(self, size, deep, seed, tall=1.5, wide=.55, part=1., bent=.25, where=None, sharp=1.):
+        """水蚀的凹面：面上挤满一个个浅碟，碟和碟之间留一道棱。size 碟多大、deep 多深；part 是多少碟真挖下去；大的一遍、小的一遍地叠。"""
+        at, p = self.band(deep * 1.6 + self.step * 3)
+        q = p + np.stack([noise(p, 1 / (size * 2.2), seed + 31 + i) for i in range(3)], 1) * size * bent
+        q = (q / (size, size, size * tall)).astype('f4')
+        out = np.empty(len(q), 'f4')
+        for a in range(0, len(q), 400000):
+            v = q[a:a + 400000]
+            cell = np.floor(v).astype(np.int64)
+            one, two, who = np.full(len(v), 9., 'f4'), np.full(len(v), 9., 'f4'), np.zeros(len(v), 'f4')
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        c = cell + (dx, dy, dz)
+                        h = (c[:, 0] * 374761393 + c[:, 1] * 668265263 + c[:, 2] * 1274126177 + seed * 69069) & 0xffffffff
+                        r = []
+                        for _ in range(4):
+                            h = ((h ^ (h >> 13)) * 1274126177 + 12345) & 0xffffffff
+                            r.append((((h ^ (h >> 16)) & 0xffff) / 65535.).astype('f4'))
+                        g = np.sqrt((c[:, 0] + r[0] - v[:, 0]) ** 2 + (c[:, 1] + r[1] - v[:, 1]) ** 2 + (c[:, 2] + r[2] - v[:, 2]) ** 2).astype('f4')
+                        near = g < one
+                        two = np.where(near, one, np.minimum(two, g))
+                        who = np.where(near, r[3], who)
+                        one = np.where(near, g, one)
+            u = np.clip((two - one) / wide, 0, 1)
+            some = np.where(who < part, .35 + .65 * who / part, .06)  # 深浅不一
+            out[a:a + 400000] = (1 - (1 - u) ** 2) ** sharp * some
+        if where is not None:
+            out = out * where(p)
+        self.d[at] += out * deep
+
+    def soften(self, r):
+        """水磨过的样子：把尖薄的边角磨圆，大小形状不变。"""
+        d, k = np.clip(self.d, -r * 6, r * 6), max(1, int(round(r / self.step)))
+        for _ in range(2):
+            for ax in range(3):
+                v = np.moveaxis(d, ax, 0)
+                c = np.cumsum(np.concatenate([np.repeat(v[:1], k + 1, 0), v, np.repeat(v[-1:], k, 0)]), 0, dtype='f8')
+                d = np.moveaxis(((c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1)).astype('f4'), 0, ax)
+        self.d = np.ascontiguousarray(np.where(np.abs(self.d) < r * 4, d - r * .12, self.d))
+
+    def bore(self, a, b, r, k=.05, flare=1.5, flat=(1, 1, 1), bow=0., seed=0):
+        """透洞：从 a 穿到 b。一串歪歪扭扭的泡连起来，口子不圆，一头掏得大、一头小。"""
+        a, b = np.array(a, float), np.array(b, float)
+        w = np.random.default_rng(seed + int(abs(a[0] * 971 + a[2] * 557)))
+        long = np.linalg.norm(b - a)
+        n = max(4, int(long / (r * .8)))
+        side, big = w.normal(size=3) * bow, w.random() < .5
+        for i, t in enumerate(np.linspace(0, 1, n)):
+            out = abs(t - .5) * 2
+            s = r * (1 + (flare - 1) * out ** 1.5 * (1.35 if (t > .5) == big else .7)) * w.uniform(.88, 1.15)
+            c = a + (b - a) * t + side * math.sin(t * 3.14) + w.normal(size=3) * r * .20
+            self.egg(c, np.array(flat) * s * w.uniform(.85, 1.15, 3), k, True, rough=s * .32, seed=seed + 7, wave=s * 1.7)
+
     def grain(self, amounts, seed):
         """最后的粗细麻点：每对是 幅度、多大一粒。"""
         at, p = self.band(sum(a for a, _ in amounts) * 2 + self.step * 3)

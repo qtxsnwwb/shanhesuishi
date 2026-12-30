@@ -739,24 +739,10 @@ def snow_arch(S):
 
 
 def cave():
-    """桃花洞：一座石头山，南北一个直洞，水从里头过。捏的时候整座抬高一米三，做好再放下去，洞底就在水面以下。返回零件和挡路块。"""
-    import stones_shizilin as SS
-    UP = 1.3
-    h = SS.Hill(None, 41, (-6.6, 6.6, -5.6, 5.6), [(0, 0, 6.4, 4.7, 4.7 + UP, (2.4, 1.0, 2.4, 1.0), 2.8), (-3.5, .7, 2.9, 3.4, 6.6 + UP, (2.7, 2.6, 2.2, 2.3), 2.1), (3.3, -.9, 2.7, 2.9, 5.8 + UP, (2.1, 2.2, 2.5, 2.2), 2.1)],
-                caves=[([(0, -7.5), (0, 7.5)], 2.3, 2.6 + UP), ([(.2, -7.5), (.2, 7.5)], 1.35, 3.6 + UP)], faces=(9000, 700))  # 两层套着挖，顶上收成拱
-    h.HIGH = 7.6 + UP
-    h.peaks = [(-3.9, .6, 5.4 + UP, 7.2 + UP, .62), (3.6, -.9, 4.8 + UP, 6.3 + UP, .54)]
-    h.loose = [(-5.6, 3.7, .8), (5.5, 3.4, .7), (5.7, -3.6, .9), (-5.4, -3.9, .7)]
-    near, far = h.sculpt((17000, 1900))
-    out = {}
-    for key, part in (('桃花洞|q-taihu', near), ('桃花洞~far|q-taihu', far)):
-        v, i = SS.coarse(part)
-        v['position'] = v['position'] - np.array((0, UP, 0))
-        out[key] = (v, i)
-    y = -1.3
-    solid = [{'box': [s * 4.35, 0, 4.1, 9.2], 'top': 5.4, 'low': y} for s in (1, -1)]
-    solid += [{'box': [0, 0, 4.7, 9.2], 'top': 5.4, 'low': 2.2}]
-    return out, solid
+    """桃花洞：一座青石山，南北一个直洞，水从里头过。石头由 stones_big.py 捏、stones_big_pack.py 换进零件文件，这里只取捏好的那一份。"""
+    import pickle
+    got = pickle.loads(Path('D:/Projects/myProject/虹桥试做/石头二/大/桃花洞.pkl').read_bytes())
+    return got['parts'], got['solid']
 
 
 def ledge(S):
@@ -823,13 +809,6 @@ if __name__ == '__main__':
             parts, solid = cave()
             print('[桃花洞]', {k: len(i) // 3 for k, (_, i) in parts.items()}, flush=True)
             kept.write_bytes(pickle.dumps({'parts': parts, 'solid': solid, 'lamps': []}))
-            if 'shot' in args():
-                import stones_shizilin as SS
-                SS.kit.WORK = MINE
-                v, i = parts['桃花洞|q-taihu']
-                SS.show('桃花洞', (v, i))
-                for k, e in enumerate(((0, -13, 1.7, 0, 0, 2.2, 26), (13, -15, 5, 0, 0, 2.4, 30))):
-                    SS.kit.look(MINE / f'build-桃花洞{k or ""}.jpg', e[:3], e[3:6], (1000, 640), e[6], 16, sun=(48, 0, 30), power=4.2, sky=.6)
     elif 'join' in args():
         M.add('桃花洞', None)
     if 'join' in args():

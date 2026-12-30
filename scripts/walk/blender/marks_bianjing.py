@@ -229,9 +229,8 @@ def shenyun(S):
         with S.at(0, 0, 0, q * math.pi / 2):
             stairs(S, 0, 7, 3.2, .7, 1.1)
     H = 15.2
-    rock(S, 1, 13.6, 3.6, 7000, (0, .7, 0), 0, 0x8f9086)
-    # 填金的题字：一块凹进去的平面，两行金字
-    S.box('tint', 1.5, 3.4, .5, (0, 3.6, 2.35), color=0x8f9086, skip='bk')
+    # 石头由 stones_big.py 捏，放在 stone/genyue.bin 里（stones_big_pack.py），网页里拼到一起；南面正中磨平一块留给这两行金字
+    S.block(0, 0, 6.6, 5.0, 13.2)
     if not S.far:
         for k, word in enumerate(WORDS):
             g, y = Part(), 5.95 - k * 1.02

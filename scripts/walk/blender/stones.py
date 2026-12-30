@@ -12,7 +12,7 @@ import stone_lib as L  # noqa: E402
 
 opt = kit.args()
 lib = importlib.import_module(f"stones_{opt.get('set', 'taihu')}")
-SHOW = Path('D:/Projects/myProject/虹桥试做/石头')
+SHOW = Path(opt.get('out', 'D:/Projects/myProject/虹桥试做/石头二'))
 CACHE = SHOW / 'cache'
 CACHE.mkdir(exist_ok=True)
 names = opt['only'].split(',') if 'only' in opt else list(lib.ALL)
@@ -21,10 +21,10 @@ names = opt['only'].split(',') if 'only' in opt else list(lib.ALL)
 def views(ob, name, tag, way):
     p = kit.points(ob)
     h, w = p[:, 2].max(), np.abs(p[:, :2]).max()
-    far = max(h * 1.62, w * 2 * 1.75)
+    far = max(h * 2.0, w * 2 * 1.9)
     for k, a in way.items():
         a = np.radians(a)
-        kit.look(SHOW / f'{name}-{tag}-{k}.jpg', (np.sin(a) * far, -np.cos(a) * far, h * .55), (0, 0, h * .47), (560, 760) if h > w * 2 else (760, 600), 50, 12, sun=(52, 0, np.degrees(a) + 48), power=4.2, sky=.38)
+        kit.look(SHOW / '样' / f'{name}-{tag}-{k}.jpg', (np.sin(a) * far, -np.cos(a) * far, h * .55), (0, 0, h * .44), (560, 760) if h > w * 2 else (760, 600), 50, 12, sun=(52, 0, np.degrees(a) + 48), power=4.2, sky=.38)
 
 
 for name in names:
@@ -65,6 +65,6 @@ for name in names:
         kit.dress(ob, grey)
         ob.hide_render = True
     high.hide_render = False
-    views(high, name, '细', {'南': 0, '东北': 135, '西北': 225} if name == '独乐峰' else {'前': 0, '后': 160})
+    views(high, name, '细', {'前': 0, '右': 90, '后': 180, '左': 270})
     high.hide_render, low.hide_render = True, False
-    views(low, name, '简', {'南': 0} if name == '独乐峰' else {'前': 0})
+    views(low, name, '简', {'前': 0, '后': 160})
