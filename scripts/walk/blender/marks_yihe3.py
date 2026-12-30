@@ -430,14 +430,14 @@ def bronze_ox(S):
     S.block(0, 0, 2.3, 3.6, 2.4)
 
 
-def wenchang_gate(S):
+def wenchang_gate(S, top=None):
     """文昌阁：城关，正中券洞过路，台上当中两层的楼，四角四座小角亭。楼不能上去。"""
     H, wide, deep = 6.4, 16.4, 11.6
     archwall(S, wide, H, deep, 4.0, 4.7, color=0xd2cdc0)
     S.box('lime', 4.0, .04, deep, color=BASE, skip='b')
     S.box('brick', wide + .3, .2, deep + .3, (0, H, 0), color=0xb0aca0, skip='')
     for a, b, long, t in ((0, deep / 2 - .18, wide, 0), (0, -deep / 2 + .18, wide, 0), (wide / 2 - .18, 0, deep, math.pi / 2), (-wide / 2 + .18, 0, deep, math.pi / 2)):
-        n = round(long / 1.25)
+        n = round(long / (2.8 if top and S.far else 1.25))
         S.box('brick', long, .55, .36, (a, H + .2, b), t, color=0xd2cdc0, skip='b')
         for i in range(n):
             with S.at(a, H + .75, b, t):
@@ -453,6 +453,8 @@ def wenchang_gate(S):
                 with S.at(0, 2.35, 0):
                     tent(S, 4, 1.42, 1.25, .6)
     with S.at(0, H + .2, 0):
+        if top:  # 清漪园时的三层楼，见 marks_yihe5.py
+            return top(S)
         w, d = 7.6, 6.2
         S.box('lime', w + 1.4, .35, d + 1.4, color=BASE, skip='b')
         with S.at(0, .35, 0):
@@ -470,7 +472,7 @@ def wenchang_gate(S):
 
 
 # ---------- 南湖岛 ----------
-def hanxu(S):
+def hanxu(S, top=None):
     """涵虚堂：五间，朝北对着万寿山，北面伸出三间敞抱厦；底下是五米多高的石台，北边两道石阶分左右下到水边，南边一道石阶下到岛上。正面是 +z，摆的时候转过去朝北。"""
     H, w, a, b, wide, half, run = 5.4, 33., -12.2, 12.2, 2.3, 4., 11.2
     p = .95
@@ -500,6 +502,8 @@ def hanxu(S):
     for s in (1, -1):
         S.box('lime', .5, .2, b - a, (s * (w / 2 - .2), H - .16, 0), color=TOPSTONE, skip='b')
     with S.at(0, H + .02, -2.2):
+        if top:  # 清漪园时的望蟾阁，见 marks_yihe5.py
+            return top(S)
         d = 10.4
         hall(S, 5, 19.6, d, 4.4, 1.5, look='红红步')
         with S.at(0, 0, d / 2 + 2.25):
@@ -650,7 +654,7 @@ def white_rail(S, a, b, y, solid=True):
             S.block(0, 0, L + .1, .2, .95)
 
 
-def stone_boat(S):
+def stone_boat(S, cabin=None):
     """清晏舫：石头船身长 36 米，船头朝 +z；上面两层洋式木楼，刷成大理石的样子，两边各一只仿的轮子。船尾（-z）连着岸，有石阶上船，舱里一道木楼梯上二层。"""
     F, L, h1, h2 = 1.55, 36., 3.45, 3.1
     half = lambda z: 3.95 * min(1., max(0., (18.4 - z) / 7.4)) ** .52 if z > 11 else 3.95 if z > -14 else 3.95 - (-14 - z) * .16
@@ -687,6 +691,9 @@ def stone_boat(S):
         white_rail(S, (s * 3.75, -13.2), (s * 3.55, -17.6), F)
     white_rail(S, (-2.35, 15.2), (2.35, 15.2), F)
     stairs(S, 0, -17.9, 2.6, F, 2.9, 0., math.pi, n=9)
+    if cabin:  # 清漪园时的中式舱楼，见 marks_yihe5.py
+        with S.at(0, F, 0):
+            return cabin(S)
     # 两只仿的轮子
     for s in (1, -1):
         S.put('lime', Part().lathe([(0, 0), (2.05, 0), (2.05, .40), (0, .40)] if S.far else [(0, 0), (2.05, 0), (2.05, .34), (1.85, .42), (1.80, .30), (1.40, .30), (1.36, .42), (1.18, .42), (1.14, .30), (.62, .30), (.58, .46), (.34, .46), (.30, .34), (0, .40)], 12 if S.far else 30), (s * 3.85, .95, -1.2), spin('z', -s * math.pi / 2), color=0xc0bbad)
@@ -792,7 +799,7 @@ def stone_boat(S):
 
 
 # ---------- 远处的几处 ----------
-def zhijing(S):
+def zhijing(S, whole=False):
     """治镜阁的残台：湖心一座圆城，里外两道圆墙，四面有门，阁已经没有了。推测的多，远看。"""
     for r, h, y, c in ((27., 3.2, 0, 0x8f8c82), (17., 6.4, 0, 0x99958a)):
         n = 24 if S.far else 48
@@ -807,6 +814,12 @@ def zhijing(S):
             p.quad((P1[0] * k, 0, P1[1] * k), (P0[0] * k, 0, P0[1] * k), (P0[0] * k, top, P0[1] * k), (P1[0] * k, top, P1[1] * k))
             q.quad((P0[0] * r, top, P0[1] * r), (P1[0] * r, top, P1[1] * r), (P1[0] * k, top, P1[1] * k), (P0[0] * k, top, P0[1] * k))
         S.put('brick', p, color=c).put('lime', q, color=0xa9a497)
+        if whole:  # 城垛：只在船上远看，方块不倒角
+            m, was = (12 if S.far else 32), S.far
+            S.far = True
+            for i in range(m):
+                S.box('brick', 1.9 if m > 12 else 5.4, .8, .5, spin('y', i * 2 * math.pi / m) @ np.array((0, h, r - .3)), i * 2 * math.pi / m, color=c, skip='b')
+            S.far = was
         for i in range(4):  # 四面的券门，只做深色的门洞和石框
             with S.at(0, 0, 0, i * math.pi / 2):
                 S.box('lime', 3.4, 3.2 if r < 20 else 2.7, .3, (0, 0, r * 1.02), color=0xb7b2a4)
