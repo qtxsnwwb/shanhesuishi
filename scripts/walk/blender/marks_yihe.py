@@ -191,7 +191,10 @@ def slab_wall(S, x0, y0, x1, y1, z, high=.95, thick=.30):
         x0, y0, x1, y1 = x1, y1, x0, y0
     zi = z - thick
     S.put('lime', Part().face([(x1, y1, zi), (x0, y0, zi), (x0, y0 + high, zi), (x1, y1 + high, zi)], [(0, 0)] * 4), color=0xb9b4a6)
-    S.put('lime', Part().beam((x0, y0 + high + .05, z - thick / 2), (x1, y1 + high + .05, z - thick / 2), thick + .12, .13), color=TOPSTONE)
+    # 压顶石分成几段：两头的角点埋在墙里，烘出来是黑的，只有两头有角点的话整条都跟着黑，远看像一道黑缝
+    long = math.hypot(x1 - x0, y1 - y0); k = min(.3, .5 / long); at = lambda t: (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + high + .05, z + .02 - (thick + .08) / 2)  # 朝外只挑出两厘米：挑多了，从底下往上看是一道黑
+    for q, r in (((0, 1),) if S.far or long < 1.2 else ((0, k), (k, .5), (.5, 1 - k), (1 - k, 1))):
+        S.put('lime', Part().beam(at(q), at(r), thick + .08, .13), color=TOPSTONE)
 
 
 _steps_of = stairs
