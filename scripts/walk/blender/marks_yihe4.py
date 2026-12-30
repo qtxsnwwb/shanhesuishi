@@ -17,7 +17,7 @@ from roof_juan import juan  # noqa: E402
 
 BRICKS = (0x8f8c82, 0x9b978b, 0x837f75)
 WASH, REDW = 0xd9d3c4, 0x9c4a3a  # 部洲：白的、红的墙面
-WORN, WORNR = 0xa79c8a, 0x8a5648  # 烧过、荒了三十多年的
+WORN, WORNR = 0x857b69, 0x74493d  # 烧过、荒了三十多年的
 GRASS = (0x6d8a3f, 0x7f9a4a, 0x5d7a38)
 
 
@@ -102,8 +102,8 @@ def bases(S, xs, zs, y, seed=1, miss=.2, size=.8):
 
 def ruin(S, w, d, h, n, tall=1.6, seed=1, back=True, grass=40):
     """一座房子的残基：石头台子、柱础、两山和后墙剩下的几截砖墙、荒草。正面 +z 有踏步。"""
-    S.box('lime', w, h - .14, d, color=0x9f9a8c, skip='b')
-    S.box('lime', w + .2, .14, d + .2, (0, h - .14, 0), color=0xaca799, skip='b')
+    S.box('lime', w, h - .14, d, color=0x6f6a5c, skip='b')
+    S.box('lime', w + .2, .14, d + .2, (0, h - .14, 0), color=0x7a7565, skip='b')
     S.block(0, 0, w, d, h)
     stairs(S, 0, d / 2, 2.6, h, h * 2.1, n=max(2, round(h / .16)))
     X = np.linspace(-w / 2 + 1.2, w / 2 - 1.2, n + 1)
@@ -136,7 +136,7 @@ def big_ruin(S):
 def shop_ruin(S, seed=1):
     """苏州街一段铺面的残基：窄窄的条石台子，隔间的墙剩几截，柱础、碎砖、荒草。"""
     w, d, h = 13.7, 6.4, .2
-    S.box('lime', w, h, d, color=0x9f9a8c, skip='b')
+    S.box('lime', w, h, d, color=0x736e5f, skip='b')
     S.block(0, 0, w, d, h)
     X = np.linspace(-w / 2 + .2, w / 2 - .2, 5)
     bases(S, X, (d / 2 - .8,), h, seed, .3, .5)
@@ -168,7 +168,7 @@ def pailou_feet(S):
         S.box('lime', 1.0, (.9, 1.35, 1.2, .5)[i], 1.0, (x, 0, 0), color=(0xb7b2a4, 0xc0bbad)[i % 2], skip='b')
         S.box('tint', .5, .02, .5, (x, (.9, 1.35, 1.2, .5)[i], 0), color=0x3a372f)
         S.block(x, 0, 1.0, 1.0, (.9, 1.35, 1.2, .5)[i])
-    S.box('lime', 11.4, .14, 2.6, color=0xa39e90, skip='b')
+    S.box('lime', 11.4, .14, 2.6, color=0x736e5f, skip='b')
     rubble(S, 11, 3, .1, 10, 3, 1.0, .5)
     weeds(S, 11, 3, .1, 40, 4, 1.0)
 
@@ -279,7 +279,7 @@ def wood_arch(S):
         S.put('lime', q, color=0xaaa598)
         S.put('lime', q, turn=math.pi, color=0xaaa598)
         S.box('lime', .3, deck(a) + 1.0, wide + .2, (s * a, -1.3, 0), color=0xaaa598, skip='tb')
-        S.block(s * (a + b) / 2, 0, b - a, wide, .4, -1.3)
+        S.block(s * (a + b) / 2, 0, b - a, wide, .15, -1.3)
         z = s * (wide / 2 - .12)
         p = Part()
         m = 8 if S.far else 17
@@ -547,7 +547,9 @@ def red_terrace(S):
     run, wide = 25., 2.6
     p = Part().quad((-w, 0, .0), (w, 0, .0), (w, H, -.0), (-w, H, -.0))
     S.put('white', p, color=0xa9574a)
-    S.block(0, -.6, 2 * w, 1.2, H + .95)
+    S.block(0, -.6, 2 * half, 1.2, H)  # 当中是上平台的口子
+    for s in (1, -1):
+        S.block(s * (w + half) / 2, -.6, w - half, 1.2, H + .95)
     for s in (1, -1):
         t = s * math.pi / 2
         S.box('white', .02, H, 3., (s * w, 0, -1.5), color=0xa9574a, skip='tb')
@@ -575,6 +577,17 @@ def red_terrace(S):
         S.box('white', w - half, .75, .34, (s * (w + half) / 2, H + .2, -.2), color=0x7d3428, skip='b')
 
 
+def dull(fn):
+    """远处的粗样换成不反光的瓦色：黄琉璃大平面背着太阳看会整片发白，像落了雪。"""
+    def run(S, **k):
+        back = fn(S, **k)
+        if S.far:
+            for key in [q for q in S.bag if q[0] == 'q-glaze']:
+                S.bag.setdefault(('tint', key[1]), Part()).add(S.bag.pop(key))
+        return back
+    return run
+
+
 if __name__ == '__main__':
     M = Y_.Marks('yihe-d', '颐和园后山', 'ming')
     big = lambda w, h=7: ((w * .55, h * 1.05, w * 1.25), (0, h * .42, 0))
@@ -589,7 +602,7 @@ if __name__ == '__main__':
     M.add('石城关', pass_, big(10, 10))
     M.add('宿云檐亭', west_gate, big(16, 13), top=lambda S: twotier(S, r=2.9, h=2.9, base=.2))
     M.add('北宫门', gate_tower, [big(26, 11), ((-16, 6, -22), (0, 4, 0))], n=7, w=21.6, d=8.0, h1=4.3, h2=3.2, look='红红步')
-    M.add('香岩殿', fragrant, big(24, 12))
+    M.add('香岩殿', dull(fragrant), big(24, 12))
     M.add('船坞颐', boathouse, [((13, 6, 19), (0, 2, 0))])
     M.add('水台', water_stage, big(10, 4))
     M.add('台墙', terrace_wall, ((5, 1, 12), (0, -3, 0)))

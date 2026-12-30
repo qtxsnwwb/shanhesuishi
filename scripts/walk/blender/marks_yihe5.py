@@ -357,7 +357,7 @@ def mirror_city(S):
     with S.at(0, 5.8, 0):
         S.box('lime', 15., .5, 15., color=BASE, skip='b')
         with S.at(0, .5, 0):
-            tall_house(S, [(3, 11.6, 11.6, 4.0, 1.3), (3, 9.0, 9.0, 3.5, 1.), (3, 6.6, 6.6, 3.2, .8)], rise=3.6, rail=not S.far)
+            tall_house(S, [(3, 11.6, 11.6, 4.0, 1.3), (3, 9.0, 9.0, 3.5, 1.), (1, 6.6, 6.6, 3.2, .8)], rise=3.6, rail=False)
         S.block(0, 0, 15., 15., 6.)
     for i in range(4):
         with S.at(0, 6.4, 0, i * math.pi / 2):
@@ -394,27 +394,38 @@ def pole(S):
     S.block(0, 0, 1.0, .8, 6.)
 
 
+def dull(fn):
+    """远处的粗样换成不反光的瓦色：黄琉璃大平面背着太阳看会整片发白，像落了雪。"""
+    def run(S, **k):
+        back = fn(S, **k)
+        if S.far:
+            for key in [q for q in S.bag if q[0] == 'q-glaze']:
+                S.bag.setdefault(('tint', key[1]), Part()).add(S.bag.pop(key))
+        return back
+    return run
+
+
 if __name__ == '__main__':
     M = Y_.Marks('yihe-e', '清漪园', 'ming')
     big = lambda w, h=7: ((w * .55, h * 1.05, w * 1.25), (0, h * .42, 0))
-    M.add('佛香阁方', tower4, [((24, 16, 50), (0, 17, 0), 38), ((6, 4, 26), (0, 6, 0), 38)])
+    M.add('佛香阁方', dull(tower4), [((24, 16, 50), (0, 17, 0), 38), ((6, 4, 26), (0, 6, 0), 38)])
     M.add('望蟾阁', lambda S: hanxu(S, wangchan), [((28, 18, 46), (0, 9, 4), 38), ((-20, 14, -40), (0, 9, 0), 38)])
     M.add('文昌阁旧', lambda S: wenchang_gate(S, wenchang), big(24, 20))
     M.add('石舫旧', lambda S: stone_boat(S, chinese_cabin), [((26, 9, 24), (0, 4, 0), 38), ((-20, 10, -28), (0, 4, 0), 38)])
     M.add('昙花阁', star_house, [big(28, 18), ((3, 4, 24), (0, 6, 0), 34)])
-    M.add('大雄宝殿', hero_hall, big(34, 15))
-    M.add('天王殿', king_hall, big(24, 10))
-    M.add('多宝殿', treasure_hall, big(24, 12))
+    M.add('大雄宝殿', dull(hero_hall), big(34, 15))
+    M.add('天王殿', dull(king_hall), big(24, 10))
+    M.add('多宝殿', dull(treasure_hall), big(24, 12))
     M.add('罗汉堂', lohan, [((30, 24, 46), (0, 0, 0))])
-    M.add('须弥灵境', sumeru_hall, [((36, 18, 66), (0, 6, 0)), ((3, 4, 30), (0, 5, 0), 28)])
-    M.add('香岩阁', fragrant3, [((20, 12, 42), (0, 11, 0)), ((30, 34, 30), (0, 14, 0), 34)])
-    M.add('部洲方', island_whole, big(16, 11), kind='方', color=WASH, seed=4)
-    M.add('部洲圆', island_whole, big(16, 11), kind='圆', color=WASH, seed=5)
-    M.add('部洲月', island_whole, big(16, 11), kind='月', color=REDW, seed=6)
-    M.add('部洲梯', island_whole, big(16, 11), kind='梯', color=REDW, seed=7)
+    M.add('须弥灵境', dull(sumeru_hall), [((36, 18, 66), (0, 6, 0)), ((3, 4, 30), (0, 5, 0), 28)])
+    M.add('香岩阁', dull(fragrant3), [((20, 12, 42), (0, 11, 0)), ((30, 34, 30), (0, 14, 0), 34)])
+    M.add('部洲方', dull(island_whole), big(16, 11), kind='方', color=WASH, seed=4)
+    M.add('部洲圆', dull(island_whole), big(16, 11), kind='圆', color=WASH, seed=5)
+    M.add('部洲月', dull(island_whole), big(16, 11), kind='月', color=REDW, seed=6)
+    M.add('部洲梯', dull(island_whole), big(16, 11), kind='梯', color=REDW, seed=7)
     M.add('碉台', watch_block, big(12, 9))
-    M.add('日月殿', sun_moon, big(12, 9))
-    M.add('配楼', side_tower, big(22, 11))
+    M.add('日月殿', dull(sun_moon), big(12, 9))
+    M.add('配楼', dull(side_tower), big(22, 11))
     M.add('铺面颐甲', shops, big(14, 6), signs=(), seed=0)
     M.add('铺面颐乙', shops, big(14, 6), signs=(), seed=4)
     M.add('景明旁', jingming_side, big(20, 12))
