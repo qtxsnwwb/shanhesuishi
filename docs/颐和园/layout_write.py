@@ -11,14 +11,15 @@ wall((341.6, 121), (341.6, 38), (405, 38)); wall((405, 121), (405, 38)); wall((3
 wall((411, 107), (411, 146), (456.6, 146), (456.6, 107)); wall((411, 107), (423, 107)); wall((444.4, 107), (456.6, 107))                    # 宜芸馆
 wall((460, 137.6), (460, 38), (513.6, 38), (513.6, 137.6)); wall((460, 137.6), (480.6, 137.6)); wall((492.2, 137.6), (513.6, 137.6))  # 德和园
 wall((464, 148), (589.5, 148), (589.5, 178.4)); wall((589.5, 196.2), (589.5, 232), (464, 232), (464, 148))        # 仁寿殿
-wall((652, 199.8), (652, 340)); wall((652, 174.2), (652, 40), (640, -60), (600, -170))                                                             # 东墙
+wall((652, 199.8), (652, 340)); wall((652, 174.2), (652, 40), (668, 12), (762, 0), (764, -196), (706, -222), (622, -262), (560, -262), (484, -286), (330, -326), (240, -352), (160, -374), (46, -357)); wall((21, -357), (-60, -361), (-130, -369), (-250, -346), (-346, -326), (-382, -262), (-430, -246))
+for line in WALLS3: wall(*line)                                                             # 东墙
 for x0, x1, g in ((41.6, 78.4, 59.6), (-81.6, -43.4, -62.6)): run('院墙', (x0, 140), (x0, 72), (x1, 72), *(((x1, 130), (64, 140)) if x0 > 0 else ((x1, 140),)), (x0, 140))      # 介寿堂、清华轩
 
 # 园墙圈：前山照第一批，湖这边是水岸往外四十来米（示意）；东堤的墙顺着这一圈一直砌到绣漪桥
-NORTH = Polygon([(-560, -260), (-420, -330), (-200, -330), (60, -330), (400, -300), (600, -240), (655, -60), (655, 345), (560, 440), (300, 600), (-600, 600), (-640, 300), (-620, 0)])
-hub = U([NORTH, B(530, 400, 604, 476), B(-820, 170, -600, 440)] + [Polygon(o.exterior).buffer(44) for o, _ in LAKES]).buffer(60).buffer(-60).simplify(4); HUB = [(r1(a), r1(b)) for a, b in Polygon(hub.exterior).exterior.coords[:-1]]
+NORTH = Polygon([(-560, -260), (-430, -246), (-382, -262), (-346, -326), (-250, -346), (-130, -369), (-60, -361), (21, -357), (46, -357), (160, -374), (240, -352), (330, -326), (484, -286), (560, -262), (622, -262), (706, -222), (764, -196), (762, 0), (668, 12), (655, 40), (655, 345), (560, 440), (300, 600), (-600, 600), (-640, 300), (-620, 0)])
+hub = U([NORTH, B(530, 400, 604, 476), B(-820, 170, -600, 440)] + [Polygon(o.exterior).buffer(44).difference(B(-470, -500, 900, -110)) for o, _ in LAKES[:3]]).buffer(20).buffer(-20).simplify(3); HUB = [(r1(a), r1(b)) for a, b in Polygon(hub.exterior).exterior.coords[:-1]]
 if not hub.contains(D(650, 338)): print('!! 圈不对')
-k0, k1 = (min(range(len(HUB)), key=lambda i: math.dist(HUB[i], q)) for q in ((652, 400), (400, 1990))); ring__ = HUB[k0:k1 + 1] if k0 < k1 else HUB[k1:k0 + 1][::-1]; wall((652, 340), *[p for p in ring__ if p[0] < 651 and p[1] > 345])
+k0, k1 = (min(range(len(HUB)), key=lambda i: math.dist(HUB[i], q)) for q in ((652, 400), (400, 1990))); ring__ = HUB[k0:k1 + 1] if k0 < k1 else HUB[k1:k0 + 1][::-1]; wall((652, 340), *([p for p in ring__ if p[0] < 651 and p[1] > 345] if ERA else [(490.8, 334)]))  # 清漪园的墙只砌到文昌阁，往南、往西都没有
 # 平地上的路
 path([(664, 187), (686, 187)], 5); path([(703, 187), (766, 187)], 5); path([(684, 187), (684, 170), (704, 170), (704, 187)], 3); path([(636, 187), (603, 187)], 5); path([(576, 187), (536, 187)], 5); path([(618, 172), (618, 203)], 3)
 path([(536, 187), (536, 206), (514, 211.6), (480, 211.6), (472, 200), (466, 192)], 2.6); path([(536, 187), (536, 172), (512, 170), (478, 168), (466, 160)], 2.6)
@@ -36,7 +37,8 @@ path([(59.6, 139), (59.6, 152)], 2.); path([(-62.6, 139), (-62.6, 158)], 2.)
 courts = [[103.4, 883.4, 132.4, 895.6], [104.6, 870.4, 131.4, 878.6], [-35.6, 113.4, 35.6, 145], [-37, 81, 37, 103], [-26, 21, 26, 34], [-22, -26.4, 22, -18.8], [36.4, -14, 59.6, 6], [-81, -7.6, -53, 19], [-12, -39.6, 20, -34],
           [346, 88, 396, 114], [424, 122, 445, 143.6], [427, 180, 452, 206], [508, 166.6, 588, 211], [597, 172, 640, 203], [468.4, 82, 504.4, 94], [470, 126, 502, 133.4], [664, 172, 686, 202], [-279, 66, -249, 84.4], [-20, 157, 20, 170], [50, 86, 69, 95], [51, 107, 68, 138], [-72, 88, -53, 104], [-72, 106, -53, 138], [360, 53, 384, 67]]
 
-lake_paths()
+lake_paths(); back_paths()
+if ERA == 0: old_paths()
 # 路穿过长廊、院墙的地方自动开口
 for r in runs:
     if r['part'] not in ('长廊', '院墙', '红墙'): continue
@@ -54,10 +56,10 @@ for r in runs:
                 r['gates'] = [g for g in r['gates'] if all(math.dist(g, e) > 5.4 for e in corner)] + corner
 # ---------- 查相撞 ----------
 P = Polygon; real = [m for m in marks if not m['_'] and 'at' in m] + [s for s in spots if s['part'] in ('抱厦', '抱厦五颐', '敞抱厦五')]; foot = [(m, P(corners(m))) for m in real]; label = lambda m: f"{m.get('name') or m['part']} {m['at']}"
-THRU = {'文昌阁', '小牌楼', '景明楼台', '方重亭', '排云门', '二宫门颐', '排云殿', '德晖殿', '众香界', '东宫门', '仁寿门', '长廊亭', '垂花门', '门三', '堂五', '堂三', '堂七', '敞厅', '堂五卷颐', '千峰关', '抱厦五颐', '抱厦', '涵虚牌楼', '云辉玉宇', '佛香阁', '智慧海', '仁寿殿'}; JOIN = {'敞抱厦五', '抱厦', '抱厦五颐'}
+THRU = {'石城关', '宿云檐亭', '宿云檐阁', '北宫门', '牌楼残', '牌楼旧', '香岩殿', '香岩阁', '大红台', '庙阶', '知鱼坊', '天王殿', '大雄宝殿', '多宝殿', '佛香阁方', '文昌阁旧', '东宫门旧', '景明楼旧', '景明旁', '罗汉堂', '文昌阁', '小牌楼', '景明楼台', '方重亭', '排云门', '二宫门颐', '排云殿', '德晖殿', '众香界', '东宫门', '仁寿门', '长廊亭', '垂花门', '门三', '堂五', '堂三', '堂七', '敞厅', '堂五卷颐', '千峰关', '抱厦五颐', '抱厦', '涵虚牌楼', '云辉玉宇', '佛香阁', '智慧海', '仁寿殿'}; JOIN = {'敞抱厦五', '抱厦', '抱厦五颐'}
 bad = set(); near_ = lambda m: m.get('up', 0)
 for i, (m, g) in enumerate(foot):
-    if g.intersection(water).area > .5 and m['part'] not in ('敞厅',): bad.add(f'压水 {label(m)} {r1(g.intersection(water).area)}')
+    if g.intersection(water).area > .5 and m['part'] not in ('敞厅', '方亭', '船坞颐', '二龙闸'): bad.add(f'压水 {label(m)} {r1(g.intersection(water).area)}')
     for q, h in foot[:i]:
         if g.intersection(h).area > .4 and not (JOIN & {m['part'], q['part']}): bad.add(f'相撞 {label(m)} × {label(q)} {r1(g.intersection(h).area)}')
     for r in runs:
@@ -87,7 +89,7 @@ for b_ in sorted(bad): print('!!', b_)
 def pier(x, z, turn):
     way = (math.sin(turn), math.cos(turn)); at = lambda d: (x + way[0] * d, z + way[1] * d)
     d = next(d / 10 for d in range(-250, 300) if all(lake.contains(D(at(d / 10 - .2)[0] + way[1] * w, at(d / 10 - .2)[1] - way[0] * w)) for w in (-2, 0, 2))); print('码头', [r1(v) for v in at(d)], '挪', d); spot('码头', *at(d), turn); return at(d)
-DOCKS = [pier(0, 178, S), pier(372.5, 129, S), pier(100, 916, S), pier(-346, 126, S), pier(436, 326, S), pier(344, 988, N), pier(-606, 636, E), pier(-130, 1400, E), pier(334, 1950, W)]
+DOCKS = [pier(0, 178, S), pier(372.5, 129, S), pier(100, 916, S), pier(-346, 126, S), pier(436, 326, S), pier(344, 988, N), pier(-606, 636, E), pier(-130, 1400, E), pier(334, 1950, W), pier(-300, -262, N), pier(8, -290, N), pier(330, -262, N), pier(546, -182, N)]
 
 # ---------- 荷塘 ---------- 只在前山湖岸两头浅水里种几片（示意）
 def rnd(*k): v = math.sin(sum(a * b for a, b in zip(k, (12.9898, 78.233, 37.719)))) * 43758.5453; return v - math.floor(v)
@@ -99,21 +101,30 @@ for x0, z0, x1, z1 in ((-560, 100, -400, 260), (-330, 128, -215, 160), (110, 108
             if room.contains(D(x, z)) and shore.distance(D(x, z)) < 3 + 9 * max(0, math.sin(x * .05) + math.sin(z * .06 + x * .02) - .3): cells.append((x, z))
 g = MultiPoint(cells).buffer(4.8).buffer(2).buffer(-2.4).intersection(room).buffer(-.6).buffer(.6); ponds = [ring_(a) for a in getattr(g, 'geoms', [g]) if a.area > 60]; print('荷塘', len(ponds), round(sum(P(p).area for p in ponds)))
 
+# ---------- 北岸的土山 ---------- 后湖和北墙当中，挖湖的土堆成的；走向照文字，形状是示意
+strip = hub.buffer(-5).intersection(B(-380, -380, 700, -200)).difference(U([lake.buffer(5), Polygon([(-400, -160), (-388, -205), (-300, -262), (40, -286), (380, -262), (520, -205), (640, -190), (640, -140), (-400, -140)])] + [L(p['line']).buffer(p['wide'] / 2 + 2.2) for p in paths + climbs] + [P(corners(m, 2.4)) for m in marks if 'at' in m] + [D(q).buffer(8) for q in DOCKS]))
+MOUNDS = []
+for g in getattr(strip.buffer(-3).buffer(3), 'geoms', [strip]):
+    if g.area < 160 or g.centroid.y > -205: continue
+    deep = next(d for d in range(1, 60) if g.buffer(-d).is_empty); g = max(getattr(g.simplify(1.2), 'geoms', [g.simplify(1.2)]), key=lambda a: a.area); MOUNDS.append({'name': '北岸土山', 'ring': [[r1(a), r1(b)] for a, b in g.exterior.coords[:-1]], 'high': r1(min(7.5, deep * .42))})
+print('土山', len(MOUNDS), [m['high'] for m in MOUNDS]); heap_ = U([P(m['ring']) for m in MOUNDS]).buffer(1) if MOUNDS else P()
 # ---------- 花木 ---------- 都是示意
 sight = U([L([a, (a[0] + (f[0] - a[0]) * min(1, 70 / max(1, math.dist(a, f))), a[1] + (f[1] - a[1]) * min(1, 70 / max(1, math.dist(a, f))))]).buffer(2.6) for _, a, f, _e in views] + [D(a).buffer(5) for _, a, *_ in views]); shapely.prepare(sight)
 print('湖出园', round(lake.difference(hub).area)); land = hub.difference(lake.buffer(.3))  # 湖里的岛也是陆地，也种树
 full = U([P(corners(m, 1.6)) for m in marks if 'at' in m and m['part'] not in ('佛香廊',)] + [L(e).buffer(6) for e in ENDS.values()] + [L(r['line']).buffer(2.4 if '廊' in r['part'] else 1.3) for r in runs] + [L(p['line']).buffer(p['wide'] / 2 + .9) for p in paths + climbs] + [B(*c).buffer(.6) for c in courts] + [D(q).buffer(7) for q in DOCKS])
 VIEWCUT = P([(-24, 20), (24, 20), (40, 150), (40, 180), (-40, 180), (-40, 150)])  # 中轴线上不长树
 yard = [(-22, 134, 'pine', 1.), (22, 134, 'pine', 1.), (-22, 117, 'pine', 1.), (22, 117, 'pine', 1.), (-14, 88, 'pine', .8), (14, 88, 'pine', .8), (357, 104, 'broad', .9), (387, 104, 'broad', .9), (427, 128, 'orchard', .9), (442, 138, 'orchard', .9), (430, 198, 'pine', .9), (450, 186, 'orchard', .9), (520, 173, 'pine', 1.1), (545, 172, 'pine', 1.2), (572, 172, 'pine', 1.1), (520, 206, 'pine', 1.1), (545, 205, 'pine', 1.2), (572, 205, 'pine', 1.1), (610, 178, 'pine', 1.), (610, 197, 'pine', 1.), (675, 176, 'broad', 1.), (675, 198, 'broad', 1.), (59.6, 124, 'broad', .9), (-62.6, 124, 'broad', .9), (-272, 78, 'broad', .8)]
+YARD1 = {(r1(t[0]), r1(t[1])) for t in yard}
+if ERA == 0: yard = [t for t in yard if not any(P(corners(m, 1)).contains(D(t[:2])) for m in marks if 'at' in m)]
 pits = [[x, z, 2.2] for x, z, *_ in yard]; pots = [[x, z] for x, z in ((362, 92), (382, 92), (430, 185), (443, 185), (513, 180), (513, 200))]
 taken = {}
 def near(x, z, r): return any(math.dist((x, z), q[:2]) < r + q[2] for i in (-1, 0, 1) for k in (-1, 0, 1) for q in taken.get((int(x // 9) + i, int(z // 9) + k), ()))
 def take(x, z, r): taken.setdefault((int(x // 9), int(z // 9)), []).append((x, z, r))
 SHORELINE = lake.boundary; shapely.prepare(SHORELINE); trees = [list(t) for t in yard]; shrubs, willows, rocks = [], [], []
-open_ = land.difference(U([full, sight, VIEWCUT])).buffer(-.2); shapely.prepare(open_)
+open_ = land.difference(U([full, sight, VIEWCUT, heap_])).buffer(-.2); shapely.prepare(open_)
 def rock(kind, x, z, turn=0, size=1.): rocks.append([kind, r2(x), r2(z), r2(turn), r2(size)])
-hill = toe.buffer(-3); shapely.prepare(hill); x0, z0, x1, z1 = -420, -320, 660, 345
-for i in range(9000):  # 山上和殿堂之间
+hill = toe.buffer(-3); shapely.prepare(hill); x0, z0, x1, z1 = -420, -380, 764, 345
+for i in range(11400):  # 山上和殿堂之间
     x, z = x0 + rnd(i, 3.3, 1) * (x1 - x0), z0 + rnd(i, 8.1, 2) * (z1 - z0); luck = rnd(x, z, 4); p = D(x, z)
     if not open_.contains(p): continue
     up = hill.contains(p); front = up and z > -40 and -110 < x < 110
@@ -160,14 +171,17 @@ for i in range(2600):  # 山坡上露头的石头
     steep = abs(high(x, z + 2) - high(x, z - 2)) / 4
     if steep < .3: continue
     take(x, z, 1); rock(('太湖卧', '太湖墩', '太湖敦')[int(rnd(x, z, 6) * 2.99)], x, z, rnd(x, z, 8) * 6, .7 + .7 * rnd(x, z, 7))
+if ERA == 0:  # 清漪园的花木从 1896 年那一份里挑，挡了路和房子的去掉
+    last = json.loads((TEMP / 'plan-1.json').read_text(encoding='utf-8')); ok = lambda q, r: open_.contains(D(q[:2]).buffer(r)); fixed = {(r1(t[0]), r1(t[1])) for t in yard}
+    trees = [list(t) for t in yard] + [t for t in last['trees'] if tuple(t[:2]) not in fixed and tuple(t[:2]) not in YARD1 and ok(t, 1.2)]; shrubs = [t for t in last['shrubs'] if ok(t, .1)]; willows = [t for t in last['willows'] if ok(t, .2)]; rocks = [t for t in last['rocks'] if ok(t[1:3], .3) or t[2] < -20 and abs(t[1]) < 26 or 340 < t[1] < 400 and 98 < t[2] < 102] + OLDROCKS
 print('树', len(trees), '灌木', len(shrubs), '柳', len(willows), '石', len(rocks))
 quays = []
 for px, pz in DOCKS:
     for x, z, way in sorted((q for q in bank if 6.5 < math.dist(q[:2], (px, pz)) < 26), key=lambda q: math.dist(q[:2], (px, pz)))[:14]:
         w = (math.cos(way), math.sin(way)); c_ = (x + 2 * w[0], z + 2 * w[1]); quays.append({'line': [[r2(c_[0]), r2(c_[1])], [r2(c_[0] + w[1]), r2(c_[1] - w[0])]], 'half': 2})
 r_ = lambda line: [[r1(a), r1(b)] for a, b in line]
-plan = {'net': NET, 'pools': POOLS, 'paths': [{**p, 'line': r_(p['line'])} for p in paths], 'runs': runs, 'courts': [[r1(v) for v in c] for c in courts], 'pits': pits, 'pots': pots, 'spots': [{**s, 'turn': round(s['turn'], 4)} for s in spots], 'rocks': rocks, 'shrubs': shrubs, 'trees': [[r1(t[0]), r1(t[1]), *t[2:]] for t in trees], 'willows': willows, 'sights': [[[r1(v) for v in a], [r1(v) for v in f]] for _, a, f, _e in views], 'ponds': ponds, 'groves': [], 'quays': quays, 'mounds': [], 'bridges': bridges, 'climbs': climbs,
-        'relief': {'x0': GX, 'z0': GZ, 'cell': GC, 'nx': NX, 'nz': NZ, 'high': [int(round(v * 10)) for v in COARSE.ravel()], 'flats': FLATS, 'trails': TRAILS}, 'hub': [list(p) for p in HUB], 'sparse': 1.9, 'inside': [-1230, -330, 652, 2060], 'box': [-1260, -360, 800, 2110]}
+plan = {'net': NET, 'pools': POOLS, 'paths': [{**p, 'line': r_(p['line'])} for p in paths], 'runs': runs, 'courts': [[r1(v) for v in c] for c in courts], 'pits': pits, 'pots': pots, 'spots': [{**s, 'turn': round(s['turn'], 4)} for s in spots], 'rocks': rocks, 'shrubs': shrubs, 'trees': [[r1(t[0]), r1(t[1]), *t[2:]] for t in trees], 'willows': willows, 'sights': [[[r1(v) for v in a], [r1(v) for v in f]] for _, a, f, _e in views], 'ponds': ponds, 'groves': [], 'quays': quays, 'mounds': MOUNDS, 'bridges': bridges, 'climbs': climbs,
+        'relief': {'x0': GX, 'z0': GZ, 'cell': GC, 'nx': NX, 'nz': NZ, 'high': [int(round(v * 10)) for v in COARSE.ravel()], 'flats': FLATS, 'trails': TRAILS}, 'hub': [list(p) for p in HUB], 'sparse': 1.9, 'inside': [-1230, -375, 764, 2060], 'box': [-1260, -400, 800, 2110]}
 exec((HERE / 'layout_city.py').read_text(encoding='utf-8'))
 
 # ---------- 小样 ----------
@@ -199,5 +213,5 @@ def draw(name, x0, z0, x1, z1, K):
     for q in willows: x, y = X(q[:2]); d.ellipse([x - K, y - K, x + K, y + K], fill=(90, 160, 60))
     for q in rocks: x, y = X(q[1:3]); d.ellipse([x - K, y - K, x + K, y + K], fill=(60, 80, 90))
     for _, a, b, _e in views: d.line([X(a), X(b)], fill=(255, 0, 0), width=1)
-    im.save('D:/Projects/myProject/虹桥试做/颐和园/二批/shots/' + name)
-draw('平面全.png', -1260, -400, 800, 2110, .55); draw('平面岛.png', 20, 780, 480, 1080, 3); draw('平面舫.png', -640, -260, -320, 320, 2.4); draw('平面堤.png', -860, 180, -420, 880, 2); draw('平面堤南.png', -480, 1040, -60, 1720, 1.6); draw('平面西.png', -400, -240, 130, 190, 2.6); draw('平面东.png', 90, -240, 780, 350, 2.2)
+    im.save(f'D:/Projects/myProject/虹桥试做/颐和园/三批/shots/{ERA}-' + name)
+if 'NODRAW' not in os.environ: draw('平面全.png', -1260, -400, 800, 2110, .55); draw('平面岛.png', 20, 780, 480, 1080, 3); draw('平面舫.png', -640, -260, -320, 320, 2.4); draw('平面堤.png', -860, 180, -420, 880, 2); draw('平面堤南.png', -480, 1040, -60, 1720, 1.6); draw('平面西.png', -400, -240, 130, 190, 2.6); draw('平面东.png', 90, -240, 780, 350, 2.2); draw('后湖西.png', -470, -390, 60, -40, 3); draw('后湖中.png', -80, -390, 330, -30, 4); draw('后湖东.png', 300, -300, 780, 20, 3.4); draw('谐趣园.png', 590, -200, 775, 20, 8)

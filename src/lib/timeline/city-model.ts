@@ -87,6 +87,8 @@ export type City = {
   axis?: Span & { name: string; points: [Point, Point]; label: Point };
   today?: { name: string; label: string; points: Point[]; at: Point };
   steps: CityStep[];
+  /** 上线以后又在最前头添了几步：网址里的编号跟着往前排（见 capital-model.ts 的 linkNo），老链接不变。 */
+  early?: number;
   /** 能走进去的城才有：从哪进城、每一步的短名、城门和街道的说明。 */
   walk?: {
     /** 按真实大小做，街景不缩小七倍（见 city-real.ts）。 */
@@ -183,10 +185,10 @@ export const gridCells = (grid: CityGrid) => grid.cols.flatMap(([x, w], c) => gr
 /** 街景里站在哪、看着哪：x、z 是街景里的米，y 是脚多高，yaw、pitch 是度。 */
 export type WalkView = { x: number; z: number; y: number; yaw: number; pitch: number; hour: string };
 /** 带位置的街景链接：别人点开就站在同一处。 */
-export const walkHash = (step: number, view: WalkView) => `#walk-${step + 1}@${[view.x.toFixed(1), view.z.toFixed(1), view.y.toFixed(1), Math.round(view.yaw), Math.round(view.pitch), view.hour].join(',')}`;
+export const walkHash = (step: number, view: WalkView, /** 前头后来又添了几步，见 capital-model.ts 的 linkNo。 */ early = 0) => `#walk-${step + 1 - early}@${[view.x.toFixed(1), view.z.toFixed(1), view.y.toFixed(1), Math.round(view.yaw), Math.round(view.pitch), view.hour].join(',')}`;
 /** 读网址里的第几步和位置；写得不对的位置当没有。 */
-export const readHash = (hash: string): { step: number; walk: boolean; view: WalkView | null } => {
-  const [, walk, n, at] = hash.match(/^#(walk-)?(\d+)(?:@(.+))?$/) ?? []; const step = Math.max(0, Number(n ?? 1) - 1); if (!walk || !at) return { step, walk: Boolean(walk), view: null };
+export const readHash = (hash: string, early = 0): { step: number; walk: boolean; view: WalkView | null } => {
+  const [, walk, n, at] = hash.match(/^#(walk-)?(\d+)(?:@(.+))?$/) ?? []; const step = Math.max(0, Number(n ?? 1) - 1 + early); if (!walk || !at) return { step, walk: Boolean(walk), view: null };
   const parts = decodeURIComponent(at).split(','); const [x, z, y, yaw, pitch] = parts.slice(0, 5).map(Number); const hour = parts[5] ?? 'day';
   return { step, walk: true, view: parts.length === 6 && parts.slice(0, 5).every((part) => part !== '' && Number.isFinite(Number(part))) && ['dawn', 'day', 'dusk', 'night'].includes(hour) ? { x, z, y, yaw, pitch, hour } : null };
 };

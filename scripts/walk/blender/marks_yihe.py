@@ -736,7 +736,7 @@ def pailou7(S, widths, words, back, high, skin):
             dou(S, np.array([-.55, .55]) + (q if f == 0 else -q), .16, y, f, .42, .5, .34)
         with S.at(q, y + .36, 0):
             redress(S, lambda T: Q.roof(T, 1.75, 1.7, .75, 'xie', over=.45, solid=False, lite=True, ends=not S.far, gable=.5, **skin), Q.SWAP)
-    for f, text in ((0, words), (math.pi, back)):
+    for f, text in ((0, words), (math.pi, back)) if words else ():
         with S.at(0, 0, 0, f):
             plaque(S, text, lift[1] - 1.52, .10, .92, flat=True)
 

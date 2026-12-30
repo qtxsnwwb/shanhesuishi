@@ -42,8 +42,10 @@ def waters():
     old = soft(MAIN)
     for x0, z0, x1, z1 in ((402, 96, 420, 216), (336, 96, 420, 124), (361, 118, 384, 130)): old = old.difference(box(x0, z0, x1, z1))  # 乐寿堂码头到玉澜堂这一段今天的岸紧贴着房子，读数有几米误差，往湖里让出一条走路的岸
     old = max(getattr(old, 'geoms', [old]), key=lambda a: a.area); big = Polygon(BIG).buffer(0); g = big.difference(FRONT).union(old.intersection(FRONT)).buffer(.2).buffer(-.2); g = max(getattr(g, 'geoms', [g]), key=lambda a: a.area)
+    from back import BACKLAKE, XIEQU  # 第三批：后湖从半壁桥接上西北角的湖汊；谐趣园的水池自成一片
+    back = BACKLAKE.buffer(2.4).buffer(-4.4).buffer(2); back = Polygon(max(getattr(back, 'geoms', [back]), key=lambda a: a.area).exterior); g = g.union(back).buffer(.6).buffer(-.6); g = max(getattr(g, 'geoms', [g]), key=lambda a: a.area)
     dike = LineString([(-712, 1027), (-702, 1041)]).buffer(9, cap_style=2); g = Polygon(g.exterior).difference(dike)  # 团城湖和藻鉴堂湖当中的堤，图上有个小闸口，填实
-    return [(max(getattr(g, 'geoms', [g]), key=lambda a: a.area), [Polygon(v) for v in ISLES.values()]), (Polygon(TUAN2).difference(dike), [Polygon(ZHIJING2)]), (Polygon(GENGZHI), [])]
+    return [(max(getattr(g, 'geoms', [g]), key=lambda a: a.area), [Polygon(v) for v in ISLES.values()]), (Polygon(TUAN2).difference(dike), [Polygon(ZHIJING2)]), (Polygon(GENGZHI), []), (Polygon(XIEQU).buffer(1.5).buffer(-3).buffer(1.5), [])]
 if __name__ == '__main__':
     from PIL import Image, ImageDraw
     im = Image.new('RGB', (1150, 1450), (170, 190, 140)); d = ImageDraw.Draw(im); X = lambda p: ((p[0] + 1150) / 1.7, (p[1] + 300) / 1.7)
@@ -51,4 +53,4 @@ if __name__ == '__main__':
         print([round(v) for v in g.bounds], round(g.area), [round(h.area) for h in holes]); d.polygon([X(p) for p in g.exterior.coords], fill=(110, 150, 190))
         for h in holes: d.polygon([X(p) for p in h.exterior.coords], fill=(170, 190, 140))
     for p in [(0, 0), (0, 146), (483, -49), (498, 190), (589, 187)]: x, y = X(p); d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(200, 0, 0))
-    im.save('D:/Projects/myProject/虹桥试做/颐和园/二批/shots/湖.png')
+    im.save('D:/Projects/myProject/虹桥试做/颐和园/三批/shots/湖.png')
