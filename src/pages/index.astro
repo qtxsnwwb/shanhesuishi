@@ -7,6 +7,7 @@ import { siteEvents } from '../lib/timeline/site-data';
 import { reignAt } from '../lib/timeline/reign';
 import { BATTLES, battleForEvent, battlePagePath, isWar, warForEvent } from '../lib/timeline/battles';
 import { hasPlacePage, placeIndex } from '../lib/timeline/place-page';
+import RepoLink from '../components/RepoLink.astro';
 import { SECTIONS } from '../lib/timeline/sections';
 import { lineageIndex } from '../lib/timeline/lineages';
 import { CAPITALS, capitalCover, cityIndex, coverStep, walkPath } from '../lib/timeline/cities';
@@ -47,12 +48,14 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
         <button type="button" class="has-panel" aria-expanded="false" aria-controls="catalog-panel" data-catalog-toggle>目录</button>
         <button type="button" aria-label="搜索历史" data-search-toggle>搜索</button>
         <button type="button" aria-label="随机一事" title="随机翻开一件事" data-random-event>随机</button>
+        <RepoLink kind="bar" />
       </div>
       <nav class="catalog-panel" id="catalog-panel" aria-label="目录" data-catalog-panel hidden>
         <ul>
           {SECTIONS.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}
         </ul>
         <a class="catalog-panel-all" href="/catalog/">查看完整目录 →</a>
+        <RepoLink kind="row" />
       </nav>
       <nav class="catalog-panel walk-panel" id="walk-panel" aria-label="走进都城" data-walk-panel hidden>
         <p>挑一座进去，按方向键走，也能飞起来看全貌。</p>

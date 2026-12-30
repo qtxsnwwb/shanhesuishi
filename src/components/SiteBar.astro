@@ -2,6 +2,7 @@
 /* 内页顶栏：站名（回首页时空柱）、目录、搜索、随机，和首页顶栏一致；下面一行写明现在在哪一层。
    crumbs 从大到小排，最后一项是当前页，不带链接。 */
 import '../styles/site-bar.css';
+import RepoLink from './RepoLink.astro';
 import { SECTIONS } from '../lib/timeline/sections';
 import { breadcrumbData, jsonLd } from '../lib/timeline/seo';
 
@@ -20,6 +21,7 @@ const { crumbs = [], width = 'read' } = Astro.props;
     <nav class="catalog-panel" id="sb-catalog" aria-label="目录" hidden>
       <ul>{SECTIONS.map((entry) => <li><a href={entry.href}><strong>{entry.name}</strong><small>{entry.note}</small></a></li>)}</ul>
       <p class="sb-more"><a href="/catalog/">查看完整目录 →</a><a href="/">回到时空柱 →</a></p>
+      <RepoLink kind="row" />
     </nav>
     <form class="sb-search" id="sb-search" action="/" method="get" role="search" aria-label="全站搜索" hidden>
       <input name="q" type="search" aria-label="搜索词" placeholder="搜人名、地名、战役，拼音也行" autocomplete="off" required />
