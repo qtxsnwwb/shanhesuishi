@@ -34,6 +34,10 @@ export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast |
   };
   const doing = (one: One) => (one.moving ? null : one.fixed ? 'post' as const : one.why);
   let drawn = false;
+  /** 把看得见的人排出来。 */
+  const lay = (me: { x: number; z: number }) => {
+    const close = all.filter((one) => Math.hypot(one.x - me.x, one.z - me.z) < 120); close.forEach((one) => { one.real = false; }); const set = (list: One[]) => list as unknown as Parameters<typeof crowd.draw>[0]; crowd.draw(set(close.filter(({ role }) => role !== 'monk')), me); robes?.draw(set(close.filter(({ role }) => role === 'monk')), me);
+  };
   return {
     ...base, feet: () => [...base.feet(), ...all] as ReturnType<Life['feet']>, casters: crowd.casters, crowd: () => near,
     folks: () => all.map((one) => ({ kind: one.kind, x: one.x, z: one.z, way: one.way, as: one.called, led: false, why: doing(one) })) as ReturnType<Life['folks']>,
@@ -44,8 +48,9 @@ export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast |
     update: (dt, now, me, busy) => {
       base.update(dt, now, me, busy); robe(me); if (still && drawn) return; drawn = true; near = 0;
       for (const one of all) { if (one.route.length) walk(one, still ? 0 : dt, me); else one.phase += dt * (.8 + one.look * .5); one.go += (Number(one.moving) - one.go) * Math.min(1, dt * 5); if (Math.hypot(one.x - me.x, one.z - me.z) < 22) near += 1; }
-      const close = all.filter((one) => Math.hypot(one.x - me.x, one.z - me.z) < 120); close.forEach((one) => { one.real = false; }); const set = (list: One[]) => list as unknown as Parameters<typeof crowd.draw>[0]; crowd.draw(set(close.filter(({ role }) => role !== 'monk')), me); robes?.draw(set(close.filter(({ role }) => role === 'monk')), me);
+      lay(me);
     },
+    turned: (me) => { base.turned(me); if (drawn) lay(me); },
     dispose: () => { gone = true; robes?.dispose(); crowd.dispose(); base.dispose(); },
   };
 }

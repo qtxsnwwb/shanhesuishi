@@ -10,6 +10,7 @@ import { buildHongqiao, isHongqiao, loadHongqiao, TIDE } from './walk-hongqiao';
 import { buildGongwangfu, isGongwangfu, MOWN } from './walk-gongwangfu';
 import { buildYmy, isleOf, isSijing, isYmy, loadYmy, makeYmyWater, ymyCalled, ymyLevel } from './walk-ymy';
 import { farLights, highAir } from './walk-far';
+import { forget, look as gazeAt } from './walk-gaze';
 import { dotsOf, loadKinds } from './walk-ahead';
 import { compileAhead, compileLater, compileNear, compileNew, compileRooms, drained, ready, rehearse } from './walk-warm';
 import type { Grow } from './walk-grow';
@@ -550,7 +551,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
       air.color.setHex(look.air); air.groundColor.setHex(look.soil); if (look.lamps) { air.color.lerp(LAMP, inside); air.groundColor.lerp(LAMP, inside * .5); }
       if (skins) { scene.environmentIntensity = AIR.uAmple.value = AIRS[hour].env * (1 + inside * .5); air.intensity = look.lamps ? inside * (hour === 'night' ? .35 : .8) : 0; } if (skins) smallLamps(life?.group); if (baked) { AIR.uAmple.value = AIRS[hour].env * (1 + inside * 1.4) * (hour === 'night' ? 1.4 : 1); dimBulbs(life?.group, me.x, me.z, baked); }
     }
-    camera.lookAt(target); sky.group.position.copy(camera.position); aloft.band.position.copy(camera.position);
+    camera.lookAt(target); if (gazeAt(camera)) life?.turned(me); sky.group.position.copy(camera.position); aloft.band.position.copy(camera.position);
     const goal = mode === 'fly' ? Math.max(farFly * (isSijing(city) ? 1.35 : 1), /* 四十景：后湖四周的岛都要清楚，雾放到园外的树林后头 */ view.height * 9) : me.foot > 2.5 ? Math.max(!isleOf(city.name) ? 0 : /* 颐和园的石台、桥面上也望得见对岸 */ Math.min(farHigh, far * (world?.open?.(me.x, me.z) ?? 1)), sightAt(me.foot, far, Math.min(farHigh, cityReach(city, step, me.x, me.z) + 260))) : Math.min(farHigh, far * (world?.open?.(me.x, me.z) ?? 1)); if (mode === 'fly' || Math.abs(goal - seeing) < 1) seeing = goal; else { seeing += (goal - seeing) * Math.min(1, Math.min(.4, real / 1000) * 1.7); /* 按真过去的时间放开：电脑忙、一帧很久时，也不会半天罩在雾里 */ dirty = true; } const sight = seeing; glow?.show(hour === 'night' && mode !== 'fly' && (sight > far + 60 || !climbsOf(city, step).length), Boolean(NIGHTS[walk.night[step]].market), sight > far + 60);
     { const near = mode === 'fly' ? .9 : .22 + .5 * clamp((sight - 460) / 500, 0, 1); if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); } } // 看得远时近处的起点往前挪，远处叠着的地面才不闪
     fog.near = sight * .28; fog.far = sight; /* 站得越高空气越透，远处的城墙才认得出 */ const lift = mode === 'fly' ? 0 : clamp((sight - far) / 500, 0, 1); const tall = aloft.set(hour, skins ? lift : 0, AIR.uSun.value); AIR.uFog.value.set(airOf(city, hour).fog * Math.min(1, 460 / sight) * tall.fog * (mode === 'fly' && isGongwangfu(city) ? .45 : 1), sight); /* 王府小，飞起来要看清四面府墙，雾放薄 */ if (skins && (hour === 'dusk' || hour === 'dawn')) { sun.intensity = AIRS[hour].power * tall.sun; scene.environmentIntensity *= tall.sky; } // 早晚登高：日头斜照，金顶一面亮一面暗
@@ -577,7 +578,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   const close = () => {
     if (closed) return; closed = true; act?.stop(); act = null; cancelAnimationFrame(raf); watch.disconnect(); window.removeEventListener('blur', release);
     // 先把整块画布丢掉，再收拾别的：编译好的画法有八九十套，一套一套删要显卡忙上五到七秒，页面跟着卡住；画布没了，后面的删除就都是空的。
-    renderer.forceContextLoss(); notice(scene); letGo(); glow?.dispose(); aloft.dispose(); punts?.dispose(); life?.dispose(); sound?.dispose(); wake.dispose(); places.dispose(); album.close(); world?.dispose(); disposeStock(); person.dispose(); grass?.dispose(); mirror?.dispose(); shade?.dispose(); river?.dispose(); water?.dispose(); sky.dispose(); if (skins) restSkins(skins); restPlants(); useLight(null); restPeople(); renderer.dispose();
+    forget(); renderer.forceContextLoss(); notice(scene); letGo(); glow?.dispose(); aloft.dispose(); punts?.dispose(); life?.dispose(); sound?.dispose(); wake.dispose(); places.dispose(); album.close(); world?.dispose(); disposeStock(); person.dispose(); grass?.dispose(); mirror?.dispose(); shade?.dispose(); river?.dispose(); water?.dispose(); sky.dispose(); if (skins) restSkins(skins); restPlants(); useLight(null); restPeople(); renderer.dispose();
     document.documentElement.classList.remove('is-walking'); dialog.remove(); onClose(stepsBefore(whole, part) + step);
   };
   // 先收拾再等浏览器通知，画得慢的设备上点了也立刻就走。

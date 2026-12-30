@@ -7,6 +7,7 @@ import { loadKit, type Kit } from './walk-kit';
 import { dressPerson, MEN, outfitIndex, streetFaces, streetPose, TOWN, WOMEN } from './walk-town';
 import { dresses, menswear, sew } from './walk-town-dress';
 import { makeTownGear } from './walk-town-gear';
+import { hidden } from './walk-gaze';
 import { TOWN_CLOTH, TOWN_DYE } from './walk-town-cloth';
 import { expressive, faceOf, figure, maneOf, pivots, tuck, type Figure, type Folk, type Stroller } from './walk-people';
 import { FLESH, PART, TINGE, weave } from './walk-cloth';
@@ -365,7 +366,7 @@ export function makeQingCrowd(set: QingSet, hair: THREE.Texture, most: number) {
     pools.forEach((pair) => pair.forEach((row) => { row.n = 0; }));
     extras.begin(); facesInStreet.begin(); cutsInStreet.begin();
     for (const one of folks) {
-      const role = one.role ?? roleOf(one.kind, luckOf(one, 1), one.as); const got = prepare(role); if (!got) continue; const { look, ids, outfits, faces, gears } = got; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13;
+      const role = one.role ?? roleOf(one.kind, luckOf(one, 1), one.as); const got = prepare(role); if (!got) continue; const { look, ids, outfits, faces, gears } = got; const near = Math.hypot(one.x - me.x, one.z - me.z) < 13; if (!near && hidden(one.x, one.z)) { facesInStreet.choose(one, look.heads, Math.floor(luckOf(one, 4) * faces.length)); if (ids.length > 1) cutsInStreet.choose(one, ids, outfitIndex(one, ids.length)); one.real = false; continue; } /* 脸和衣服照样排号，转过头来还是原来那个人 */
       const k = role === 'banner' ? post.bannerAt(one.x, one.z) % 8 : Math.floor(luckOf(one, 2) * look.main.length); const j = look.second.length === look.main.length ? k : Math.floor(luckOf(one, 3) * look.second.length); a.setHex(look.main[k]); b.setHex(look.second[j]);
       turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size * (look.size ?? 1))); const tone = .92 + one.look * .13; const cell = look.deco?.[k] ?? -1;
       const who = facesInStreet.choose(one, look.heads, Math.floor(luckOf(one, 4) * faces.length)); hand.copy(fleshOf(set.heads[look.heads[who]])); if (FAIR.includes(look.heads[who])) hand.multiply(rosy(set.heads[look.heads[who]])); hand.setRGB((hand.r / HAND.r) * .9, (hand.g / HAND.g) * .9, (hand.b / HAND.b) * .9);

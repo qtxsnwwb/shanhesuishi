@@ -18,10 +18,17 @@ type Last = { frame: number; camera: THREE.Camera; scene: THREE.Object3D; materi
 type Program = { getUniforms: () => { setValue: (gl: WebGL2RenderingContext, name: string, value: unknown) => void } };
 /** 一个形状配一套着色程序，顶点怎么读已经记在哪一份里。 */
 type Kept = { program: Program; vao: WebGLVertexArrayObject; index: THREE.BufferAttribute; attributes: object; matrix: unknown; color: unknown };
+/** 行人、草、荷叶的位置改了，三维库是在显卡里原来那份上改；隔几帧才改一回的，有的显卡（量的是英特尔集成的）会在两三帧后停下来搬家，一顿一两百毫秒。
+ *  换成整份重交，而且说是「不再改」的（说「常改」它过几帧还要搬，十处量过，更顿），一步到位。三维库没写只改哪一段时，送来的总是整份，换了写法结果一样。 */
+export function afresh(gl: WebGL2RenderingContext) {
+  const patch = gl.bufferSubData.bind(gl) as (...all: unknown[]) => void;
+  gl.bufferSubData = ((target: number, from: number, data: ArrayBufferView, ...rest: unknown[]) => { if (from === 0 && !rest.length && ArrayBuffer.isView(data) && (target === gl.ARRAY_BUFFER || target === gl.ELEMENT_ARRAY_BUFFER)) gl.bufferData(target, data, gl.STATIC_DRAW); else patch(target, from, data, ...rest); }) as typeof gl.bufferSubData;
+}
 /** 三维库画每一批都要把料子、灯光、着色程序从头核对一遍，慢的处理器上一批二十微秒，一千批就超了一帧。
  *  场景本来就按料子排好了队，前后两批多半只是形状和位置不同：核对过一次，后面的只换形状、换位置就画。
  *  拿不准的（半透明、带骨架、自己写的着色程序、影子图）一律照原来的走。画出来一模一样，数批次的 info 也照记。 */
 export function quicken(renderer: THREE.WebGLRenderer) {
+  afresh(renderer.getContext() as WebGL2RenderingContext);
   renderer.setOpaqueSort(inOrder as Parameters<THREE.WebGLRenderer['setOpaqueSort']>[0]);
   const gl = renderer.getContext() as WebGL2RenderingContext; const real = renderer.renderBufferDirect; const { properties, info } = renderer as unknown as { properties: { get: (of: unknown) => { currentProgram?: Program; uniforms?: Record<string, { value: unknown }> } }; info: THREE.WebGLInfo & { update: (count: number, mode: number, instances: number) => void } };
   const shelf = new WeakMap<THREE.BufferGeometry, Kept[]>(); const forget = ({ target }: { target: THREE.BufferGeometry }) => { shelf.delete(target); target.removeEventListener('dispose', forget); };

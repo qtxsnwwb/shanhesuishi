@@ -1,7 +1,7 @@
 // 走动提速（walk-smooth.ts）：并成大片、走近还原，都不许丢东西。
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { smooth, sole, still } from '../../src/lib/timeline/walk-smooth';
+import { afresh, smooth, sole, still } from '../../src/lib/timeline/walk-smooth';
 import type { WalkWorld } from '../../src/lib/timeline/walk-world';
 
 const paint = new THREE.MeshStandardMaterial();
@@ -35,4 +35,13 @@ describe('成批小件的外壳', () => {
 
 describe('不动的不重算位置', () => {
   it('房子只算一次，晚来的也算到，会动的每次都算', () => { const group = new THREE.Group(); const fixed = house(7, 0); const moving = new THREE.Object3D(); group.add(fixed, moving); still(group); group.updateMatrixWorld(); expect(fixed.matrixWorld.elements[12]).toBe(7); const late = house(9, 0); group.add(late); moving.position.x = 3; const again = vi.spyOn(fixed, 'updateMatrixWorld'); group.updateMatrixWorld(); expect(late.matrixWorld.elements[12]).toBe(9); expect(moving.matrixWorld.elements[12]).toBe(3); expect(again).not.toHaveBeenCalled(); });
+});
+
+describe('改了位置就整份重交', () => {
+  const make = () => { const calls: string[] = []; const gl = { ARRAY_BUFFER: 1, ELEMENT_ARRAY_BUFFER: 2, UNIFORM_BUFFER: 3, STATIC_DRAW: 9, bufferData: (...all: unknown[]) => { calls.push(`整份 ${all[0]} ${all[2]}`); }, bufferSubData: (...all: unknown[]) => { calls.push(`改 ${all[0]} ${all[1]}`); } } as unknown as WebGL2RenderingContext; afresh(gl); return { gl, calls }; };
+  it('送来整份的重交；只改一段的、不是顶点的照旧', () => {
+    const { gl, calls } = make(); const data = new Float32Array(8);
+    gl.bufferSubData(1, 0, data); gl.bufferSubData(1, 16, data); gl.bufferSubData(1, 0, data, 2, 4); gl.bufferSubData(3, 0, data);
+    expect(calls).toEqual(['整份 1 9', '改 1 16', '改 1 0', '改 3 0']);
+  });
 });

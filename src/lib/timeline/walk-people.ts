@@ -4,6 +4,7 @@ import { blink, glance } from './walk-expression';
 import { dressPerson, expression, faceIndex, GAZE_NPC, MEN, outfitIndex, streetFaces, streetPose, TOWN, WOMEN } from './walk-town';
 import { dresses, menswear, sew } from './walk-town-dress';
 import { makeTownGear } from './walk-town-gear';
+import { hidden } from './walk-gaze';
 import { TOWN_CLOTH, TOWN_DYE } from './walk-town-cloth';
 import * as THREE from 'three';
 import { fitDress } from './walk-figure';
@@ -517,7 +518,7 @@ export function makeCrowd(cast: Cast, most: number) {
     for (const one of folks) { const set = cast.folk[one.kind]; if (!set) continue; const k = facesInStreet.choose(one, names.get(set)!, faceIndex(one, set.heads.length));
       const pool = clothes.get(one.kind)!;
       const outfit = pool.length < 2 ? 0 : cutsInStreet.choose(one, pool, outfitIndex(one, pool.length));
-      const near = Math.hypot(one.x - me.x, one.z - me.z) < 13; let row = rowFor(`${one.kind}|${outfit}|${k}|${near ? '' : '~far'}`)!; if (row.n >= row.room) row = rowFor(`${one.kind}|${outfit}|${k}|~far`)!; if (row.n >= row.room) continue; const i = row.n; row.n += 1; one.real = row.dark.length > 0; turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn)); row.dyed.setColorAt(i, tint.setHex(one.robe));
+      const near = Math.hypot(one.x - me.x, one.z - me.z) < 13; let row = rowFor(`${one.kind}|${outfit}|${k}|${near ? '' : '~far'}`)!; if (!near && hidden(one.x, one.z)) continue; /* 先把那一排造好再跳过，转头看见他时不用现造 */ if (row.n >= row.room) row = rowFor(`${one.kind}|${outfit}|${k}|~far`)!; if (row.n >= row.room) continue; const i = row.n; row.n += 1; one.real = row.dark.length > 0; turn.compose(spot.set(one.x, one.y, one.z), spin.setFromAxisAngle(up, one.way), scale.setScalar(one.size)); row.meshes.forEach((mesh) => mesh.setMatrixAt(i, turn)); row.dyed.setColorAt(i, tint.setHex(one.robe));
       dressPerson(traits, one, set.heads[k].name.slice(6));
       if (near) extras.place(one, traits, turn, pool[outfit], one.go);
       row.town.set(traits, i * 4);
