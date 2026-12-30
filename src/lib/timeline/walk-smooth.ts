@@ -1,11 +1,15 @@
 /** 走动提速：站着时隔几帧才画一次，一走起来帧帧都要画，处理器大半花在「一批一批交代给显卡」上。这里不改画面，只省白费的工夫：
  *  一、料子没换的连续几批走近路（quicken）；二、成批的小件各配一个外壳（sole）；三、不会动的东西不再每帧重算位置（still）；
- *  四、远处的院子并成更大的片（flock），晚下载的也并；五、铺在地上的小路、院子地、土山按料子并起来（lump）；六、整个在雾外头的不画（mist）。 */
+ *  四、远处的院子并成更大的片（flock），晚下载的也并；五、铺在地上的小路、院子地、土山按料子并起来（lump）；六、整个在雾外头的不画（mist）；
+ *  七、按格子搭的城，搭完以后焊死的大件全城合起来画（walk-span.ts），由 calm 管。 */
 import * as THREE from 'three';
+import { inOrder } from './walk-order';
 import { plainOf } from './walk-parts';
 import { NOTHING as NO_RIVER } from './walk-river';
 import { BLANK } from './walk-shade';
+import { makePools } from './walk-pool';
 import { gather } from './walk-sijing-far';
+import { gatherSpans, type Spans } from './walk-span';
 import { NOTHING as NO_MIRROR } from './walk-water';
 import type { WalkWorld } from './walk-world';
 
@@ -18,12 +22,13 @@ type Kept = { program: Program; vao: WebGLVertexArrayObject; index: THREE.Buffer
  *  场景本来就按料子排好了队，前后两批多半只是形状和位置不同：核对过一次，后面的只换形状、换位置就画。
  *  拿不准的（半透明、带骨架、自己写的着色程序、影子图）一律照原来的走。画出来一模一样，数批次的 info 也照记。 */
 export function quicken(renderer: THREE.WebGLRenderer) {
+  renderer.setOpaqueSort(inOrder as Parameters<THREE.WebGLRenderer['setOpaqueSort']>[0]);
   const gl = renderer.getContext() as WebGL2RenderingContext; const real = renderer.renderBufferDirect; const { properties, info } = renderer as unknown as { properties: { get: (of: unknown) => { currentProgram?: Program; uniforms?: Record<string, { value: unknown }> } }; info: THREE.WebGLInfo & { update: (count: number, mode: number, instances: number) => void } };
   const shelf = new WeakMap<THREE.BufferGeometry, Kept[]>(); const forget = ({ target }: { target: THREE.BufferGeometry }) => { shelf.delete(target); target.removeEventListener('dispose', forget); };
   /** 画过的形状和料子，关门时放手用；半路扔掉的就划掉。 */ const met = new Set<THREE.BufferGeometry | THREE.Material>(); const part = ({ target }: { target: THREE.BufferGeometry | THREE.Material }) => { met.delete(target); (target as THREE.Material).removeEventListener('dispose', part as never); }; const meet = (one: THREE.BufferGeometry | THREE.Material) => { if (met.has(one)) return; met.add(one); (one as THREE.Material).addEventListener('dispose', part as never); };
   let last: Last | null = null; /** 走了近路，绑着的已经不是三维库以为的那份。 */ let strayed = false;
   const plain = (material: THREE.Material, object: THREE.Mesh, geometry: THREE.BufferGeometry) => object.isMesh && !(object as THREE.SkinnedMesh).isSkinnedMesh && !(object as unknown as THREE.BatchedMesh).isBatchedMesh && !material.transparent && !(material as THREE.ShaderMaterial).isShaderMaterial && !(material as THREE.MeshBasicMaterial).wireframe && geometry.index !== null && !(geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && !geometry.morphAttributes.position && !geometry.morphAttributes.normal && !geometry.morphAttributes.color;
-  renderer.renderBufferDirect = ((camera: THREE.Camera, scene: THREE.Object3D | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: THREE.InstancedMesh, group: { start: number; count: number } | null) => {
+  const draw = (camera: THREE.Camera, scene: THREE.Object3D | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: THREE.InstancedMesh, group: { start: number; count: number } | null) => {
     const fit = scene !== null && plain(material, object, geometry); const { color, tangent } = geometry.attributes; const many = Boolean(object.isInstancedMesh); const hue = color ? color.itemSize : 0;
     if (fit && last && last.frame === info.render.frame && last.material === material && last.version === material.version && last.camera === camera && last.scene === scene && last.many === many && last.dyed === Boolean(many && object.instanceColor) && last.hue === hue && last.tangent === Boolean(tangent) && last.shaded === object.receiveShadow && !(many && object.morphTexture) && last.flipped === object.matrixWorld.determinant() < 0) {
       const kept = shelf.get(geometry)?.find((one) => one.program === last!.program); const index = geometry.index!;
@@ -39,6 +44,15 @@ export function quicken(renderer: THREE.WebGLRenderer) {
     real.call(renderer, camera, scene as THREE.Scene, geometry, material, object, group as unknown as THREE.Object3D); if (!fit) { last = null; return; }
     const program = properties.get(material).currentProgram!; const vao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null; last = { frame: info.render.frame, camera, scene: scene!, material, version: material.version, many, dyed: Boolean(many && object.instanceColor), hue, tangent: Boolean(tangent), shaded: object.receiveShadow, flipped: object.matrixWorld.determinant() < 0, program, vao };
     if (!vao) return; let list = shelf.get(geometry); if (!list) { list = []; shelf.set(geometry, list); geometry.addEventListener('dispose', forget as unknown as Parameters<typeof geometry.addEventListener>[1]); } const now: Kept = { program, vao, index: geometry.index!, attributes: geometry.attributes, matrix: many ? object.instanceMatrix : null, color: many ? object.instanceColor : null }; const at = list.findIndex((one) => one.program === program); if (at < 0) list.push(now); else list[at] = now;
+  };
+  /** 合起来画的大件（walk-span.ts）：先照常画头一段，顶点读法、料子都交代好了，其余各段一口气跟着画。 */
+  const many = gl.getExtension('WEBGL_multi_draw'); const view = new THREE.Frustum(); const both = new THREE.Matrix4(); const seen = { frame: -1, camera: null as THREE.Camera | null };
+  renderer.renderBufferDirect = ((camera: THREE.Camera, scene: THREE.Object3D | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: THREE.InstancedMesh, group: { start: number; count: number } | null) => {
+    const spans = object.userData.spans as Spans | undefined; if (!spans) { if (object.isInstancedMesh && !object.count) return; /* 全在身后 */ draw(camera, scene, geometry, material, object, group); return; }
+    if (seen.frame !== info.render.frame || seen.camera !== camera) { seen.frame = info.render.frame; seen.camera = camera; view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+    const { elements: at } = camera.matrixWorld; const n = spans.pick(view, scene ? at[12] : null, at[14]); if (!n) return; const { from, count } = spans; const wide = geometry.index!.array.BYTES_PER_ELEMENT; const type = wide === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+    geometry.setDrawRange(from[0] / wide, count[0]); draw(camera, scene, geometry, material, object, group); geometry.setDrawRange(0, Infinity); if (n < 2) return;
+    let sum = 0; for (let i = 1; i < n; i += 1) sum += count[i]; if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, count, 1, type, from, 1, n - 1); else for (let i = 1; i < n; i += 1) gl.drawElements(gl.TRIANGLES, count[i], type, from[i]); info.update(sum, gl.TRIANGLES, 1);
   }) as unknown as typeof renderer.renderBufferDirect;
   /** 关门时叫：形状、料子、贴图有几百份是留着下回接着用的，三维库在它们身上挂着「扔掉时告诉我」，不摘掉，这块画布连同整座城就一直被拽着，
    *  进出一回多占一百八十多兆。叫一声扔掉就摘了，东西本身还在，下回进城重新上传。 */
@@ -143,4 +157,35 @@ export function smooth(world: WalkWorld): WalkWorld {
   const late = () => { if (group.children.length === many) return; many = group.children.length; group.children.forEach((one) => { if (known.has(one)) return; known.add(one); if (!one.children.some((item) => item instanceof THREE.LOD)) return; fog.add(one.children); flocks.push(flock(one as THREE.Group)); }); };
   /** 画倒影前会拿近些的距离再叫一遍：那时只收树木小件，院子和土山照正图的来，不然水里会少一截对岸。 */ let main = { x: NaN, z: NaN, far: 0 };
   return { ...world, cull: (x, z, far) => { if (x !== main.x || z !== main.z || far > main.far * .9) main = { x, z, far }; flocks.forEach((one) => one.back()); fog.back(); world.cull(x, z, far); late(); own?.choose(x, z); flocks.forEach((one) => one.choose(x, z, main.far)); fog.choose(x, z, main.far); }, dispose: () => { lumps.dispose(); flocks.forEach((one) => one.dispose()); own?.dispose(); world.dispose(); } };
+}
+
+/** 墙根路边的草丛：一丛三十片叶，一片叶才七毫米宽，四十多米外还不到五分之一个像素，几千丛却有二三十万个面。
+ *  离得这么远就换成十片、每片宽四倍的：盖住的地方一样多，看着一样，面只有九分之一。 */
+const SPARSE = 45;
+function sparse(shape: THREE.BufferGeometry): THREE.BufferGeometry | null {
+  const { position, normal, color, uv } = shape.attributes; const n = position?.count / 5; if (!color || !uv || !shape.index || !Number.isInteger(n) || shape.index.count !== n * 9 || n < 12) return null; const made = new THREE.BufferGeometry(); const list: number[] = []; for (let i = 1; i < n; i += 3) list.push(i * 5, i * 5 + 1, i * 5 + 4);
+  Object.entries({ position, normal, color, uv }).forEach(([name, value]) => { const size = value.itemSize; const out = new Float32Array(list.length * size); list.forEach((v, i) => { for (let k = 0; k < size; k += 1) out[i * size + k] = value.getComponent(v, k); }); if (name === 'position') for (let i = 0; i < out.length; i += 9) for (const k of [0, 2]) { const mid = (out[i + k] + out[i + 3 + k]) / 2; const half = ((out[i + k] - out[i + 3 + k]) / 2) * 4; out[i + k] = mid + half; out[i + 3 + k] = mid - half; } made.setAttribute(name, new THREE.BufferAttribute(out, size)); });
+  made.setIndex([...Array(list.length).keys()]); made.computeBoundingSphere(); return made;
+}
+function weeds() {
+  type One = { full: THREE.InstancedMesh; lite: THREE.InstancedMesh; ball: THREE.Sphere }; const all: One[] = []; const done = new Map<THREE.BufferGeometry, THREE.BufferGeometry | null>(); let hidden: THREE.InstancedMesh[] = [];
+  return {
+    add: (home: THREE.Object3D) => [...home.children].forEach((full) => { if (!(full instanceof THREE.InstancedMesh) || !full.name.startsWith('tuft|blade') || full.count < 6) return; const own = (full.geometry as THREE.BufferGeometry); const key = own.attributes.position as unknown as THREE.BufferGeometry; if (!done.has(key)) done.set(key, sparse(own)); const shape = done.get(key); if (!shape) return;
+      const lite = new THREE.InstancedMesh(shape, full.material, 0); lite.instanceMatrix = full.instanceMatrix; lite.instanceColor = full.instanceColor; lite.count = full.count; lite.boundingSphere = full.boundingSphere; lite.name = `远${full.name}`; lite.userData.flat = true; lite.castShadow = false; lite.receiveShadow = full.receiveShadow; lite.visible = false; shell(lite); home.add(lite); lite.updateMatrixWorld(true); all.push({ full, lite, ball: full.boundingSphere! }); }),
+    back: () => { hidden.forEach((full) => { full.visible = true; }); hidden = []; },
+    choose: (x: number, z: number) => all.forEach(({ full, lite, ball }) => { const far = full.visible && Math.hypot(ball.center.x - x, ball.center.z - z) - ball.radius > SPARSE; lite.visible = far; if (far) { full.visible = false; hidden.push(full); } }),
+    dispose: () => done.forEach((shape) => shape?.dispose()),
+  };
+}
+
+/** 别的城（按格子一块块搭的）搭好以后过一遍，电脑上才用：手机要拆远处的格子省显存，合不得。
+ *  一来就做的：铺地的小片并起来，雾外头的不画，远处的地标没并过的并一并。整座城搭完、消停三秒以后，再把焊死的大件一块一块合起来，隔几帧合一块，不顿。 */
+export function calm(world: WalkWorld): WalkWorld {
+  const { group } = world; let own: ReturnType<typeof gather> | null = null;
+  if (!group.children.some(({ name }) => name === '远处地标' || name === '远处一片')) { const plain = new Map<THREE.Material, THREE.Material>(); group.traverse((node) => { if (node instanceof THREE.InstancedMesh && !Array.isArray(node.material)) { const from = plainOf(node.material); if (from) plain.set(node.material, from); } }); own = gather(group, plain); }
+  const lumps = lump(group); const fog = mist(); fog.add(group.children); let main = { x: NaN, z: NaN, far: 0 };
+  let since = 0; let step: (() => boolean) | null = null; let done = false; let pools: ReturnType<typeof makePools> | null = null;
+  const grass = weeds(); const met = new WeakSet<THREE.Object3D>(); let many = -1; const late = () => { if (group.children.length === many) return; group.children.forEach((home) => { if (met.has(home)) return; met.add(home); if (home.type === 'Group' && !home.name) grass.add(home); }); many = group.children.length; };
+  const knit = () => { if (done || (world.rest?.() ?? 0) > 0) return; const now = performance.now(); if (!since) { since = now + 3000; return; } if (now < since) return; since = now + 40; if (!step) { const weld = gatherSpans(group); step = () => { if (weld()) return true; pools ??= makePools(group, shell); return pools.step(); }; } const more = step(); performance.measure('合大件', { start: now, detail: `${group.children.length}|${pools ? '批' : '片'}` }); if (!more) { done = true; step = null; performance.mark('进城:大件合好'); } };
+  return { ...world, cull: (x, z, far) => { if (x !== main.x || z !== main.z || far > main.far * .9) main = { x, z, far }; grass.back(); fog.back(); world.cull(x, z, far); late(); grass.choose(x, z); own?.choose(x, z); fog.choose(x, z, main.far); knit(); pools?.near(far < main.far ? far : 1e9); }, trim: (camera) => { world.trim?.(camera); pools?.trim(camera); }, dispose: () => { lumps.dispose(); grass.dispose(); own?.dispose(); world.dispose(); } };
 }

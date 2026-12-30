@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { SUN_ASK } from './walk-sunmap';
 import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
+import { front, makeWedge, send, share } from './walk-trim';
 import { REHEARSAL } from './walk-warm';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
@@ -105,11 +106,13 @@ export function makeForest(small: boolean) {
     if (!stale) return; stale = REHEARSAL.on; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; SUN_ASK.far = SUN_ASK.near = true; // 头一回影子里还没有贴片，下一帧补画
   };
   // 近处的
-  type Row = { mesh: THREE.InstancedMesh; room: number }; const meshes = new Map<string, Row>();
+  type Row = { mesh: THREE.InstancedMesh; room: number; /** 现在按什么先后排着。 */ order: One[] }; const wedge = makeWedge(); const meshes = new Map<string, Row>();
   const lay = (key: string, name: string, level: 'fine' | 'mid', paint: 'leaf' | 'bark', list: One[]) => {
-    let row = meshes.get(key); if (!row && !list.length) return; if (!row || row.room < list.length) { if (row) { group.remove(row.mesh); row.mesh.dispose(); } const room = Math.max(8, Math.ceil(list.length * 1.5)); const mesh = new THREE.InstancedMesh(leaf.kit.parts[`${name}${level === 'mid' ? '~mid' : ''}|${paint}`], paints[level][paint], room); mesh.customDepthMaterial = shades[level][paint]; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.renderOrder = paint === 'leaf' ? 1 : 0; group.add(mesh); row = { mesh, room }; meshes.set(key, row); }
-    list.forEach((one, i) => row!.mesh.setMatrixAt(i, one.matrix)); row.mesh.count = list.length; row.mesh.visible = list.length > 0; row.mesh.instanceMatrix.needsUpdate = true;
+    let row = meshes.get(key); if (!row && !list.length) return; if (!row || row.room < list.length) { if (row) { group.remove(row.mesh); row.mesh.dispose(); } const room = Math.max(8, Math.ceil(list.length * 1.5)); const mesh = new THREE.InstancedMesh(leaf.kit.parts[`${name}${level === 'mid' ? '~mid' : ''}|${paint}`], paints[level][paint], room); mesh.customDepthMaterial = shades[level][paint]; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.renderOrder = paint === 'leaf' ? 1 : 0; group.add(mesh); row = { mesh, room, order: [] }; meshes.set(key, row); }
+    row.mesh.visible = list.length > 0; order(row, list);
   };
+  /** 镜头里的排前头，正图只画那一截（walk-trim.ts）。先后没变就不用再送。 */
+  const order = (row: Row, list: One[]) => { const [next, shown] = front(list, (one) => wedge.sees(one.x, one.z, leaf.size[one.name].wide * one.size)); share(row.mesh, shown, next.length); if (next.length === row.order.length && next.every((one, i) => one === row.order[i])) return; row.order = next; next.forEach((one, i) => row.mesh.setMatrixAt(i, one.matrix)); send(row.mesh.instanceMatrix, next.length); };
   let last = { x: 1e9, z: 1e9 }; let used = new Set<string>();
   settle();
   return {
@@ -124,6 +127,8 @@ export function makeForest(small: boolean) {
       const lists = new Map<string, One[]>(); const put = (key: string, one: One) => { if (!lists.has(key)) lists.set(key, []); lists.get(key)!.push(one); }; found.forEach(([gap, one]) => { if (gap < NEAR + 10) put(`${one.name}|fine`, one); if (gap > NEAR - 11) put(`${one.name}|mid`, one); });
       new Set([...used, ...lists.keys()]).forEach((key) => { const [name, level] = key.split('|') as [string, 'fine' | 'mid']; (['bark', 'leaf'] as const).forEach((paint) => lay(`${key}|${paint}`, name, level, paint, lists.get(key) ?? [])); }); used = new Set([...lists.keys()]); return step > 12;
     },
+    /** 镜头定了以后、画之前叫：转了头就把身后的挪到后头去。 */
+    trim: (camera: THREE.Camera) => { if (wedge.turn(camera)) meshes.forEach((row) => { if (row.mesh.visible) order(row, row.order); }); },
     dispose: () => { meshes.forEach(({ mesh }) => mesh.dispose()); Object.values(leaf.kit.parts).forEach((shape) => shape.dispose()); restLeaf(); quad.dispose(); plate?.dispose(); [paints.fine, paints.mid, shades.fine, shades.mid].forEach((set) => { set.leaf.dispose(); set.bark.dispose(); }); cardPaint.material.dispose(); cardPaint.shade.dispose(); group.removeFromParent(); },
   };
 }
