@@ -292,7 +292,9 @@ def fragrant3(S):
                                     with T.at(0, 0, 0, math.pi / 4):
                                         T.put('tile', Part().lathe([(2.05, 0), (.05, 1.7)], 4))
                                 else:
+                                    T.far = True  # 四个小顶离地二十多米，瓦垄用贴图就够
                                     tent(T, 4, 2.2 / math.sqrt(2), 1.7, .7)
+                                    T.far = False
                 T.box('q-lacquer', 7.6, 2.0, 5.4, (0, 1.6, 0), skip='tb')
                 T.box('q-paint', 7.7, .5, 5.5, (0, 3.2, 0), skip='tb')
                 with T.at(0, 3.7, 0):
@@ -366,7 +368,9 @@ def mirror_city(S):
                         with S.at(0, 0, 0, math.pi / 4):
                             S.put('tile', Part().lathe([(2.6, 0), (.05, 1.4)], 4))
                     else:
+                        S.far = True
                         juan(S, 3.6, 2.4, 'xuan', .7, gable='white', gcolor=CREAM, step=.9)
+                        S.far = False
 
 
 def phoenix_tower(S):

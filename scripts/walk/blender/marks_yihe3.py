@@ -814,9 +814,12 @@ def zhijing(S, whole=False):
             p.quad((P1[0] * k, 0, P1[1] * k), (P0[0] * k, 0, P0[1] * k), (P0[0] * k, top, P0[1] * k), (P1[0] * k, top, P1[1] * k))
             q.quad((P0[0] * r, top, P0[1] * r), (P1[0] * r, top, P1[1] * r), (P1[0] * k, top, P1[1] * k), (P0[0] * k, top, P0[1] * k))
         S.put('brick', p, color=c).put('lime', q, color=0xa9a497)
-        if whole:
-            for i in range(12 if S.far else 32):
-                S.box('brick', 1.9 if not S.far else 5.4, .8, .5, spin('y', i * 2 * math.pi / (12 if S.far else 32)) @ np.array((0, h, r - .3)), i * 2 * math.pi / (12 if S.far else 32), color=c, skip='b')
+        if whole:  # 城垛：只在船上远看，方块不倒角
+            m, was = (12 if S.far else 32), S.far
+            S.far = True
+            for i in range(m):
+                S.box('brick', 1.9 if m > 12 else 5.4, .8, .5, spin('y', i * 2 * math.pi / m) @ np.array((0, h, r - .3)), i * 2 * math.pi / m, color=c, skip='b')
+            S.far = was
         for i in range(4):  # 四面的券门，只做深色的门洞和石框
             with S.at(0, 0, 0, i * math.pi / 2):
                 S.box('lime', 3.4, 3.2 if r < 20 else 2.7, .3, (0, 0, r * 1.02), color=0xb7b2a4)
