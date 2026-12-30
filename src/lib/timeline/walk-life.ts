@@ -120,7 +120,9 @@ export function makeLife(world: WalkWorld & { footing?: Footing }, dress: Dress,
   const walkers: Walker[] = []; const DIRS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
   /** 地上摆的木桶、货担、摊子：人站着、走着都让开。 */
   const goods = goodsOn(laidOut(), (name) => [...(pieces(name, true).length ? pieces(name, true) : pieces(name))].map(({ shape }) => shape), world.height); const GIRTH = .26;
-  const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z) && (world.footing?.(x, z, false) ?? true) && goods.free(x, z, Math.min(r, GIRTH));
+  /** 石台的边上不站人：多层石台一圈一圈的窄沿，站上去像悬在栏板外头。 */
+  const rim = (x: number, z: number) => { if (!world.terraces?.length) return false; const y = world.height(x, z); return y > .3 && [[.6, 0], [-.6, 0], [0, .6], [0, -.6]].some(([a, b]) => y - world.height(x + a, z + b) > .9); };
+  const open = (x: number, z: number, r = .5) => blocks.free(x, z, r) && !world.wet(x, z) && !rim(x, z) && (world.footing?.(x, z, false) ?? true) && goods.free(x, z, Math.min(r, GIRTH));
   /** 玩家刚落脚的地方，和身后镜头架着的地方：站着的人都让开；走动的人随他们走过。 */
   let landed: Point[] = []; const roomy = (x: number, z: number) => landed.every(([a, b], i) => Math.hypot(x - a, z - b) > (i ? CLEAR * .8 : CLEAR));
   /** 能停下来站着的地方。 */

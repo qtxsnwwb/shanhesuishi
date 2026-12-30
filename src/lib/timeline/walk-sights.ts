@@ -88,8 +88,21 @@ class Ledger {
 /** 细找时翻过这么多格还没到，就回头看看是不是目的地自己被围死了；真找不着，翻到 MOST 格也该停了。 */
 const DOUBT = 30_000; const MOST = 150_000;
 type Search = { work: (ms: number) => Point[] | null; /** 翻了多少格。 */ count: () => number; /** 是不是翻够了数才停的（那就不敢说一定走不到）。 */ gave: () => boolean };
+/** 要去的地方在高台上（保和殿、中和殿），台子是一整块挡路的：先从那里一步步记着脚的高低往下找，找到台下头一处空地，再照平地的办法从人这边走过去，两截接起来。人也在台上的，台上走得到就不下来。 */
+function climbWay(world: WalkWorld, from: Point, to: Sight, foot = 0): Search {
+  const real: WalkWorld = { ...world, fine: true }; /* 台阶窄，这么大的格子对不上就换小一号的 */ const sizes = [.7, .55, .45]; const up = (away: Sight['away'], size: number) => findWay(real, to.stand, { ...to, kind: '', away }, size, to.up!, true);
+  const flat = (x: number, z: number) => (world.height(x, z) < .1 && !world.wet(x, z) && world.blocks.free(x, z, 1.1) ? 0 : 1); const near = (x: number, z: number) => Math.max(0, Math.hypot(x - from[0], z - from[1]) - 1);
+  let same: Search | null = foot > 1 ? up(near, .7) : null; let down: Search | null = null; let walk: Search | null = null; let tail: Point[] = []; let n = 0; let spent = false;
+  return { count: () => n + ((same ?? down ?? walk)?.count() ?? 0), gave: () => spent, work(ms) {
+    const until = performance.now() + ms; const left = () => until - performance.now();
+    if (same) { const got = same.work(left()); if (!got) return null; if (got.length) return [...got].reverse(); n += same.count(); same = null; }
+    if (!walk) { down ??= up(flat, sizes.shift()!); const got = down.work(left()); if (!got) return null; if (!got.length) { spent = down.gave(); if (!sizes.length) return []; n += down.count(); down = null; return left() > 0 ? this.work(left()) : null; } tail = [...got].reverse(); n += down.count(); down = null; const [x, z] = tail[0]; walk = findWay(world, from, { ...to, stand: [x, z], up: undefined, away: (a, b) => Math.max(0, Math.hypot(a - x, b - z) - 1.2) }, undefined, foot); }
+    const got = walk.work(left()); if (!got) return null; spent = walk.gave(); return got.length ? [...got, ...tail] : [];
+  } };
+}
 /** 找一条走得通的路：格子上找，分很多小段算，不卡画面。work 返回 null 是还没算完，空数组是走不过去。foot 是这会儿脚有多高（站在台子上时要紧）。 */
 export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number, foot?: number, /** 这一趟是从目的地往回探的，不再另探。 */ back = false): Search {
+  if (!world.fine && size === undefined && (to.up ?? 0) > 1) return climbWay(world, from, to, foot);
   /** 王府里门都在台基上、门洞窄：用细格子，一步步记着脚有多高，和真走路一样判断。 */
   const feet = world.fine ? new Map<number, number>() : null;
   let cell = size ?? (feet ? .7 : 2.2); const hilly = to.kind === '能登顶';
@@ -119,7 +132,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number,
   const hint = (id: number) => { if (!rough) return rest(id) * pull; let far = book.hint[id]; if (far < 0) { far = rough.far(from[0] + book.i[id] * cell, from[1] + book.k[id] * cell) * 1.2; book.hint[id] = far; } return far; };
   heap.push(0, key(0, 0));
   /** 起点可能在屋里、台子上：头几步放宽，先走出来再说。 */
-  const open = (i: number, k: number) => { const id = key(i, k); const known = book.open[id]; if (known) return known > 0; const [x, z] = at(i, k); const ok = !world.wet(x, z) && (Math.hypot(i, k) * cell < 7 || world.blocks.free(x, z, .75)); book.open[id] = ok ? 1 : -1; return ok; };
+  let girth = .75; const open = (i: number, k: number) => { const id = key(i, k); const known = book.open[id]; if (known) return known > 0; const [x, z] = at(i, k); const ok = !world.wet(x, z) && (Math.hypot(i, k) * cell < 7 || world.blocks.free(x, z, girth)); book.open[id] = ok ? 1 : -1; return ok; };
   /** 三四米宽的木桥，大格子踩不上去：这种桥单算一截，从这头直直走到那头。桥宽的城里一条也没有，算法不变。 */
   const walkable = (a: Point, b: Point) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .7)); let last = a; for (let q = 1; q <= n; q += 1) { const p: Point = [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n]; if (world.wet(...p) || !world.blocks.free(...p, .5) || !world.climb(...last, ...p)) return false; last = p; } return true; };
   const links = (feet ? [] : world.bridges).filter(({ wide }) => wide < 4).flatMap(({ x, z, turn, length }): Array<[Point, Point]> => {
@@ -134,7 +147,7 @@ export function findWay(world: WalkWorld, from: Point, to: Sight, size?: number,
   };
   let spent = false; let fitted = size !== undefined || Boolean(feet); let blocked = false;
   /** 挑一种走得通的格子，从粗到细；都不通就不用满城找了。 */
-  const fit = () => { fitted = true; for (const one of [2.2, 1.5, 1.1]) { cell = one; book.open.fill(0); book.rest.fill(-1); if (!sealed()) return; } blocked = true; };
+  const fit = () => { fitted = true; for (const [one, r] of [[2.2, .75], [1.5, .75], [1.1, .75], /* 太庙戟门那样的，柱子之间只有一米来宽 */ [.7, .5]]) { cell = one; girth = r; book.open.fill(0); book.rest.fill(-1); if (!sealed()) return; } blocked = true; };
   return {
     count: () => book.count, gave: () => spent,
     work(ms: number): Point[] | null {
