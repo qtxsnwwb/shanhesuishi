@@ -11,7 +11,7 @@ import { buildGongwangfu, isGongwangfu, MOWN } from './walk-gongwangfu';
 import { buildYmy, isleOf, isSijing, isYmy, loadYmy, makeYmyWater, ymyCalled, ymyLevel } from './walk-ymy';
 import { farLights, highAir } from './walk-far';
 import { dotsOf, loadKinds } from './walk-ahead';
-import { compileAhead, compileLater, compileNear, compileNew, drained, ready, rehearse } from './walk-warm';
+import { compileAhead, compileLater, compileNear, compileNew, compileRooms, drained, ready, rehearse } from './walk-warm';
 import type { Grow } from './walk-grow';
 import { homesAt } from './walk-windows';
 import { layNames, throughBox } from './walk-names';
@@ -327,7 +327,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   }
   function spun() {
     performance.mark('进城:转完'); const turn = turnNo; const alive = () => !closed && turn === turnNo; view.yaw = ahead; spin = -1; prep = true;
-    void drained(renderer, alive).then(() => { if (!alive()) return; prep = false; dialog.classList.remove('is-warming'); shadowAt.x = 1e9; enter(); void compileLater(renderer, scene, camera, faraway, alive); });
+    void drained(renderer, alive).then(() => { if (!alive()) return; prep = false; dialog.classList.remove('is-warming'); shadowAt.x = 1e9; enter(); void compileRooms(renderer, scene, camera, world!.rooms, kinds ?? new Set(), alive).then(() => compileLater(renderer, scene, camera, faraway, alive)); });
   }
   function unspin() { act?.stop(); act = null; if (spin >= 0) view.yaw = ahead; spin = -1; dialog.classList.remove('is-warming'); }
   /** 照事先记下的单子，把这一步要用的画法先发去编。夜里多几盏灯，画法不一样，就不抢这一步了。 */

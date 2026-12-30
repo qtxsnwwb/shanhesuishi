@@ -70,6 +70,30 @@ export function compileNew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
 export async function compileLater(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], alive: () => boolean) {
   for (const one of list) { await nap(120); if (!alive()) return; compile(renderer, scene, camera, [one]); await settle(renderer, alive, performance.now() + 5000, 60); }
 }
+type Place = { houses: Array<{ room: string; skin?: string }>; gate?: unknown; fences: Array<{ draw: boolean }> };
+type Rooms<T> = { sites: T[]; open: (site: T) => void; shut: (site: T) => void; /** 搭好的屋子都挂在它底下。 */ group?: THREE.Object3D };
+/** 能进的屋子走近了才搭，墙面、门扇、家具有几种画法只有它用，头一回画要当场编译，卡住零点几秒。
+ *  进城以后趁空把每一式的屋子各搭一间、发去编、当场收掉；搭和收在同一帧里做完，画面上看不见。 */
+export async function compileRooms<T extends Place>(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, rooms: Rooms<T>, kinds: Set<string>, alive: () => boolean) {
+  const { group } = rooms; if (!group) return; const spare = new THREE.WebGLRenderTarget(1, 1); /* 影子是画到纹理里的，编译时也得站在纹理上，编出来的才是同一份 */
+  const darkSeen = new Set<string>(); const darken = (one: THREE.Object3D, list: THREE.Object3D[]) => { const got = shadeOf(one); if (!got || darkSeen.has(got[0])) return; darkSeen.add(got[0]); list.push(got[1]); };
+  const send = (list: THREE.Object3D[]) => { if (!list.length) return; const back = renderer.getRenderTarget(); renderer.setRenderTarget(spare); compile(renderer, scene, camera, list); renderer.setRenderTarget(back); };
+  /* 城里原有的，走近了才画影子，也先编好 */ { const list: THREE.Object3D[] = []; scene.traverse((one) => { if (drawn(one)) darken(one, list); }); send(list); }
+  /* 每一式抽四间：同一式里摆什么是随机的，灯、帘子不一定间间都有 */ const met = new Map<string, number>(); const picks: T[] = [];
+  rooms.sites.forEach((site) => { const parts = [...site.houses.map(({ room, skin }) => `${room}${skin ?? ''}`), site.gate ? '门' : '', site.fences.some(({ draw }) => draw) ? '墙' : ''].filter(Boolean); if (!parts.some((part) => (met.get(part) ?? 0) < 4)) return; parts.forEach((part) => met.set(part, (met.get(part) ?? 0) + 1)); picks.push(site); });
+  for (const site of picks.slice(0, 40)) {
+    await nap(160); if (!alive()) break; const was = new Set(group.children); rooms.open(site); const made = group.children.filter((one) => !was.has(one)); if (!made.length) continue; /* 人正在里头，本来就开着 */
+    const fresh: THREE.Object3D[] = []; const dark: THREE.Object3D[] = []; made.forEach((one) => { one.updateMatrixWorld(true); one.traverse((item) => { if (!drawn(item)) return; const key = kindOf(item); if (kinds.has(key)) return; kinds.add(key); fresh.push(item); darken(item, dark); }); });
+    if (fresh.length) compile(renderer, scene, camera, fresh); send(dark); rooms.shut(site); if (fresh.length) await settle(renderer, alive, performance.now() + 5000, 60);
+  }
+  spare.dispose(); if (alive()) performance.mark('进城:屋子编好');
+}
+/** 带贴图的料子画影子时，三维库要另编一份也带贴图的（镂空的更得带）；照它的规矩造一份一样的先编好。 */
+const shades = new Map<string, THREE.MeshDepthMaterial>();
+function shadeOf(one: Drawn): [string, THREE.Object3D] | null {
+  const paint = one.material as THREE.MeshStandardMaterial; if (!one.castShadow || !paint || Array.isArray(paint) || !(paint.map || paint.alphaMap) || (one as THREE.Mesh).customDepthMaterial) return null; const key = `${Boolean(paint.map)}${Boolean(paint.alphaMap)}${paint.alphaTest > 0}${paint.side}${paint.shadowSide}`;
+  if (!shades.has(key)) shades.set(key, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: paint.map, alphaMap: paint.alphaMap, alphaTest: paint.alphaTest, side: paint.shadowSide ?? (paint.side === THREE.FrontSide ? THREE.BackSide : paint.side === THREE.BackSide ? THREE.FrontSide : THREE.DoubleSide) })); return [`${key}${one.isInstancedMesh}${Boolean(one.instanceColor)}${one.isSkinnedMesh}`, Object.create(one, { material: { value: shades.get(key) } }) as THREE.Object3D];
+}
 /** 等显卡把已经交给它的画完。 */
 export async function drained(renderer: THREE.WebGLRenderer, alive: () => boolean, most = 6000) {
   const gl = renderer.getContext() as WebGL2RenderingContext; const mark = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!mark) return; gl.flush(); const from = performance.now();

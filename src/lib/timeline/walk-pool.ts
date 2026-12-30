@@ -7,7 +7,7 @@ import { makeWedge, send, share } from './walk-trim';
 type Member = { mesh: THREE.InstancedMesh; home: THREE.Object3D; ball: THREE.Sphere; n: number; gap: number; on: boolean; version: number };
 type Pool = { whole: THREE.InstancedMesh; list: Member[]; /** 前几格一共多少件、最近离多远：画倒影时只画近的。 */ ends: Array<[gap: number, count: number]> };
 const SAME = new THREE.Matrix4();
-const plain = (one: THREE.Object3D): one is THREE.InstancedMesh => { if (!(one instanceof THREE.InstancedMesh) || Array.isArray(one.material) || one.children.length || one.renderOrder || !one.frustumCulled || one.morphTexture || one.customDepthMaterial || one.userData.shared || !one.matrixWorld.equals(SAME)) return false; const paint = one.material as THREE.Material; const shape = one.geometry as THREE.BufferGeometry; return !paint.transparent && Boolean(shape.index) && !shape.groups.length; };
+const plain = (one: THREE.Object3D): one is THREE.InstancedMesh => { if (!(one instanceof THREE.InstancedMesh) || Array.isArray(one.material) || one.children.length || one.renderOrder || !one.frustumCulled || one.morphTexture || one.customDepthMaterial || one.userData.shared || !one.matrixWorld.equals(SAME)) return false; const paint = one.material as THREE.Material; const shape = one.geometry as THREE.BufferGeometry; return !paint.transparent && !shape.groups.length; };
 
 /** shell 是给每批套自己的外壳（walk-smooth.ts）。回来的 step 每叫一次凑好几批，全凑完返回 false。 */
 export function makePools(group: THREE.Group, shell: (mesh: THREE.InstancedMesh) => void) {
