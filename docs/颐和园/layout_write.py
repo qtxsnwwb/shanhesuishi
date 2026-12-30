@@ -33,7 +33,7 @@ path([(-318, 131), (-341, 130), (-345, 118), (-345, 66), (-330, 62)], 2.4)
 path([(100, 104), (100, 111), (96, 130)], 2.2); path([(218, 92), (216, 107)], 2.2); path([(326, 34), (322, 60), (326, 101)], 2.2); path([(485, 34), (456, 34), (455, 86)], 2.2); path([(540, 34), (560, 60), (560, 120)], 2.2)
 path([(-154, 104), (-158, 123.4)], 2.2); path([(-265, 98), (-265, 128)], 2.4); path([(-330, 62), (-300, 47), (-230, 47), (-226, 90), (-228, 127)], 2.)
 path([(59.6, 139), (59.6, 152)], 2.); path([(-62.6, 139), (-62.6, 158)], 2.)
-courts = [[-35.6, 113.4, 35.6, 145], [-37, 81, 37, 103], [-26, 21, 26, 34], [-22, -26.4, 22, -18.8], [36.4, -14, 59.6, 6], [-81, -7.6, -53, 19], [-12, -39.6, 20, -34],
+courts = [[103.4, 883.4, 132.4, 895.6], [104.6, 870.4, 131.4, 878.6], [-35.6, 113.4, 35.6, 145], [-37, 81, 37, 103], [-26, 21, 26, 34], [-22, -26.4, 22, -18.8], [36.4, -14, 59.6, 6], [-81, -7.6, -53, 19], [-12, -39.6, 20, -34],
           [346, 88, 396, 114], [424, 122, 445, 143.6], [427, 180, 452, 206], [508, 166.6, 588, 211], [597, 172, 640, 203], [468.4, 82, 504.4, 94], [470, 126, 502, 133.4], [664, 172, 686, 202], [-279, 66, -249, 84.4], [-20, 157, 20, 170], [50, 86, 69, 95], [51, 107, 68, 138], [-72, 88, -53, 104], [-72, 106, -53, 138], [360, 53, 384, 67]]
 
 lake_paths()
@@ -101,7 +101,7 @@ g = MultiPoint(cells).buffer(4.8).buffer(2).buffer(-2.4).intersection(room).buff
 
 # ---------- 花木 ---------- 都是示意
 sight = U([L([a, (a[0] + (f[0] - a[0]) * min(1, 70 / max(1, math.dist(a, f))), a[1] + (f[1] - a[1]) * min(1, 70 / max(1, math.dist(a, f))))]).buffer(2.6) for _, a, f, _e in views] + [D(a).buffer(5) for _, a, *_ in views]); shapely.prepare(sight)
-print('湖出园', round(lake.difference(hub).area)); land = hub.difference(U([o for o, _ in LAKES]).buffer(.3))
+print('湖出园', round(lake.difference(hub).area)); land = hub.difference(lake.buffer(.3))  # 湖里的岛也是陆地，也种树
 full = U([P(corners(m, 1.6)) for m in marks if 'at' in m and m['part'] not in ('佛香廊',)] + [L(e).buffer(6) for e in ENDS.values()] + [L(r['line']).buffer(2.4 if '廊' in r['part'] else 1.3) for r in runs] + [L(p['line']).buffer(p['wide'] / 2 + .9) for p in paths + climbs] + [B(*c).buffer(.6) for c in courts] + [D(q).buffer(7) for q in DOCKS])
 VIEWCUT = P([(-24, 20), (24, 20), (40, 150), (40, 180), (-40, 180), (-40, 150)])  # 中轴线上不长树
 yard = [(-22, 134, 'pine', 1.), (22, 134, 'pine', 1.), (-22, 117, 'pine', 1.), (22, 117, 'pine', 1.), (-14, 88, 'pine', .8), (14, 88, 'pine', .8), (357, 104, 'broad', .9), (387, 104, 'broad', .9), (427, 128, 'orchard', .9), (442, 138, 'orchard', .9), (430, 198, 'pine', .9), (450, 186, 'orchard', .9), (520, 173, 'pine', 1.1), (545, 172, 'pine', 1.2), (572, 172, 'pine', 1.1), (520, 206, 'pine', 1.1), (545, 205, 'pine', 1.2), (572, 205, 'pine', 1.1), (610, 178, 'pine', 1.), (610, 197, 'pine', 1.), (675, 176, 'broad', 1.), (675, 198, 'broad', 1.), (59.6, 124, 'broad', .9), (-62.6, 124, 'broad', .9), (-272, 78, 'broad', .8)]
@@ -137,9 +137,12 @@ for part in NET:
 for x, z, way in bank:
     p = (x - math.cos(way) * (1.7 + rnd(x, z)), z - math.sin(way) * (1.7 + rnd(x, z)))
     if rnd(x, z, 21) < (.5 if z < 300 else .42) and open_.contains(D(p).buffer(.4)) and not near(*p, 7 + 6 * rnd(*p)) and len(willows) < 1400: willows.append([r1(p[0]), r1(p[1]), r2(math.atan2(math.cos(way), math.sin(way)))]); take(*p, 2)
-for i in range(26000):  # 堤上、岛上、湖四周的空地：杂树一丛一丛，堤上夹几棵桃花
-    x, z = -1230 + rnd(i, 2.9, 21) * 1880, -330 + rnd(i, 7.7, 22) * 2390; p = D(x, z)
-    if (x > -345 and z < 345) or not open_.contains(p.buffer(1.8)) or math.sin(x * .031) + math.sin(z * .027 + x * .011) < -.5 or near(x, z, 8.5) or SHORELINE.distance(p) > 62: continue
+for i in range(28000):  # 堤上、岛上、湖四周的空地：杂树一丛一丛，堤上夹几棵桃花；最后两千次只撒南湖岛
+    x, z = (-1230 + rnd(i, 2.9, 21) * 1880, -330 + rnd(i, 7.7, 22) * 2390) if i < 26000 else (30 + rnd(i, 2.9, 21) * 136, 800 + rnd(i, 7.7, 22) * 130); p = D(x, z)
+    if (x > -345 and z < 345) or not open_.contains(p.buffer(1.8)): continue
+    isle = 30 < x < 166 and 800 < z < 930  # 南湖岛上树多，房子藏在树里；北边石台前头留空，好望万寿山
+    if isle and 84 < x < 128 and z < 822: continue
+    if (not isle and math.sin(x * .031) + math.sin(z * .027 + x * .011) < -.5) or near(x, z, 6.2 if isle else 8.5) or SHORELINE.distance(p) > 62: continue
     take(x, z, 2); mix = rnd(x, z, 6); trees.append([r1(x), r1(z), 'broad' if mix < .5 else 'pine' if mix < .72 else 'orchard'])
 # 石头：佛香阁后面到众香界是一片乱石坡；前山台地边上垒一溜；都是示意
 for row, (z, n) in enumerate(((-20.4 - 6.4, 9), (-20.4 - 8.2, 8))):

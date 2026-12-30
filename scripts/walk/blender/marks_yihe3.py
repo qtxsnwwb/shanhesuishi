@@ -21,6 +21,19 @@ hump = lambda rise, L: lambda x: rise * (1 - (2 * x / L) ** 2)
 wave = lambda rise, L: lambda x: rise * math.cos(math.pi * x / L) ** 2 if abs(x) < L / 2 else 0.
 
 
+def cub_clay():
+    """望柱头上的小石狮：只有蹲着的身子、大头、两条前腿，一百多只共用一个形。脸朝 -y。"""
+    c = Clay((-.55, -.75, 0), (.55, .65, 1.75), .035)
+    c.join(c.path([(0, .24, .30), (0, .10, .70), (0, -.08, 1.05)], [.40, .34, .30], fine=3))
+    c.join(c.egg((0, -.14, 1.32), (.34, .32, .32)), .06)
+    c.join(c.egg((0, -.44, 1.24), (.18, .16, .13)), .05)
+    for s in (1, -1):
+        c.join(c.path([(s * .20, -.20, .85), (s * .24, -.42, .40), (s * .24, -.50, .08)], [.13, .11, .12], fine=3), .04)
+        c.join(c.egg((s * .32, .14, .24), (.16, .30, .24)), .05)
+        c.join(c.ball((s * .28, -.10, 1.56), .09), .03)
+    return c.mesh('cub', 1)
+
+
 # ---------- 桥身 ----------
 def sides(p, a, b, ya, yb, deck, wide, plain, low):
     """桥洞上头的一条桥墙。上沿、下沿都压在石线底下，角点是黑的，所以中间再分两道，看得见的那一条才不会跟着发黑。"""
@@ -111,7 +124,7 @@ def rails(S, L, wide, deck, k, n, head='knob', skip=()):
                 if S.far:
                     continue
                 if head == 'lion':
-                    S.put('lime', lion(110), (x, deck(x) + 1.06, z), 0 if s < 0 else math.pi, scale=(.26, .26, .26), color=0xc9c4b6)
+                    S.put('lime', Y_.clay_part('颐望柱狮', 96, cub_clay), (x, deck(x) + 1.06, z), 0 if s < 0 else math.pi, scale=(.30, .30, .30), color=0xc9c4b6)
                 else:
                     S.put('lime', once(('ming', 'knob'), lambda: Part().lathe([(.08, 0), (.12, .06), (.11, .16), (0, .24)], 8)), (x, deck(x) + 1.07, z), color=STONE_)
         S.put('lime', q, color=STONE_)
@@ -254,10 +267,9 @@ def jade_belt(S):
                         S.box('lime', x1 - x0, .03, .02, (e * (x0 + x1) / 2, y, s * (wide / 2 + .005)), color=0xb5b0a3, skip='k')
     rails(S, L, wide, deck, 10 if S.far else 26, 30)
     tread_lines(S, L, wide, deck, 2.6, L * .47, .36)
-    for s in (1, -1):
-        S.block(s * (R + 6.5), 0, 13., wide, .7, foot)
-        for x, y in ((5.4, 2.4), (6.6, 3.0), (8.6, 2.6)):
-            S.block(s * x, 0, .5 if x < 6 else 1.6, wide, y - .8, foot)
+    for s in (1, -1):  # 只为挡船；都压在桥面底下，不能绊着人
+        for a, b, top_ in ((R + .1, 6.4, 2.4), (6.4, 9.6, 3.2), (9.6, 13.4, 1.4), (13.4, 16.4, .4)):
+            S.block(s * (a + b) / 2, 0, b - a, wide, top_, foot)
 
 
 def jiehu(S):
@@ -331,7 +343,7 @@ def small_pailou(S):
 def kuoru(S):
     """廓如亭：八角重檐的大亭，外圈二十四根圆柱、里头十六根方柱，一共四十根。"""
     T, r, R, h = .95, 9.4, 13.4, 4.3
-    S.put('brick', octa(R, 0, R, T - .16), color=0xa9a89f).put('lime', octa(R + .12, T - .16, R + .12, T), color=0xc9c4b6)
+    S.put('lime', octa(R, 0, R, T - .16), color=0xb4b0a4).put('lime', octa(R + .12, T - .16, R + .12, T), color=0xc9c4b6)
     S.put('brick', octa(R + .1, 0, 0, 0), (0, T + .005, 0), color=0x99958a)
     for i in range(4):
         S.block(0, 0, 2 * R * S8, 2 * R * C8, T, 0, i * math.pi / 4)

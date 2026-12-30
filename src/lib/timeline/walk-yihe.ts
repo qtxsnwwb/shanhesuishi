@@ -48,5 +48,8 @@ export const YIHE_WORDS: IsleGarden['words'] = [
   { who: '管水匠役', from: 0, says: [['这头铜牛是乾隆二十年铸的，身上原来镀着金，背上有八十个篆字。', OX], ['这昆明湖是人工挖出来的，挖出来的土堆到万寿山上去了。', '英文维基百科「Summer Palace」条']] },
 ];
 
-const make = isles(plan as unknown as Parameters<typeof isles>[0]);
+const garden = isles(plan as unknown as Parameters<typeof isles>[0]);
+/** 昆明湖边、船上、桥上看得远：湖面南北一千八百多米，照平常的雾，从南湖岛看不到对面的万寿山。离水越近放得越开；前山以北的小水面不算。 */
+const lakeside = (wet: (x: number, z: number) => boolean) => { let [was, now] = ['', 1]; return (x: number, z: number) => { const key = `${Math.round(x / 4)},${Math.round(z / 4)}`; if (key === was) return now; was = key; now = 1; if (z > 120) for (const [r, more] of [[0, 1.8], [14, 1.8], [30, 1.8], [55, .9]]) if (Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((a) => wet(x + Math.cos(a) * r, z + Math.sin(a) * r))) { now = 1 + more; break; } return now; }; };
+const make: IsleGarden['make'] = () => { const all = garden(); return { ...all, build: (...rest) => { const world = all.build(...rest); return { ...world, open: lakeside(world.wet) }; } }; };
 export const YIHE_GARDEN: IsleGarden = { called: YIHE_CALLED, first: YIHE_FIRST, posts: YIHE_POSTS, words: YIHE_WORDS, make };
