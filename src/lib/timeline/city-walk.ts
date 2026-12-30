@@ -1,7 +1,7 @@
 /** 走进城里：方向键（或手机上的摇杆）前后左右走，小人在画面里，也能换成第一视角，或者飞起来看。
  *  点了「走进城里」才下载。整个界面放在一个全屏对话框里，关掉就全部收走。 */
 import * as THREE from 'three';
-import { locate, stepsBefore, stepYear, type Capital } from './capital-model';
+import { earlyOf, locate, stepsBefore, stepYear, type Capital } from './capital-model';
 import { isLive, ringCenter, zoneRing, gridCells, walkHash, walkLook, walkStart, type City, type Point, type WalkView } from './city-model';
 import { makeChooser, savedHero } from './walk-choose';
 import { dimBulbs, lightHour, loadLight, shadeParts, useLight, type Light } from './walk-bake';
@@ -282,7 +282,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     if (pano) { renderer.setPixelRatio(1); renderer.setSize(2400, 960, false); camera.aspect = 2.5; camera.fov = 44; camera.updateProjectionMatrix(); } // 山顶上拍的是长幅全景
     renderer.render(scene, camera); // 画布画完不留底，要紧接着取
     const at = city.steps[step]; const year = at.time.match(/^前? ?\d+/)?.[0].replace(' ', '') ?? ''; const spot: WalkView = { x: me.x, z: me.z, y: mode === 'fly' ? 0 : me.foot, yaw: (((view.yaw * 180) / Math.PI) % 360 + 360) % 360, pitch: (view.pitch * 180) / Math.PI, hour };
-    const shot = { city: whole.name, place: title.textContent ?? '', year: `${year.startsWith('前') ? `前 ${year.slice(1)}` : year} 年`, note: walk.steps[step], link: `${location.origin}/c/${encodeURIComponent(isHongqiao(city) ? '汴京' : isGongwangfu(city) ? '北京' : whole.name)}/${walkHash(stepsBefore(whole, part) + step, spot).replace('#walk-', isHongqiao(city) ? '#hongqiao-' : isGongwangfu(city) ? '#gongwangfu-' : '#walk-')}` };
+    const shot = { city: whole.name, place: title.textContent ?? '', year: `${year.startsWith('前') ? `前 ${year.slice(1)}` : year} 年`, note: walk.steps[step], link: `${location.origin}/c/${encodeURIComponent(isHongqiao(city) ? '汴京' : isGongwangfu(city) ? '北京' : whole.name)}/${walkHash(stepsBefore(whole, part) + step, spot, earlyOf(whole)).replace('#walk-', isHongqiao(city) ? '#hongqiao-' : isGongwangfu(city) ? '#gongwangfu-' : '#walk-')}` };
     const paper = frameShot(renderer.domElement, shot, getComputedStyle(dialog).getPropertyValue('--font-kai') || 'serif', pano ? 2.5 : undefined); if (pano) { camera.fov = fov; renderer.setPixelRatio(ratio); fit(); } places.clean(false); dirty = true; release(); hushTalk(); album.show(paper, shot);
   }
 

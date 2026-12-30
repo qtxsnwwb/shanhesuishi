@@ -17,7 +17,7 @@ type One = { post: Post; kind: Folk; role: QingRole; called: string; x: number; 
 
 export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast | null, still: boolean, /** 哪一片园子。 */ where = ''): Life {
   const crowd = cast?.qing ? makeCrowd(cast, 40) : null; if (!crowd) return base; crowd.group.name = 'folk'; base.group.add(crowd.group);
-  const all: One[] = (isleOf(where)?.posts ?? (where === SIJING ? SIJING_POSTS : POSTS)).filter(({ from }) => from <= step).map((post, i) => {
+  const all: One[] = ((isleOf(where)?.posts ?? (where === SIJING ? SIJING_POSTS : POSTS)) as Array<Post & { from: number; to?: number }>).filter(({ from, to = 99 }) => from <= step && step <= to).map((post, i) => {
     const [x, z] = post.walk?.[0] ?? post.at; const [kind, role] = WEARS[post.who]; const luck = luckAt(x, z, 1.3 + i);
     return { post, kind, role, called: post.who, x, z, y: post.up ?? world.height(x, z), way: post.face ?? 0, speed: post.who === '挑水人' ? .9 : 1.05, phase: luck * 6, pause: luck * 6, look: luckAt(x, z, 4.2), color: Math.floor(luck * 99), size: (kind === 'maid' ? .93 : post.who === '皇子' ? .86 : 1) * (.96 + luck * .07), fixed: !post.walk, go: 0, moving: false, route: post.walk ?? [], next: 1, step: 1 };
   });

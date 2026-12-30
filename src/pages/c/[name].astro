@@ -189,7 +189,7 @@ const enterWord = real ? '走进园里' : '走进城里';
     import { forModel } from '../../lib/timeline/city-real';
     import { isDownloadFailure } from '../../lib/timeline/load-failure';
     import type { City3D } from '../../lib/timeline/city3d';
-    import { locate, stepCount, stepsBefore, type Capital } from '../../lib/timeline/capital-model';
+    import { earlyOf, linkNo, locate, stepCount, stepsBefore, type Capital } from '../../lib/timeline/capital-model';
     import { readHash, type WalkView } from '../../lib/timeline/city-model';
 
     const root = document.querySelector<HTMLElement>('[data-city]')!;
@@ -265,9 +265,9 @@ const enterWord = real ? '走进园里' : '走进城里';
       view?.setStep(step);
       const found = spot && spotOf(spot);
       if (found && (step < found.from || step > (found.to ?? last))) pick('');
-      if (record) history.replaceState(null, '', `#${at + 1}`);
+      if (record) history.replaceState(null, '', `#${linkNo(capital, at)}`);
     };
-    const fromHash = () => readHash(location.hash).step;
+    const fromHash = () => readHash(location.hash, earlyOf(capital)).step;
     /** 小地图开着时，「下一步」先看新城这一步的平面图，不跳过去。 */
     const forward = () => { if (moved && !moved.hidden) moved.hidden = true; else go(at + 1, { arriving: true }); };
 
@@ -377,7 +377,7 @@ const enterWord = real ? '走进园里' : '走进城里';
     manorIn?.addEventListener('click', () => { void walkIn({}, manorIn, 'gongwangfu'); });
 
     window.addEventListener('hashchange', () => go(fromHash(), { record: false }));
-    const direct = () => { if (over && location.hash.startsWith('#hongqiao-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#hongqiao-', '#walk-')).view }, over, 'hongqiao'); return; } if (manorIn && location.hash.startsWith('#gongwangfu-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#gongwangfu-', '#walk-')).view }, manorIn, 'gongwangfu'); return; } if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash).view }); };
+    const direct = () => { if (over && location.hash.startsWith('#hongqiao-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#hongqiao-', '#walk-')).view }, over, 'hongqiao'); return; } if (manorIn && location.hash.startsWith('#gongwangfu-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#gongwangfu-', '#walk-')).view }, manorIn, 'gongwangfu'); return; } if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash, earlyOf(capital)).view }); };
     window.addEventListener('hashchange', direct);
     go(fromHash(), { record: false });
     direct();

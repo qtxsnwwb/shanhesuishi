@@ -23,7 +23,7 @@ const NAME = '圆明园';
 /** 圆明三园里的几片：西洋楼、四十景、长春园、绮春园，都按真实大小走。 */
 export const isYmy = (city: Pick<City, 'name'>) => city.name === NAME || isSijing(city);
 /** 按 walk-isles.ts 搭的园子，一座一行。 */
-export type IsleGarden = { called: Record<string, string>; first: { x: number; z: number; y: number; yaw: number; pitch: number; hour: 'day' }; posts: Array<Post & { from: number }>; words: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }>; make: () => Isles; /** 除了侍卫、太监、宫女、官员，还要请哪种人。 */ kinds?: Folk[] };
+export type IsleGarden = { called: Record<string, string>; first: { x: number; z: number; y: number; yaw: number; pitch: number; hour: 'day' }; posts: Array<Post & { from: number; /** 到哪一步为止，不写就一直在。 */ to?: number }>; words: Array<{ who: Post['who']; from: number; says: Array<[text: string, source: string]> }>; make: () => Isles; /** 除了侍卫、太监、宫女、官员，还要请哪种人。 */ kinds?: Folk[] };
 export const isleOf = (name: string): IsleGarden | undefined => (name === CHANGCHUN ? CHANGCHUN_GARDEN : name === QICHUN ? QICHUN_GARDEN : name === YIHE ? YIHE_GARDEN : undefined);
 /** 湖岛那几片中式园林：四十景、长春园。雾、草、荷花、水面的画法一样。 */
 export const isSijing = (city: Pick<City, 'name'>) => city.name === SIJING || Boolean(isleOf(city.name));

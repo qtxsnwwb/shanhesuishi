@@ -77,7 +77,7 @@ def raster():
         gap += cur; n = cur.copy(); n[1:] &= cur[:-1]; n[:-1] &= cur[1:]; n[:, 1:] &= cur[:, :-1]; n[:, :-1] &= cur[:, 1:]; cur = n
     im = Im_.new('L', (CW, CH), 0); d = Dr_.Draw(im)
     for m in marks:
-        if 'at' in m and m['part'] not in ('景明楼台', '佛香廊', '小牌楼', '文昌阁'): d.polygon(X(corners(m, 1.8)), fill=1)
+        if 'at' in m and m['part'] not in ('景明楼台', '佛香廊', '小牌楼', '文昌阁', '景明楼旧', '景明旁', '文昌阁旧', '宿云檐亭', '宿云檐阁'): d.polygon(X(corners(m, 1.8)), fill=1)
     for r in runs: d.line(X(r['line']), fill=1, width=2)
     return dry, gap, np.array(im) > 0
 def way(*pts, wide=2.6, straight=()):
@@ -116,8 +116,8 @@ def lake_paths():
     for name, at, toward, far in VIEWS: a = stand(at, toward, far); views.append((name, list(a), list(at), None))
     a = (-431, 82); views.append(('石舫和小西泠', list(a), [-376, 82], None)); still['石舫和小西泠'] = {'still': True}  # 从小西泠隔水看石舫，后头是万寿山
     k = next(i for i, v in enumerate(views) if v[0] == '知春亭'); views[k] = ('知春亭', list(stand((434.1, 308.1), (1, .8), 34)), [434.1, 308.1], None)
-    # 西堤：从石丈亭绕过山脚，过界湖桥，一路往南到绣漪桥
-    way((-341, 124), (-420, -130), E_['界湖桥'][0]); way(E_['界湖桥'][1], E_['豳风桥'][0]); way(E_['豳风桥'][1], E_['玉带桥'][0]); way(E_['玉带桥'][1], E_['镜桥'][0]); way(E_['镜桥'][1], E_['练桥'][0])
+    # 西堤：从石丈亭绕过山脚，出宿云檐，过半壁桥、界湖桥，一路往南到绣漪桥
+    way((-341, 124), (-378, -98)); way(E_['半壁桥'][0], E_['界湖桥'][0]); way(E_['界湖桥'][1], E_['豳风桥'][0]); way(E_['豳风桥'][1], E_['玉带桥'][0]); way(E_['玉带桥'][1], E_['镜桥'][0]); way(E_['镜桥'][1], E_['练桥'][0])
     way(E_['练桥'][1], (-146, 1386)); path([(-146, 1386), (-146, 1453)], 3.4); way((-146, 1453), E_['柳桥'][0]); way(E_['柳桥'][1], E_['绣漪桥'][1])
     # 东堤：文昌阁往南，过铜牛、廓如亭到绣漪桥
     path([(486, 300), (482, 312), (482, 356)], 3.4); way((482, 356), (380, 984), (340, 992), wide=3.4); way((340, 992), (334, 1040), E_['绣漪桥'][0], wide=3); way((340, 992), E_['十七孔桥'][1], wide=4)
