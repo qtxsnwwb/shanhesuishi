@@ -191,6 +191,14 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     arrive = { view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
   };
 
+  /** 网慢，贴图没等齐，先用简单的样子进了城：说一声，接着等；下齐了、人在岸上闲着，就原地换成细致的。 */
+  let tardy = false; const lateSkins = async () => {
+    if (tardy) return; tardy = true; const free = () => !closed && wait.hidden && !hopping && !punts?.mine && !me.air; const pause = (ms: number) => new Promise((done) => { window.setTimeout(done, ms); });
+    void (async () => { while (!closed && !wait.hidden) await pause(500); if (!closed && !skins) places.say('网络有点慢，先用简单的样子；细致的下好后会自动换上', performance.now()); })();
+    const got = await loadSkins(small, tier, !isHongqiao(city), 1_200_000); while (got && !closed && !free()) await pause(500); tardy = false; if (!got || closed || skins) return;
+    skins = undefined; shadowAt.x = 1e9; arrive = { ...arrive, place: undefined, view: { x: me.x, z: me.z, y: me.foot, yaw: (view.yaw * 180) / Math.PI, pitch: (view.pitch * 180) / Math.PI, hour } }; setStep(step);
+  };
+
   const openPlaces = () => makePlaces(city, scene, sheet, { here: () => me, opened: () => { fold(); chart.classList.remove('is-big'); hushTalk(); release(); }, ground: () => { if (mode === 'fly') setMode('follow'); dialog.focus(); }, jumpTo: (sight) => { visit(sight); dialog.focus(); } });
   let places = openPlaces(); corner.append(chart, places.row); dialog.append(places.mark, places.news, places.panel, album.box);
 
@@ -352,7 +360,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
     performance.mark('进城:开始'); let came = 0; const fetched = <T>(one: T | Promise<T>) => { const got = Promise.resolve(one); void got.then(() => { came += 1; if (!closed && turn === turnNo && !wait.hidden) tell('正在准备模型和贴图', came * .04); }); return got; }; tell('正在准备模型和贴图', 0);
     const cover = fetched(skins === undefined ? loadSkins(small, tier, !isHongqiao(city)) : skins); const glowing = isHongqiao(city) && !weak ? loadLight('hongqiao') : null;
     // 贴图一到就换上、先把画法发去编，不等别的文件。
-    const early = Promise.all([cover, glowing, loadKinds()]).then(async ([got, light, kinds]) => { listed = kinds; await shadeParts(got ? light : null); if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; baked = got ? light : null; useLight(baked); if (got) enrich(); } if (!world) foresee(next, turn); });
+    const early = Promise.all([cover, glowing, loadKinds()]).then(async ([got, light, kinds]) => { listed = kinds; await shadeParts(got ? light : null); if (closed || turn !== turnNo) return; if (skins === undefined) { skins = got; baked = got ? light : null; useLight(baked); if (got) enrich(); else void lateSkins(); } if (!world) foresee(next, turn); });
     void Promise.all([cover, fetched(loadCast(dressOf(next), chooser.id, looksHere(next))), fetched(loadProps(eraOf(dressOf(next)), !isYmy(city) && !isGongwangfu(city) && city.zones.some((zone) => zone.kind === 'garden' && isLive(zone, next)))), fetched(loadBuild(eraOf(dressOf(next)))), fetched(loadMarks(city, next)), bridge ?? (isYmy(city) ? Promise.all([loadYmy(small), isSijing(city) ? loadPlants() : null]) : null), early]).then(([, crew, things, trims, own]) => { performance.mark('进城:文件齐'); if (closed || turn !== turnNo) return; folks = skins ? crew : null; props = things; build = trims; useMarks(skins || isGongwangfu(city) ? own : null); begin(); });
   }
   /** 换早晚：天色、日头、雾、灯；夜里没有夜市的城，街上就没人。 */
