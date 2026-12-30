@@ -1,6 +1,7 @@
 /** 绮春园约 1814 年：叫什么、头一眼看哪、谁在里头当差、说什么话。怎么搭在 walk-isles.ts，和长春园共用；坐标和西洋楼共用，原点在大水法石龛。
  *  新房子在 scripts/walk/blender/marks_qichun.py 里建模：几样能拼的殿、穿堂、抱厦，加上宫门、戏台、正觉寺、承露台；小殿、廊子、院墙、码头借四十景那一份，石头借 public/walk/stone/taihu.bin。第二批的件在 marks_qichun2.py（qichun-b.bin）：含晖楼、两卷的殿、十字亭、流杯亭、方胜亭、城关、天王像。
  *  房子摆在哪写在 src/cities/绮春园.json，小路、墙、土山、花木、成批画的房子写在 walk-qichun-plan.json，都由 docs/长春园/layout_qichun.py 算好、查过不相撞。依据见 docs/长春园/资料.md 第十一、十二节。 */
+import { QICHUN_BROOKS } from './walk-brooks';
 import plan from './walk-qichun-plan.json';
 import { isles } from './walk-isles';
 import type { Point } from './city-model';
@@ -48,5 +49,5 @@ export const QICHUN_WORDS: Array<{ who: Post['who']; from: number; says: Array<[
   { who: '喇嘛', from: 0, says: [['每月初一、初八、十三、十五，寺里出十个人上殿念经。', `${SITE}的正觉寺说明`], ['寺里达喇嘛两位，小喇嘛四十人，是从香山宝谛寺派来的。', `${SITE}的正觉寺说明`], ['文殊菩萨骑的是青狮，外头包金，底下是汉白玉的石台。', `${SITE}的正觉寺说明`]] },
 ];
 
-const make = isles(plan as Parameters<typeof isles>[0]);
+const make = isles(plan as Parameters<typeof isles>[0], QICHUN_BROOKS);
 export const QICHUN_GARDEN: IsleGarden = { called: QICHUN_CALLED, first: QICHUN_FIRST, posts: QICHUN_POSTS, words: QICHUN_WORDS, kinds: ['monk'], make: () => { const garden = make(); return { ...garden, build: (...all) => ({ ...garden.build(...all), ferry: qichunFerry }) }; } };

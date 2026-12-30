@@ -12,8 +12,10 @@ import { lawnOf, slopePaint } from './walk-slope';
 import { markPieces, markSkin, markSolids } from './walk-marks';
 import { loadKit } from './walk-kit';
 import { hue, massed, place, type Paint } from './walk-parts';
-import { luckAt, pieces, setProp, setTree } from './walk-props';
+import { luckAt, setProp, setTree } from './walk-props';
+import { rockOf } from './walk-rock';
 import { Blocks, inRing, SHRINK } from './walk-space';
+import { SIJING_BROOKS } from './walk-brooks';
 import plan from './walk-sijing-plan.json';
 import { ROCKS } from './walk-sijing-rocks';
 import { FOOT_STONES, SHORE_STONES } from './walk-sijing-stones';
@@ -54,6 +56,10 @@ const BROOKS: Array<{ line: Point[]; wide: number }> = [{ wide: 5, line: [[-247,
 const WATERS: Net[] = [...PLAN.net, ...PLAN.pools.map((ring): Net => ({ ring, holes: [] }))]; const netTests = WATERS.map(({ ring, holes }) => [ringTest(ring), ...holes.map((hole) => ringTest(hole))]); const soaked = (x: number, z: number) => netTests.some(([out, ...isles]) => out(x, z) && !isles.some((isle) => isle(x, z)));
 /** 湖石一块块摊开：位置、多高、转多少。 */
 const STONES = [...SHORE_STONES, ...FOOT_STONES].flatMap(([, , , rocks]) => rocks);
+/** 石头坐在坡上时脚往下沉到低的那边，免得下坡一侧悬空；最多沉半个身子。 */
+const footAt = (x: number, z: number, size: number) => { const own = heapAt(x, z); const r = size * .55; return Math.max(own - size * .5, Math.min(own, heapAt(x + r, z), heapAt(x - r, z), heapAt(x, z + r), heapAt(x, z - r))); };
+/** 后湖岸边、土山脚下的一组组：高的多用立石，矮的卧着、蹲着；连同后几批的石头一起画。 */
+const STONES_AS: typeof ROCKS = STONES.map(([x, z, high, turn]) => { const luck = luckAt(x, z); const [part, tall] = high > 1.1 && luck < .55 ? ['太湖立', 2.35] : luck < .3 || (high > .8 && luck < .5) ? ['太湖卧', .84] : luck < .8 ? ['太湖敦', 1.02] : ['太湖墩', .88]; return [part, x, z, turn, Math.round((high / tall) * 1.12 * 100) / 100]; });
 const boxOf = (ring: Point[]) => { const [xs, zs] = [ring.map(([x]) => x), ring.map(([, z]) => z)]; return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as const; };
 
 // ---------- 土山 ---------- 一条条山脊，三米半到八米半高（推测，依据见 docs/圆明园与颐和园方案.md），山脚缓缓接到平地；有亭子的山顶修平一块。
@@ -253,19 +259,15 @@ export function buildSijing(city: City, step: number, rich: Rich | undefined, pa
     PLAN.trees.forEach(([x, z, kind, size]) => { if (blocks.free(x, z, size ? .7 : 1.2) && apart(x, z, 3)) grow(kind, x, z, size ?? .85 + luckAt(x, z) * .35); });
     dress(PLAN.pots);
     PLAN.shrubs.forEach(([x, z, size], i) => { if ((rich?.small && i % 2) || !blocks.free(x, z, .7)) return; setProp(plot(x, z), 'bush1', place(x, Math.min(heapAt(x, z), heapAt(x + .4, z), heapAt(x - .4, z), heapAt(x, z + .4), heapAt(x, z - .4)) - .04, z, luckAt(x, z) * 20, size, size * (.8 + luckAt(z, x) * .5), size)); });
-    // 湖石：两三块一组，半埋在土里。石头零件还在做，先用现成的石头占位，压成青灰色。
-    if (rich) { const slate = coat(new THREE.MeshStandardMaterial({ roughness: .95 }), 'sijing-slate', { paint: [['#include <color_fragment>', '#include <color_fragment>\n{ float rib = sin((vWp.x * 1.3 + vWp.z) * 9.0 + sin(vWp.y * 2.1) * 1.4) * .5 + .5; float low = smoothstep(.9, -.1, vWp.y); diffuseColor.rgb = vec3(.115, .132, .130) * (.62 + .55 * rib) * (1.0 - .28 * low); }']] }); own.push(slate);
-      const heapsOf = new Map<string, typeof STONES>(); STONES.forEach((one) => { const kind = 1 + Math.floor(luckAt(one[0], one[1]) * 2.99); const key = `${kind}|${Math.floor(one[0] / 60)},${Math.floor(one[1] / 60)}`; if (!heapsOf.has(key)) heapsOf.set(key, []); heapsOf.get(key)!.push(one); });
-      heapsOf.forEach((list, key) => { const name = `rock${key[0]}`; const [cx, cz] = [list.reduce((sum, [x]) => sum + x, 0) / list.length, list.reduce((sum, [, z]) => sum + z, 0) / list.length]; const lod = new THREE.LOD(); lod.position.set(cx, 0, cz);
-        [false, true].forEach((rough) => { const level = new THREE.Group(); pieces(name, rough).forEach(({ shape }) => { const mesh = new THREE.InstancedMesh(shape, massed(slate), list.length); list.forEach(([x, z, size, turn], i) => mesh.setMatrixAt(i, place(x - cx, heapAt(x, z) - size * .22, z - cz, turn, size, size * (1 + luckAt(z, x) * .45), size))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, rough ? 26 : 0, .08); });
-        if (lod.levels.length) { lod.updateMatrixWorld(true); group.add(lod); } }); }
-    STONES.forEach(([x, z, size]) => { if (size > .75 && blocks.free(x, z, .3)) blocks.add(x, z, size * .8, size * .8, heapAt(x, z) + size * .7, 0, heapAt(x, z) - .2); });
-    // 第二批的石头：新做的太湖石。不耽误进园，搭好以后再慢慢下载；六十米一格合成一批，走远了换粗的，再远不画。
-    if (rich) void loadKit('stone/taihu').then((kit) => { if (!kit || gone.now) return; const cells = new Map<string, typeof ROCKS>(); ROCKS.forEach((one) => { const key = `${one[0]}|${Math.floor(one[1] / 60)},${Math.floor(one[2] / 60)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(one); });
-      const heap = new THREE.Group(); heap.name = '太湖石'; cells.forEach((list, key) => { const part = key.split('|')[0]; const [cx, cz] = [list.reduce((sum, one) => sum + one[1], 0) / list.length, list.reduce((sum, one) => sum + one[2], 0) / list.length]; const lod = new THREE.LOD(); lod.position.set(cx, 0, cz);
-        [part, `${part}~far`].forEach((name, i) => { const level = new THREE.Group(); Object.entries(kit.parts).filter(([full]) => full.split('|')[0] === name).forEach(([full, shape]) => { const mesh = new THREE.InstancedMesh(shape, massed(markSkin(full.split('|')[1] as Paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(([, x, z, turn, size], n) => mesh.setMatrixAt(n, place(x - cx, heapAt(x, z) - .04, z - cz, turn, size, size, size))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, i ? (rich.small ? 20 : 30) : 0, .08); });
+    /** 一块散石挡多大一片：脚下多宽、多厚、多高。 */
+    const rest = (part: string, x: number, z: number, turn: number, size: number) => { const [wide, deep, tall] = ({ 太湖立: [1.5, 1.2, 2.6], 太湖卧: [1.9, 1, .85], 太湖敦: [1.5, 1.05, .85] } as Record<string, number[]>)[part] ?? [.9, .8, .75]; const y = footAt(x, z, size); blocks.add(x, z, wide * size, deep * size, y + tall * size, turn, y - .2); };
+    STONES_AS.forEach(([part, x, z, turn, size], i) => { if (STONES[i][2] > .75 && blocks.free(x, z, .3)) rest(part, x, z, turn, size); });
+    // 湖石、假山石：太湖石那一套，同一种有几个样子。不耽误进园，搭好以后再慢慢下载；六十米一格合成一批，走远了换粗的，再远不画。
+    if (rich) void loadKit('stone/taihu').then((kit) => { if (!kit || gone.now) return; const cells = new Map<string, typeof ROCKS>(); [...ROCKS, ...STONES_AS].forEach((one) => { const key = `${rockOf(one[0], one[1], one[2])}|${Math.floor(one[1] / 40)},${Math.floor(one[2] / 40)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(one); });
+      const heap = new THREE.Group(); heap.name = '太湖石'; cells.forEach((list, key) => { const part = key.split('|')[0]; const [cx, cz] = [list.reduce((sum, one) => sum + one[1], 0) / list.length, list.reduce((sum, one) => sum + one[2], 0) / list.length]; const reach = Math.max(...list.map((one) => Math.hypot(one[1] - cx, one[2] - cz))); /* 切换按这一片的中心算，把片有多大加上，免得走到跟前还是粗的 */ const lod = new THREE.LOD(); lod.position.set(cx, 0, cz);
+        [part, `${part}~far`].forEach((name, i) => { const level = new THREE.Group(); Object.entries(kit.parts).filter(([full]) => full.split('|')[0] === name).forEach(([full, shape]) => { const mesh = new THREE.InstancedMesh(shape, massed(markSkin(full.split('|')[1] as Paint, paints as Record<Paint, THREE.Material>, Boolean(shape.attributes.color))), list.length); list.forEach(([, x, z, turn, size], n) => mesh.setMatrixAt(n, place(x - cx, footAt(x, z, size) - .04, z - cz, turn, size, size, size))); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); own.push(mesh); level.add(mesh); }); if (level.children.length) lod.addLevel(level, i ? reach + (rich.small ? 8 : 12) : 0, .08); });
         if (lod.levels.length) { lod.addLevel(new THREE.Group(), part.startsWith('石壁') ? 220 : 130, .08); heap.add(lod); } }); group.add(heap); heap.updateMatrixWorld(true); });
-    ROCKS.forEach(([part, x, z, turn, size]) => { const y = heapAt(x, z); if (part.startsWith('石壁')) blocks.add(x, z, 3.5 * size, 1.3 * size, y + 4.5 * size, turn); else if (part !== '太湖墩' || size > .9) blocks.add(x, z, size * .95, size * .8, y + size * (part === '太湖立' ? 2.5 : .8), turn, y - .2); });
+    ROCKS.forEach(([part, x, z, turn, size]) => { const y = heapAt(x, z); if (part.startsWith('石壁')) blocks.add(x, z, 3.5 * size, 1.3 * size, y + 4.5 * size, turn); else if (part !== '太湖墩' || size > .9) rest(part, x, z, turn, size); });
     PLAN.groves.forEach(({ ring, kind, room }, i) => sow(ring, kind, room, kind === 'bamboo' ? .9 : 2.3, i * 31)); PLAN.mounds.forEach(({ ring, pad, sow: only }, i) => sow(ring, only ?? ((luck) => (luck < .5 ? 'pine' : luck < .82 ? 'broad' : 'orchard')), pad ? 26 : only ? 15 : 19, 1.7, 400 + i * 31));
     // 园外：用树林、水田、水面铺到雾边（示意）。大片大片地分：起伏的数大的是水田，很小的是水面，别处是树林；树越远越疏，不会一刀切。
     const { hub } = PLAN; const drift = (x: number, z: number) => Math.sin(x * .0137 + 1.3 + Math.sin(z * .0091) * 1.4) + Math.sin(z * .0163 - .7 + Math.sin(x * .0073) * 1.2); const out = (x: number, z: number) => (inRing(hub, x, z) ? -1 : gap(hub, x, z, true));
@@ -291,7 +293,7 @@ export function buildSijing(city: City, step: number, rich: Rich | undefined, pa
     for (let i = -28; -380 + i * spread < 1070; i += 1) for (let k = -Math.ceil(590 / spread); -360 + k * spread < 740; k += 1) { const [x, z] = [-380 + i * spread, -360 + k * spread]; if (near(x, z)) tree(x, z, spread); }
     const wide = spread * 2; for (let x = -940; x < 1480; x += wide) for (let z = -940 - wide * Math.ceil(480 / wide); z < 960; z += wide) if (!near(x, z)) tree(x, z, wide);
 
-    return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...PLAN.spots.filter(({ part }) => part === '码头').map(({ at: [x, z] }): Point[] => [[x - 3.2, z - 3.2], [x + 3.2, z - 3.2], [x + 3.2, z + 3.2], [x - 3.2, z + 3.2]]), ...paths.map(({ line, wide }) => ribbon(line, wide)), ...PLAN.paddies.map(({ ring }) => ring), ...PLAN.swept], rivers: [], net: WATERS, brooks: BROOKS, wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
+    return { box: PLAN.box, bare: [...PLAN.courts.map(([x0, z0, x1, z1]): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]), ...PLAN.spots.filter(({ part }) => part === '码头').map(({ at: [x, z] }): Point[] => [[x - 3.2, z - 3.2], [x + 3.2, z - 3.2], [x + 3.2, z + 3.2], [x - 3.2, z + 3.2]]), ...paths.map(({ line, wide }) => ribbon(line, wide)), ...PLAN.paddies.map(({ ring }) => ring), ...PLAN.swept], rivers: [], net: WATERS, brooks: [...BROOKS, ...SIJING_BROOKS], wild: [], cottages: [], fields: [], tidy: true, bridges: PLAN.bridges, keep: () => true };
   });
   /** 粉墙、石头换成园子里那套料子；假山石、小物件不换。 */
   const mine = new Set<unknown>(own); const swap = new Map<THREE.Material, THREE.Material>(); if (paving) ([['white', paving.wash], ['lime', paving.block], ['stone', paving.block]] as const).forEach(([name, next]) => { const old = hue(world.paints[name]); swap.set(old, next); swap.set(massed(old), massed(next)); });

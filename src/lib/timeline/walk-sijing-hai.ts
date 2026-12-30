@@ -19,7 +19,9 @@ const shell = () => { const one = new THREE.BufferGeometry(); one.setAttribute('
 const [SEA, NORTH, WEST] = [late, late4, late5] as unknown as Late[];
 /** 匾上的字：前四批共用一张字帖，后一份接在前一份后面，福海、北边都用最长的那张；一张最多四十八条，已经写满，西北角的另用一张。 */
 const NAMES = [SEA, NORTH].reduce<string[]>((best, { names }) => (names.length > best.length ? names : best), []);
-const LOTS = [{ file: LATE_FILE, title: '福海', lot: SEA, names: NAMES, hollow: shell() }, { file: LATE_NORTH, title: '北边', lot: NORTH, names: NAMES, hollow: shell() }, { file: LATE_WEST, title: '西北角', lot: WEST, names: WEST.names, hollow: shell() }];
+/** 文源阁水池当中的玲峰，单独一份（scripts/walk/blender/stones_big.py）：石头两边挡路，底下的条石座踩得上去。 */
+export const LATE_PEAK = 'stone/lingfeng'; export const PEAK: Late = { parts: ['玲峰'], names: NAMES, solid: { 玲峰: [{ box: [0, 0, 3.4, 1.7], top: 6.2, low: 0 }, { box: [0, 0, 5.1, 3.25], top: .24, low: -.7 }] } };
+const LOTS = [{ file: LATE_FILE, title: '福海', lot: SEA, names: NAMES, hollow: shell() }, { file: LATE_NORTH, title: '北边', lot: NORTH, names: NAMES, hollow: shell() }, { file: LATE_WEST, title: '西北角', lot: WEST, names: WEST.names, hollow: shell() }, { file: LATE_PEAK, title: '玲峰', lot: PEAK, names: NAMES, hollow: shell() }];
 /** 离最近一座还有多远就去下载。看得更远的时候（登高、飞起来）按看得多远算。 */
 const NEAR = 240;
 /** 动工前叫一次：先把晚到的零件当空壳登记上，搭城时照样占地、挂牌、换桥。这时立的是起点那几份零件的匾，字用前四批那张。 */
