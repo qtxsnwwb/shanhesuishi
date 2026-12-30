@@ -283,6 +283,9 @@ function leafShape(era: Era, grand: boolean, s: 1 | -1) {
 /** 木板门扇、门钉，门轴在 x=0；s=-1 是左扇。 */
 const boards = new Map<number, THREE.BufferGeometry>(); const nails = new Map<number, THREE.BufferGeometry>();
 export const boardLeaf = (s: 1 | -1) => { if (!boards.has(s)) boards.set(s, boxOf(1, 1, 1, 1).translate(-s * .5, 0, 0)); return boards.get(s)!; };
+/** 几块木板拼的门扇：板缝凹进去，里外两面都看得见，不是一整片平板。 */
+const planks = new Map<number, THREE.BufferGeometry>();
+export const plankLeaf = (s: 1 | -1) => { if (!planks.has(s)) planks.set(s, mergeGeometries([boxOf(.99, 1, .55, 1).translate(-s * .5, 0, 0), ...Array.from({ length: 5 }, (_, i) => boxOf(.19, 1, 1, 1).translate(-s * (.1 + i * .2), 0, 0))])!); return planks.get(s)!; };
 const nailLeaf = (s: 1 | -1) => { if (!nails.has(s)) nails.set(s, mergeGeometries(Array.from({ length: 35 }, (_, i) => boxOf(.055, .024, .5).rotateZ(0).translate(-s * (.14 + (i % 5) * .18), .1 + Math.floor(i / 5) * .13, 0)))!); return nails.get(s)!; };
 /** 一对门扇。at 是门所在墙面的位置（朝 +z），hole 是门洞左右和高低。draw 摆出一扇，返回能转动的零件。 */
 export function doorPair(blocks: Blocks, at: THREE.Matrix4, [x0, x1, y0, y1]: number[], thick: number, draw: (s: 1 | -1, matrix: THREE.Matrix4) => Slot[], most = 1.75): Door {
@@ -633,8 +636,9 @@ export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, tu
     const tall = kind === 'market' ? 4.4 : 3.7;
     for (const s of [1, -1]) {
       for (const f of [1, -1]) chunk.weld(dull ? 'dark' : 'wood', boxOf(.42, tall, .42).translate(s * (pass / 2 + .1), 0, f * .9), at);
-      chunk.weld(dull ? 'shop' : 'red', flatQuad([[s * (pass / 2 - .1), .1, 0], [s * (pass / 2 - .1), .1, 2.1], [s * (pass / 2 - .1), 3.1, 2.1], [s * (pass / 2 - .1), 3.1, 0]], facadeUv('door')), at);
-      chunk.weld(dull ? 'shop' : 'red', flatQuad([[s * (pass / 2 - .11), .1, 2.1], [s * (pass / 2 - .11), .1, 0], [s * (pass / 2 - .11), 3.1, 0], [s * (pass / 2 - .11), 3.1, 2.1]], facadeUv('door')), at);
+      // 敞着的门扇靠在柱子里侧。贴图只取门板那一块，不带两边的墙皮；离柱面两三厘米，柱子才不会从门板里穿出来
+      const [u0, u1, v1] = holeOf(chunk.era, !dull); const U = (u: number) => BAY_AT.door / 4 + .001 + u * .248; const [p, q] = [U(u0), U((u0 + u1) / 2)]; const leaf = (x: number, a: number, b: number) => chunk.weld(dull ? 'shop' : 'red', flatQuad([[x, .1, a], [x, .1, b], [x, 3.1, b], [x, 3.1, a]], a < b ? [[p, 0], [q, 0], [q, v1], [p, v1]] : [[q, 0], [p, 0], [p, v1], [q, v1]]), at);
+      leaf(s * (pass / 2 - .17), s > 0 ? 0 : 2.1, s > 0 ? 2.1 : 0); leaf(s * (pass / 2 - .12), s > 0 ? 2.1 : 0, s > 0 ? 0 : 2.1); chunk.weld(dull ? 'dark' : 'wood', boxOf(.044, 3, 2.098).translate(s * (pass / 2 - .145), .1, 1.05), at);
       const [bx, bz] = spot(s * (pass / 2 + .1), .4); blocks.add(bx, bz, .5, 3, 3.5, turn);
     }
     chunk.weld(dull ? 'dark' : 'wood', boxOf(pass + .8, .4, .3).translate(0, tall - .5, 0), at);

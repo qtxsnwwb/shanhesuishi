@@ -39,7 +39,7 @@ export function faults(world: Look, near: Near, { stand, face, high = 6, tip, up
   const feet = up ?? world.height(x, z); const roomy = (r: number) => { if (up === undefined) return world.blocks.free(x, z, r); const [a, b] = world.blocks.push(x, z, r, up); return Math.hypot(a - x, b - z) < 1e-6; };
   if (up === undefined && world.wet(x, z)) add('站在水里', 3); if (!roomy(.55)) add('扎在或紧贴着墙、柱、树、栏杆', 2); else if (!roomy(.9)) add('紧贴着墙、柱、树、栏杆', 1); if (inAcre(near.acres, x, z)) add('站在庄稼里', 1.5);
   const far = Math.hypot(face[0] - x, face[1] - z); const way = far > .5 ? Math.atan2(face[0] - x, face[1] - z) : 0; const lens = lensAt(world, stand, way, tiltOf(high, tip, far), feet); const [s, c] = [Math.sin(way), Math.cos(way)];
-  add('身后太挤，镜头贴在背上', Math.max(0, 3.4 - lens.reach) * .32);
+  add('身后太挤，镜头贴在背上', Math.max(0, 3.4 - lens.reach) * .32); /* 镜头在庄稼地里，或庄稼夹在镜头和人中间：满眼都是大片的叶子 */ if ([0, .35, .7].some((t) => inAcre(near.acres, lens.x + (x - lens.x) * t, lens.z + (z - lens.z) * t, .5))) add('镜头扎在庄稼里', .8);
   // 迎面撞墙；进城时正对着墙，人就不朝着它了
   const want = Math.min(9, Math.max(3, far - 2)); add('迎面就是墙', [-.22, 0, .22].reduce((sum, a) => sum + Math.max(0, 1 - open(world, stand, way + a, want, feet) / want), 0) * .7);
   // 镜头和人之间隔着一丛灌木、一把柳条，人就看不见了

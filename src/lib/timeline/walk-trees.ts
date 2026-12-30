@@ -71,7 +71,7 @@ const SWAY = (amount: number) => `vec3 root = vec3(0.0); vec3 here = transformed
   { float loose = color.g * color.g; float gust = sin(uTime * .7 + here.x * .13 - here.z * .11) * .6 + sin(uTime * 1.9 + here.x * .55 + here.z * .4) * .3 + sin(uTime * 4.1 + color.b * 6.3 + here.x) * .12; transformed.x += gust * loose * ${amount}; transformed.z += cos(uTime * 1.3 + color.b * 5.0 + here.z * .3) * loose * ${amount} * .5; }`;
 /** 叶子两面一样亮，逆着光时透出一点；远处贴图变小，透明边会把叶子吃掉，补回来。 */
 const leafy = (map: THREE.Texture | null, name: string, amount: number, colour: string, thru: number, size: [number, number]) => coat(new THREE.MeshStandardMaterial({ ...(map ? { map, alphaTest: .4 } : {}), side: THREE.DoubleSide, vertexColors: true, roughness: .8 }), `leaf-${name}`, {
-  vertex: [['#include <begin_vertex>', `#include <begin_vertex>\n${SWAY(amount)}`]],
+  vertex: [['#include <begin_vertex>', `#include <begin_vertex>\n${SWAY(amount)}${name === 'blade' ? ' if (uv.x > .5) transformed.y *= smoothstep(4.0, 15.0, distance(here, cameraPosition));' : ''}`]],
   paint: [
     ['#include <map_fragment>', `#include <map_fragment>\n${map ? `{ vec2 td = vMapUv * vec2(${size[0].toFixed(1)}, ${size[1].toFixed(1)}); float mip = max(0.0, .5 * log2(max(dot(dFdx(td), dFdx(td)), dot(dFdy(td), dFdy(td))))); diffuseColor.a *= 1.0 + mip * .32; }` : ''}`],
     ['#include <color_fragment>', `vec3 leafTint = vec3(1.0); \n#ifdef USE_INSTANCING_COLOR\nleafTint = vColor / max(vec3(.001), vColor);\n#endif\n${colour}`],

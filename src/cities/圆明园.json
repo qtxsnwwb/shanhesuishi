@@ -483,7 +483,14 @@
    {"name": "谐奇趣", "at": [-340, 113], "face": [-340, 64], "still": true, "from": 0},
    {"name": "谐奇趣蓄水楼", "at": [-385, 45.8], "face": [-385, 20], "still": true, "from": 0},
    {"name": "海晏堂蓄水楼", "at": [-122, 42.6], "face": [-120.6, 24.5], "still": true, "from": 1},
-   {"name": "观水法", "at": [0, 40], "face": [0, 55], "still": true, "from": 1}
+   {"name": "观水法", "at": [0, 40], "face": [0, 55], "still": true, "from": 1},
+   {"name": "十二生肖水池", "at": [-194, 31], "face": [-168, 22], "still": true, "from": 1},
+   {"name": "海晏堂", "at": [-203, 24.5], "face": [-157, 24.5], "still": true, "from": 1},
+   {"name": "喷水塔", "at": [-27, 27], "face": [-32, 6], "still": true, "from": 1},
+   {"name": "大水法", "at": [0, 26], "face": [0, 4], "still": true, "from": 1},
+   {"name": "远瀛观", "at": [17, -3], "face": [0, -22], "still": true, "from": 2},
+   {"name": "万花阵", "at": [-340, -46], "face": [-340, -105], "still": true, "from": 0},
+   {"name": "线法画", "at": [372, 14], "face": [420, 14], "still": true, "from": 1}
   ],
   "steps": [
    "谐奇趣",
