@@ -69,6 +69,20 @@ export function tieBack(body: THREE.BufferGeometry, held: ReturnType<typeof clen
     near.copy(from).addScaledVector(way, t + (goal - t) * k).addScaledVector(out, far + (less - far) * k); at.setXYZ(i, near.x, near.y, near.z); p.fromBufferAttribute(normal, i); const facing = p.dot(out) < 0 ? -1 : 1; p.lerp(out.multiplyScalar(facing), .7 * k * ease(far - less, 0, .05)).normalize(); normal.setXYZ(i, p.x, p.y, p.z);
   }
 }
+/** 袍身侧面贴着胳膊的一批点被算在了胳膊骨头上，平时看不出，握桨时手往前伸，就从肘后扯出一道道尖角。
+ *  从真正的袍身出发，顺着网格一格格往外认：在胳膊里侧、背着身子正中、和旁边袍身朝向接得上的，也是袍身，照旁边那点走。手不碰。权重是归一过的。joints 是两边的肩、肘、腕。 */
+export function letDown(body: THREE.BufferGeometry, bone: THREE.BufferAttribute, load: THREE.BufferAttribute, joints: Array<[THREE.Vector3, THREE.Vector3, THREE.Vector3]>) {
+  const [at, normal, index] = [body.getAttribute('position'), body.getAttribute('normal'), body.index!]; const [bones, loads] = [bone.clone(), load.clone()]; const p = new THREE.Vector3(); const n = at.count;
+  /** 同一处的几个点并成一个。 */ const same = new Map<string, number>(); const of: number[] = []; const twins: number[][] = []; for (let i = 0; i < n; i += 1) { const key = [at.getX(i), at.getY(i), at.getZ(i)].map((v) => Math.round(v * 5000)).join(); let k = same.get(key); if (k === undefined) { k = twins.length; same.set(key, k); twins.push([]); } of.push(k); twins[k].push(i); }
+  const next: Array<Set<number>> = twins.map(() => new Set()); for (let i = 0; i < index.count; i += 3) for (let k = 0; k < 3; k += 1) { const [a, b] = [of[index.getX(i + k)], of[index.getX(i + ((k + 1) % 3))]]; next[a].add(b); next[b].add(a); }
+  const facing = twins.map((list) => { const sum = new THREE.Vector3(); list.forEach((i) => sum.add(p.fromBufferAttribute(normal, i))); return sum.normalize(); });
+  const mine = twins.map(([i]) => { let sum = 0; for (let k = 0; k < 4; k += 1) { const id = bone.getComponent(i, k); if (id > 10) return 9; if (id >= 3 && id <= 6) sum += load.getComponent(i, k); } return sum; });
+  const may = twins.map(([i], k) => { if (mine[k] < .02 || mine[k] > 1.5) return false; p.fromBufferAttribute(at, i); const s = Math.sign(p.x); const [shoulder, elbow, wrist] = joints[s > 0 ? 0 : 1]; if (p.y > shoulder.y - .1) return false; const [from, to] = p.y > elbow.y ? [shoulder, elbow] : [elbow, wrist]; const t = Math.min(1.6, (from.y - p.y) / Math.max(.05, from.y - to.y)); const axis = Math.abs(from.x + (to.x - from.x) * t); return Math.abs(p.x) < axis - .012 && (facing[k].x * p.x + facing[k].z * p.z) / Math.max(.05, Math.hypot(p.x, p.z)) > .1; });
+  const from = twins.map((_, k) => (mine[k] < .02 ? k : -1)); let edge = from.filter((k) => k >= 0); let count = 0;
+  while (edge.length) { const more: number[] = []; for (const k of edge) for (const o of next[k]) { if (from[o] >= 0 || !may[o] || facing[o].dot(facing[k]) < .5) continue; from[o] = from[k]; more.push(o); count += 1; } edge = more; }
+  twins.forEach((list, k) => { if (from[k] < 0 || from[k] === k) return; const src = twins[from[k]][0]; list.forEach((i) => { for (let c = 0; c < 4; c += 1) { bones.setComponent(i, c, bone.getComponent(src, c)); loads.setComponent(i, c, load.getComponent(src, c)); } }); });
+  return { bones, loads, count };
+}
 const [mat, mat2] = [new THREE.Matrix4(), new THREE.Matrix4()];
 /** 手掌从上面搭住杆：at 是握住的地方，way 是杆的方向，from 是肘大概在哪。返回手该转成什么样、手腕该在哪。 */
 export function hold(palm: Palm, s: 1 | -1, at: THREE.Vector3, way: THREE.Vector3, from: THREE.Vector3) {
