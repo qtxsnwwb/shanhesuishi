@@ -66,8 +66,8 @@ def plain_steps(S, x, z, wide, high, low=0., turn=0.):
     return run
 
 
-def yroof(S, w, d, h, y, z=0., over=.9, color=None, tcolor=None, roll=False, paint=None, solid=True, wall=True, horns=True):
-    """硬山的两坡瓦顶：瓦垄、滴水、椽子、山墙尖、博风和脊。w 是两山外皮，d 是前后檐柱，y 是檐口。roll 是没有正脊的卷棚。"""
+def yroof(S, w, d, h, y, z=0., over=.9, color=None, tcolor=None, roll=False, paint=None, solid=True, wall=True, horns=True, sill=0.):
+    """硬山的两坡瓦顶：瓦垄、滴水、椽子、山墙尖、博风和脊。w 是两山外皮，d 是前后檐柱，y 是檐口。roll 是没有正脊的卷棚。sill 是檐口比墙顶高多少，山墙尖往下接到墙顶，不留缝。"""
     tile, trim = paint or ('q-glaze' if color else 'tile'), 'q-glaze' if tcolor or color else 'ridge'
     tc = tcolor or color
     a, b = d / 2 + over, w / 2 + .05
@@ -109,7 +109,7 @@ def yroof(S, w, d, h, y, z=0., over=.9, color=None, tcolor=None, roll=False, pai
             S.put(tile, R, color=color).put('q-lacquer', G, color=0x3f6a58)
         g, e = Part(), Part()
         ring = [(z0, y0 - .06) for z0, y0 in prof if z0 < d / 2]
-        cut = [(d / 2, 0), *ring, *[(-z0, y0) for z0, y0 in ring[::-1] if z0 > 1e-6], (-d / 2, 0)]
+        cut = [(d / 2, -sill), *([(d / 2, 0)] if sill else []), *ring, *[(-z0, y0) for z0, y0 in ring[::-1] if z0 > 1e-6], *([(-d / 2, 0)] if sill else []), (-d / 2, -sill)]
         for s in (1, -1):
             if wall:
                 q = [(s * w / 2, y0, z0) for z0, y0 in cut]
@@ -162,6 +162,8 @@ def house(S, w, d, h, n, y=.6, porch=0., back='wall', color=None, tcolor=None, r
                 if porch and r == d / 2:
                     S.block(x, r, pin * 2, pin * 2, h)
         t = beams(S, X, d / 2, h, 0, k, small=False) if painted else .5
+        if not painted:  # 小庙不画彩画，门上头用一道素枋封到檐下
+            S.box('q-lacquer', w - .9, t + .1, .14, (0, h - t, d / 2 - porch - .03), color=0x5a2c20, skip='')
         if back != 'wall':
             beams(S, X, d / 2, h, math.pi, k, small=False)
         for f, zz in ((0., d / 2 - porch), *(((math.pi, d / 2),) if back != 'wall' else ())):
@@ -197,7 +199,7 @@ def house(S, w, d, h, n, y=.6, porch=0., back='wall', color=None, tcolor=None, r
         else:
             S.block(0, -porch / 2, w, d - porch, h + .5)
     e = y + h + .12
-    yroof(S, w, d, rise or (d + 2 * over) * .33, e, 0, over, color, tcolor, roll, wall=gable_, horns=horns)
+    yroof(S, w, d, rise or (d + 2 * over) * .33, e, 0, over, color, tcolor, roll, wall=gable_, horns=horns, sill=.12)
     return e
 
 
@@ -242,7 +244,7 @@ def gatehouse(S, w, d, h, n, y=.7, opened=1, color=GREENS, lions=False):
             S.box('brick', .5, h, d + .1, (s * (w / 2 - .25), 0, 0), skip='tb').box('stone', .56, .4, d + .14, (s * (w / 2 - .25), 0, 0), skip='b')
             S.block(s * (w / 2 - .25), 0, .5, d, h)
         S.box('dark', w - 1, .06, d, (0, h + .02, 0), skip='')
-    yroof(S, w, d, (d + 2.2) * .34, y + h + .12, 0, 1.1, color, color)
+    yroof(S, w, d, (d + 2.2) * .34, y + h + .12, 0, 1.1, color, color, sill=.12)
     if lions:
         for s in (1, -1):
             seat(S, 1.3, 1.8, 1.05, at=(s * (w / 2 + 1.8), d / 2 + 3.2), color=STONE)
@@ -742,10 +744,10 @@ def dicui(S):
     for s in (1, -1):
         S.block(s * (W / 2 + c) / 2, 0, W / 2 - c, D - .9, H)
     S.block(0, 0, 2 * c, D - .9, H, 2.45)
-    S.box('q-pave', W - 2.4, .04, D - 2.4, (0, H, 0), skip='b')
+    S.box('q-pave', W - 2.4, .34, D - 2.4, (0, H - .3, 0), skip='b')  # 往下多埋一截：山芯的顶比台面低几厘米，不埋从底下看得见一道天光
     S.block(0, D / 2 - .95, W, .8, H + .8, H)
     with S.at(0, H, -2.6):
-        S.box('stone', 11.6, .3, 5.8, (0, 0, 0), skip='b').block(0, 0, 11.6, 5.8, .3)
+        S.box('stone', 11.6, .5, 5.8, (0, -.2, 0), skip='b').block(0, 0, 11.6, 5.8, .3)
         with S.at(0, .3, 0):
             qhall(S, 10.2, 4.4, 3.1, 3, 1, 'xie', 1, over=.95, front='o', back='w', side='w', rise=2.2, dh=.22, step=.8, k=.6, skin=dict(tile='tile', trim='ridge'), pin=.16, lite=True)
     for s in (1, -1):  # 两边的斜廊：从平地走上台
