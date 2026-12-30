@@ -29,7 +29,7 @@ city = {
     'lead': '北京西北郊的皇家园林，背靠万寿山，前临昆明湖。前身是乾隆皇帝建的清漪园，1860年被英法联军烧毁大半，光绪年间重修并改名颐和园。这里是约1896到1898年的样子，慈禧太后和光绪皇帝常来住。',
     'box': [-1260, -360, 2080, 2480], 'zones': zones, 'waters': [{'ring': n['ring'], 'holes': n['holes']} for n in NET], 'grids': [], 'rivers': [], 'gates': [], 'walls': [{'name': '颐和园园墙', 'from': 0, 'points': wall_, 'text': '园子四面的墙。东面这一段照文昌阁、东宫门的位置画，别处只画大概范围，走向是示意。', 'rough': True}],
     'steps': [{'time': '1896—1898 年前后', 'title': '颐和园', 'text': '1888年改名颐和园，佛香阁1894年完工，德和园大戏楼1895年建成。这里画1898年秋天以前的盛夏：戊戌政变还没有发生，玉澜堂还没有砌墙；1900年又遭破坏、1902年重修，都是后来的事。前山、宫殿区和昆明湖上的桥、岛、石舫已经做好，后山和谐趣园以后再做。'}],
-    'walk': {'real': True, 'season': 'summer', 'show': 0, 'start': [0, 179], 'look': 180, 'steps': ['颐和园'], 'streets': 'walled', 'shops': 0, 'dress': 'qing', 'outer': 'brick', 'palace': 'brick', 'court': 'brick', 'night': ['isle'],
+    'walk': {'real': True, 'season': 'summer', 'show': 0, 'start': [0, 179], 'look': 180, 'steps': ['颐和园'], 'streets': 'walled', 'shops': 0, 'dress': 'qing', 'outer': 'brick', 'palace': 'brick', 'court': 'brick', 'night': ['yihe'],
              'skyline': [{'name': '西山', 'from': 225, 'to': 318, 'high': 2.2}, {'name': '军都山', 'from': 322, 'to': 392, 'high': 1}],
              'bridges': [], 'notes': {'街上': '园里的路。来往的是太监、宫女、侍卫、值守的官员、匠役、船工，还有进来唱戏的戏班，没有老百姓。', '城外': '前山和昆明湖一带。湖岸照公开地图简化，山的高低按房子前后次序估，树、小路和石头是示意。西边两处湖心岛只供远看。'},
              'marks': marks, 'views': [{'name': n, 'from': 0, 'at': [r1(v) for v in a], 'face': [r1(v) for v in f], **({'up': eye} if eye else {}), **({'near': 2.4} if eye or high(*a) > 2.5 else {}), **still.get(n, {})} for n, a, f, eye in views]},

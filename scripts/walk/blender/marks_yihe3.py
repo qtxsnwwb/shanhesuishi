@@ -124,7 +124,7 @@ def rails(S, L, wide, deck, k, n, head='knob', skip=()):
                 if S.far:
                     continue
                 if head == 'lion':
-                    S.put('lime', Y_.clay_part('颐望柱狮', 96, cub_clay), (x, deck(x) + 1.06, z), 0 if s < 0 else math.pi, scale=(.30, .30, .30), color=0xc9c4b6)
+                    S.put('lime', Y_.clay_part('颐望柱狮二', 156, cub_clay), (x, deck(x) + 1.06, z), 0 if s < 0 else math.pi, scale=(.30, .30, .30), color=0xc9c4b6)
                 else:
                     S.put('lime', once(('ming', 'knob'), lambda: Part().lathe([(.08, 0), (.12, .06), (.11, .16), (0, .24)], 8)), (x, deck(x) + 1.07, z), color=STONE_)
         S.put('lime', q, color=STONE_)
@@ -433,15 +433,15 @@ def bronze_ox(S):
 def wenchang_gate(S):
     """文昌阁：城关，正中券洞过路，台上当中两层的楼，四角四座小角亭。楼不能上去。"""
     H, wide, deep = 6.4, 16.4, 11.6
-    archwall(S, wide, H, deep, 4.0, 4.7, color=0x9d9c92)
+    archwall(S, wide, H, deep, 4.0, 4.7, color=0xd2cdc0)
     S.box('lime', 4.0, .04, deep, color=BASE, skip='b')
     S.box('brick', wide + .3, .2, deep + .3, (0, H, 0), color=0xb0aca0, skip='')
     for a, b, long, t in ((0, deep / 2 - .18, wide, 0), (0, -deep / 2 + .18, wide, 0), (wide / 2 - .18, 0, deep, math.pi / 2), (-wide / 2 + .18, 0, deep, math.pi / 2)):
         n = round(long / 1.25)
-        S.box('brick', long, .55, .36, (a, H + .2, b), t, color=0x9d9c92, skip='b')
+        S.box('brick', long, .55, .36, (a, H + .2, b), t, color=0xd2cdc0, skip='b')
         for i in range(n):
             with S.at(a, H + .75, b, t):
-                S.box('brick', long / n * .62, .55, .36, ((i + .5 - n / 2) * long / n, 0, 0), color=0x9d9c92, skip='b')
+                S.box('brick', long / n * .62, .55, .36, ((i + .5 - n / 2) * long / n, 0, 0), color=0xd2cdc0, skip='b')
     for s in (1, -1):
         for q in (1, -1):
             with S.at(s * (wide / 2 - 1.75), H + .2, q * (deep / 2 - 1.75)):
