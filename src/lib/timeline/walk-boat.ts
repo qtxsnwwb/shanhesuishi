@@ -14,7 +14,8 @@ export const HALF = 2.2; const BEAM = .66; export const DUCK = .85; const UPRIGH
 /** 往前、按住 Shift、往后，每秒几米；转舵每秒几弧度。 */ const PACE = 2.8; const HASTE = 5.2; const ASTERN = 1.3; const VEER = .85;
 /** 水面那一层的高度：脚放得很低去问，桥底下问到的是水面。 */ const DEEP = -2.4;
 export type Punt = { x: number; z: number; /** 船头朝哪，0 朝南，和人的朝向一套。 */ turn: number; level: number; phase: number; speed: number; spin: number };
-type Water = Pick<WalkWorld, 'water' | 'wet' | 'above' | 'ground' | 'blocks' | 'streams' | 'lakes' | 'bridges' | 'quays' | 'pass'>;
+type Water = Pick<WalkWorld, 'water' | 'wet' | 'above' | 'ground' | 'blocks' | 'streams' | 'lakes' | 'bridges' | 'quays' | 'pass' | 'silty'>;
+/** 土岸的湖塘，看得见的水从岸线往里收一两米（walk-river.ts），收进去的那一圈是泥滩和草：船身离岸线至少这么远。 */ const MUD = 1.8;
 /** 船身上要看的点：顺着船身、离中线多远。 */
 const RIM: Array<[number, number]> = [[2.15, 0], [2.1, .4], [2.1, -.4], [1.3, BEAM], [1.3, -BEAM], [.4, BEAM], [.4, -BEAM], [-.5, BEAM], [-.5, -BEAM], [-1.4, BEAM], [-1.4, -BEAM], [-2.1, .46], [-2.1, -.46], [-2.15, 0]];
 
@@ -26,6 +27,7 @@ export function bumps(world: Water, x: number, z: number, turn: number, others: 
   for (const [l, m] of RIM) {
     const [px, pz] = [x + s * l + c * m, z + c * l - s * m]; const y = world.ground(px, pz, DEEP); let ok = world.water(px, pz) && !world.blocks.hits(px, y + .3, pz, .02) && !world.blocks.hits(px, y + DUCK - .1, pz, .02) && !others(px, pz);
     if (ok && !world.wet(px, pz)) { const roof = world.above(px, pz, y); ok = roof < Infinity && roof - y >= DUCK && !pierAt(world, px, pz); }
+    if (ok && world.silty?.(px, pz)) { const [a, b] = Math.abs(l) > 2 ? [Math.sign(l) * MUD, Math.sign(m) * MUD * .5] : [0, Math.sign(m) * MUD]; ok = world.water(px + s * a + c * b, pz + c * a - s * b); }
     if (ok) continue; n += 1; const [ox, oz] = [-(s * l * .5 + c * m), -(c * l * .5 - s * m)]; const long = Math.hypot(ox, oz) || 1; ax += ox / long; az += oz / long; veer += (l * m < 0 ? 1 : l * m > 0 ? -1 : 0) * Math.abs(l) / HALF;
   }
   const long = Math.hypot(ax, az) || 1; return { n, ax: ax / long, az: az / long, veer: n ? veer / n : 0 };
@@ -33,7 +35,7 @@ export function bumps(world: Water, x: number, z: number, turn: number, others: 
 /** 从船上能踩到哪块岸：离人最近的一处空地。 */
 export function bank(world: Water & Pick<WalkWorld, 'height'>, one: Pick<Punt, 'x' | 'z' | 'turn' | 'level'>): [number, number] | null {
   const [s, c] = [Math.sin(one.turn), Math.cos(one.turn)]; let best: [number, number] | null = null; let near = Infinity;
-  for (const l of [-1.8, -.9, 0, .9, 1.8]) for (const side of [1, -1]) for (let r = 1.1; r <= 3.4; r += .3) {
+  for (const l of [-1.8, -.9, 0, .9, 1.8]) for (const side of [1, -1]) for (let r = 1.1; r <= 4; r += .3) {
     const [x, z] = [one.x + s * l + c * side * r, one.z + c * l - s * side * r]; const gap = Math.hypot(x - one.x - s * SEAT, z - one.z - c * SEAT) + r; if (gap >= near || world.water(x, z)) continue;
     const y = Math.max(world.ground(x, z, one.level + 1.4), world.blocks.floor(x, z, one.level + 1.4)); if (y - one.level > 1.6 || (one.level < -.5 && y - one.level < .15) /* 水比岸低的河，不踩水边的烂泥 */ || !world.blocks.free(x, z, .45)) continue; best = [x, z]; near = gap;
   }
@@ -46,7 +48,7 @@ export function moorings(world: Water & Pick<WalkWorld, 'height'>, taken: (x: nu
   const dock = (x: number, z: number, way: number, nx: number, nz: number, gap: number, outs: number[]) => {
     for (let off = .85; off < 3.6; off += .25) { let [px, pz] = [x + nx * off, z + nz * off]; if (!clear(px, pz, gap)) return false; if (bumps(world, px, pz, way, taken).n || [-7, -2.6, 0, 2.6, 7].some((l) => !world.wet(px + Math.sin(way) * l, pz + Math.cos(way) * l))) continue; // 桥底下、紧挨着桥都不停
       // 湖边的泥滩会漫进水里一两米，再往外让一截，船才不像搁在滩上
-      const out = outs.find((d) => !bumps(world, px + nx * d, pz + nz * d, way, taken).n && bank(world, { x: px + nx * d, z: pz + nz * d, turn: way, level: world.ground(px + nx * d, pz + nz * d, DEEP) })) ?? 0; px += nx * out; pz += nz * out;
+      const out = outs.find((d) => off + d < 3 /* 再远人从岸上够不着 */ && !bumps(world, px + nx * d, pz + nz * d, way, taken).n && bank(world, { x: px + nx * d, z: pz + nz * d, turn: way, level: world.ground(px + nx * d, pz + nz * d, DEEP) })) ?? 0; px += nx * out; pz += nz * out;
       const level = world.ground(px, pz, DEEP); const one: Punt = { x: px, z: pz, turn: way, level, phase: (px * 7.1 + pz * 3.7) % 6, speed: 0, spin: 0 }; if (!bank(world, one)) continue; if (!world.pass(px, pz, px, pz, level)) return false; /* 人走不到的地界外头不停 */ list.push(one); return true; }
     return false;
   };

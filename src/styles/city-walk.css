@@ -188,7 +188,10 @@
 .cw-trip .cw-wait { position: static; display: flex; align-items: center; justify-content: center; gap: .8rem; min-height: 2.9rem; margin-top: .3rem; padding: 0; background: none; } .cw-trip .cw-wait p { font-size: 1.15rem; } .cw-trip .cw-ring { width: 1.9rem; height: 1.9rem; } .cw-trip .cw-dial, .cw-trip .cw-track i { display: none; } .cw-trip .cw-ring i { inset: 0; } .cw-trip .cw-track { width: 3rem; } .cw-trip .cw-track small { font-size: 1.1rem; }
 .cw-trip .cw-wait:not([hidden]) + button { display: none; }
 .cw-gate { background: #17100a; } .cw-gate::backdrop { background: #17100a; } .cw-gate .cw-leave { justify-self: start; }
-.cw-wait[hidden] { display: none; }
+.cw-stuck { position: absolute; inset: auto 0 14%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem 1rem; padding: 0 1.2rem; font-size: 1.1rem; }
+.cw-stuck button { min-height: 2.75rem; padding: 0 1.2rem; border: 1px solid rgba(251, 243, 223, .55); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.cw-stuck button:hover { background: rgba(251, 243, 223, .14); } .cw-stuck button:focus-visible { outline: 3px solid #fbf3df; outline-offset: 3px; }
+.cw-stuck[hidden], .cw-wait[hidden] { display: none; }
 /* 进城前遮着画面转一圈，别让人看见 */
 .cw.is-warming :is(canvas, .cw-tags) { visibility: hidden; }
 /* 选人物：六张半身像排成一排，手机上三张一行。 */

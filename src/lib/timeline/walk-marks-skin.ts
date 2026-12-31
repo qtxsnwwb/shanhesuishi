@@ -3,6 +3,7 @@
  *  没有显卡加速时（老料子那一套）只给一个颜色。贴图没下载到以前先用平均色顶着。 */
 import * as THREE from 'three';
 import { walkFile } from './walk-file';
+import { inTurn } from './walk-queue';
 import { coat } from './walk-skin';
 import { stonePaint, type StoneKind } from './walk-stone';
 
@@ -13,7 +14,7 @@ const plain = (rgb: [number, number, number], colour: boolean) => { const one = 
 function sheet(name: string, colour: boolean, rgb: [number, number, number]) {
   if (!files.has(name)) {
     const slot = { value: plain(rgb, colour) as THREE.Texture }; files.set(name, slot);
-    void new THREE.TextureLoader().loadAsync(walkFile(name.includes('.') ? name : `beijing/${name}.webp`)).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
+    void inTurn(3, () => new THREE.TextureLoader().loadAsync(walkFile(name.includes('.') ? name : `beijing/${name}.webp`))).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
   }
   return files.get(name)!;
 }
@@ -44,7 +45,7 @@ const drawn = (name: string, file: string, bump: number) => coat(new THREE.MeshS
   ],
 });
 /** 镂空的贴图（竹篱）：有竹子的地方才画。图没到以前什么也不画。 */
-const cutout = (file: string) => { const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; void new THREE.TextureLoader().loadAsync(walkFile(`beijing/${file}.webp`)).then((texture) => { map.image = texture.image; map.needsUpdate = true; }).catch(() => {}); return new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide, alphaTest: .3 }); };
+const cutout = (file: string) => { const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; void inTurn(3, () => new THREE.TextureLoader().loadAsync(walkFile(`beijing/${file}.webp`))).then((texture) => { map.image = texture.image; map.needsUpdate = true; }).catch(() => {}); return new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide, alphaTest: .3 }); };
 /** 各色琉璃瓦：颜色写在零件的顶点上。贴图坐标 1 是 2.4 米；一片瓦长约 32 厘米，釉面深浅不匀，接缝处发暗、落灰。 */
 const glaze = () => coat(new THREE.MeshStandardMaterial({ roughness: .34, side: THREE.DoubleSide }), 'q-glaze', {
   head: 'varying vec2 qUv;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nqUv = uv;']], uniforms: { qD: sheet('marble_d', true, [200, 198, 188]) },

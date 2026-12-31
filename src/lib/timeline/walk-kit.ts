@@ -3,6 +3,7 @@
  *  用法：const kit = await loadKit('build/song'); if (kit) chunk.put('铺子', kit.parts.铺子, 'timber', place(x, y, z, turn)); */
 import * as THREE from 'three';
 import { walkFile } from './walk-file';
+import { inTurn } from './walk-queue';
 import { markWhole } from './walk-whole';
 
 type Spot = [at: number, lo?: number[], size?: number[]];
@@ -40,7 +41,7 @@ export async function unpack(data: ArrayBuffer): Promise<ArrayBuffer> {
 const shelf = new Map<string, Promise<Kit | null>>();
 /** name 是 public/walk/ 底下的路径，不带 .bin。只下载一次；没下载成返回 null，下回再试。 */
 export function loadKit(name: string): Promise<Kit | null> {
-  if (!shelf.has(name)) shelf.set(name, (async () => { const answer = await fetch(walkFile(`${name}.bin`)); if (!answer.ok) throw new Error(String(answer.status)); return readKit(await unpack(await answer.arrayBuffer())); })().catch(() => { shelf.delete(name); return null; }));
+  if (!shelf.has(name)) shelf.set(name, inTurn(/^(people|heads|qing)\//.test(name) ? 1 : 0, async () => { const answer = await fetch(walkFile(`${name}.bin`)); if (!answer.ok) throw new Error(String(answer.status)); return answer.arrayBuffer(); }).then(unpack).then(readKit).catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
 }
 /** 收走显卡里的零件，内存里留着，下次进城不用再下载。 */

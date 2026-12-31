@@ -57,12 +57,16 @@ export async function sendPictures(renderer: THREE.WebGLRenderer, list: THREE.Ob
   };
   await Promise.all(Array.from({ length: Math.max(2, Math.min(8, navigator.hardwareConcurrency - 2 || 4)) }, lane));
 }
+/** 一样一样发去编，每发几十毫秒就让一让。头一回来的电脑，发一样要一两百毫秒，八十样一口气发完，加载动画冻住二十多秒，点「离开」也没反应。 */
+async function sendOff(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], alive: () => boolean, target: THREE.WebGLRenderTarget | null = null) {
+  for (let at = 0; at < list.length;) { if (!alive()) return; const until = performance.now() + 30; const back = renderer.getRenderTarget(); renderer.setRenderTarget(target); do compile(renderer, scene, camera, [list[at++]]); while (at < list.length && performance.now() < until); renderer.setRenderTarget(back); renderer.getContext().flush(); await nap(0); }
+}
 /** 事先记下的那些，趁别的还在下载、在搭就发去编；贴图下好了（landed）也跟着送。 */
-export function compileAhead(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], landed: Promise<unknown>, alive: () => boolean) { compile(renderer, scene, camera, list); renderer.getContext().flush(); void landed.then(() => { if (alive()) void sendPictures(renderer, list, alive); }); }
+export async function compileAhead(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], landed: Promise<unknown>, alive: () => boolean) { await sendOff(renderer, scene, camera, list, alive); await landed; if (alive()) await sendPictures(renderer, list, alive); }
 /** 人物的画法最费（一套能编两三秒），人一下好就先试穿一遍、发去编，不等城搭好。casters 是影子里的替身，画到纹理里，编的时候也得站在纹理上。 */
-export function compileCrew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, group: THREE.Object3D, casters: THREE.Object3D) {
-  const all = (of: THREE.Object3D) => { const { first, later } = sortKinds(of); return [...first, ...later]; }; compile(renderer, scene, camera, all(group));
-  const [back, spare] = [renderer.getRenderTarget(), new THREE.WebGLRenderTarget(1, 1)]; renderer.setRenderTarget(spare); compile(renderer, scene, camera, all(casters)); renderer.setRenderTarget(back); spare.dispose(); renderer.getContext().flush();
+export async function compileCrew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, group: THREE.Object3D, casters: THREE.Object3D, alive: () => boolean) {
+  const all = (of: THREE.Object3D) => { const { first, later } = sortKinds(of); return [...first, ...later]; }; await sendOff(renderer, scene, camera, all(group), alive);
+  const spare = new THREE.WebGLRenderTarget(1, 1); await sendOff(renderer, scene, camera, all(casters), alive, spare); spare.dispose();
 }
 /** 眼前看得见的先发去编译，不等；返回远处还没编的，和都有哪几种。 */
 export function compileNear(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): { later: THREE.Object3D[]; kinds: Set<string> } { const { first, later, kinds } = sortKinds(scene); compile(renderer, scene, camera, first); return { later, kinds }; }
