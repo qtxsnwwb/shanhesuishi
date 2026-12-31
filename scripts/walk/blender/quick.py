@@ -85,6 +85,7 @@ class Fake:
 
 
 def once(key, fn):
+    L.same_maker(key, fn)
     if key in L._cache:
         return L._cache[key]
     file = slot(key)

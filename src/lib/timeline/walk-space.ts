@@ -7,7 +7,7 @@ export const SHRINK = 7;
 export const toWalk = ([x, y]: Point): Point => [x / SHRINK, y / SHRINK];
 
 /** 一块挡路的东西：可以转角度的长方形；low、top 是离地高度，镜头要避开它，人只管脚下。 */
-export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean; /** 楼梯和楼梯口：一步能多跨一些，陡梯子也走得顺。 */ lip?: boolean; pitch?: Pitch };
+export type Block = { x: number; z: number; cos: number; sin: number; hw: number; hd: number; low: number; top: number; /** 推开的门、换成细模型的房子：暂时不挡路。 */ off?: boolean; /** 只拦行人和落脚点（铺子围着的后院），自己走进去不拦。 */ crowd?: boolean; /** 台阶：自己的 +z 一头贴地，往 -z 升到 top。 */ ramp?: boolean; /** 楼梯和楼梯口：一步能多跨一些，陡梯子也走得顺。 */ lip?: boolean; /** 一座殿的台基，记着整座殿多高；正面朝自己的 +z，也就是 (sin, cos)。 */ hall?: number; pitch?: Pitch };
 /** 带坡的屋面：四边从 eave 往上，到正脊是 top。half、core 是脊的半长、半宽；round 是圆的（攒尖顶、圆台）；thin 是空心屋面有多厚，屋里抬头到 ceil；cap 是墙头瓦。 */
 export type Pitch = { eave: number; half?: number; core?: number; bend?: number; lift?: number; round?: boolean; thin?: number; ceil?: number; cap?: boolean; /** 中间空着多大（半宽或半径）：塔檐只有一圈，里面是楼梯。 */ hole?: number };
 /** 一步能跨上多高；站着有多高。 */
@@ -43,14 +43,15 @@ export class Blocks {
       if (!this.cells.has(key)) this.cells.set(key, []);
       this.cells.get(key)!.push(block);
     }
-    this.count += 1; return block;
+    this.count += 1; this.whole = null; return block;
   }
   /** 加一片带坡的屋面，(x, z) 是中心，w、d 连出檐一起算。 */
   roof(x: number, z: number, w: number, d: number, turn: number, low: number, top: number, pitch: Pitch) { const block = this.add(x, z, w, d, top, turn, low); block.pitch = pitch; return block; }
   /** 拿走一块（换回整座房子时用）。 */
-  remove(block: Block) { const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd]; for (let i = Math.floor((block.x - rx - 1) / CELL); i <= Math.floor((block.x + rx + 1) / CELL); i += 1) for (let k = Math.floor((block.z - rz - 1) / CELL); k <= Math.floor((block.z + rz + 1) / CELL); k += 1) { const list = this.cells.get(cellAt(i, k)); const at = list?.indexOf(block) ?? -1; if (at >= 0) list!.splice(at, 1); } this.count -= 1; }
+  remove(block: Block) { const [rx, rz] = [Math.abs(block.cos) * block.hw + Math.abs(block.sin) * block.hd, Math.abs(block.sin) * block.hw + Math.abs(block.cos) * block.hd]; for (let i = Math.floor((block.x - rx - 1) / CELL); i <= Math.floor((block.x + rx + 1) / CELL); i += 1) for (let k = Math.floor((block.z - rz - 1) / CELL); k <= Math.floor((block.z + rz + 1) / CELL); k += 1) { const list = this.cells.get(cellAt(i, k)); const at = list?.indexOf(block) ?? -1; if (at >= 0) list!.splice(at, 1); } this.count -= 1; this.whole = null; }
   /** 所有的块，每块只出现一次。 */
-  all() { const list = new Set<Block>(); this.cells.forEach((cell) => cell.forEach((block) => list.add(block))); return list; }
+  all(): ReadonlySet<Block> { if (!this.whole) { const list = this.whole = new Set<Block>(); this.cells.forEach((cell) => cell.forEach((block) => list.add(block))); } return this.whole; }
+  private whole: Set<Block> | null = null;
   near(x: number, z: number) { return this.cells.get(cellAt(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE; }
   /** 半径 r 的人站在这里，被墙推到哪。没碰到就原样返回。给了 feet（脚的高度），够得着的台子、从头顶过去的檐子就不挡。 */
   push(x: number, z: number, r: number, feet?: number): Point {
@@ -244,7 +245,7 @@ export function wards(city: City, step: number): Cell[] {
 const WALLED = new Set<CityZone['kind']>(['palace', 'court', 'market', 'temple', 'garden']);
 /** 哪些地方有围墙：塔台、宫里套着的小殿没有；街巷敞开的城，市场也不围。 */
 function hasWall(city: City, zone: CityZone, step: number) {
-  if (!WALLED.has(zone.kind) || city.walk?.marks?.some((mark) => mark.walled && mark.zone === zone.name && isLive(mark, step)) || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
+  if (!WALLED.has(zone.kind) || city.walk?.marks?.some((mark) => mark.walled && mark.zone === zone.name && isLive(mark, step)) || (zone.kind === 'temple' && city.walk?.plans?.some((plan) => plan.zone === zone.name && plan.walls && isLive(plan, step))) /* 院墙自己画好了 */ || zone.build === 'tower' || (zone.kind === 'garden' && zone.build === 'none') || (zone.kind === 'market' && openStreets(city, step))) return false;
   const ring = zoneRing(zone); const f = frameOf(ring); if (Math.min(f.w, f.d) < 112) return false;
   return !city.zones.some((other) => other !== zone && other.back && other.kind === 'palace' && isLive(other, step) && inRing(zoneRing(other), f.x, f.z));
 }
@@ -254,7 +255,7 @@ export const onAvenue = (city: City, step: number, ring: Point[]) => { const axi
 export function wallRuns(city: City, step: number): Run[] {
   const runs: Run[] = []; const inner: Run[][] = []; const rivers = city.rivers.filter((river) => isLive(river, step)).map((river) => ({ line: river.points.map(toWalk), half: river.width / SHRINK / 2 }));
   const along = (run: Run, near: number, slack: number) => runs.some((old) => { const [p, q] = [project(old, run.a), project(old, run.b)]; return p.off < near && q.off < near && Math.min(p.along, q.along) > -slack && Math.max(p.along, q.along) < p.length + slack; });
-  city.walls.filter((wall) => isLive(wall, step) && !wall.old).sort((p, q) => Number(Boolean(p.inner)) - Number(Boolean(q.inner))).forEach((wall) => {
+  city.walls.filter((wall) => isLive(wall, step) && !wall.old && !wall.flat).sort((p, q) => Number(Boolean(p.inner)) - Number(Boolean(q.inner))).forEach((wall) => {
     const ring = ringRuns(straighten(wall.points.map(toWalk), wall.closed ?? false), wall.inner ? 'palace' : 'outer', wall.closed ?? false).filter((run) => !along(run, 2, 3));
     runs.push(...ring); if (wall.inner && wall.closed) inner.push(ring);
   });
@@ -319,7 +320,7 @@ export function spotAt(city: City, step: number, runs: Run[], x: number, z: numb
   const [rx, ry] = [x * SHRINK, z * SHRINK];
   const bridge = city.walk?.bridges?.find((item) => isLive(item, step) && Math.hypot(item.at[0] / SHRINK - x, item.at[1] / SHRINK - z) < 16);
   if (bridge) return { name: bridge.name, kind: '桥', text: bridge.text };
-  const zone = city.zones.filter((item) => isLive(item, step) && inRing(zoneRing(item), rx, ry)).sort((p, q) => ringArea(zoneRing(p)) - ringArea(zoneRing(q)))[0];
+  const zone = city.zones.filter((item) => isLive(item, step) && !item.mute && inRing(zoneRing(item), rx, ry)).sort((p, q) => ringArea(zoneRing(p)) - ringArea(zoneRing(q)))[0];
   const hall = city.walk?.plans?.filter((plan) => isLive(plan, step)).flatMap((plan) => plan.halls).filter((item) => item.name && isLive(item, step) && Math.abs(item.at[0] / SHRINK - x) < item.size[0] / 2 + 5 && item.at[1] / SHRINK - z < item.size[1] / 2 + 6 && z - item.at[1] / SHRINK < item.size[1] / 2 + 16 /* 殿前的院子也算到了殿 */).sort((p, q) => Math.hypot(p.at[0] / SHRINK - x, p.at[1] / SHRINK - z) - Math.hypot(q.at[0] / SHRINK - x, q.at[1] / SHRINK - z))[0];
   if (hall && zone?.kind === 'palace') return { name: hall.name!, kind: zone.name, text: hall.text ?? '' };
   if (zone) return { name: zone.name, kind: KIND_LABEL[zone.kind], text: zone.text };
@@ -337,3 +338,10 @@ export function spotAt(city: City, step: number, runs: Run[], x: number, z: numb
   if (walls.some((wall) => wall.old && inRing(wall.points, rx, ry))) return { name: '旧城里', kind: '', text: city.walk?.notes.旧城里 ?? '' };
   return { name: '城外', kind: '', text: city.walk?.notes.城外 ?? '' };
 }
+
+/** 院墙的转角：两段墙都只砌到拐点当中，外角会缺一块。每个转角让先来的那段多砌出半个墙厚，把角补满。 */
+export const cornered = (walls: Array<[Point, Point]>, thick: number): Array<[Point, Point]> => {
+  const near = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]) < .1; const way = ([a, b]: [Point, Point]) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const turns = (i: number, end: Point) => walls.some((other, k) => k > i && other.some((p) => near(p, end)) && Math.abs(Math.sin(way(other) - way(walls[i]))) > .3);
+  return walls.map(([a, b], i) => { const w = way([a, b]); const [dx, dz] = [Math.cos(w) * (thick / 2 + .01), Math.sin(w) * (thick / 2 + .01)]; return [turns(i, a) ? [a[0] - dx, a[1] - dz] : a, turns(i, b) ? [b[0] + dx, b[1] + dz] : b]; });
+};

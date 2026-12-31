@@ -14,10 +14,10 @@ const HABIT: Record<Era, { pull: Beast[]; carry: Beast[]; barrow: boolean }> = {
   han: { pull: ['ox'], carry: ['horse', 'horse', 'ox'], barrow: false }, jin: { pull: ['ox'], carry: ['ox', 'horse', 'donkey'], barrow: true },
   tang: { pull: ['ox'], carry: ['horse', 'horse', 'donkey', 'camel'], barrow: true }, song: { pull: ['ox', 'donkey'], carry: ['donkey'], barrow: true }, ming: { pull: ['donkey', 'ox'], carry: ['donkey', 'donkey', 'horse'], barrow: true },
 };
-type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean; /** 宫里、衙门里，不停车马，不摆摊。 */ closed: (x: number, z: number) => boolean };
+type Ask = { era: Era; axis: Point[] | null; /** 大街半宽。 */ lane: number; /** 另外几条走车马的街：中线、半宽。 */ streets?: Array<{ line: Point[]; half: number }>; fronts: Array<[number, number, number]>; gates: Point[]; start: Point; blocks: Blocks; /** 市场的地界。 */ markets: Frame[]; /** 开庙会的寺：院子里两边摆摊，正中的甬道空着。 */ fairs?: Frame[]; plot: (x: number, z: number) => Chunk; /** 这一圈是平地，没有水、没有台子。 */ level: (x: number, z: number, r: number) => boolean; /** 宫里、衙门里，不停车马，不摆摊。 */ closed: (x: number, z: number) => boolean };
 
 /** 返回新摆的摊子（站在哪、朝哪边，行人会往那里凑），和车把式、牵牲口的人该站的地方。 */
-export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, markets, plot, level, closed }: Ask): { stalls: Array<[number, number, number]>; drivers: Array<[number, number, number]> } {
+export function makeTraffic({ era, axis, lane, streets = [], fronts, gates, start, blocks, markets, fairs = [], plot, level, closed }: Ask): { stalls: Array<[number, number, number]>; drivers: Array<[number, number, number]> } {
   const stalls: Array<[number, number, number]> = []; const drivers: Array<[number, number, number]> = []; if (!hasProps()) return { stalls, drivers }; const habit = HABIT[era]; const one = <T>(list: T[], luck: number) => list[Math.floor(luck * list.length)]; const ROOM = 1.15;
   /** 顺着大街摆的长东西：两边贴树近一点不要紧，大街正中总是空的。 */
   const along = (x: number, z: number, turn: number, back: number, front: number, r: number) => !closed(x, z) && gates.every((at) => Math.hypot(at[0] - x, at[1] - z) > 25) && Math.hypot(start[0] - x, start[1] - z) > 12 && Array.from({ length: 7 }, (_, i) => -back + ((back + front) * i) / 6).every((far) => { const [px, pz] = ahead(x, z, turn, far); return blocks.free(px, pz, r) && level(px, pz, r); });
@@ -32,10 +32,10 @@ export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, mar
   /** 一辆大车连拉车的：前后占 5 米半，车把式不另画。 */
   const team = (x: number, z: number, turn: number, luck: number, street = false) => { if (street ? !along(x, z, turn, 1.6, 4.4, 1.2) : !clear(...ahead(x, z, turn, 1.3), 2.7)) return false; wheels('wagon', x, z, turn, luck < .8); beast(one(habit.pull, (luck * 7) % 1), ...ahead(x, z, turn, 2.85), turn); return true; };
   // 大街：靠右手边顺着走，隔几十米才有一样。
-  if (axis) for (let i = 1; i < axis.length; i += 1) {
-    const [a, b] = [axis[i - 1], axis[i]]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; const heading = Math.atan2(ux, uz);
-    for (let s = 24; s < long - 12; s += 26) for (const side of [1, -1]) {
-      const luck = luckAt(a[0] + ux * s, a[1] + uz * s, side + 2.3); if (luck > .5) continue; const off = Math.max(3, lane * .36); const [x, z] = [a[0] + ux * s - uz * off * side, a[1] + uz * s + ux * off * side]; const turn = side > 0 ? heading : heading + Math.PI; const roll = luckAt(x, z);
+  for (const { line, half } of [...(axis ? [{ line: axis, half: lane }] : []), ...streets]) for (let i = 1; i < line.length; i += 1) {
+    const wide = line === axis; const [a, b] = [line[i - 1], line[i]]; const long = Math.hypot(b[0] - a[0], b[1] - a[1]); const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; const heading = Math.atan2(ux, uz);
+    for (let s = 24; s < long - 12; s += wide ? 26 : 15) for (const side of [1, -1]) {
+      const luck = luckAt(a[0] + ux * s, a[1] + uz * s, side + 2.3); if (luck > .5) continue; const off = wide ? Math.max(3, half * .36) : half * .45; const [x, z] = [a[0] + ux * s - uz * off * side, a[1] + uz * s + ux * off * side]; const turn = side > 0 ? heading : heading + Math.PI; const roll = luckAt(x, z);
       if (luck < .16) team(x, z, turn, roll, true); else if (luck < .28 && habit.barrow) { if (along(x, z, turn, 1.4, 1.2, .9)) wheels('barrow', x, z, turn, true); } else { const kind = one(habit.carry, roll); const file = kind === 'camel' ? 3 : 1; for (let q = 0; q < file; q += 1) { const [px, pz] = ahead(x, z, turn, -q * 4.6); if (along(px, pz, turn, .9, 1.4, .75)) beast(kind, px, pz, turn); } }
     }
   }
@@ -52,6 +52,13 @@ export function makeTraffic({ era, axis, lane, fronts, gates, start, blocks, mar
     if (luck < .40) { put('booth', 0, 0); put(wares, 0, 0, .757); if (luck < .2) put('basket', 1.7, .5); if (luck < .1) put('sack-pile', -1.9, -.2, 0, 1); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
     else if (luck < .62) { ['basket-fruit', 'tray', 'basket-greens', 'cloth-bolts'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .75) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
     else { ['jar', 'vat', 'jar', 'pot', 'sack-open'].forEach((name, i) => { if (luckAt(x, z + i, 8) < .8) put(name, (i % 3 - 1) * .85, i > 2 ? .75 : 0, 0, i * 2); }); blocks.add(x, z + 0, 2.4, 1.5, .7, turn); }
+  } });
+  // 庙会：「百货摆满院子」。棚子、地摊沿甬道两边朝里摆，贴着殿和树的不摆；大殿背后那一进从山门看不见，也不摆
+  fairs.forEach((f) => { for (let lz = -f.d / 2 + 2.5; lz < f.d / 2 - 2; lz += 4.2) if (lz > 0) for (const side of [-1, 1]) for (const out of [4.2, 7.6]) {
+    const lx = side * out; if (Math.abs(lx) > f.w / 2 - 2) continue; const [x, z] = f.at(lx, lz); const luck = luckAt(x, z, 1.7); if (luck > .9 || closed(x, z) || !blocks.free(x, z, 1.75) || !level(x, z, 1.75)) continue; const turn = f.turn - side * (Math.PI / 2) + (luckAt(x, z, 5) - .5) * .14; const chunk = plot(x, z);
+    const put = (name: string, along_: number, deep: number, y = 0, spin = 0) => { const [px, pz] = [x + Math.cos(turn) * along_ + Math.sin(turn) * deep, z - Math.sin(turn) * along_ + Math.cos(turn) * deep]; setProp(chunk, name, place(px, y, pz, turn + spin)); };
+    if (luck < .5) { put('booth', 0, 0); put(['wares-pottery', 'wares-food', 'wares-sundry'][Math.floor(luckAt(x, z, 6) * 3)], 0, 0, .757); blocks.add(x, z, 2.7, 1.1, .8, turn); stalls.push([x + Math.sin(turn) * .6, z + Math.cos(turn) * .6, turn]); }
+    else { ['basket-fruit', 'cloth-bolts', 'tray', 'basket-greens'].forEach((name, i) => { if (luckAt(x + i, z, 7) < .85) put(name, (i - 1.5) * .72, (i % 2) * .22, 0, i); }); blocks.add(x, z, 2.8, .8, .45, turn); stalls.push([x, z, turn]); }
   } });
   return { stalls, drivers };
 }

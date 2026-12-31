@@ -46,8 +46,8 @@ describe('清朝的人', () => {
     for (const look of Object.values(LOOKS)) { const worn = (look.gear ?? []).flat(3) as string[]; if (worn.includes('shu')) expect(worn).toContain('guanxia'); }
     const kit = open('public/walk/qing/gear.bin'); const [hair, crown] = ['shu', 'guanxia'].map((name) => { kit.parts[name].computeBoundingBox(); return kit.parts[name].boundingBox!; }); expect(crown.min.y).toBeLessThan(hair.max.y - .03); expect(crown.max.x).toBeGreaterThan(hair.max.x); expect(crown.min.z).toBeLessThan(hair.min.z + .06);
   });
-  it('嘴角两侧只改明暗的朝向，五官的形状不动；元朝帽沿以上的头发不画', () => {
-    const face = open('public/walk/heads/scholar.bin').parts.face; const was = Array.from(face.getAttribute('position').array); const old = Array.from(face.getAttribute('normal').array); calm(face); expect(Array.from(face.getAttribute('position').array)).toEqual(was); const now = Array.from(face.getAttribute('normal').array); const moved = now.filter((v, i) => v !== old[i]).length; expect(moved).toBeGreaterThan(100); expect(moved).toBeLessThan(now.length * .3);
+  it('嘴角两侧只改明暗的朝向，五官的形状不动；元朝帽沿以上的头发不画', async () => {
+    const face = open('public/walk/heads/scholar.bin').parts.face; const was = Array.from(face.getAttribute('position').array); const old = Array.from(face.getAttribute('normal').array); await calm(face); expect(Array.from(face.getAttribute('position').array)).toEqual(was); const now = Array.from(face.getAttribute('normal').array); const moved = now.filter((v, i) => v !== old[i]).length; expect(moved).toBeGreaterThan(100); expect(moved).toBeLessThan(now.length * .3);
     const mane = open('public/walk/heads/lady.bin').parts['mane~mid']; const cut = inside(mane, 1.628, .26); expect(cut.index!.count).toBeLessThan(mane.index!.count); expect(cut.index!.count).toBeGreaterThan(0);
   });
   it('只从头发里挑出睫毛和胡子', () => { const elder = lashOf(open('public/walk/heads/elder.bin').parts['mane~mid'])!; const young = lashOf(open('public/walk/heads/scholar.bin').parts['mane~mid'])!; expect(elder.index!.count).toBeGreaterThan(young.index!.count); expect(young.index!.count).toBeLessThan(open('public/walk/heads/scholar.bin').parts['mane~mid'].index!.count / 3); });

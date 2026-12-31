@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hue, massed, type Paint } from './walk-parts';
 import { pieces } from './walk-props';
+import { ASIDE, FLOOR, PIVOT, RAISE, SEAT, SHAFT, swing } from './walk-row';
 import type { Craft } from './walk-river';
 import type { WalkWorld } from './walk-world';
 
 /** 船长、宽一半，米；人蹲下以后，桥洞至少要多高；站直了要多高。 */
 export const HALF = 2.2; const BEAM = .66; export const DUCK = .85; const UPRIGHT = 2;
-/** 人站在船尾哪里（顺着船身，船头为正）、舱板离水面多高。 */ const SEAT = -1.42; const FLOOR = .22; /** 船比水面那一层抬多高：水面画得比零高一点。 */ const RIDE = .07;
-/** 橹架在哪里。 */ const PIVOT = new THREE.Vector3(.17, .615, -2.046);
+/** 船比水面那一层抬多高：水面画得比零高一点。 */ const RIDE = .07;
 /** 往前、按住 Shift、往后，每秒几米；转舵每秒几弧度。 */ const PACE = 2.8; const HASTE = 5.2; const ASTERN = 1.3; const VEER = .85;
 /** 水面那一层的高度：脚放得很低去问，桥底下问到的是水面。 */ const DEEP = -2.4;
 export type Punt = { x: number; z: number; /** 船头朝哪，0 朝南，和人的朝向一套。 */ turn: number; level: number; phase: number; speed: number; spin: number };
@@ -82,11 +82,11 @@ export function makePunts(world: WalkWorld, others: () => Other[], still: boolea
   const [hull, hullFar, oar] = built ? [dress('punt'), dress('punt', true), dress('punt-oar')] : [spare(rough()), [], spare(tint(stick()))];
   const batch = (parts: Part[], n: number, shadow: boolean) => parts.map(({ shape, paint }) => { const mesh = new THREE.InstancedMesh(shape, paint, Math.max(1, n)); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; group.add(mesh); own.push(mesh); return mesh; });
   const n = list.length; const fleet = { near: batch(hull, n, true), far: batch(hullFar, n, false), oars: batch(oar, n, true), mine: batch(hull, 1, false), sculls: batch(oar, 1, false) };
-  const [matrix, sway, pos, spin, one1, tilt] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1), new THREE.Euler()];
+  const [matrix, sway, pos, spin, one1, tilt] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1), new THREE.Euler()]; const [up, across, own1] = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Quaternion()];
   const lift = (one: Punt, now: number) => (still ? 0 : Math.sin(now * .0011 + one.phase) * .018);
 
   let mine: Punt | null = null; let [beat, effort, low, rowed] = [0, 0, 0, 0];
-  const seatOf = (one: Punt): [number, number] => [one.x + Math.sin(one.turn) * SEAT + Math.cos(one.turn) * .03, one.z + Math.cos(one.turn) * SEAT - Math.sin(one.turn) * .03];
+  const seatOf = (one: Punt): [number, number] => [one.x + Math.sin(one.turn) * SEAT + Math.cos(one.turn) * ASIDE, one.z + Math.cos(one.turn) * SEAT - Math.sin(one.turn) * ASIDE];
   /** 头顶的桥板离水面多高。 */
   const roofAt = (one: Punt) => { let high = Infinity; for (const l of [-2, -1.4, -.8, 0, .9]) { const [x, z] = [one.x + Math.sin(one.turn) * l, one.z + Math.cos(one.turn) * l]; high = Math.min(high, world.above(x, z, one.level) - one.level); } return high; };
   const draw = (now: number, x: number, z: number) => {
@@ -94,8 +94,8 @@ export function makePunts(world: WalkWorld, others: () => Other[], still: boolea
     list.forEach((one) => { const gap = Math.hypot(one.x - x, one.z - z); if (gap > 190) return; const t = now * .001 + one.phase;
       matrix.compose(pos.set(one.x, one.level + RIDE + lift(one, now), one.z), spin.setFromEuler(tilt.set(still ? 0 : Math.sin(t * .7) * .008, one.turn, still ? 0 : Math.sin(t * .9) * .014 + (one === mine ? Math.sin(beat) * .02 * effort : 0), 'YXZ')), one1);
       const set = one === mine ? fleet.mine : gap > 26 && fleet.far.length ? fleet.far : fleet.near; set.forEach((mesh) => { mesh.setMatrixAt(mesh.count, matrix); mesh.count += 1; }); if (set === fleet.far) return;
-      // 橹：架在船尾的短桩上，左右摆，摆到头翻一下水。
-      const [side, roll] = one === mine ? [Math.sin(beat) * .2 * effort, Math.cos(beat) * .5 * effort] : [.12, 0]; sway.makeRotationFromEuler(tilt.set(0, side, roll, 'YXZ')).setPosition(PIVOT); const to = one === mine ? fleet.sculls : fleet.oars; to.forEach((mesh) => { mesh.setMatrixAt(mesh.count, sway.clone().premultiply(matrix)); mesh.count += 1; }); });
+      // 橹：架在船尾的短桩上，左右摆，摆到头绕自己翻一下水。
+      const { side, roll } = swing(one === mine ? { beat, effort } : null); sway.makeRotationFromQuaternion(spin.setFromAxisAngle(up, side).multiply(own1.setFromAxisAngle(across, one === mine ? -RAISE : 0)).multiply(own1.setFromAxisAngle(SHAFT, roll))).setPosition(PIVOT); const to = one === mine ? fleet.sculls : fleet.oars; to.forEach((mesh) => { mesh.setMatrixAt(mesh.count, sway.clone().premultiply(matrix)); mesh.count += 1; }); });
     all.forEach((mesh) => { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; });
   };
   return {
@@ -120,7 +120,7 @@ export function makePunts(world: WalkWorld, others: () => Other[], still: boolea
       const working = Math.min(1, Math.abs(push) + Math.abs(veer) * .8); effort += (working - effort) * Math.min(1, dt * 3); if (effort > .01) { beat += dt * (2.3 + (fast ? 1.5 : 0)) * (working ? 1 : .6); rowed += dt * effort * (fast ? 2.4 : 1.6); }
       const roof = roofAt(one); low += ((roof < UPRIGHT ? Math.min(1, (UPRIGHT - roof) / (UPRIGHT - DUCK)) : 0) - low) * Math.min(1, dt * 4.5);
       one.turn = Math.atan2(Math.sin(one.turn), Math.cos(one.turn)); const [x, z] = seatOf(one); const s = Math.sin(one.turn), c = Math.cos(one.turn);
-      return { x, z, foot: one.level + FLOOR + RIDE + lift(one, now), low, beat, effort, rowed, turned: Math.atan2(Math.sin(one.turn - was), Math.cos(one.turn - was)), busy: Boolean(effort > .01 || one.speed || one.spin), /** 橹叶在水里的地方。 */ blade: [one.x - s * 3.4 + c * (.17 - Math.sin(beat) * .3 * effort), one.z - c * 3.4 - s * (.17 - Math.sin(beat) * .3 * effort)] as [number, number] };
+      return { x, z, foot: one.level + FLOOR + RIDE + lift(one, now), low, beat, effort, rowed, turned: Math.atan2(Math.sin(one.turn - was), Math.cos(one.turn - was)), busy: Boolean(effort > .01 || one.speed || one.spin), /** 橹叶在水里的地方。 */ blade: [one.x - s * 3.4 + c * (.17 - Math.sin(beat) * .22 * effort), one.z - c * 3.4 - s * (.17 - Math.sin(beat) * .22 * effort)] as [number, number] };
     },
     /** 水痕用：船身多大、走多快。朝向和别的船一套（顺着 x 轴是 0）。 */
     crafts: (): Craft[] => list.map((one) => ({ x: one.x, z: one.z, turn: one.turn - Math.PI / 2, long: HALF * 2, wide: BEAM * 2, /* 船小吃水浅，浪比货船小 */ vx: Math.sin(one.turn) * one.speed * .5, vz: Math.cos(one.turn) * one.speed * .5 })),

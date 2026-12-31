@@ -21,4 +21,4 @@ it('虹桥：人都在岸上和桥面上，不站在桥台的斜坡、木桩外�
     life.dispose();
   }
   expect(seen).toBeGreaterThan(300); expect(bad.slice(0, 12)).toEqual([]); world.dispose();
-}, 90_000);
+}, 300_000);

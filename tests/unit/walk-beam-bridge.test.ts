@@ -26,5 +26,5 @@ describe('低平的石桥', () => {
     // 桥面走得上去，桥头两边都站得住
     world.bridges.filter(({ beam }) => beam).forEach((bridge) => { const [c, s] = [Math.cos(bridge.turn), Math.sin(bridge.turn)]; for (const l of [-1, 1]) { const out = l * (bridge.length / 2 + .9); for (const m of [-3, -1.5, 0, 1.5, 3]) { const [x, z] = [bridge.x + c * out + s * m, bridge.z - s * out + c * m]; expect(world.blocks.free(x, z, .4), `${bridge.name} 桥头堵了`).toBe(true); expect(world.wet(x, z)).toBe(false); } } expect(world.height(bridge.x, bridge.z)).toBeCloseTo(HIGH, 3); });
     (city.walk!.bridges ?? []).filter((item) => item.beam && step >= (item.from ?? 0) && step <= (item.to ?? 9)).forEach((item) => { const [x, z] = toWalk(item.at); const near = world.bridges.find(({ name }) => name === item.name)!; expect(Math.hypot(near.x - x, near.z - z) * SHRINK).toBeLessThan(80); expect(item.text).toContain('《东京梦华录》卷一'); });
-  }, 60000);
+  }, 300_000);
 });

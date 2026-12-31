@@ -245,20 +245,22 @@ function level(list: THREE.BufferGeometry[]) {
   });
 }
 type Guise = 'hue' | 'mass' | 'tint';
-const guises = new WeakMap<THREE.Material, Partial<Record<Guise, THREE.Material>>>();
+const guises = new WeakMap<THREE.Material, Partial<Record<Guise, THREE.Material>>>(); const singles = new WeakMap<THREE.Material, THREE.Material>();
 /** 同一种料子的分身。灯光一类后来才改的数跟着原来的走，着色程序也是同一份。 */
 function guise(paint: THREE.Material, kind: Guise) {
   let set = guises.get(paint); if (!set) { set = {}; guises.set(paint, set); const all = set; paint.addEventListener('dispose', () => { Object.values(all).forEach((one) => one.dispose()); guises.delete(paint); }); }
-  if (!set[kind]) { const own = paint.clone(); own.onBeforeCompile = paint.onBeforeCompile; const key = paint.customProgramCacheKey(); own.customProgramCacheKey = () => key; if ('emissiveIntensity' in paint) Object.defineProperty(own, 'emissiveIntensity', { get: () => (paint as THREE.MeshStandardMaterial).emissiveIntensity, set: () => {} }); set[kind] = own; }
+  if (!set[kind]) { const own = paint.clone(); own.onBeforeCompile = paint.onBeforeCompile; const key = paint.customProgramCacheKey(); own.customProgramCacheKey = () => key; if ('emissiveIntensity' in paint) Object.defineProperty(own, 'emissiveIntensity', { get: () => (paint as THREE.MeshStandardMaterial).emissiveIntensity, set: () => {} }); set[kind] = own; if (kind === 'mass') singles.set(own, paint); }
   return set[kind]!;
 }
+/** 成批的分身原来是哪一份料子；不是成批的分身就没有。远处把成批的焊成一块时换回来用。 */
+export const plainOf = (paint: THREE.Material) => singles.get(paint);
 /** 零件自己带颜色（磨损、墙脚的暗、一根根椽子的深浅）的，用同一种料子的带色版本。 */
 export function hue(paint: THREE.Material) { if ((paint as THREE.MeshStandardMaterial).vertexColors) return paint; const own = guise(paint, 'hue'); own.vertexColors = true; return own; }
 /** 成批画的用成批的分身，染了色的再分开：单件、成批混用一份料子，三维库每次切换都要重新核对着色程序，几百批下来每帧多花好几毫秒。 */
 export const massed = (paint: THREE.Material, tinted = false) => guise(paint, tinted ? 'tint' : 'mass');
 /** 攒进 Chunk 里的一件东西：画出来以后还能挪动、藏起来。 */
-export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 };
-export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) return; slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
+export type Slot = { mesh?: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4; /** 还没搭出来就先挪开、藏起来的，记着该在哪，搭的时候照着放。 */ now?: THREE.Matrix4 };
+export const moveSlot = (slot: Slot, matrix: THREE.Matrix4) => { if (!slot.mesh) { slot.now = matrix.clone(); return; } slot.mesh.setMatrixAt(slot.index, matrix); slot.mesh.instanceMatrix.needsUpdate = true; };
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 export const hideSlot = (slot: Slot, gone: boolean) => moveSlot(slot, gone ? GONE : slot.matrix);
 export const flatQuad = (corners: number[][], uv: number[][]) => { const [a, b, c, d] = corners; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
@@ -281,6 +283,9 @@ function leafShape(era: Era, grand: boolean, s: 1 | -1) {
 /** 木板门扇、门钉，门轴在 x=0；s=-1 是左扇。 */
 const boards = new Map<number, THREE.BufferGeometry>(); const nails = new Map<number, THREE.BufferGeometry>();
 export const boardLeaf = (s: 1 | -1) => { if (!boards.has(s)) boards.set(s, boxOf(1, 1, 1, 1).translate(-s * .5, 0, 0)); return boards.get(s)!; };
+/** 几块木板拼的门扇：板缝凹进去，里外两面都看得见，不是一整片平板。 */
+const planks = new Map<number, THREE.BufferGeometry>();
+export const plankLeaf = (s: 1 | -1) => { if (!planks.has(s)) planks.set(s, mergeGeometries([boxOf(.99, 1, .55, 1).translate(-s * .5, 0, 0), ...Array.from({ length: 5 }, (_, i) => boxOf(.19, 1, 1, 1).translate(-s * (.1 + i * .2), 0, 0))])!); return planks.get(s)!; };
 const nailLeaf = (s: 1 | -1) => { if (!nails.has(s)) nails.set(s, mergeGeometries(Array.from({ length: 35 }, (_, i) => boxOf(.055, .024, .5).rotateZ(0).translate(-s * (.14 + (i % 5) * .18), .1 + Math.floor(i / 5) * .13, 0)))!); return nails.get(s)!; };
 /** 一对门扇。at 是门所在墙面的位置（朝 +z），hole 是门洞左右和高低。draw 摆出一扇，返回能转动的零件。 */
 export function doorPair(blocks: Blocks, at: THREE.Matrix4, [x0, x1, y0, y1]: number[], thick: number, draw: (s: 1 | -1, matrix: THREE.Matrix4) => Slot[], most = 1.75): Door {
@@ -325,12 +330,21 @@ const slope = (t: number) => .93 + .66 * (t * .7 + t * t * .3); const under = (z
 export const trimHouse = (x: number, z: number, w: number, d: number, h: number, turn: number, y = 0) => houseDetail(x, z, w, d, h, turn, slope, y);
 /** 民房的墙有多高（按房高的倍数）。 */
 export const EAVES = eave;
+/** 人字顶底下的两片山尖和屋里看得见的顶棚：能进的房子、院门楼都用它，和远处那档的外形一样。thick 是山墙多厚，里外各一面。 */
+function gableTop(chunk: Chunk, skin: Paint, at: THREE.Matrix4, w: number, d: number, h: number, thick = 0) {
+  for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) { const [p, q] = [s * (.5 - i * .25), s * (.25 - i * .25)]; const quad = (x: number) => [[s * x, (eave - .001) * h, p * d], [s * x, (eave - .001) * h, q * d], [s * x, under(q) * h, q * d], [s * x, under(p) * h, p * d]]; const uv = facadeUv('plain', .3, .7); chunk.weld(skin, flatQuad(quad(w / 2), uv), at); chunk.weld(skin, flatQuad(quad(w / 2 - thick).reverse(), [...uv].reverse()), at); }
+  for (const f of [1, -1]) { const lining = sheet(1, 3, (u, t) => { const k = .32 + t * .68; return [(u - .5) * w * f, (slope(k) - .03) * h, f * .74 * (1 - k) * d, u, t]; }); lining.userData.slope = true; chunk.weld('under', lining, at); }
+}
+/** 院门楼的两片山墙：从地面砌到檐下，再接山尖。清代是青砖，早的朝代是木架抹灰（同一种平民墙面）；厚 .17 米，前后由门柱盖住。 */
+export function gateSides(chunk: Chunk, at: THREE.Matrix4, w: number, d: number, h: number, thick = .17) {
+  const high = eave * h; for (const s of [1, -1]) { const quad = (x: number) => [[s * x, 0, (s * d) / 2], [s * x, 0, (-s * d) / 2], [s * x, high, (-s * d) / 2], [s * x, high, (s * d) / 2]]; const uv = facadeUv('plain'); chunk.weld('shop', flatQuad(quad(w / 2), uv), at); chunk.weld('shop', flatQuad(quad(w / 2 - thick).reverse(), [...uv].reverse()), at); }
+  gableTop(chunk, 'shop', at, w, d, h, thick);
+}
 /** 走近时换上的民房：墙有里外两面，门窗按间排，门能推开，抬头看得见梁架。屋顶还用原来的。 */
 export function openHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, w: number, d: number, h: number, turn: number, front: Bay[], back: Array<Bay | 'plain'>, add: Parameters<typeof openWall>[8], doors: Door[], skin: Paint = 'shop') {
   const at = place(x, 0, z, turn); const high = eave * h; const wall = (lx: number, lz: number, way: number, wide: number, kinds: Array<Bay | 'plain'>) => openWall(chunk, blocks, skin, new THREE.Matrix4().multiplyMatrices(at, place(lx, 0, lz, way)), wide, 0, high, kinds, add, doors);
   wall(0, d / 2, 0, w, front); wall(0, -d / 2, Math.PI, w, back); wall(w / 2, 0, Math.PI / 2, d, ['plain']); wall(-w / 2, 0, -Math.PI / 2, d, ['plain']);
-  for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) { const [p, q] = [s * (.5 - i * .25), s * (.25 - i * .25)]; const quad = [[s * .5, eave - .001, p], [s * .5, eave - .001, q], [s * .5, under(q), q], [s * .5, under(p), p]].map(([a, b, c]) => [a * w, b * h, c * d]); const uv = facadeUv('plain', .3, .7); chunk.weld(skin, flatQuad(quad, uv), at); chunk.weld(skin, flatQuad([...quad].reverse(), [...uv].reverse()), at); }
-  for (const f of [1, -1]) { const lining = sheet(1, 3, (u, t) => { const k = .32 + t * .68; return [(u - .5) * w * f, (slope(k) - .03) * h, f * .74 * (1 - k) * d, u, t]; }); lining.userData.slope = true; chunk.weld('under', lining, at); }
+  gableTop(chunk, skin, at, w, d, h);
   for (let i = 0; i <= front.length; i += 1) { const px = Math.max(-w / 2 + .12, Math.min(w / 2 - .12, -w / 2 + (i * w) / front.length)); chunk.weld('dark', boxOf(.16, .2, d * .98).translate(px, high - .24, 0), at); chunk.weld('dark', boxOf(.14, h * .42, .14).translate(px, high - .06, 0), at); }
   chunk.weld('dark', boxOf(w, .16, .16).translate(0, h * 1.44, 0), at); chunk.weld(chunk.era === 'ming' ? 'brick' : 'earth', boxOf(w, .05, d, 3), at);
 }
@@ -394,7 +408,7 @@ export class Chunk {
     const group = new THREE.Group(); const color = new THREE.Color();
     this.many.forEach(({ geometry, paint: name, items }, key) => {
       const mesh = new THREE.InstancedMesh(geometry, massed(geometry.attributes.color ? hue(paints[name]) : paints[name], items.some(([, tint]) => tint !== undefined)), items.length);
-      items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.matrix); slot.mesh = mesh; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
+      items.forEach(([slot, tint], i) => { mesh.setMatrixAt(i, slot.now ?? slot.matrix); slot.mesh = mesh; slot.now = undefined; if (tint !== undefined) mesh.setColorAt(i, color.setHex(tint)); });
       mesh.computeBoundingSphere();
       mesh.name = key; mesh.userData.flat = key.startsWith('tuft|'); group.add(mesh);
     });
@@ -402,6 +416,11 @@ export class Chunk {
     group.children.forEach((mesh) => { mesh.castShadow = !mesh.userData.flat; mesh.receiveShadow = true; });
     const ball = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
     return { group, ball };
+  }
+  /** build 的反面：挪动过的小件记住挪到了哪，显存还回去。再 build 一次还是原样。 */
+  unbuild(group: THREE.Group) {
+    this.many.forEach(({ items }) => items.forEach(([slot]) => { if (!slot.mesh) return; const at = new THREE.Matrix4(); slot.mesh.getMatrixAt(slot.index, at); if (!at.equals(slot.matrix)) slot.now = at; slot.mesh = undefined; }));
+    group.children.forEach((mesh) => { if (mesh instanceof THREE.InstancedMesh) mesh.dispose(); else if (mesh instanceof THREE.Mesh && mesh.userData.own) mesh.geometry.dispose(); }); group.removeFromParent();
   }
 }
 
@@ -523,7 +542,7 @@ export function hall(chunk: Chunk, blocks: Blocks | null, x: number, y: number, 
     top += high * (last ? 1 : .72); ww *= .82; dd *= .74;
   }
   if (blocks) {
-    blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y);
+    const plinth1 = blocks.add(x, z, w + over * 1.3, d + over * 1.3, y + base, turn, y); if (!both && !shell && y < 3) plinth1.hall = y + top; // 殿自己记着正面朝哪边
     // 台基前面的台阶：两边另有大台阶的（base 高过 1.9）不加。
     if (!shell && base > .35 && (base < 1.9 || w <= 20)) for (const f of base > 1.3 ? [1, -1] : [1]) { const [run, count, wide1] = [base * 1.7, Math.max(2, Math.round(base / .18)), Math.min(w, Math.max(2.6, (w / n) * wide))]; const lz = f * (d / 2 + over * .65 + run / 2); for (let q = 0; q < count; q += 1) chunk.weld('stone', boxOf(wide1, (base * (count - q)) / count, run / count, 4).translate(0, 0, lz + f * (-run / 2 + ((q + .5) * run) / count)), at); if (built) flight(kit, 0, lz - (f * run) / 2, f > 0 ? 0 : Math.PI, wide1, run, 0, base, count); const spot = V(0, 0, lz).applyMatrix4(at); blocks.add(spot.x, spot.z, wide1, run, y + base, turn + (f > 0 ? 0 : Math.PI), y, true); }
   }
@@ -608,20 +627,21 @@ export function gateHall(chunk: Chunk, blocks: Blocks, x: number, z: number, w: 
   roofBlock(blocks, chunk.era, x, h + deep, z, 0, w + over * 2, d + over * 2, high, true);
 }
 
-export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上石匾写的名字，side 是朝城外的那一面。 */ title?: { name: string; side: 1 | -1 }; /** 门洞上头不嵌石匾（宫里的匾另挂在城楼上）。 */ plain?: boolean };
+export type GateLook = { wall: Paint; tiles: Paint; /** 砖砌的拱洞；不写是木梁平顶的方洞。 */ arch: boolean; /** 只要城台，城楼由地标自己盖（walk-marks.ts）。 */ open?: boolean; /** 门洞上石匾写的名字，side 是朝城外的那一面。 */ title?: { name: string; side: 1 | -1 }; /** 门洞上头不嵌石匾（宫里的匾另挂在城楼上）。 */ plain?: boolean; /** 私宅、教堂的院门：黑漆木门，不用红柱红门。 */ dull?: boolean };
 /** 城门、宫门：城台开几个真能穿过去的门洞，台上起楼。早期是木柱木梁撑的方洞，砖城是拱洞。 */
-export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, title, plain: blank }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
+export function gateHouse(chunk: Chunk, blocks: Blocks, x: number, z: number, turn: number, kind: GateKind, passes: number, wide: number, { wall, tiles, arch, open, title, plain: blank, dull }: GateLook = { wall: 'earth', tiles: 'tile', arch: false }, /** 栏杆留个口子，接踏道。 */ gap?: { at: number; side: number; half: number }) {
   const at = place(x, 0, z, turn); const pass = PASS[kind];
   const spot = (lx: number, lz: number) => [x + lx * Math.cos(turn) + lz * Math.sin(turn), z - lx * Math.sin(turn) + lz * Math.cos(turn)] as const;
   if (kind === 'ward' || kind === 'market') { // 坊门、市门：两根柱子一个顶，门扇敞着
     const tall = kind === 'market' ? 4.4 : 3.7;
     for (const s of [1, -1]) {
-      for (const f of [1, -1]) chunk.weld('wood', boxOf(.42, tall, .42).translate(s * (pass / 2 + .1), 0, f * .9), at);
-      chunk.weld('red', flatQuad([[s * (pass / 2 - .1), .1, 0], [s * (pass / 2 - .1), .1, 2.1], [s * (pass / 2 - .1), 3.1, 2.1], [s * (pass / 2 - .1), 3.1, 0]], facadeUv('door')), at);
-      chunk.weld('red', flatQuad([[s * (pass / 2 - .11), .1, 2.1], [s * (pass / 2 - .11), .1, 0], [s * (pass / 2 - .11), 3.1, 0], [s * (pass / 2 - .11), 3.1, 2.1]], facadeUv('door')), at);
+      for (const f of [1, -1]) chunk.weld(dull ? 'dark' : 'wood', boxOf(.42, tall, .42).translate(s * (pass / 2 + .1), 0, f * .9), at);
+      // 敞着的门扇靠在柱子里侧。贴图只取门板那一块，不带两边的墙皮；离柱面两三厘米，柱子才不会从门板里穿出来
+      const [u0, u1, v1] = holeOf(chunk.era, !dull); const U = (u: number) => BAY_AT.door / 4 + .001 + u * .248; const [p, q] = [U(u0), U((u0 + u1) / 2)]; const leaf = (x: number, a: number, b: number) => chunk.weld(dull ? 'shop' : 'red', flatQuad([[x, .1, a], [x, .1, b], [x, 3.1, b], [x, 3.1, a]], a < b ? [[p, 0], [q, 0], [q, v1], [p, v1]] : [[q, 0], [p, 0], [p, v1], [q, v1]]), at);
+      leaf(s * (pass / 2 - .17), s > 0 ? 0 : 2.1, s > 0 ? 2.1 : 0); leaf(s * (pass / 2 - .12), s > 0 ? 2.1 : 0, s > 0 ? 0 : 2.1); chunk.weld(dull ? 'dark' : 'wood', boxOf(.044, 3, 2.098).translate(s * (pass / 2 - .145), .1, 1.05), at);
       const [bx, bz] = spot(s * (pass / 2 + .1), .4); blocks.add(bx, bz, .5, 3, 3.5, turn);
     }
-    chunk.weld('wood', boxOf(pass + .8, .4, .3).translate(0, tall - .5, 0), at);
+    chunk.weld(dull ? 'dark' : 'wood', boxOf(pass + .8, .4, .3).translate(0, tall - .5, 0), at);
     roof(chunk, new THREE.Matrix4().multiplyMatrices(at, place(0, tall, 0)), pass + 2.6, 4, 1.4, false);
     const [rx, rz] = spot(0, 0); roofBlock(blocks, chunk.era, rx, tall, rz, turn, pass + 2.6, 4, 1.4, false, tall - .4);
     return;

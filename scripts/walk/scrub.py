@@ -277,11 +277,14 @@ def qi(s):
 
 @job('qing/ao')
 def ao(s):
-    gold = s.on & (s.y < .13) & (s.paint[..., 0] - s.paint[..., 2] > 34)
-    for _ in range(4):
-        gold |= (np.roll(gold, 1, 0) | np.roll(gold, -1, 0) | np.roll(gold, 1, 1) | np.roll(gold, -1, 1)) & s.on & (s.y < .13)
+    # 裙门（正面那幅）下头绣的金花糊成一团，远看像几个字：换成同一幅上头的素料；两道镶边留着
+    door = s.on & (np.abs(s.x) < .075) & (s.z > .14)
+    line = door & (s.light() < 100)
+    for _ in range(3):
+        line |= np.roll(line, 1, 0) | np.roll(line, -1, 0) | np.roll(line, 1, 1) | np.roll(line, -1, 1)
+    gold = door & (s.y > .010) & (s.y < .128) & ~line
     s.soft(gold, '裙门')
-    s.fill(gold, s.on & (s.y < .16) & (np.abs(s.x) < .16) & (s.z > .08) & ~gold, '裙门上糊成一团的金花')
+    s.fill(gold, door & (s.y > .13) & (s.y < .24) & ~line, '裙门上糊成一团的金花')
     s.lift(s.coat & (s.y < .625) & ~s.dyed(), s.coat & (s.y > .62) & (s.y < .74) & ~s.dyed(), '袄的下截')
 
 

@@ -6,10 +6,11 @@ import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
 import type { Era, Paint } from './walk-parts';
 import { coat, SOIL_TINT, STREET, WALL_TINT } from './walk-skin';
+import { away } from './walk-sums';
 
 // ---------- 用不用、用哪一档 ----------
 /** 换上扫描材质的地方。圆明园有自己的石料，不在里头。长安、洛阳两处城址要一起开：画质按钮只在进城时定一次。 */
-const SCANNED = ['虹桥', '汴京', '汉长安', '隋唐长安', '汉魏洛阳', '隋唐洛阳', '北京', '临安', '建康', '邺城'];
+const SCANNED = ['虹桥', '汴京', '汉长安', '隋唐长安', '汉魏洛阳', '隋唐洛阳', '北京', '临安', '建康', '邺城', '恭王府'];
 export const scanned = (name: string) => SCANNED.includes(name);
 export type Tier = 'fine' | 'plain';
 export const TIERS: Array<[Tier, string]> = [['plain', '普通画质'], ['fine', '高画质']];
@@ -28,17 +29,9 @@ const FINE: Name[] = ['earth', 'loose', 'grass', 'brick', 'stone', 'lime', 'ramm
 type Pair = { d: THREE.Texture; n: THREE.Texture; h?: THREE.Texture };
 export type Scan = { tier: Tier; noise: THREE.Texture; all: Record<Name, Pair> };
 
-/** 四层深浅，首尾相接，每层 0 到 1 均匀分布：要三成的地方，取大于 0.7 的就是三成。红、绿粗（一张里四大块），蓝细一倍，第四层很碎。 */
-function makeNoise() {
-  const N = 256; const data = new Uint8Array(N * N * 4); let seed = 4177; const luck = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  [4, 4, 8, 32].forEach((base, layer) => {
-    const sum = new Float32Array(N * N); let weight = 1;
-    for (let cells = base; cells <= 128; cells *= 2, weight *= .52) {
-      const grid = Float32Array.from({ length: cells * cells }, luck); const at = (x: number, y: number) => grid[(y % cells) * cells + (x % cells)];
-      for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) { const [u, v] = [(x / N) * cells, (y / N) * cells]; const [i, k] = [Math.floor(u), Math.floor(v)]; const [p, q] = [u - i, v - k]; const [s, t] = [p * p * (3 - 2 * p), q * q * (3 - 2 * q)]; const a = at(i, k) * (1 - s) + at(i + 1, k) * s; const b = at(i, k + 1) * (1 - s) + at(i + 1, k + 1) * s; sum[y * N + x] += (a * (1 - t) + b * t) * weight; }
-    }
-    const order = Uint32Array.from(sum, (_, i) => i).sort((a, b) => sum[a] - sum[b]); order.forEach((at, i) => { data[at * 4 + layer] = (i / order.length) * 256; });
-  });
+/** 深浅不匀的那张，数由 walk-sums.ts 的 noiseData 算。 */
+async function makeNoise() {
+  const N = 256; const data = await away({ noise: true }) as Uint8Array<ArrayBuffer>;
   const texture = new THREE.DataTexture(data, N, N); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true; return texture;
 }
 
@@ -46,13 +39,16 @@ function makeNoise() {
 const shrink = (texture: THREE.Texture) => { const from = texture.image as HTMLImageElement; const canvas = document.createElement('canvas'); [canvas.width, canvas.height] = [from.width / 2, from.height / 2]; const pen = canvas.getContext('2d'); if (!pen) return; pen.imageSmoothingQuality = 'high'; pen.drawImage(from, 0, 0, canvas.width, canvas.height); texture.image = canvas; };
 const loading = new Map<Tier, Promise<Scan | null>>(); const files = new Map<string, Promise<THREE.Texture>>();
 /** 一档只下载一次；大图选了高画质才下。有一张没下载成就整套不用。 */
+/** 贴图下好了几张：还在一张张来，就接着等（walk-skin.ts 的 loadSkins）。 */
+export const LANDED = { n: 0 };
 export function loadScan(tier: Tier, small: boolean): Promise<Scan | null> {
   const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/scan/`; const loader = new THREE.TextureLoader();
-  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { if (small && tier === 'plain') shrink(texture); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
+  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { LANDED.n += 1; if (small && tier === 'plain') shrink(texture); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
+  const noise = loading.has(tier) ? null! : makeNoise();
   if (!loading.has(tier)) loading.set(tier, Promise.all(NAMES.map(async (name) => {
     const from = tier === 'fine' && FINE.includes(name) ? `fine/${name}` : name; const deep = tier === 'fine' && DEEP.includes(name);
     const [d, n, h] = await Promise.all([one(`${from}_d.webp`, true), one(`${from}_n.jpg`, false), deep ? one(`fine/${name}_h.webp`, false) : undefined]); return [name, { d, n, h }] as const;
-  })).then((pairs) => ({ tier, noise: makeNoise(), all: Object.fromEntries(pairs) as Record<Name, Pair> })).catch(() => { loading.delete(tier); files.clear(); return null; }));
+  })).then(async (pairs) => ({ tier, noise: await noise, all: Object.fromEntries(pairs) as Record<Name, Pair> })).catch(() => { loading.delete(tier); files.clear(); return null; }));
   return loading.get(tier)!;
 }
 /** 收走显卡里的，图片留着下次用。 */
@@ -96,7 +92,7 @@ const BASE = `uniform sampler2D uNoise; uniform float uTide; float gloss = .95; 
 /** 按朝向铺：竖着的面横向顺着墙、竖向是高度；平着的面就用东西、南北。 */
 const LAY = `${BASE} uniform sampler2D uSkinD, uSkinN; uniform vec4 uSkin; uniform vec3 uTint;
   vec3 layN, layT, layB; vec2 layAt; bool layFlat;
-  void layOut() { layN = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); layFlat = abs(layN.y) > .72; if (layFlat) { layAt = vec2(vWp.x, -vWp.z); layT = vec3(1.0, 0.0, 0.0); layB = vec3(0.0, 0.0, -1.0); } else { layT = normalize(vec3(layN.z, 0.0, -layN.x)); layB = cross(layN, layT); layAt = vec2(dot(vWp.xz, layT.xz), vWp.y / max(.35, layB.y)); } }
+  void layOut() { layN = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0); layFlat = abs(layN.y) > .72; if (layFlat) { layAt = vec2(vWp.x, -vWp.z); layT = vec3(1.0, 0.0, 0.0); layB = vec3(0.0, 0.0, -1.0); } else { layT = normalize(vec3(layN.z, 0.0, -layN.x)); layB = cross(layN, layT); float way = floor(atan(layN.x, layN.z) / .1309 + .5) * .1309; /* 圆台、圆墙：朝向差一丝，离原点一千多米就错开好几米，起一道道竖纹；横向按七度半一档取整，一档里贴图是连着的 */ layAt = vec2(vWp.x * cos(way) - vWp.z * sin(way), vWp.y / max(.35, layB.y)); } }
   vec3 bend(vec2 k) { return normalize((viewMatrix * vec4(layN + layT * k.x + layB * k.y, 0.0)).xyz); }
   vec3 eyeAt() { vec3 v = normalize(cameraPosition - vWp); return vec3(dot(v, layT), dot(v, layB), max(dot(v, layN), 0.0)); }
 `;

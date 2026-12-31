@@ -3,7 +3,7 @@
  *  零件由 scripts/walk/blender/props_suburb.py 做。没下载成时只种树、盖老样子的草房，挡路块照样登记。
  *  田和村舍都是示意；有出处的几样写在 special 里，说明文字末尾标着见哪本书。 */
 import * as THREE from 'three';
-import type { City } from './city-model';
+import { walkLook, type City } from './city-model';
 import { skyline } from './walk-horizon';
 import { place, seeded, type Chunk, type Era, type Paint } from './walk-parts';
 import { hasProps, luckAt, pieces, setProp, sitsLow } from './walk-props';
@@ -65,6 +65,11 @@ export function planSuburb(city: City, step: number, { box: [bx, bz, bw, bd], do
     }
     if (line.length > 3) plan.roads.push({ name, line, shore, half: straight ? Math.max(9, lane) : 3.6 });
   });
+  // 起点不在哪条路上：顺着头一眼的方向补一条土路，前后各走到有东西挡着为止，不让人一进来就站在草里。
+  if (!within(...start) && !(axis && lineGap(axis, ...start) < lane) && !plan.roads.some(({ line, half }) => lineGap(line, ...start) < half - 1)) {
+    const look = walkLook(city, step); const [sx, sz] = [Math.sin(look), Math.cos(look)]; const reach = (way: number, most: number): Point[] => { const line: Point[] = []; for (let s = 8; s <= most; s += 8) { const [x, z] = [start[0] + sx * s * way, start[1] + sz * s * way]; if (soaked(x, z, 5) || within(x, z) || busy(x, z, 9, 9) || walls.some((ring) => lineGap(ring, x, z) < 5)) break; line.push([x, z]); } return line; };
+    const line = [...reach(-1, 60).reverse(), start, ...reach(1, 160)]; if (line.length > 3) plan.roads.push({ line, shore: false, half: 3.6 });
+  }
   const lanes = plan.roads.map(({ line }) => line); const want = isSouth(city) ? 15 : 7;
   for (let k = 0; k < 420 && plan.ponds.length < want; k += 1) {
     const [x, z] = [bx - 100 + random() * (bw + 200), bz - 100 + random() * (bd + 200)]; const r = 9 + random() * (isSouth(city) ? 13 : 8); const room = r * 1.35;
@@ -76,9 +81,10 @@ export function planSuburb(city: City, step: number, { box: [bx, bz, bw, bd], do
 
 /** 一圈水面里外怎么查。补的河一圈几百个点，每查一处都整圈算太慢：先按 z 每 4 米一格，记下哪些边经过，查时只算那一格的边。结果和 inRing 一样。 */
 export const ringTest = (ring: Point[]): ((x: number, z: number) => boolean) => {
-  if (ring.length < 60) return (x, z) => inRing(ring, x, z); let [low, high] = [Infinity, -Infinity]; ring.forEach(([, z]) => { low = Math.min(low, z); high = Math.max(high, z); });
+  let [low, high, west, east] = [Infinity, -Infinity, Infinity, -Infinity]; ring.forEach(([x, z]) => { low = Math.min(low, z); high = Math.max(high, z); west = Math.min(west, x); east = Math.max(east, x); });
+  if (ring.length < 60) return (x, z) => x >= west && x <= east && z >= low && z <= high && inRing(ring, x, z);
   const cells: number[][] = Array.from({ length: Math.floor((high - low) / 4) + 1 }, () => []); ring.forEach(([, a], i) => { const b = ring[i ? i - 1 : ring.length - 1][1]; for (let k = Math.floor((Math.min(a, b) - low) / 4); k <= Math.floor((Math.max(a, b) - low) / 4); k += 1) cells[k].push(i); });
-  return (x, z) => { let hit = false; for (const i of cells[Math.floor((z - low) / 4)] ?? []) { const [xi, zi] = ring[i]; const [xj, zj] = ring[i ? i - 1 : ring.length - 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit; } return hit; };
+  return (x, z) => { if (x < west || x > east || z < low || z > high) return false; let hit = false; for (const i of cells[Math.floor((z - low) / 4)] ?? []) { const [xi, zi] = ring[i]; const [xj, zj] = ring[i ? i - 1 : ring.length - 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit; } return hit; };
 };
 
 export type SuburbTools = {
@@ -91,13 +97,15 @@ export type SuburbTools = {
 };
 type Crop = 'gold' | 'green' | 'veg' | 'fallow' | 'melon' | 'rice';
 
+/** 一亩苗的省面样子。苗叶做上记号（贴图坐标填 1），走到跟前自己缩下去，让位给真苗（walk-trees.ts 的 blade）：一片叶子十几厘米宽，贴着镜头看是一根根大三角。 */
+const acreOf = (crop: string) => { const list = pieces(`acre-${crop}`, true); list.forEach(({ paint, shape }) => { if (paint !== 'blade' || shape.userData.soft) return; shape.userData.soft = true; shape.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(shape.attributes.position.count * 2).fill(1), 2)); }); return list; };
 /** 种一块地，横平竖直：x、z 是中心，w、d 是宽深。十二米左右一块块拼，被房子占住的那块不种。没有新料子时返回 false，由各处按老样子画。 */
 export function sow(plot: (x: number, z: number) => Chunk, [x, z, w, d]: [x: number, z: number, w: number, d: number], crop: 'green' | 'veg', free: (x: number, z: number) => boolean, bare: (ring: Point[]) => void, high = 1): boolean {
   if (!hasProps() || !pieces('hut-n').length) return false; const [nx, nz] = [Math.max(1, Math.round(w / 12)), Math.max(1, Math.round(d / 12))]; const [tw, td] = [w / nx, d / nz];
   for (let i = 0; i < nx; i += 1) for (let k = 0; k < nz; k += 1) {
     const [cx, cz] = [x + (i - (nx - 1) / 2) * tw, z + (k - (nz - 1) / 2) * td]; let hit = 0; for (const a of [-.42, -.2, 0, .2, .42]) for (const b of [-.42, -.2, 0, .2, .42]) hit += Number(!free(cx + a * tw, cz + b * td)); if (hit > 2) continue;
     const [e, f] = [tw / 2 + .7, td / 2 + .7]; bare([[cx - e, cz - f], [cx + e, cz - f], [cx + e, cz + f], [cx - e, cz + f]]);
-    pieces(`acre-${crop}`, true).forEach(({ paint, shape }) => plot(cx, cz).put('tuft', shape, paint, place(cx, .02, cz, 0, tw / 12, high, td / 12)));
+    acreOf(crop).forEach(({ paint, shape }) => plot(cx, cz).put('tuft', shape, paint, place(cx, .02, cz, 0, tw / 12, high, td / 12)));
     for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) { const [px, pz] = [cx + (a * tw) / 12, cz + (b * td) / 12]; setProp(plot(px, pz), `crop-${crop}`, place(px, .02, pz, 0, tw / 12, high, td / 12)); }
   }
   return true;
@@ -184,16 +192,16 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
   // ---- 田 ---- 十二米见方一块块拼：近处一垄一垄的苗，远处一大片；再走近长出真苗来。
   const lean = city.axis ? Math.atan2(city.axis.points[1][0] - city.axis.points[0][0], city.axis.points[1][1] - city.axis.points[0][1]) : 0; const tilt = (Math.abs(lean) < .8 ? lean : 0) + (south ? .13 : 0);
   const [tc, ts] = [Math.cos(tilt), Math.sin(tilt)];
-  const acre = (chunk: Chunk, crop: Crop, x: number, z: number, wide1: number, deep: number, high: number, y: number) => { if (!drawn) return; pieces(`acre-${crop}`, true).forEach(({ paint, shape }) => chunk.put('tuft', shape, paint, place(x, y, z, tilt, wide1 / 12, high, deep / 12))); };
+  const acre = (chunk: Chunk, crop: Crop, x: number, z: number, wide1: number, deep: number, high: number, y: number) => { if (!drawn) return; acreOf(crop).forEach(({ paint, shape }) => chunk.put('tuft', shape, paint, place(x, y, z, tilt, wide1 / 12, high, deep / 12))); };
   /** 一块田：cx、cz 是中心，nx、nz 是几块拼成。 */
   const field = (cx: number, cz: number, nx: number, nz: number, crop: Crop) => {
     const [w, d] = [nx * 12 - 1.6, nz * 12 - 1.6]; const [tw, td] = [w / nx, d / nz]; const good: Point[] = [];
     for (let i = 0; i < nx; i += 1) for (let k = 0; k < nz; k += 1) { const [lx, lz] = [(i - (nx - 1) / 2) * tw, (k - (nz - 1) / 2) * td]; if ([[0, 0], [5, 5], [-5, 5], [5, -5], [-5, -5]].every(([a, b]) => { return open(cx + (lx + a) * tc + (lz + b) * ts, cz - (lx + a) * ts + (lz + b) * tc); })) good.push([lx, lz]); }
     if (!good.length) return; const full = good.length === nx * nz; const close = off(cx, cz) < 30;
     const pads: Array<[number, number, number, number]> = full ? [[0, 0, w, d]] : good.map(([lx, lz]) => [lx, lz, tw + .05, td + .05]);
-    pads.forEach(([lx, lz, pw, pd]) => { const p = at(cx, cz, tilt, lx, lz); const ring = quad(...p, pw, pd, tilt); sheet('ground', ring, .003); if (close) bare(ring); if (crop === 'rice') { sheet('water', quad(...p, pw - .5, pd - .5, tilt), .05); if (drawn) for (const [a, b, l, deep] of [[0, pd / 2, pw, .7], [0, -pd / 2, pw, .7], [pw / 2, 0, .7, pd], [-pw / 2, 0, .7, pd]]) wide(...p).put('tuft', box1, 'ground', place(...((q: Point): [number, number, number] => [q[0], -.05, q[1]])(at(p[0], p[1], tilt, a, b)), tilt, l, .32, deep)); } acre(wide(...p), crop, ...p, pw, pd, full ? (crop === 'rice' ? .8 : .5) : 1, crop === 'rice' ? .04 : .03); });
+    pads.forEach(([lx, lz, pw, pd]) => { const p = at(cx, cz, tilt, lx, lz); const ring = quad(...p, pw, pd, tilt); sheet('ground', ring, .003); if (close) bare(ring); if (crop === 'rice') { sheet('water', quad(...p, pw - .5, pd - .5, tilt), .05); if (drawn) for (const [a, b, l, deep] of [[0, pd / 2, pw, .7], [0, -pd / 2, pw, .7], [pw / 2, 0, .7, pd], [-pw / 2, 0, .7, pd]]) wide(...p).put('tuft', box1, 'earth', place(...((q: Point): [number, number, number] => [q[0], -.05, q[1]])(at(p[0], p[1], tilt, a, b)), tilt, l, .32, deep)); } if (!(close && crop === 'rice')) acre(wide(...p), crop, ...p, pw, pd, full ? (crop === 'rice' ? .8 : .5) : 1, crop === 'rice' ? .04 : .03); });
     if (!close) return;
-    good.forEach(([lx, lz]) => { const p = at(cx, cz, tilt, lx, lz); if (full && crop !== 'rice') acre(plot(...p), crop, ...p, tw, td, 1, .03); if (crop !== 'fallow' && drawn) for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) { const q = at(p[0], p[1], tilt, a * (tw / 12), b * (td / 12)); setProp(plot(...q), `crop-${crop}`, place(q[0], .02, q[1], tilt, tw / 12, 1, td / 12)); } });
+    good.forEach(([lx, lz]) => { const p = at(cx, cz, tilt, lx, lz); if (full || crop === 'rice') acre(plot(...p), crop, ...p, tw, td, 1, .03); if (crop !== 'fallow' && drawn) for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) { const q = at(p[0], p[1], tilt, a * (tw / 12), b * (td / 12)); setProp(plot(...q), `crop-${crop}`, place(q[0], .02, q[1], tilt, tw / 12, 1, td / 12)); } });
     if (good.length > 5 && random() < .3 && off(cx, cz) < 0) { const p = at(cx, cz, tilt, ...pick(good)); put('scarecrow', ...p, random() * 6); }
   };
   const crops: Array<[Crop, number]> = south ? [['rice', .56], ['gold', .16], ['veg', .16], ['green', .12]] : [['gold', .36], ['green', .34], ['veg', .13], ['fallow', .17]];
@@ -224,7 +232,7 @@ export function suburb({ city, step, era, blocks, box: [bx, bz, bw, bd], plan, s
   // 水塘：岸边柳树、芦苇，塘里荷叶、鸭子；江南的塘边架着水车。
   plan.ponds.forEach(({ ring, x, z, r }, i) => {
     ring.forEach(([px, pz], q) => { const out = (far: number): Point => [px + ((px - x) / r) * far, pz + ((pz - z) / r) * far]; if (drawn && (q * 7 + i) % 5 < 2) put('reeds', ...out(-.4), random() * 6, .62 + random() * .2); if (q % 5 === i % 5) { const p = out(4); if (blocks.free(...p, 1)) wood('willow1', ...p, .8 + random() * .2); } });
-    if (drawn) for (let q = 0; q < (south ? 9 : 5); q += 1) { const [a, far] = [random() * 2.2 + i, r * (.3 + random() * .38)]; put('lotus', x + Math.cos(a) * far, z + Math.sin(a) * far, random() * 6, 1 + random() * .3); } if (drawn) for (let q = 0; q < 3; q += 1) setProp(plot(x, z), 'duck', place(x - 2 + q * 1.3, .02, z - r * .3 + (q % 2), 1 + q * .4));
+    if (drawn) for (let q = 0; q < (south ? 9 : 5); q += 1) { const [a, far] = [random() * 2.2 + i, r * (.3 + random() * .38)]; put(city.name === '北京' && step === 5 ? 'lotus-leaf' : 'lotus', x + Math.cos(a) * far, z + Math.sin(a) * far, random() * 6, 1 + random() * .3); } if (drawn) for (let q = 0; q < 3; q += 1) setProp(plot(x, z), 'duck', place(x - 2 + q * 1.3, .02, z - r * .3 + (q % 2), 1 + q * .4));
     if (south && i % 2 === 0) { const [px, pz] = ring[(i * 5 + 3) % 22]; const a = Math.atan2(x - px, z - pz); const p: Point = [px - Math.sin(a) * 1.6, pz - Math.cos(a) * 1.6]; if (blocks.free(...p, 1.5)) { put('pump', ...p, a, 1, [2.6, 2, 2]); stamp(...p, 3); } }
     stamp(x, z, r * 1.3 + 5);
   });

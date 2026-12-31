@@ -1,6 +1,6 @@
 /** 走近的房子换成能进人的：一户院子、一间铺子、一排厢房。远处仍是成批画的整块房子，走远了再换回去。 */
 import * as THREE from 'three';
-import { boardLeaf, Chunk, doorPair, furnish, hideSlot, openHouse, place, seeded, type Bay, type Era, type Paint, type Room, type Slot } from './walk-parts';
+import { boardLeaf, Chunk, doorPair, furnish, gateSides, hideSlot, openHouse, place, plankLeaf, seeded, type Bay, type Era, type Paint, type Room, type Slot } from './walk-parts';
 import type { Block, Blocks, Door } from './walk-space';
 
 /** 一座能进的房子：摆在哪、多大、朝哪、门窗怎么排、屋里摆什么。 */
@@ -33,11 +33,11 @@ export function makeRooms(blocks: Blocks, era: Era, paints: Record<Paint, THREE.
       const at = place(house.x, 0, house.z, house.turn); const [c, s] = [Math.cos(house.turn), Math.sin(house.turn)];
       furnish(chunk, house.room, at, 0, house.w, house.d, (lx, lz, w, d, high, low = 0) => add(house.x + lx * c + lz * s, house.z - lx * s + lz * c, w, d, high, house.turn, low), seeded(Math.round(Math.abs(house.x * 37 + house.z * 13)) + i + 11));
     });
-    if (site.gate) { // 门楼：两根柱子、一对门扇，屋顶是原来的
-      const { x, z, turn, color } = site.gate; const at = place(x, 0, z, turn); const [c, s] = [Math.cos(turn), Math.sin(turn)];
-      for (const side of [1, -1] as const) { for (const lz of [.92, -.92]) chunk.put('piece', boardLeaf(1), 'dark', new THREE.Matrix4().multiplyMatrices(at, place(side * 1.35 + .13, 0, lz, 0, .26, 2.62, .2))); chunk.put('piece-wall', boardLeaf(1), era === 'ming' ? 'brick' : 'earth', new THREE.Matrix4().multiplyMatrices(at, place(side * 1.35 + .08, 0, 0, 0, .16, 2.62, 1.8))); add(x + side * 1.35 * c, z - side * 1.35 * s, .3, 1.9, 2.7, turn, 0); }
+    if (site.gate) { // 门楼：四根柱子、两片到顶的山墙、一对门扇，屋顶是原来的
+      const { x, z, turn } = site.gate; const at = place(x, 0, z, turn); const [c, s] = [Math.cos(turn), Math.sin(turn)];
+      gateSides(chunk, at, 3, 1.9, 2.5); for (const side of [1, -1] as const) { for (const lz of [.92, -.92]) chunk.put('piece', boardLeaf(1), 'dark', new THREE.Matrix4().multiplyMatrices(at, place(side * 1.37 + .14, 0, lz, 0, .28, 2.63, .2))); add(x + side * 1.35 * c, z - side * 1.35 * s, .3, 1.9, 2.7, turn, 0); }
       chunk.put('piece', boardLeaf(1), 'dark', new THREE.Matrix4().multiplyMatrices(at, place(1.4, 2.02, .4, 0, 2.8, .7, .12)));
-      doors.push(doorPair(blocks, new THREE.Matrix4().multiplyMatrices(at, place(0, 0, .4)), [-1.2, 1.2, .02, 2.02], .3, (side, matrix) => [chunk.put(`leaf${side}`, boardLeaf(side), 'tint', new THREE.Matrix4().multiplyMatrices(matrix, new THREE.Matrix4().makeScale(1, 1, .06)), color)]));
+      doors.push(doorPair(blocks, new THREE.Matrix4().multiplyMatrices(at, place(0, 0, .4)), [-1.2, 1.2, .02, 2.02], .3, (side, matrix) => [chunk.put(`leaf${side}`, plankLeaf(side), 'dark', new THREE.Matrix4().multiplyMatrices(matrix, new THREE.Matrix4().makeScale(1, 1, .06)))]));
     }
     const built = chunk.build(paints); group.add(built.group); live.set(site, { group: built.group, blocks: [...own, ...doors.map((door) => door.block)], doors });
   };

@@ -11,6 +11,9 @@ export type Capital = { name: string; title: string; lead: string; parts: Capita
 /** 前面几处城址一共有多少步。 */
 export const stepsBefore = (capital: Pick<Capital, 'parts'>, part: number) => capital.parts.slice(0, part).reduce((sum, { city }) => sum + city.steps.length, 0);
 export const stepCount = (capital: Pick<Capital, 'parts'>) => stepsBefore(capital, capital.parts.length);
+/** 网址里的编号：第一步是 1。园子后来在前头又添了几步（city.early），添的往 0 以下排，老链接的号码不动，还指着原来那一步。 */
+export const earlyOf = (capital: Pick<Capital, 'parts'>) => capital.parts[0].city.early ?? 0;
+export const linkNo = (capital: Pick<Capital, 'parts'>, at: number) => at + 1 - earlyOf(capital);
 /** 整条时间轴上的第几步，落在哪处城址的哪一步；超出两头就取头尾。 */
 export const locate = (capital: Pick<Capital, 'parts'>, at: number): { part: number; step: number } => {
   let step = Math.max(0, Math.min(stepCount(capital) - 1, at)); let part = 0;
@@ -35,6 +38,7 @@ export const stepSpan = (time: string): [number, number] => {
 /** 一处城址从哪年到哪年。 */
 export const partSpan = (city: Pick<City, 'steps'>) => {
   const end = stepSpan(city.steps[city.steps.length - 1].time)[1];
+  if (city.steps.length === 1) return city.steps[0].time;
   return `${stepYear(city.steps[0].time)}—${end < 0 ? `前 ${-end}` : end} 年`;
 };
 

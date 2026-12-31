@@ -229,9 +229,8 @@ def shenyun(S):
         with S.at(0, 0, 0, q * math.pi / 2):
             stairs(S, 0, 7, 3.2, .7, 1.1)
     H = 15.2
-    rock(S, 1, 13.6, 3.6, 7000, (0, .7, 0), 0, 0x8f9086)
-    # 填金的题字：一块凹进去的平面，两行金字
-    S.box('tint', 1.5, 3.4, .5, (0, 3.6, 2.35), color=0x8f9086, skip='bk')
+    # 石头由 stones_big.py 捏，放在 stone/genyue.bin 里（stones_big_pack.py），网页里拼到一起；南面正中磨平一块留给这两行金字
+    S.block(0, 0, 6.6, 5.0, 13.2)
     if not S.far:
         for k, word in enumerate(WORDS):
             g, y = Part(), 5.95 - k * 1.02
@@ -258,13 +257,13 @@ def shenyun(S):
 
 
 def rocks(S):
-    """道旁一列湖石，高高低低，只题名不填金。"""
+    """道旁一列湖石的石地和石座，只题名不填金。石头是 stones_taihu.py 的 genyue 摆的，网页里拼到一起。"""
     S.box('stone', 22.4, .06, 7., (0, 0, 0))  # 石地，挨着的铺子伸不过来
     S.block(0, 0, 22.4, 7., .06)
     for i, (seed, x, z) in enumerate(((2, -9, .4), (3, -4.8, -.5), (4, -.2, .5), (2, 4.6, -.3), (3, 9, .4))):
         h, w = {2: (5.2, 1.5), 3: (3.8, 1.35), 4: (6.4, 1.6)}[seed]
         S.box('stone', w * 2.1, .4, w * 1.8, (x, 0, z), skip='b')
-        rock(S, seed, h, w, 2200, (x, .38, z), i * 1.3, 0x95958a)
+        S.block(x, z, w * 1.05, w * .8, h * .8, 0, i * 1.3)
 
 
 M.add('宣德门', xuande, ((26, 18, 54), (0, 8, 0)))

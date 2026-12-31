@@ -18,7 +18,7 @@ export function makeChooser(choose: (id: HeroId) => void, closed: () => void, qi
     const name = document.createElement('b'); name.textContent = hero.name; const note = document.createElement('span'); note.textContent = hero.note; dress.push((late) => { const src = `${base}${hero.id}${late && hero.qing ? '-qing' : ''}.webp`; if (face.getAttribute('src') !== src) face.src = src; note.textContent = (late && hero.qing) || hero.note; }); one.append(face, name, note);
     one.addEventListener('click', () => { const changed = now !== hero.id; now = hero.id; keep(now); mark(); show(false); if (changed) choose(now); closed(); }); row.append(one); return one;
   });
-  const foot = document.createElement('p'); foot.textContent = '衣冠随所到的朝代更换。人物是虚构的，不对应史书里的哪个人。'; box.append(title, row, foot);
+  const foot = document.createElement('p'); foot.textContent = '男子衣冠随朝代更换，三位女主角保留各自的服装。人物均为虚构。'; box.append(title, row, foot);
   const mark = () => cards.forEach((one, i) => one.setAttribute('aria-pressed', String(HEROES[i].id === now))); mark();
   const show = (on: boolean) => { if (on) dress.forEach((put) => put(qing())); box.hidden = !on; if (on) cards[HEROES.findIndex((one) => one.id === now)].focus({ preventScroll: true }); };
   return { box, show, get open() { return !box.hidden; }, get id() { return now; }, get name() { return heroOf(now).name; } };

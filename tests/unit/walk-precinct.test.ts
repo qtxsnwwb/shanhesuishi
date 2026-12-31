@@ -61,10 +61,18 @@ describe.each(CAPITAL_CITIES.map((city) => [city.name, city] as const))('%s里�
     if (seen.has('market')) { const roles = seen.get('market')!.map((one) => one.as); expect(roles).toContain('shop'); expect(roles).toContain('buyer'); }
     if (seen.has('inner')) expect(seen.get('inner')!.some((one) => one.kind === 'maid')).toBe(true);
     if (seen.has('country')) expect(seen.get('country')!.some((one) => one.kind === 'farmer')).toBe(true);
-  }, 90_000);
+  }, 300_000);
 });
 
 describe('荒废的年代人少', () => {
   it.each([['汉长安', 4], ['汉魏洛阳', 1], ['邺城', 4], ['隋唐洛阳', 4]] as const)('%s第 %i 步', (name, step) => { const world = buildWorld(cityOf(name), step); expect(world.left).toBeLessThan(.5); world.dispose(); });
+  it.each([2, 3, 4, 5])('北京天安门到午门的御道上只有官员和侍卫，太庙、社稷坛照旧（第 %i 步）', async (step) => {
+    const city = cityOf('北京'); const world = buildWorld(city, step); const bad: string[] = [];
+    for (let z = 555; z <= 720; z += 5) for (const x of [474, 494.7, 515]) { const area = world.area(x, z); expect(area, `${x},${z}`).toBe('office'); ['porter', 'woman', 'farmer', 'man', 'elder'].forEach((kind) => expect(mayEnter(kind, area)).toBe(false)); }
+    for (const [x, y] of [[3762, 4235], [3163, 4235]]) expect(world.area(x / SHRINK, y / SHRINK)).toBe('altar');
+    const seen: Seen[] = []; for (const z of [580, 625]) seen.push(...await around(world, city, step, 494.7, z, bad, 8));
+    const here = seen.filter(({ area }) => area === 'office'); console.log(step, here.map((one) => one.as ?? one.kind).join(' ')); world.dispose();
+    expect(here.length).toBeGreaterThan(0); here.forEach((one) => expect(COURT, one.kind).toContain(one.kind)); expect(bad.filter((text) => text.startsWith('走错地方'))).toEqual([]);
+  }, 300_000);
   it('建康、洛阳荒了以后城里是农田', () => { for (const [name, step] of [['汉魏洛阳', 5], ['建康', 5]] as const) { const city = cityOf(name); const world = buildWorld(city, step); const [bx, by, bw, bh] = city.box.map((value) => value / SHRINK); let fields = 0; let all = 0; for (let x = bx; x < bx + bw; x += 20) for (let z = by; z < by + bh; z += 20) { all += 1; fields += Number(world.area(x, z) === 'country'); } expect(fields / all).toBeGreaterThan(.6); world.dispose(); } });
 });

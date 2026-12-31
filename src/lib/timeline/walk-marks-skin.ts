@@ -3,15 +3,16 @@
  *  没有显卡加速时（老料子那一套）只给一个颜色。贴图没下载到以前先用平均色顶着。 */
 import * as THREE from 'three';
 import { coat } from './walk-skin';
+import { stonePaint, type StoneKind } from './walk-stone';
 
-const FLAT: Record<string, number> = { 'q-wall': 0x8a3324, 'q-pave': 0x75726a, 'q-marble': 0xcfcbbf, 'q-paint': 0x3f6a72, 'q-door': 0x84301f, 'q-glaze': 0xffffff, 'q-lacquer': 0x8c2a1c, 'q-gilt': 0xd2a044, 'q-bronze': 0x5a4a32 };
+const FLAT: Record<string, number> = { 'q-wall': 0x8a3324, 'q-pave': 0x75726a, 'q-marble': 0xcfcbbf, 'q-paint': 0x3f6a72, 'q-door': 0x84301f, 'q-lattice': 0xa8957a, 'q-fence': 0x84713f, 'q-glaze': 0xffffff, 'q-lacquer': 0x8c2a1c, 'q-gilt': 0xd2a044, 'q-bronze': 0x5a4a32, 'q-taihu': 0x7c7f7d, 'q-qing': 0x666a6a };
 const files = new Map<string, { value: THREE.Texture }>(); const made = new Map<string, THREE.MeshStandardMaterial>();
 const plain = (rgb: [number, number, number], colour: boolean) => { const one = new THREE.DataTexture(new Uint8Array([...rgb, 255]), 1, 1); if (colour) one.colorSpace = THREE.SRGBColorSpace; one.needsUpdate = true; return one; };
 /** 一张贴图：先放一个平均色，下载完换上。 */
 function sheet(name: string, colour: boolean, rgb: [number, number, number]) {
   if (!files.has(name)) {
     const slot = { value: plain(rgb, colour) as THREE.Texture }; files.set(name, slot);
-    void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/${name}.webp`).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
+    void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/${name.includes('.') ? name : `beijing/${name}.webp`}`).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
   }
   return files.get(name)!;
 }
@@ -41,6 +42,8 @@ const drawn = (name: string, file: string, bump: number) => coat(new THREE.MeshS
     ['#include <normal_fragment_maps>', `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 du = dFdx(qUv), dv = dFdy(qUv); vec3 r1 = cross(py, normal), r2 = cross(normal, px); vec3 T = r1 * du.x + r2 * dv.x, B = r1 * du.y + r2 * dv.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); normal = normalize(normal + (T * (qk.x - .5) + B * (qk.y - .5)) * k * ${bump.toFixed(1)}); }`],
   ],
 });
+/** 镂空的贴图（竹篱）：有竹子的地方才画。图没到以前什么也不画。 */
+const cutout = (file: string) => { const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/${file}.webp`).then((texture) => { map.image = texture.image; map.needsUpdate = true; }).catch(() => {}); return new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide, alphaTest: .3 }); };
 /** 各色琉璃瓦：颜色写在零件的顶点上。贴图坐标 1 是 2.4 米；一片瓦长约 32 厘米，釉面深浅不匀，接缝处发暗、落灰。 */
 const glaze = () => coat(new THREE.MeshStandardMaterial({ roughness: .34, side: THREE.DoubleSide }), 'q-glaze', {
   head: 'varying vec2 qUv;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nqUv = uv;']], uniforms: { qD: sheet('marble_d', true, [200, 198, 188]) },
@@ -65,36 +68,44 @@ const WALL = `if (!qf) { float run = texture2D(qD, vec2(qp.x * .55, qp.y * .022)
         float foot = vWp.y - (big / own - .8) * 2.2; float wet = smoothstep(1.25, .1, foot) * step(-.3, vWp.y), salt = smoothstep(.45, .0, abs(foot - .95)) * step(0.0, vWp.y) * smoothstep(.95, 1.2, thin); c = mix(c, c * vec3(.70, .66, .62), wet * .75); c = mix(c, vec3(.52, .42, .36), salt * .16); c = mix(c, vec3(dot(c, vec3(.45, .40, .15))) * vec3(1.42, .74, .60), .30); /* 压掉一点艳红 */ }`;
 /** 白石：朝天的面落灰发黑，凹处和栏杆底下有雨水冲下来的黑道子，零星长苔。 */
 const STONE = `{ float spot = texture2D(qD, at * .41 + .19).g / own; float top = smoothstep(.55, .9, qn.y); c *= 1.0 - .24 * top * smoothstep(.9, 1.12, spot); if (!qf) { float run = texture2D(qD, vec2(qp.x * .9, qp.y * .06)).g / own; c = mix(c, c * vec3(.60, .60, .57), smoothstep(1.0, .90, run) * .6); } c = mix(c, c * vec3(.80, .86, .66), smoothstep(1.05, 1.16, spot) * .35); }`;
+/** 太湖石、青石：贴图在 public/walk/stone/。 */
+const rock = (kind: StoneKind) => stonePaint(kind, { d: sheet(`stone/${kind}_d.webp`, true, mid(FLAT[`q-${kind}`])), n: sheet(`stone/${kind}_n.webp`, false, [128, 128, 200]), slabD: sheet('slab_d.webp', true, [140, 139, 130]), slabN: sheet('slab_n.jpg', false, [128, 128, 200]) });
 const MAKE: Record<string, () => THREE.MeshStandardMaterial> = {
+  'q-taihu': () => rock('taihu'), 'q-qing': () => rock('qing'),
   'q-wall': () => laid('q-wall', 'wall', { unit: 3.1, bump: .9, dirt: .35, even: .12, extra: WALL }),
   'q-pave': () => laid('q-pave', 'pave', { unit: 3.84, bump: 1.1, dirt: 0, even: .6, extra: PAVE }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   'q-marble': () => laid('q-marble', 'marble', { unit: 3.4, bump: .9, dirt: .6, even: .5, rough: '1.05', extra: STONE }),
   'q-lacquer': () => laid('q-lacquer', 'wall', { unit: 2.2, bump: .3, dirt: .4, even: .3, rough: '.52', tint: 0xf2e0da }),
-  'q-paint': () => drawn('q-paint', 'paint', 1.6), 'q-door': () => drawn('q-door', 'door', 2.2), 'q-glaze': glaze,
+  'q-paint': () => drawn('q-paint', 'paint', 1.6), 'q-door': () => drawn('q-door', 'door', 2.2), /* 圆明园里糊纸的木格窗，scripts/walk/ymy_lattice.py */ 'q-lattice': () => drawn('q-lattice', 'lattice', 1.6), 'q-glaze': glaze, /* 远处的竹篱，scripts/walk/ymy_fence.py */ 'q-fence': () => coat(cutout('fence_d'), 'q-fence'),
   'q-gilt': () => coat(new THREE.MeshStandardMaterial({ color: 0xe0a93f, metalness: .72, roughness: .33 }), 'q-gilt'),
   'q-bronze': () => coat(new THREE.MeshStandardMaterial({ color: 0x6b5636, metalness: .55, roughness: .5 }), 'q-bronze'),
 };
-let board: { key: string; paint: THREE.MeshStandardMaterial } | null = null;
+/** 写好的字帖，最多留两张：圆明园四十景的匾分在两张上，同时要用；再多就收掉最早的那张。 */
+const boards = new Map<string, THREE.MeshStandardMaterial>();
 /** 清朝的匾写繁体。 */
-const OLD: Record<string, string> = { 门: '門', 万: '萬', 宫: '宮', 阁: '閣', 寿: '壽', 阳: '陽', 桥: '橋', 义: '義', 云: '雲', 贤: '賢', 泽: '澤', 学: '學', 节: '節', 观: '觀', 钟: '鐘', 楼: '樓', 轮: '輪', 绸: '綢', 缎: '緞', 匹: '疋', 参: '參', 药: '藥', 兑: '兌', 换: '換', 银: '銀', 钱: '錢' };
+const OLD: Record<string, string> = { 长: '長', 怀: '懷', 经: '經', 轩: '軒', 蕴: '蘊', 斋: '齋', 开: '開', 园: '園', 珑: '瓏', 馆: '館', 谊: '誼', 门: '門', 万: '萬', 宫: '宮', 阁: '閣', 寿: '壽', 阳: '陽', 桥: '橋', 义: '義', 云: '雲', 贤: '賢', 泽: '澤', 学: '學', 节: '節', 观: '觀', 钟: '鐘', 楼: '樓', 轮: '輪', 绸: '綢', 缎: '緞', 匹: '疋', 参: '參', 药: '藥', 兑: '兌', 换: '換', 银: '銀', 钱: '錢' };
+/** 石头上刻的字：灰石底、蓝字。 */
+const CARVED = new Set(['大清门', '斷橋殘雪']);
 /** 铺子的招牌：黑漆金字。 */
 const SHOP = new Set(['绸缎布匹', '参茸药材', '香茶', '老酒', '京靴', '官帽', '兑换银钱', '南酒海味']);
 const inOld = (name: string) => [...name].map((letter) => OLD[letter] ?? letter);
 /** 匾额：蓝地金字，网页里现写。每条四个字以内，占四格；一行四条，上面十行是汉字，下面两行是满文（事先排好的图），和 marks_qing_lib.py 的 plaque 对着。
- *  大清门是石匾嵌青金石的字，另用一种颜色。 */
+ *  大清门是石匾嵌青金石的字，断桥残雪是石牌坊，另用一种颜色。 */
 export function nameSheet(names: string[], rich: boolean): THREE.MeshStandardMaterial {
-  const key = `${names.join()}${rich}`; if (board?.key === key) return board.paint; board?.paint.map?.dispose(); board?.paint.dispose();
+  const key = `${names.join()}${rich}`; const ready = boards.get(key); if (ready) { boards.delete(key); boards.set(key, ready); return ready; } if (boards.size > 3) { const [[first, old]] = boards; old.map?.dispose(); old.dispose(); boards.delete(first); }
   const [w, h] = [128, 128]; const sheet = document.createElement('canvas'); [sheet.width, sheet.height] = [w * 16, h * 12]; const pen = sheet.getContext('2d')!; const face = (typeof getComputedStyle === 'function' && getComputedStyle(document.documentElement).getPropertyValue('--font-kai')) || 'KaiTi, serif';
   pen.fillStyle = '#173a6b'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.font = `${w * .86}px ${face}`; pen.lineWidth = 4;
-  names.forEach((name, i) => { const [x, y] = [(i % 4) * 4 * w, Math.floor(i / 4) * h]; const stone = name === '大清门'; if (stone || SHOP.has(name)) { pen.fillStyle = stone ? '#b8b2a3' : '#1d1613'; pen.fillRect(x, y, w * 4, h); } pen.fillStyle = pen.strokeStyle = stone ? '#1d3c78' : '#e8b84e'; inOld(name).forEach((letter, k) => { const at = [x + (k + .5) * w, y + .52 * h] as const; pen.fillText(letter, ...at); pen.strokeText(letter, ...at); }); });
-  const map = new THREE.CanvasTexture(sheet); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const paint = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .15 }); board = { key, paint: rich ? coat(paint, 'q-name') : paint };
+  names.forEach((name, i) => { const [x, y] = [(i % 4) * 4 * w, Math.floor(i / 4) * h]; const stone = CARVED.has(name); if (stone || SHOP.has(name)) { pen.fillStyle = stone ? '#b8b2a3' : '#1d1613'; pen.fillRect(x, y, w * 4, h); } pen.fillStyle = pen.strokeStyle = stone ? '#1d3c78' : '#e8b84e'; inOld(name).forEach((letter, k) => { const at = [x + (k + .5) * w, y + .52 * h] as const; pen.fillText(letter, ...at); pen.strokeText(letter, ...at); }); });
+  const map = new THREE.CanvasTexture(sheet); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const plain = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .15 }); const paint = rich ? coat(plain, 'q-name') : plain; boards.set(key, paint);
   if (typeof Image === 'function') { const manchu = new Image(); manchu.onload = () => { pen.drawImage(manchu, 0, h * 10); map.needsUpdate = true; }; manchu.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/manchu.webp`; }
-  return board.paint;
+  return paint;
 }
+/** 地标自己带的料子都有哪些。 */
+export const OWN = Object.keys(FLAT).filter((name) => name in MAKE);
 export const isOwn = (paint: string) => paint in FLAT;
 /** rich：是不是用细料子那一套。 */
 export function ownPaint(paint: string, rich: boolean): THREE.MeshStandardMaterial {
-  const key = `${paint}${rich ? '' : '-flat'}`; if (!made.has(key)) made.set(key, rich ? MAKE[paint]() : new THREE.MeshStandardMaterial({ color: FLAT[paint], roughness: .9, side: THREE.DoubleSide })); return made.get(key)!;
+  const key = `${paint}${rich ? '' : '-flat'}`; if (!made.has(key)) made.set(key, rich ? MAKE[paint]() : paint === 'q-fence' ? cutout('fence_d') : new THREE.MeshStandardMaterial({ color: FLAT[paint], roughness: .9, side: THREE.DoubleSide })); return made.get(key)!;
 }
 /** 收走显卡里的，图片留着，下次进城不用再下载。 */
 export const restOwn = () => { files.forEach((slot) => slot.value.dispose()); made.forEach((one) => one.dispose()); };

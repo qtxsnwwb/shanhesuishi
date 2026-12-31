@@ -3,9 +3,11 @@
  *  软影——远处的人、画得慢的机器上所有的人，用一片中间深、边上化开的影子，朝背光那边拉长。脚跟底下那一小团暗影，两种都有。
  *  房子的影子另有一张大图，走远了才重画，不归这里管。 */
 import * as THREE from 'three';
+import { REHEARSAL } from './walk-warm';
+import { SUNMAP } from './walk-sunmap';
 
 /** 还没有真影子图时顶替的一格空图。料子里认的是能比远近的深度图，留空的话 three 会绑一张普通彩色图上去，显卡嫌对不上，整件东西就不画了。 */
-const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.needsUpdate = true;
+export const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.needsUpdate = true;
 /** 真影子图，和怎么从世界位置找到图上的位置。uFolkOn：图的中心、管多远、多浓。 */
 export const FOLK = { uFolkMap: { value: BLANK as THREE.Texture }, uFolkAt: { value: new THREE.Matrix4() }, uFolkOn: { value: new THREE.Vector4(0, 0, 0, 0) } };
 /** 接在各种料子算影子的那一步后面：离主角太远就不查，靠近边上慢慢淡掉。要用到料子里的世界位置 vWp。 */
@@ -14,6 +16,8 @@ const FOLK_PIXEL = `uniform mediump sampler2DShadow uFolkMap; uniform mat4 uFolk
     vec3 q = (uFolkAt * vec4(vWp, 1.0)).xyz;
     #ifdef FOLK_SELF /* 人身上：贴身的自己不算，只接一拃开外的，不然胸口、袖子上会有一道道硬边 */
       q.z -= .0018;
+    #elif defined(FOLK_FACE) /* 脸上：接得到帽檐的影子，自己的不算，不然太阳穴上有几道竖的灰条 */
+      q.z -= .0009;
     #else
       q.z -= .0004;
     #endif
@@ -25,6 +29,11 @@ const LAST = 'return mix( 1.0, shadow, shadowIntensity );';
 export const withFolk = (chunk: string) => (chunk.includes(LAST) ? chunk.replace('float getShadow(', `${FOLK_PIXEL}\n\tfloat getShadow(`).replace(LAST, 'return mix( 1.0, shadow, shadowIntensity ) * folkShade();') : chunk);
 
 /** 只往影子图里画的料子：不上颜色，只留远近。 */
+/** 投影子用的脸比画出来的小一圈：省面的脸有的地方鼓出来，会在自己脸上投出一道道灰条。 */
+export function slimmer(face: THREE.BufferGeometry): THREE.BufferGeometry {
+  const from = face.getAttribute('position'); const to = new Float32Array(from.count * 3); const one = new THREE.BufferGeometry(); one.setIndex(face.index); Object.entries(face.attributes).forEach(([name, value]) => one.setAttribute(name, value));
+  for (let i = 0; i < from.count; i += 1) to.set([from.getX(i) * .90, 1.56 + (from.getY(i) - 1.56) * .95, .01 + (from.getZ(i) - .01) * .90], i * 3); one.setAttribute('position', new THREE.BufferAttribute(to, 3)); return one;
+}
 export const ghost = () => new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
 
 /** 一双脚：站在哪；real 是已经进了影子图的。 */
@@ -45,8 +54,8 @@ const VERTEX = `attribute vec4 foot; attribute vec4 rise; attribute vec4 fall; v
     vec3 at = vec3(foot.x + way.x * s - way.y * t, foot.y + up + rise.z * t + .012, foot.z + way.y * s + way.x * t); vAt = vec2(s, t); vCast = fall; vPos = at; vSun = rise.w; vTouch = foot.w;
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0); vec3 nearer = at + normalize(cameraPosition - at) * .13; vec4 lift = projectionMatrix * viewMatrix * vec4(nearer, 1.0); gl_Position.z = lift.z / lift.w * gl_Position.w; }`;
 const PIXEL = `#include <packing>
-  varying vec2 vAt; varying vec4 vCast; varying vec3 vPos; varying float vSun, vTouch; uniform sampler2D uSunMap; uniform mat4 uSunAt; uniform vec3 uSunOn; uniform vec2 uFog;
-  float lit(vec2 p, float z) { return step(z, unpackRGBAToDepth(texture2D(uSunMap, p))); }
+  varying vec2 vAt; varying vec4 vCast; varying vec3 vPos; varying float vSun, vTouch; uniform sampler2D uSunMap; uniform mat4 uSunAt; uniform vec3 uSunOn; uniform vec3 uSunTile; uniform vec2 uFog;
+  float lit(vec2 p, float z) { return step(z, unpackRGBAToDepth(texture2D(uSunMap, vec2((p.x + uSunTile.x) / uSunTile.z, p.y)))); }
   void main() { float s = vAt.x, t = vAt.y, len = vCast.z, k = clamp(s / len, 0.0, 1.0);
     float half_ = mix(.21, .14, smoothstep(.1, .8, k)), blur = mix(.06, .15, k); float body = (1.0 - smoothstep(half_ - blur, half_ + blur, abs(t))) * smoothstep(-.16, .04, s) * (1.0 - smoothstep(len - .22, len + .14, s)) * mix(1.0, .74, k);
     float seen = 1.0; if (vSun > .5 && uSunOn.x > .5) { vec3 q = (uSunAt * vec4(vPos, 1.0)).xyz; q.z -= .0012; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0) { float e = uSunOn.y; seen = (lit(q.xy + vec2(e, 0.0), q.z) + lit(q.xy - vec2(e, 0.0), q.z) + lit(q.xy + vec2(0.0, e), q.z) + lit(q.xy - vec2(0.0, e), q.z)) * .25; } }
@@ -60,7 +69,7 @@ const NEAR = 13;
 export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun: THREE.DirectionalLight, fog: { value: THREE.Vector2 }, { most, small, real }: { most: number; small: boolean; /** 机器画得动真影子。 */ real: boolean }) {
   const buffers = ['foot', 'rise', 'fall'].map(() => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); one.setUsage(THREE.DynamicDrawUsage); return one; });
   const flat = new THREE.PlaneGeometry(1, 1, 2, 6); const shape = new THREE.InstancedBufferGeometry(); shape.index = flat.index; shape.setAttribute('position', flat.attributes.position); shape.setAttribute('uv', flat.attributes.uv); ['foot', 'rise', 'fall'].forEach((name, i) => shape.setAttribute(name, buffers[i])); shape.instanceCount = 0;
-  const uniforms = { uSunMap: { value: null as THREE.Texture | null }, uSunAt: { value: sun.shadow.matrix }, uSunOn: { value: new THREE.Vector3() }, uFog: fog };
+  const uniforms = { uSunMap: { value: null as THREE.Texture | null }, uSunAt: { value: sun.shadow.matrix }, uSunOn: { value: new THREE.Vector3() }, uSunTile: SUNMAP.uSunTile, uFog: fog };
   const paint = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: PIXEL, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); const soft = new THREE.Mesh(shape, paint); soft.frustumCulled = false; soft.renderOrder = 1; scene.add(soft);
   // ---- 真影子 ----
   const wide = small ? 768 : 1024; const reach = NEAR + 2; let map: THREE.WebGLRenderTarget | null = null; const stage = new THREE.Scene(); stage.matrixWorldAutoUpdate = true;
@@ -72,6 +81,8 @@ export function makeShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
     // 隔一帧画一次，省一半工夫；走远了、换了时辰、换了人，当帧就画。
     if (fresh && same && last.distanceToSquared(spot.set(x, y, z)) < .16 && lit.distanceToSquared(axis) < 1e-6) { fresh = false; return true; } fresh = true; last.set(x, y, z); lit.copy(axis);
     if (!same) { stage.clear(); stage.add(...actors); }
+    // 行人的替身平时身边没人就藏着，空演时也就记不到；等头一个人走近才编，要卡住半秒多。空演不真画，全露面不碍事，下一帧各归各位。
+    if (REHEARSAL.on && !small) now.crowd?.traverse((part) => { part.visible = true; });
     eye.position.set(x, y + .8, z).addScaledVector(axis, 45); eye.lookAt(spot.set(x, y + .8, z)); eye.updateMatrixWorld(true);
     // 按图上的格子对齐，走动时影子边上不闪。
     const grain = (reach * 2) / wide; spot.set(0, 0, 0).applyMatrix4(eye.matrixWorldInverse); const [dx, dy] = [spot.x - Math.round(spot.x / grain) * grain, spot.y - Math.round(spot.y / grain) * grain]; eye.translateX(dx); eye.translateY(dy); eye.updateMatrixWorld(true);

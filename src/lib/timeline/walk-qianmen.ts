@@ -1,6 +1,7 @@
 /** 清代前门大街、大栅栏、东四大市街：两边铺面一间挨一间，把二十多米宽的空地挤成十来米的街，再被摊棚占掉一截。
  *  铺面、幌子、招牌的样子在 scripts/walk/blender/marks_beijing_qing3.py，只存几种，这里沿街排开、并成一段一段的，远了换粗的。
  *  铺子贴着两边的市场地块盖，胡同口留空（栅栏立在那里）。街边的布棚摊子用现成的小件。 */
+import type { Job } from './walk-grow';
 import * as THREE from 'three';
 import type { City } from './city-model';
 import { isLive } from './city-model';
@@ -11,7 +12,7 @@ import { merge } from './walk-marks-stamp';
 import { SHRINK, type Blocks } from './walk-space';
 
 type Front = [x: number, z: number, turn: number];
-type Tools = { group: THREE.Group; blocks: Blocks; paints: Record<Paint, THREE.Material>; plot: (x: number, z: number) => Chunk; lamps: Array<[number, number, number, number]>; small: boolean };
+type Tools = { group: THREE.Group; blocks: Blocks; paints: Record<Paint, THREE.Material>; plot: (x: number, z: number) => Chunk; lamps: Array<[number, number, number, number]>; small: boolean; /** 分块搭城的队，见 walk-grow.ts。 */ later?: (job: Job) => void };
 /** 一家铺子：铺面样子、门脸多宽、做什么买卖（决定幌子和招牌）。 */
 const SHOPS = [['铺冲天甲', 7.6, '布'], ['铺平顶甲', 6.4, '靴'], ['铺两层甲', 8.4, '茶'], ['铺小铺甲', 4.6, '酒'], ['铺冲天乙', 7.6, '药'], ['铺平顶乙', 6.4, '钱'], ['铺两层乙', 8.4, '饭'], ['铺小铺乙', 4.6, '帽']] as const;
 /** 街面离中轴多远。 */
@@ -23,7 +24,7 @@ const rowsOf = (city: City, step: number): Row[] => (city.walk?.rows ?? []).filt
 export const besideRow = (city: City, step: number) => { const rows = rowsOf(city, step); return (x: number, z: number, along: 'x' | 'z', half: number) => rows.some((row) => { const flat = row.y !== undefined; if (flat !== (along === 'x')) return false; const [mid, from, to] = [(row.y ?? row.x)! / SHRINK, row.span[0] / SHRINK, row.span[1] / SHRINK]; const [a, b] = flat ? [z, x] : [x, z]; return Math.abs(a - mid) < 9 && b + half > from && b - half < to; }); };
 
 /** 沿着写在 walk.rows 里的几段排铺子，回来的是每家门口的位置，人和伙计认它；named 是能挂店名的。 */
-export function rowShops(city: City, step: number, { group, blocks, paints, plot, lamps, small }: Tools): { fronts: Front[]; named: Front[] } {
+export function rowShops(city: City, step: number, { group, blocks, paints, plot, lamps, small, later }: Tools): { fronts: Front[]; named: Front[] } {
   const rows = rowsOf(city, step); const fronts: Front[] = []; const named: Front[] = []; if (!rows.length || !markPieces(SHOPS[0][0]).length) return { fronts, named };
   rows.forEach((row, r) => {
     const flat = row.y !== undefined; const [mid, from, to] = [(row.y ?? row.x)! / SHRINK, row.span[0] / SHRINK, row.span[1] / SHRINK]; const edge = row.edge ?? EDGE; const busy = row.stalls ?? .52;
@@ -49,7 +50,9 @@ export function rowShops(city: City, step: number, { group, blocks, paints, plot
       });
       const level = (tail: string, far: number) => {
         const byPaint = new Map<Paint, Array<{ shape: THREE.BufferGeometry; color: [number, number, number] | null; at: number[] }>>(); near.forEach((list, part) => markPieces(part + tail).forEach(({ paint, shape }) => { if (!byPaint.has(paint)) byPaint.set(paint, []); byPaint.get(paint)!.push({ shape, color: null, at: list }); }));
-        const one = new THREE.Group(); byPaint.forEach((chunks, paint) => { const shape = merge(chunks); shape.userData.kit = false; const mesh = new THREE.Mesh(shape, markSkin(paint, paints, Boolean(shape.attributes.color))); mesh.castShadow = mesh.receiveShadow = true; one.add(mesh); }); if (one.children.length) lod.addLevel(one, far, .06);
+        const one = new THREE.Group(); if (!byPaint.size) return; lod.addLevel(one, far, .06);
+        /** 一溜铺面并成几整块，形状要一点一点摆：细的那份分块搭的时候再做。 */ const fill = () => { byPaint.forEach((chunks, paint) => { const shape = merge(chunks); shape.userData.kit = false; const mesh = new THREE.Mesh(shape, markSkin(paint, paints, Boolean(shape.attributes.color))); mesh.castShadow = mesh.receiveShadow = true; one.add(mesh); }); one.updateMatrixWorld(true); };
+        if (later && !tail) later({ x: lod.position.x, z: lod.position.z, r: (to - from) / 2, big: false, make: fill }); else fill();
       };
       level('', 0); level('~far', small ? 55 : 85); lod.updateMatrixWorld(true); lod.name = `铺面${r}${side}`; group.add(lod);
     }

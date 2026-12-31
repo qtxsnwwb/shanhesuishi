@@ -2,8 +2,11 @@
  *  三种交接处用疏密花样慢慢换过去，走近走远都看不出跳。远处的贴片全城一次画完，不分块。
  *  树的零件由 scripts/walk/tree_shapes.py 长出来，叶片由 scripts/walk/blender/tree_leaves.py 拍。 */
 import * as THREE from 'three';
+import { SUN_ASK } from './walk-sunmap';
 import { barkPaint, coat, DULL, EDGE, feather, leafNow, leafPaint, lightSwaps, restLeaf, shadeOf, SIEVE, SUMMER, TINT, WIND, AIR, type Leaf } from './walk-leaf';
 import type { Era } from './walk-parts';
+import { front, makeWedge, send, share } from './walk-trim';
+import { REHEARSAL } from './walk-warm';
 
 type One = { name: string; matrix: THREE.Matrix4; x: number; y: number; z: number; size: number; tall: number; turn: number };
 /** 种下的树。每搭一座城清一次。 */
@@ -65,13 +68,14 @@ const CARD = `attribute vec4 spot, form, body; uniform vec2 uGate, uEye; varying
     vec3 lift = above ? cross(way, side) : vec3(0.0, 1.0, 0.0); float half1 = above ? ((high - low) * ${Math.cos(HIGH).toFixed(4)} + 2.0 * wide * ${Math.sin(HIGH).toFixed(4)}) * .5 : (high - low) * .5; at = mid + side * k.x * wide + lift * k.y * half1; vSide = side; vLift = lift; vSee = above ? way : vec3(to.x, 0.0, to.z) / flat1; if (vSpread.z <= 0.0) at = mid; }`;
 /** 贴片：全城的树并成一次画。 */
 function farPaint(sharp: boolean, sheet: { value: THREE.Texture | null }, rows: { value: number }, band: { value: THREE.Vector4 }, gate: { value: THREE.Vector2 }, eye: { value: THREE.Vector2 }) {
+  /* 一撮撮枝叶：几点随机数中间匀着过渡，边是弯的，不露方块 */ const TUFT = 'float tuft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 r = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)), dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453); return smoothstep(.12, .88, mix(mix(r.x, r.y, f.x), mix(r.z, r.w, f.x), f.y)); }';
   const LOOK = `vec4 peek(vec2 uv) { float row = vRow; vec2 cell = vec2(1.0 / ${COLS}.0, 1.0 / uRows); float from = vCell.w > .5 ? ${RING}.0 : 0.0; vec2 q = clamp(uv, .012, .988); vec4 a = texture2D(uSheet, vec2(from + vCell.x + q.x, row + q.y) * cell), b = texture2D(uSheet, vec2(from + vCell.y + q.x, row + q.y) * cell); return mix(a, b, smoothstep(.25, .75, vCell.z)); }`;
   const uniforms = { uSheet: sheet, uRows: rows, uBand: band, uGate: gate, uEye: eye };
   const material = coat(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .4 }), 'treecard', {
-    uniforms, head: `${CARD} uniform vec4 uBand; varying float vShow; varying float vRow;`, pixel: `varying vec4 vCell; varying vec3 vSee, vSide, vLift, vSpread, vHue; varying float vShow, vRow; uniform sampler2D uSheet; uniform float uRows; ${SIEVE} ${LOOK}`,
+    uniforms, head: `${CARD} uniform vec4 uBand; varying float vShow; varying float vRow;`, pixel: `varying vec4 vCell; varying vec3 vSee, vSide, vLift, vSpread, vHue; varying float vShow, vRow; uniform sampler2D uSheet; uniform float uRows; ${SIEVE} ${TUFT} ${LOOK}`,
     vertex: [['#include <begin_vertex>', `vec3 transformed; { vec3 to = cameraPosition - spot.xyz - vec3(0.0, (body.y + body.z) * .5 * form.y, 0.0); float far = distance(spot.xz, cameraPosition.xz); vShow = smoothstep(uBand.x, uBand.y, far); vRow = body.w; vHue = treeTint(spot.xz); if (vShow <= 0.0 || far > uBand.w) { transformed = spot.xyz; vCell = vec4(0.0); vSpread = vec3(0.0); vSide = vLift = vSee = vec3(0.0); } else { stand(to, transformed); float y = max(0.0, transformed.y - spot.y); transformed += windAt(transformed, spot.xz, y, .12 + .03 * y, form.z); } }`]],
     paint: [
-      ['#include <map_fragment>', `{ ${sharp ? '' : 'if (false)'} /* 刚换成贴片时，一小撮一小撮地长出来，不用网点。手机上不这么换：贴片离得近，一撮就是一个大方块，改成枝叶由细到粗地长（见下） */ if (vShow < 1.0 && fract(sin(dot(floor(vSpread.xy * vec2(30.0, 36.0)) + floor(vHue.xy * 70.0), vec2(12.9898, 78.233))) * 43758.5453) > vShow) discard; float g = sieve(); if (vCell.w > .5 ? g < 1.0 - vSpread.z : g > vSpread.z) discard; } vec4 seen = peek(vSpread.xy); vec3 rgb = seen.rgb / max(seen.a, .02); diffuseColor = vec4(rgb * rgb * vHue, seen.a);`], ['#include <color_fragment>', ''], ...(sharp ? [EDGE('.75')] : [/* 没有多点采样，硬切一刀边上全是方格：按疏密花样切，看着是化开的 */ ['#include <alphatest_fragment>', 'if (diffuseColor.a < mix(.92, .20 + .42 * sieve(), vShow)) discard; diffuseColor.a = 1.0;'] as [string, string]]),
+      ['#include <map_fragment>', `{ ${sharp ? '' : 'if (false)'} /* 刚换成贴片时，一小撮一小撮地长出来，不用网点。手机上不这么换：贴片离得近，一撮就是一个大方块，改成枝叶由细到粗地长（见下） */ if (vShow < 1.0 && tuft(vSpread.xy * vec2(34.0, 40.0) + floor(vHue.xy * 70.0)) > vShow) discard; float g = sieve(); if (vCell.w > .5 ? g < 1.0 - vSpread.z : g > vSpread.z) discard; } vec4 seen = peek(vSpread.xy); vec3 rgb = seen.rgb / max(seen.a, .02); diffuseColor = vec4(rgb * rgb * vHue, seen.a);`], ['#include <color_fragment>', ''], ...(sharp ? [EDGE('.75')] : [/* 没有多点采样，硬切一刀边上全是方格：按疏密花样切，看着是化开的 */ ['#include <alphatest_fragment>', 'if (diffuseColor.a < mix(.92, .20 + .42 * sieve(), vShow)) discard; diffuseColor.a = 1.0;'] as [string, string]]),
       ['#include <normal_fragment_begin>', 'vec2 q = vSpread.xy * 2.0 - 1.0; float deep = .84; float blend = 0.0; vec3 nw = normalize(vSide * q.x * .95 + vLift * (q.y * .85 + .10) + vSee * sqrt(max(.05, 1.0 - dot(q, q) * .8)) * .85 + vec3(0.0, .22, 0.0));'], ['#include <normal_fragment_maps>', ''], ...lightSwaps('1.0'),
     ],
   });
@@ -99,14 +103,16 @@ export function makeForest(small: boolean) {
     ([['spot', spot], ['form', form], ['body', body]] as const).forEach(([name, value]) => quad.setAttribute(name, new THREE.InstancedBufferAttribute(value, 4))); quad.instanceCount = list.length; cards.visible = list.length > 0;
   };
   cards.onBeforeRender = (renderer) => {
-    if (!stale) return; stale = false; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; renderer.shadowMap.needsUpdate = true; // 头一回影子里还没有贴片，下一帧补画
+    if (!stale) return; stale = REHEARSAL.on; plate?.dispose(); const w = pixels[0], h = Math.min(pixels[1], Math.floor(4096 / Math.max(1, kinds.length))); plate = new THREE.WebGLRenderTarget(w * COLS, h * Math.max(1, kinds.length), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); plate.texture.anisotropy = 2; sheet.value = null; shoot(renderer, leaf, kinds, plate, [w, h]); sheet.value = plate.texture; SUN_ASK.far = SUN_ASK.near = true; // 头一回影子里还没有贴片，下一帧补画
   };
   // 近处的
-  type Row = { mesh: THREE.InstancedMesh; room: number }; const meshes = new Map<string, Row>();
+  type Row = { mesh: THREE.InstancedMesh; room: number; /** 现在按什么先后排着。 */ order: One[] }; const wedge = makeWedge(); const meshes = new Map<string, Row>();
   const lay = (key: string, name: string, level: 'fine' | 'mid', paint: 'leaf' | 'bark', list: One[]) => {
-    let row = meshes.get(key); if (!row && !list.length) return; if (!row || row.room < list.length) { if (row) { group.remove(row.mesh); row.mesh.dispose(); } const room = Math.max(8, Math.ceil(list.length * 1.5)); const mesh = new THREE.InstancedMesh(leaf.kit.parts[`${name}${level === 'mid' ? '~mid' : ''}|${paint}`], paints[level][paint], room); mesh.customDepthMaterial = shades[level][paint]; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.renderOrder = paint === 'leaf' ? 1 : 0; group.add(mesh); row = { mesh, room }; meshes.set(key, row); }
-    list.forEach((one, i) => row!.mesh.setMatrixAt(i, one.matrix)); row.mesh.count = list.length; row.mesh.visible = list.length > 0; row.mesh.instanceMatrix.needsUpdate = true;
+    let row = meshes.get(key); if (!row && !list.length) return; if (!row || row.room < list.length) { if (row) { group.remove(row.mesh); row.mesh.dispose(); } const room = Math.max(8, Math.ceil(list.length * 1.5)); const mesh = new THREE.InstancedMesh(leaf.kit.parts[`${name}${level === 'mid' ? '~mid' : ''}|${paint}`], paints[level][paint], room); mesh.customDepthMaterial = shades[level][paint]; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.renderOrder = paint === 'leaf' ? 1 : 0; group.add(mesh); row = { mesh, room, order: [] }; meshes.set(key, row); }
+    row.mesh.visible = list.length > 0; order(row, list);
   };
+  /** 镜头里的排前头，正图只画那一截（walk-trim.ts）。先后没变就不用再送。 */
+  const order = (row: Row, list: One[]) => { const [next, shown] = front(list, (one) => wedge.sees(one.x, one.z, leaf.size[one.name].wide * one.size)); share(row.mesh, shown, next.length); if (next.length === row.order.length && next.every((one, i) => one === row.order[i])) return; row.order = next; next.forEach((one, i) => row.mesh.setMatrixAt(i, one.matrix)); send(row.mesh.instanceMatrix, next.length); };
   let last = { x: 1e9, z: 1e9 }; let used = new Set<string>();
   settle();
   return {
@@ -121,6 +127,8 @@ export function makeForest(small: boolean) {
       const lists = new Map<string, One[]>(); const put = (key: string, one: One) => { if (!lists.has(key)) lists.set(key, []); lists.get(key)!.push(one); }; found.forEach(([gap, one]) => { if (gap < NEAR + 10) put(`${one.name}|fine`, one); if (gap > NEAR - 11) put(`${one.name}|mid`, one); });
       new Set([...used, ...lists.keys()]).forEach((key) => { const [name, level] = key.split('|') as [string, 'fine' | 'mid']; (['bark', 'leaf'] as const).forEach((paint) => lay(`${key}|${paint}`, name, level, paint, lists.get(key) ?? [])); }); used = new Set([...lists.keys()]); return step > 12;
     },
+    /** 镜头定了以后、画之前叫：转了头就把身后的挪到后头去。 */
+    trim: (camera: THREE.Camera) => { if (wedge.turn(camera)) meshes.forEach((row) => { if (row.mesh.visible) order(row, row.order); }); },
     dispose: () => { meshes.forEach(({ mesh }) => mesh.dispose()); Object.values(leaf.kit.parts).forEach((shape) => shape.dispose()); restLeaf(); quad.dispose(); plate?.dispose(); [paints.fine, paints.mid, shades.fine, shades.mid].forEach((set) => { set.leaf.dispose(); set.bark.dispose(); }); cardPaint.material.dispose(); cardPaint.shade.dispose(); group.removeFromParent(); },
   };
 }
