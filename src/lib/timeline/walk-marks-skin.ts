@@ -2,6 +2,7 @@
  *  贴图由 scripts/walk/beijing_textures.py 做，放在 public/walk/beijing/；零件里料子名以 q- 开头的就到这里来取（见 walk-marks.ts）。
  *  没有显卡加速时（老料子那一套）只给一个颜色。贴图没下载到以前先用平均色顶着。 */
 import * as THREE from 'three';
+import { walkFile } from './walk-file';
 import { coat } from './walk-skin';
 import { stonePaint, type StoneKind } from './walk-stone';
 
@@ -12,7 +13,7 @@ const plain = (rgb: [number, number, number], colour: boolean) => { const one = 
 function sheet(name: string, colour: boolean, rgb: [number, number, number]) {
   if (!files.has(name)) {
     const slot = { value: plain(rgb, colour) as THREE.Texture }; files.set(name, slot);
-    void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/${name.includes('.') ? name : `beijing/${name}.webp`}`).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
+    void new THREE.TextureLoader().loadAsync(walkFile(name.includes('.') ? name : `beijing/${name}.webp`)).then((texture) => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; slot.value.dispose(); slot.value = texture; }).catch(() => { files.delete(name); });
   }
   return files.get(name)!;
 }
@@ -43,7 +44,7 @@ const drawn = (name: string, file: string, bump: number) => coat(new THREE.MeshS
   ],
 });
 /** 镂空的贴图（竹篱）：有竹子的地方才画。图没到以前什么也不画。 */
-const cutout = (file: string) => { const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; void new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/${file}.webp`).then((texture) => { map.image = texture.image; map.needsUpdate = true; }).catch(() => {}); return new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide, alphaTest: .3 }); };
+const cutout = (file: string) => { const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; void new THREE.TextureLoader().loadAsync(walkFile(`beijing/${file}.webp`)).then((texture) => { map.image = texture.image; map.needsUpdate = true; }).catch(() => {}); return new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide, alphaTest: .3 }); };
 /** 各色琉璃瓦：颜色写在零件的顶点上。贴图坐标 1 是 2.4 米；一片瓦长约 32 厘米，釉面深浅不匀，接缝处发暗、落灰。 */
 const glaze = () => coat(new THREE.MeshStandardMaterial({ roughness: .34, side: THREE.DoubleSide }), 'q-glaze', {
   head: 'varying vec2 qUv;', vertex: [['#include <begin_vertex>', '#include <begin_vertex>\nqUv = uv;']], uniforms: { qD: sheet('marble_d', true, [200, 198, 188]) },
@@ -97,7 +98,7 @@ export function nameSheet(names: string[], rich: boolean): THREE.MeshStandardMat
   pen.fillStyle = '#173a6b'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.font = `${w * .86}px ${face}`; pen.lineWidth = 4;
   names.forEach((name, i) => { const [x, y] = [(i % 4) * 4 * w, Math.floor(i / 4) * h]; const stone = CARVED.has(name); if (stone || SHOP.has(name)) { pen.fillStyle = stone ? '#b8b2a3' : '#1d1613'; pen.fillRect(x, y, w * 4, h); } pen.fillStyle = pen.strokeStyle = stone ? '#1d3c78' : '#e8b84e'; inOld(name).forEach((letter, k) => { const at = [x + (k + .5) * w, y + .52 * h] as const; pen.fillText(letter, ...at); pen.strokeText(letter, ...at); }); });
   const map = new THREE.CanvasTexture(sheet); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const plain = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .15 }); const paint = rich ? coat(plain, 'q-name') : plain; boards.set(key, paint);
-  if (typeof Image === 'function') { const manchu = new Image(); manchu.onload = () => { pen.drawImage(manchu, 0, h * 10); map.needsUpdate = true; }; manchu.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/beijing/manchu.webp`; }
+  if (typeof Image === 'function') { const manchu = new Image(); manchu.onload = () => { pen.drawImage(manchu, 0, h * 10); map.needsUpdate = true; }; manchu.src = walkFile('beijing/manchu.webp'); }
   return paint;
 }
 /** 地标自己带的料子都有哪些。 */

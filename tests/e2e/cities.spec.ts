@@ -102,9 +102,9 @@ test.describe('都城布局', () => {
     await ready(); await expect(wait).toBeHidden(); expect(await page.evaluate(() => document.querySelectorAll('dialog.cw [inert]').length)).toBe(0);
     // 飞起来也要等一下，等完能接着用。
     await choose(walk, '视角', '飞起来看'); await expect(walk.getByRole('button', { name: '视角：飞起来看' })).toBeVisible(); await ready();
-    // 正等着也能走。
-    await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('.cw-seg.is-here .cw-year')].find((item) => item.getAttribute('aria-pressed') !== 'true')!.click(); document.querySelector<HTMLElement>('dialog.cw .cw-leave')!.click(); });
-    await expect(walk).toHaveCount(0);
+    // 正等着也能走；走的时候盖着「正在离开」。
+    const bye = await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('.cw-seg.is-here .cw-year')].find((item) => item.getAttribute('aria-pressed') !== 'true')!.click(); document.querySelector<HTMLElement>('dialog.cw .cw-leave')!.click(); const veil = document.querySelector<HTMLElement>('dialog.cw .cw-wait')!; return veil.hidden ? '' : veil.querySelector('p')!.textContent; });
+    expect(bye).toMatch(/^正在离开.+…$/); await expect(walk).toHaveCount(0);
   });
 
   test('走进城里：能换早晚，夜里说明当时的规矩；声音默认不响', async ({ page }) => {

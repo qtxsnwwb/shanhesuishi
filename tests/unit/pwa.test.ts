@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -19,5 +19,12 @@ describe('离线阅读与安装', () => {
     expect(sw).toContain("request.method !== 'GET'");
     expect(sw).toContain('url.origin !== self.location.origin');
     expect(sw).toContain('caches.delete');
+  });
+
+  it('走进城里的文件长期缓存，取地址只能走 walkFile（不然内容变了，来过的人还用旧的）', () => {
+    expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/\/walk\/\*\r?\n\s+Cache-Control: public, max-age=31536000, immutable/);
+    const lib = join(__dirname, '../../src/lib/timeline');
+    const loose = readdirSync(lib).filter((file) => file !== 'walk-file.ts' && /BASE_URL[^`'"\n]*(''\))?\}\/walk\//.test(readFileSync(join(lib, file), 'utf8')));
+    expect(loose).toEqual([]);
   });
 });

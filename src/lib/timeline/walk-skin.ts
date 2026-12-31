@@ -1,6 +1,7 @@
 /** 街景的质感：贴图、光和雾、各种料子的着色。贴图由 scripts/walk/textures.py 算出来，放在 public/walk/。
  *  墙、地、石头按世界坐标铺贴图，不管零件怎么拼、多大，一块砖永远是一块砖那么大。
  *  没有显卡加速的机器，或者贴图没下载成功，就不用这一套，仍用 walk-parts.ts 里现画的老料子。 */
+import { walkFile } from './walk-file';
 import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
 import { BAKE, BAKE_AMBIENT, BAKE_PIXEL, BAKED } from './walk-bake';
@@ -9,7 +10,7 @@ import { facadeSkin } from './walk-facade';
 import { FOLK, withFolk } from './walk-shade';
 import { SUNMAP, SUN_PIXEL } from './walk-sunmap';
 import type { Era, Paint } from './walk-parts';
-import { LANDED, loadScan, restScan, scanPaints, type Scan, type Tier } from './walk-scan';
+import { draftScan, due, LANDED, restScan, scanPaints, type Due, type Scan, type Tier } from './walk-scan';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
 export const AIR = {
@@ -116,23 +117,24 @@ export function mist(material: THREE.Material) {
 const FLAT = ['earth', 'grass', 'rammed', 'brick', 'stone', 'plaster', 'tile', 'thatch', 'wood', 'bark', 'mat'] as const;
 type Name = (typeof FLAT)[number];
 export type Skins = Record<Name, { d: THREE.Texture; n: THREE.Texture }> & { /** 没有缝的整石。 */ slab: { d: THREE.Texture; n: THREE.Texture }; wave: THREE.Texture; leaf: THREE.Texture; needle: THREE.Texture; strand: THREE.Texture; hide: THREE.Texture; /** 扫描来的真材质；有它就不用上面那些程序画的。 */ scan?: Scan; /** 朱漆、彩画、琉璃、宫墙照旧用原来的（整座城）。 */ keep?: boolean };
-let loading: Promise<Skins | null> | null = null; let common: Promise<[wave: THREE.Texture, leaf: THREE.Texture, needle: THREE.Texture, strand: THREE.Texture, hide: THREE.Texture, slabD: THREE.Texture, slabN: THREE.Texture]> | null = null;
-/** 贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了五分钟（老贴图一分半；patience 更长的按它），才先不用，下载接着进行，下好了再换（city-walk.ts 的 lateSkins）。
+const files = new Map<string, Due>();
+/** 先开出一整套空贴图：料子当场就能造、画法当场就能编，城也能先搭；图一张张下好，自己填进去。tier 为空是老贴图。
+ *  换上扫描材质的地方不下老贴图，只借席子那一张；整座城（keep）另要老的墙皮、木头、瓦，给朱漆、琉璃用。 */
+export function draftSkins(small: boolean, tier: Tier | null = null, keep = false): { skins: Skins; landed: Promise<unknown> } {
+  const wait: Array<Promise<unknown>> = [];
+  const one = (file: string, colour: boolean) => { const { map, landed } = due(files, walkFile(file), (to) => { to.wrapS = to.wrapT = THREE.RepeatWrapping; to.anisotropy = small ? 2 : 8; if (colour) to.colorSpace = THREE.SRGBColorSpace; }); wait.push(landed); return map; };
+  const pair = (name: string) => ({ d: one(`${name}_d.webp`, true), n: one(`${name}_n.jpg`, false) });
+  const shared = { wave: one('wave_n.jpg', false), leaf: one('leaf.webp', true), needle: one('needle.webp', true), strand: one('strand.webp', true), hide: one('props/hide.webp', true), slab: pair('slab') };
+  if (!tier) return { skins: { ...(Object.fromEntries(FLAT.map((name) => [name, pair(name)])) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), ...shared }, landed: Promise.all(wait) };
+  const { scan, landed } = draftScan(tier, small); wait.push(landed); const { all } = scan;
+  return { skins: { earth: all.earth, grass: all.grass, rammed: all.rammed, brick: all.brick, stone: all.stone, plaster: keep ? pair('plaster') : all.lime, tile: keep ? pair('tile') : all.tile, thatch: all.thatch, wood: keep ? pair('wood') : all.wood, bark: all.bark, mat: pair('mat'), ...shared, scan, keep }, landed: Promise.all(wait) };
+}
+/** 等一整套贴图都下好。贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了五分钟（老贴图一分半；patience 更长的按它），才先不用，下载接着进行，下好了再换（city-walk.ts 的 lateSkins）。
  *  按秒一下一下数，不看钟：电脑忙、主线程堵着的工夫不算在里头。 */
 export function loadSkins(small: boolean, tier: Tier | null = null, keep = false, patience = tier ? 25000 : 12000): Promise<Skins | null> {
-  const loader = new THREE.TextureLoader(); const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
-  const one = (file: string, colour: boolean) => loader.loadAsync(base + file).then((texture) => { LANDED.n += 1; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : 8; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; });
-  const shared = () => (common ??= Promise.all([one('wave_n.jpg', false), one('leaf.webp', true), one('needle.webp', true), one('strand.webp', true), one('props/hide.webp', true), one('slab_d.webp', true), one('slab_n.jpg', false)]).catch((error) => { common = null; throw error; }));
-  /** 换上扫描材质的地方不下老贴图，只借席子那一张；整座城另要老的墙皮、木头、瓦，给朱漆、琉璃用。扫描的没下载成，退回老的。 */
-  const pair = async (name: string) => { const [d, n] = await Promise.all([one(`${name}_d.webp`, true), one(`${name}_n.jpg`, false)]); return { d, n }; };
-  const real = async (): Promise<Skins | null> => { const [scan, [wave, leaf, needle, strand, hide, sd, sn], mat, ...kept] = await Promise.all([loadScan(tier!, small), shared(), pair('mat'), ...(keep ? ['plaster', 'tile', 'wood'].map(pair) : [])]); if (!scan) return null; const { all } = scan; return { earth: all.earth, grass: all.grass, rammed: all.rammed, brick: all.brick, stone: all.stone, plaster: kept[0] ?? all.lime, tile: kept[1] ?? all.tile, thatch: all.thatch, wood: kept[2] ?? all.wood, bark: all.bark, mat, slab: { d: sd, n: sn }, wave, leaf, needle, strand, hide, scan, keep }; };
-  const old = () => (loading ??= (async () => {
-    const pairs = await Promise.all(FLAT.map(async (name) => { const [d, n] = await Promise.all([one(`${name}_d.webp`, true), one(`${name}_n.jpg`, false)]); return [name, { d, n }] as const; }));
-    const [wave, leaf, needle, strand, hide, sd, sn] = await shared();
-    return { ...(Object.fromEntries(pairs) as Record<Name, { d: THREE.Texture; n: THREE.Texture }>), slab: { d: sd, n: sn }, wave, leaf, needle, strand, hide };
-  })().catch(() => { loading = null; return null; }));
+  /** 扫描的没下载成，退回老的。 */ const whole = (of: Tier | null) => { const { skins, landed } = draftSkins(small, of, keep); return landed.then(() => skins, () => null); };
   let tick: ReturnType<typeof setInterval> | undefined; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
-  return Promise.race([tier ? real().catch(() => null).then((got) => got ?? old()) : old(), tired]).finally(() => clearInterval(tick));
+  return Promise.race([tier ? whole(tier).then((got) => got ?? whole(null)) : whole(null), tired]).finally(() => clearInterval(tick));
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */
 export const restSkins = (skins: Skins) => { FLAT.forEach((name) => { skins[name].d.dispose(); skins[name].n.dispose(); }); [skins.wave, skins.leaf, skins.needle, skins.strand, skins.hide, skins.slab.d, skins.slab.n].forEach((texture) => texture.dispose()); if (skins.scan) restScan(skins.scan); };

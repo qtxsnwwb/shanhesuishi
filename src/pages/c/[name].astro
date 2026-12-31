@@ -355,7 +355,7 @@ const enterWord = real ? '走进园里' : '走进城里';
       const free = () => { if (from && from !== enter) from.textContent = said; enter.disabled = false; coming = false; };
       const gate = makeGate(scene === 'gongwangfu' ? '正在走进恭王府' : scene === 'hongqiao' ? '正在走进虹桥' : back ? '正在回到城里' : `正在走进${capital.name}`, () => { gone = true; enter.textContent = said0; free(); home(); });
       try {
-        const { openCityWalk } = await import('../../lib/timeline/city-walk');
+        const { openCityWalk, tidied } = await import('../../lib/timeline/city-walk');
         const other = scene === 'hongqiao' ? await import('../../lib/timeline/walk-hongqiao') : null; const manor = scene === 'gongwangfu' || city.name === '北京' ? await import('../../lib/timeline/walk-gongwangfu') : null;
         const yard = !scene && city.walk?.real ? await import('../../lib/timeline/walk-ymy') : null;
         const site = other ? { name: other.HONGQIAO.name, parts: [{ city: other.HONGQIAO, tag: '' }] } : scene && manor ? { name: manor.GONGWANGFU.name, parts: [{ city: manor.GONGWANGFU, tag: '' }] } : yard ? { ...capital, parts: capital.parts.map((one) => ({ ...one, city: yard.realSize(one.city) })) } : capital;
@@ -364,6 +364,7 @@ const enterWord = real ? '走进园里' : '走进城里';
         if (scene === 'gongwangfu') { arrive.view ??= manor!.GWF_FIRST; if (back) arrive.leave = '回到城里'; }
         // 城里走到恭王府门口，说明牌上有「走进恭王府」；从里头出来，还站在门口。
         else if (manor) arrive.doors = { 恭王府: { text: '走进恭王府', open: () => { void walkIn({}, enter, 'gongwangfu', true); } } };
+        await tidied(); /* 上一趟刚离开，画布还没收完 */
         if (gone) return;
         const walk = openCityWalk(site, scene ? 0 : at, (left) => { if (!scene) go(left); (from?.isConnected ? from : enter).focus(); if (back) void walkIn({ view: manor!.GWF_DOOR }); }, arrive, moved?.querySelector('svg'));
         if (import.meta.env.DEV) (window as unknown as { cityWalk: unknown }).cityWalk = walk;

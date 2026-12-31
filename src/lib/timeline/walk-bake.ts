@@ -6,6 +6,7 @@
  *  三、每个零件自己的缝隙：存在顶点颜色本来就空着的第四个数里，显存不增加。
  *  地址里加 ?light=old 就全不用，画面和以前一样，好对比。 */
 import * as THREE from 'three';
+import { walkFile } from './walk-file';
 import { loadKit, unpack } from './walk-kit';
 import type { Hour } from './walk-sky';
 
@@ -51,7 +52,7 @@ const shelf = new Map<string, Promise<Light | null>>();
 export function loadLight(name: string): Promise<Light | null> {
   if (!wanted()) return Promise.resolve(null);
   if (!shelf.has(name)) shelf.set(name, (async () => {
-    const answer = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/light/${name}.bin`); if (!answer.ok) throw new Error(String(answer.status)); const raw = await unpack(await answer.arrayBuffer()); const long = new DataView(raw).getUint32(0, true); const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as Head; const base = 4 + long; const [x, y, z] = head.grid; const cells = x * y * z;
+    const answer = await fetch(walkFile(`light/${name}.bin`)); if (!answer.ok) throw new Error(String(answer.status)); const raw = await unpack(await answer.arrayBuffer()); const long = new DataView(raw).getUint32(0, true); const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as Head; const base = 4 + long; const [x, y, z] = head.grid; const cells = x * y * z;
     const cut = (at: number, n: number) => new Uint8Array(raw, base + at, n); const { w, h } = head.floor; const flat = undo(cut(head.at.floor, w * h * 3), w, 3); const floor = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i += 1) { floor[i * 4] = flat[i * 3]; floor[i * 4 + 1] = flat[i * 3 + 1]; floor[i * 4 + 2] = flat[i * 3 + 2]; floor[i * 4 + 3] = 255; }
     return { head, sky: undo(cut(head.at.sky, cells * 4), x, 4), warm: undo(cut(head.at.warm, cells * 4), x, 4), floor, parts: new Uint8Array(raw, base) };
   })().catch(() => { shelf.delete(name); return null; }));

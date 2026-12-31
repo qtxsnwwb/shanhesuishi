@@ -57,12 +57,17 @@ export async function sendPictures(renderer: THREE.WebGLRenderer, list: THREE.Ob
   };
   await Promise.all(Array.from({ length: Math.max(2, Math.min(8, navigator.hardwareConcurrency - 2 || 4)) }, lane));
 }
-/** 事先记下的那些，趁别的还在下载、在搭就发去编；贴图也跟着送。 */
-export function compileAhead(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], alive: () => boolean) { compile(renderer, scene, camera, list); renderer.getContext().flush(); void sendPictures(renderer, list, alive); }
+/** 事先记下的那些，趁别的还在下载、在搭就发去编；贴图下好了（landed）也跟着送。 */
+export function compileAhead(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, list: THREE.Object3D[], landed: Promise<unknown>, alive: () => boolean) { compile(renderer, scene, camera, list); renderer.getContext().flush(); void landed.then(() => { if (alive()) void sendPictures(renderer, list, alive); }); }
+/** 人物的画法最费（一套能编两三秒），人一下好就先试穿一遍、发去编，不等城搭好。casters 是影子里的替身，画到纹理里，编的时候也得站在纹理上。 */
+export function compileCrew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, group: THREE.Object3D, casters: THREE.Object3D) {
+  const all = (of: THREE.Object3D) => { const { first, later } = sortKinds(of); return [...first, ...later]; }; compile(renderer, scene, camera, all(group));
+  const [back, spare] = [renderer.getRenderTarget(), new THREE.WebGLRenderTarget(1, 1)]; renderer.setRenderTarget(spare); compile(renderer, scene, camera, all(casters)); renderer.setRenderTarget(back); spare.dispose(); renderer.getContext().flush();
+}
 /** 眼前看得见的先发去编译，不等；返回远处还没编的，和都有哪几种。 */
 export function compileNear(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): { later: THREE.Object3D[]; kinds: Set<string> } { const { first, later, kinds } = sortKinds(scene); compile(renderer, scene, camera, first); return { later, kinds }; }
-/** 等发出去的都编好，趁这工夫把贴图送进显卡。alive 变 false 或等太久就不等了，照常进城。 */
-export const ready = (renderer: THREE.WebGLRenderer, list: THREE.Object3D[], alive: () => boolean, tell?: (done: number) => void, most = 15_000) => Promise.all([settle(renderer, alive, performance.now() + most, 16, tell), Promise.race([sendPictures(renderer, list, alive), nap(most)]) /* 有张图迟迟取不回来，也不能一直不放人进去 */]);
+/** 等发出去的都编好，趁这工夫把贴图送进显卡（还没下好的先等 landed）。alive 变 false 或等太久就不等了，照常进城。 */
+export const ready = (renderer: THREE.WebGLRenderer, list: THREE.Object3D[], alive: () => boolean, tell?: (done: number) => void, landed: Promise<unknown> = Promise.resolve(), most = 15_000) => Promise.all([settle(renderer, alive, performance.now() + most, 16, tell), landed.then(() => (alive() ? Promise.race([sendPictures(renderer, list, alive), nap(most)]) /* 有张图迟迟取不回来，也不能一直不放人进去 */ : undefined))]);
 /** 分块搭城，刚搭出来的几块里有没见过的画法：编译好了再回来，这之前先别画。没有新画法就返回 null。 */
 export function compileNew(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, groups: THREE.Object3D[], kinds: Set<string>, alive: () => boolean): Promise<void> | null {
   const list: THREE.Object3D[] = []; groups.forEach((group) => group.traverse((one) => { if (!drawn(one)) return; const key = kindOf(one); if (!kinds.has(key)) { kinds.add(key); list.push(one); } }));
@@ -94,6 +99,17 @@ export async function compileRooms<T extends Place>(renderer: THREE.WebGLRendere
 function shadeOf(one: Drawn, shades: Map<string, THREE.MeshDepthMaterial>): [string, THREE.Object3D] | null {
   const paint = one.material as THREE.MeshStandardMaterial; if (!one.castShadow || !paint || Array.isArray(paint) || !(paint.map || paint.alphaMap) || (one as THREE.Mesh).customDepthMaterial) return null; const key = `${Boolean(paint.map)}${Boolean(paint.alphaMap)}${paint.alphaTest > 0}${paint.side}${paint.shadowSide}`;
   if (!shades.has(key)) shades.set(key, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: paint.map, alphaMap: paint.alphaMap, alphaTest: paint.alphaTest, side: paint.shadowSide ?? (paint.side === THREE.FrontSide ? THREE.BackSide : paint.side === THREE.BackSide ? THREE.FrontSide : THREE.DoubleSide) })); return [`${key}${one.isInstancedMesh}${Boolean(one.instanceColor)}${one.isSkinnedMesh}`, Object.create(one, { material: { value: shades.get(key) } }) as THREE.Object3D];
+}
+/** 发出去还没编好的，等它们都编完。 */
+export const compiled = (renderer: THREE.WebGLRenderer, most = 30_000) => settle(renderer, () => true, performance.now() + most, 120);
+/** 离开时怎么收显卡里的东西。显卡说画法「编好了」以后，电脑的显卡驱动还在后台接着编十来秒；这时候丢画布、删画法，都得等它编完，
+ *  页面跟着冻住（量过：头一回来，进城四秒就走，冻八秒多）。所以先记下要删什么、都不真删，等 quiet 说驱动该闲了，再把画布整块丢掉。返回的函数收场时叫。来回进出得快，最多只留一块没丢的，再多显存吃不消。 */
+const waiting: Array<() => void> = [];
+export function dropLater(renderer: THREE.WebGLRenderer, quiet: () => boolean, after = 20_000): () => void {
+  const gl = renderer.getContext() as unknown as Record<string, unknown>; const bin: unknown[] = []; /* 攥着不放：没人用了，浏览器自己回收时一样要真删 */
+  for (const name in gl) if (name.startsWith('delete')) gl[name] = (one: unknown) => { bin.push(one); };
+  /** 丢掉以后就不再攥着，那一趟的内存才收得回来。 */ let held: THREE.WebGLRenderer | null = renderer; const drop = () => { if (!held) return; waiting.splice(waiting.indexOf(drop), 1); held.forceContextLoss(); held = null; bin.length = 0; };
+  return () => { waiting[0]?.(); waiting.push(drop); void (async () => { await nap(after); while (held && !quiet()) await nap(1000); drop(); })(); };
 }
 /** 等显卡把已经交给它的画完。 */
 export async function drained(renderer: THREE.WebGLRenderer, alive: () => boolean, most = 6000) {

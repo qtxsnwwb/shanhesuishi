@@ -3,6 +3,7 @@
  *  一件衣服几种人合穿；脸直接用 heads 里现成的，剃过的头皮、留的那块头发按位置画上去，换了新脸也照样能用。形象都是示意。 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { walkFile } from './walk-file';
 import { loadKit, type Kit } from './walk-kit';
 import { dressPerson, MEN, outfitIndex, streetFaces, streetPose, TOWN, WOMEN } from './walk-town';
 import { dresses, menswear, sew } from './walk-town-dress';
@@ -99,7 +100,7 @@ const file = (body: string) => (body.includes('/') ? body : `qing/${body}`);
 export const QING_FILES = [...new Set(Object.values(LOOKS).flatMap(({ body, heads }) => [file(body), ...heads.map((name) => `heads/${name}`)]))];
 export async function loadQing(kinds: Folk[], more: QingRole[] = []): Promise<QingSet | null> {
   const roles = [...new Set([...kinds.flatMap((kind) => (CROWD[kind] ?? CROWD.man).map(([role]) => role)), ...more])]; const looks = roles.map((role) => LOOKS[role]);
-  deco ??= new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/qing/deco.webp`).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { deco = null; return null; });
+  deco ??= new THREE.TextureLoader().loadAsync(walkFile('qing/deco.webp')).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { deco = null; return null; });
   // 缺一两件就拿样子最近的顶上，不能因为少一张脸，满街的人都不见了
   const all = async (names: string[], path: (name: string) => string, like: (name: string) => string[]) => { const list = [...new Set(names)]; const got = new Map(await Promise.all(list.map(async (name) => [name, await figure(path(name))] as const))); const stand = (name: string) => got.get(name) ?? like(name).map((one) => got.get(one)).find(Boolean) ?? [...got.values()].find(Boolean); return list.every(stand) ? (Object.fromEntries(list.map((name) => [name, stand(name)!])) as Record<string, Figure>) : null; }; const ladies = new Set(looks.filter(({ female }) => female).flatMap(({ body, heads: faces }) => [body, ...faces])); const near = (name: string) => (ladies.has(name) ? ['qi', 'ao', ...WOMEN] : ['pao', 'duan', ...MEN, 'guard']);
   const fitted = [...new Set(looks.map(look=>look.body).filter(name=>name==='ao' || name==='qi' || name==='ma' || name==='pao' || name==='duan'))];
