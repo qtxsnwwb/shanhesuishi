@@ -11,7 +11,7 @@ const press = (text: string, className = '') => { const item = el('button', clas
 const far = (d: number) => (d < 6 ? '就在这里' : `${d < 100 ? Math.round(d / 5) * 5 : Math.round(d / 10) * 10} 米`);
 type Here = { x: number; z: number; /** 脚有多高。 */ foot?: number };
 
-export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, act: { jumpTo: (sight: Sight) => void; /** 要带路了：飞着的先落地。 */ ground: () => void; opened: () => void; here: () => Here }) {
+export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, act: { /** 过去要等一下；中途离开了就是 false。 */ jumpTo: (sight: Sight) => Promise<boolean>; /** 盖上画面，等这件事做完。 */ wait: (text: string, job: () => unknown, light?: boolean) => Promise<boolean>; /** 要带路了：飞着的先落地。 */ ground: () => void; opened: () => void; here: () => Here }) {
   const seen = visited(city.name); let world: WalkWorld | null = null; let list: Sight[] = []; /** 还没算完的名胜（walk-sights.ts 的 sightsBit）。 */ let todo: ReturnType<typeof sightsBit> | null = null; let goal: Sight | null = null; let chosen: Sight | null = null;
   let search: ReturnType<typeof findWay> | null = null; let way: Point[] = []; let lost = false; /** 要去的在岛上，先带到码头。 */ let ferried = false; let at = 0; /** 路线上两点隔几米。 */ let gait = 2.5; let asked = 0; let stale = false; /** 名牌上该写哪一处：刚点的，或者刚走到的。 */ let named: Asked = null; const ask = (sight: Sight) => { const { x, z } = act.here(); named = { sight, x, z }; };
   // ---- 小地图下面那一行 ----
@@ -39,8 +39,8 @@ export function makePlaces(city: City, scene: THREE.Scene, sheet: HTMLElement, a
   const stop = () => { stale = true; goal = null; search = null; way = []; lost = false; dots.count = 0; mark.hidden = true; drop.hidden = true; pin(sheet, null); showCount(); };
   const seek = () => { const me = act.here(); const pier = goal && world?.ferry?.([me.x, me.z], goal.stand); ferried = Boolean(pier); /* 岛上：先带到码头；已经在水上就不用带了 */ search = goal && world && !(pier && world.water(me.x, me.z)) ? findWay(world, [me.x, me.z], pier ? { ...goal, stand: pier, up: undefined, away: (x, z) => Math.max(0, Math.hypot(x - pier[0], z - pier[1]) - 2.5) } : goal, undefined, me.foot) : null; at = 0; asked = performance.now(); };
   const go = (sight: Sight) => { stop(); goal = sight; drop.hidden = false; seek(); pin(sheet, sight); };
-  open.addEventListener('click', () => toggle(panel.hidden !== false)); shutButton.addEventListener('click', () => { toggle(false); open.focus(); }); drop.addEventListener('click', () => { stop(); open.focus(); });
-  lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); act.jumpTo(sight); /* 落点可能被墙挤开一两步，点了就算到了 */ seen.add(sight.name); showCount(); say(`到了：${sight.name}`, performance.now()); });
+  open.addEventListener('click', () => { if (todo && panel.hidden) void act.wait('正在列出名胜', () => { finish(); }, true).then((there) => { if (there) toggle(true); }); else toggle(panel.hidden !== false); }); shutButton.addEventListener('click', () => { toggle(false); open.focus(); }); drop.addEventListener('click', () => { stop(); open.focus(); });
+  lead.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); act.ground(); go(sight); }); jump.addEventListener('click', () => { if (!chosen) return; const sight = chosen; toggle(false); if (goal === sight) stop(); void act.jumpTo(sight).then((there) => { if (!there) return; /* 落点可能被墙挤开一两步，点了就算到了 */ seen.add(sight.name); showCount(); say(`到了：${sight.name}`, performance.now()); }); });
 
   /** 算一点路，最多 ms 毫秒；算好了就画到小地图上。 */
   const think = (ms: number) => {

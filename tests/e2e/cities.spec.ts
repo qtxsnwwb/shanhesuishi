@@ -86,6 +86,27 @@ test.describe('都城布局', () => {
     await expect(enter).toBeFocused();
   });
 
+  test('走进城里：等的时候说明正在做什么，只有「离开」能点；好了就解开', async ({ page }) => {
+    test.slow();
+    await page.goto(`${CHANGAN}#8`);
+    await page.getByRole('button', { name: '走进城里' }).click();
+    const walk = page.getByRole('dialog', { name: '走进隋唐长安城' }); const wait = walk.locator('.cw-wait'); const ready = () => page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 });
+    await ready(); await expect(wait).toBeHidden();
+    // 换年代：一点就盖上，年代、右上角、地图、摇杆都锁住。
+    const seen = await page.evaluate(() => {
+      const one = (name: string) => document.querySelector<HTMLElement>(`dialog.cw ${name}`)!;
+      [...document.querySelectorAll<HTMLElement>('.cw-seg.is-here .cw-year')].find((item) => item.getAttribute('aria-pressed') !== 'true')!.click();
+      return { said: one('.cw-wait p').textContent, up: !one('.cw-wait').hidden, locked: ['.cw-years', '.cw-tools', '.cw-corner', '.cw-stick'].every((name) => one(name).inert), leave: Boolean(one('.cw-leave').closest('[inert]')) };
+    });
+    expect(seen).toMatchObject({ up: true, locked: true, leave: false }); expect(seen.said).toMatch(/^正在.+…$/);
+    await ready(); await expect(wait).toBeHidden(); expect(await page.evaluate(() => document.querySelectorAll('dialog.cw [inert]').length)).toBe(0);
+    // 飞起来也要等一下，等完能接着用。
+    await choose(walk, '视角', '飞起来看'); await expect(walk.getByRole('button', { name: '视角：飞起来看' })).toBeVisible(); await ready();
+    // 正等着也能走。
+    await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('.cw-seg.is-here .cw-year')].find((item) => item.getAttribute('aria-pressed') !== 'true')!.click(); document.querySelector<HTMLElement>('dialog.cw .cw-leave')!.click(); });
+    await expect(walk).toHaveCount(0);
+  });
+
   test('走进城里：能换早晚，夜里说明当时的规矩；声音默认不响', async ({ page }) => {
     test.slow();
     await page.goto(`${CHANGAN}#8`);

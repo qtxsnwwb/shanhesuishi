@@ -23,21 +23,21 @@ type Shot = { object: THREE.Object3D; material: THREE.Material; side: THREE.Side
 /** 正在空演：只画一次、存着用的东西（远树的贴片、水里的倒影）这时候画了不算数，正式画时要再来。done 是演完过几回。 */
 export const REHEARSAL = { on: false, done: 0 };
 export function rehearse(renderer: THREE.WebGLRenderer) {
-  const real = renderer.renderBufferDirect; const seen = new Set<string>(); let fresh: Shot[] = []; const all: THREE.Object3D[] = []; /** 演的时候用过的画布；gone 是当场用完就还掉了的（远树拍贴片的那种）。 */ const known = new Set<THREE.WebGLRenderTarget>(); const gone = new Set<THREE.WebGLRenderTarget>(); REHEARSAL.on = true;
+  const real = renderer.renderBufferDirect; const seen = new Set<string>(); const fresh: Shot[] = []; const all: THREE.Object3D[] = []; /** 演的时候用过的画布；gone 是当场用完就还掉了的（远树拍贴片的那种）。 */ const known = new Set<THREE.WebGLRenderTarget>(); const gone = new Set<THREE.WebGLRenderTarget>(); REHEARSAL.on = true;
   renderer.renderBufferDirect = ((camera: THREE.Camera, scene: THREE.Scene | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: Drawn) => {
     const target = renderer.getRenderTarget() as THREE.WebGLRenderTarget | null; const key = [material.uuid, material.side, object.isInstancedMesh, Boolean(object.instanceColor), object.isSkinnedMesh, geometry.attributes.color?.itemSize, Boolean(target), scene?.uuid].join();
     if (target && !known.has(target)) { known.add(target); target.addEventListener('dispose', () => gone.add(target)); }
     if (!seen.has(key)) { seen.add(key); fresh.push({ object: Object.create(object, { material: { value: material }, geometry: { value: geometry } }) as THREE.Object3D, material, side: material.side, scene: scene?.isScene ? scene : null, camera, target, tone: renderer.toneMapping }); }
   }) as unknown as typeof real;
   return {
-    /** 把新记下的发去编译。画影子没有自己的场景，灯光照 scene 的算。 */
-    send: (scene: THREE.Scene) => {
-      const back = renderer.getRenderTarget(); const tone = renderer.toneMapping;
-      fresh.forEach((shot) => { const { material } = shot; const { side } = material; material.side = shot.side; renderer.setRenderTarget(shot.target); renderer.toneMapping = shot.tone; compile(renderer, shot.scene ?? scene, shot.camera, [shot.object]); material.side = side; all.push(shot.object); });
-      fresh = []; renderer.setRenderTarget(back); renderer.toneMapping = tone; gone.forEach((target) => target.dispose()); /* 还掉了的画布，上面一用又占上显存，再还一回；不然每换一次年代多留七张 */
+    /** 把新记下的发去编译，返回还剩几样没发。发一样也要一百来毫秒，几十样一口气发完，页面会冻住十来秒，所以一回最多花 ms 毫秒。画影子没有自己的场景，灯光照 scene 的算。 */
+    send: (scene: THREE.Scene, ms = Infinity) => {
+      const until = performance.now() + ms; const back = renderer.getRenderTarget(); const tone = renderer.toneMapping;
+      while (fresh.length) { const shot = fresh.shift()!; const { material } = shot; const { side } = material; material.side = shot.side; renderer.setRenderTarget(shot.target); renderer.toneMapping = shot.tone; compile(renderer, shot.scene ?? scene, shot.camera, [shot.object]); material.side = side; all.push(shot.object); if (performance.now() > until) break; }
+      renderer.setRenderTarget(back); renderer.toneMapping = tone; gone.forEach((target) => target.dispose()); /* 还掉了的画布，上面一用又占上显存，再还一回；不然每换一次年代多留七张 */ return fresh.length;
     },
     /** 演完了，往后真画；返回用到的都有哪些。 */
-    stop: () => { renderer.renderBufferDirect = real; REHEARSAL.on = false; REHEARSAL.done += 1; return all; },
+    stop: () => { renderer.renderBufferDirect = real; REHEARSAL.on = false; REHEARSAL.done += 1; return all; /* 没发完的接着 send，会补进来 */ },
   };
 }
 async function settle(renderer: THREE.WebGLRenderer, alive: () => boolean, until: number, step: number, tell?: (done: number) => void) {

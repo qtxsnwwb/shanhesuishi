@@ -38,7 +38,7 @@
 .cw .cw-trip button { min-height: 2.9rem; margin-top: .3rem; padding: 0 1.8rem; border: 1px solid #fbf3df; border-radius: 3px; background: #a8322a; color: #fff; font-size: 1.15rem; cursor: pointer; } .cw .cw-trip button:disabled { border-color: rgba(251, 243, 223, .45); background: none; color: #fbf3df; cursor: default; }
 .cw-trip .cp-move-map { --paper: transparent; --halo: #17100a; --ink-map: #fbf3df; --water: #4d7886; --water-name: #a9d3e0; --wall-now: #f0a08c; --wall-old: #d8c7a3; --fill-now: rgba(198, 58, 46, .28); --fill-old: rgba(216, 199, 163, .14); --palace: rgba(226, 179, 160, .5); }
 .cw.is-rowing .cw-jump { visibility: hidden; }
-.cw.is-moving :is(.cw-card, .cw-corner, .cw-stick, .cw-jump, .cw-tags, .cw-wait, .cw-learn, .cw-tools) { visibility: hidden; }
+.cw.is-moving :is(.cw-card, .cw-corner, .cw-stick, .cw-jump, .cw-tags, .cw-learn, .cw-tools) { visibility: hidden; }
 .cw-year { position: relative; display: grid; align-content: start; width: 7.2rem; padding: 1.5rem 0 .2rem; color: rgba(251, 243, 223, .8) !important; line-height: 1.35; text-align: center; }
 .cw-year b { font-size: .98rem; font-weight: 400; }
 .cw-year::before { content: ''; position: absolute; top: .6rem; right: 0; left: 0; height: 1px; background: rgba(251, 243, 223, .5); }
@@ -168,7 +168,26 @@
 .cw-jump { position: absolute; right: 1.6rem; bottom: 14rem; display: none; width: 4.6rem; height: 4.6rem; padding: 0; border: 2px solid rgba(251, 246, 233, .85); border-radius: 50%; background: rgba(251, 246, 233, .72); color: var(--ink); font: 400 1.35rem var(--font-kai); touch-action: none; }
 .cw-jump:active { background: rgba(251, 246, 233, .9); }
 .cw.is-touch .cw-jump { display: block; }
-.cw-wait { position: absolute; top: 50%; left: 50%; margin: 0; padding: .8rem 1.5rem; border-radius: 3px; background: rgba(24, 17, 10, .8); color: #fdf6e4; font-size: 1.15rem; transform: translate(-50%, -50%); }
+/* 等一下：盖住画面，十二时辰的圆环在转，下面写正在做什么。只有左上角的「离开」还能点。 */
+.cw-wait { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: 1.1rem; padding: 6rem 1.2rem 2rem; background: #17100a; color: #fbf3df; text-align: center; cursor: progress; animation: cw-tip .16s ease-out; }
+.cw-wait.is-light { background: rgba(20, 14, 8, .62); }
+.cw-wait p { margin: 0; font-size: 1.3rem; letter-spacing: .06em; line-height: 1.5; }
+.cw-ring { position: relative; width: 8.4rem; height: 8.4rem; }
+.cw-dial, .cw-ring i { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
+.cw-dial { animation: cw-turn 24s linear infinite; }
+.cw-dial b { position: absolute; inset: 0; font-size: 1.05rem; font-weight: 400; line-height: 1.5; opacity: .85; }
+.cw-ring i { inset: 1.75rem; box-sizing: border-box; border: 2px solid rgba(251, 243, 223, .2); border-top-color: #d8503f; animation: cw-turn 1.5s linear infinite; }
+.cw-track { display: grid; justify-items: center; gap: .45rem; width: min(17rem, 70vw); }
+.cw-track i { justify-self: stretch; height: 3px; background: #d8503f; transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s ease-out; }
+.cw-track small { font-size: 1rem; font-variant-numeric: tabular-nums; opacity: .85; }
+@keyframes cw-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .cw-dial { animation: none; } .cw-ring i { animation-duration: 6s; } .cw-wait { animation: none; } }
+.cw.is-waiting :is(.cw-years, .cw-tools) { opacity: .35; }
+.cw.is-waiting :is(.cw-news, .cw-mark, .cw-tags, .cw-learn, .cw-tip, .cw-call) { visibility: hidden; }
+/* 搬家时画面已经盖着了，圆环缩小了跟字排成一行，正好在按钮的位置上，搭好了换成按钮，上面不会跳 */
+.cw-trip .cw-wait { position: static; display: flex; align-items: center; justify-content: center; gap: .8rem; min-height: 2.9rem; margin-top: .3rem; padding: 0; background: none; } .cw-trip .cw-wait p { font-size: 1.15rem; } .cw-trip .cw-ring { width: 1.9rem; height: 1.9rem; } .cw-trip .cw-dial, .cw-trip .cw-track i { display: none; } .cw-trip .cw-ring i { inset: 0; } .cw-trip .cw-track { width: 3rem; } .cw-trip .cw-track small { font-size: 1.1rem; }
+.cw-trip .cw-wait:not([hidden]) + button { display: none; }
+.cw-gate { background: #17100a; } .cw-gate::backdrop { background: #17100a; } .cw-gate .cw-leave { justify-self: start; }
 .cw-wait[hidden] { display: none; }
 /* 进城前遮着画面转一圈，别让人看见 */
 .cw.is-warming :is(canvas, .cw-tags) { visibility: hidden; }
