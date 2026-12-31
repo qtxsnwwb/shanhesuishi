@@ -1149,10 +1149,17 @@ const placePagesJson = serializeForScript((() => { const index = placeIndex(payl
     // 目录、选朝代、选类型三个面板：同时只开一个；再点按钮、点别处、按 Esc 都能收起。
     const panels = ([['[data-walk-toggle]', document.querySelector<HTMLElement>('[data-walk-panel]')], ['[data-catalog-toggle]', document.querySelector<HTMLElement>('[data-catalog-panel]')], ['[data-dynasty-toggle]', dynastyIndex], ['[data-filter-toggle]', filter]] as const)
       .flatMap(([selector, panel]) => { const button = document.querySelector<HTMLButtonElement>(selector); return button && panel ? [{ button, panel }] : []; });
-    const openPanel = (target: HTMLElement | null) => panels.forEach(({ button, panel }) => {
-      panel.hidden = panel !== target;
-      button.setAttribute('aria-expanded', String(panel === target));
-    });
+    // 目录面板最低只到底栏上沿：各种手机的字体高矮不一，放不下就在面板里滚，不能压住「选朝代」。
+    const catalogPanel = document.querySelector<HTMLElement>('[data-catalog-panel]'); const bottomTools = document.querySelector<HTMLElement>('.bottom-tools');
+    const fitCatalog = () => { if (!catalogPanel || catalogPanel.hidden || !bottomTools?.offsetHeight) return; catalogPanel.style.maxHeight = `${Math.max(160, bottomTools.getBoundingClientRect().top - catalogPanel.getBoundingClientRect().top - 6)}px`; };
+    const openPanel = (target: HTMLElement | null) => {
+      panels.forEach(({ button, panel }) => {
+        panel.hidden = panel !== target;
+        button.setAttribute('aria-expanded', String(panel === target));
+      });
+      fitCatalog();
+    };
+    window.addEventListener('resize', fitCatalog);
     panels.forEach(({ button, panel }) => button.addEventListener('click', () => openPanel(panel.hidden ? panel : null)));
     document.addEventListener('click', (event) => {
       const target = event.target as Node;
