@@ -4,7 +4,7 @@
  *  用法：await loadPlants(); const plants = makePlants(lotusField(湖岸, { lanes: [{ line, half: 2.5 }] }), small); scene.add(plants.group)；每帧（或走动时）叫 plants.update(x, z, 镜头高)，返回 true 就重画一次影子；换城时 dispose()。
  *  只要叶不要花：bloom: false；春天刚出水：young: true。藤架 trellis、花台 peonyBed、草花和黄杨 border、菜畦 vegBed，都返回 Stand[]，拼在一起交给 makePlants。 */
 import * as THREE from 'three';
-import { walkFile } from './walk-file';
+import { picture } from './walk-queue';
 import type { Point } from './city-model';
 import { loadKit, type Kit } from './walk-kit';
 import { AIR, coat, EDGE, FADE_HEAD, fadeVertex, feather, LEAF_LIGHT, SIEVE } from './walk-leaf';
@@ -15,8 +15,8 @@ let loading: Promise<Sheet | null> | null = null; let ready: Sheet | null = null
 /** 只下载一次；没下载成返回 null，下回再试。 */
 export function loadPlants(): Promise<Sheet | null> {
   loading ??= (async () => {
-    const [kit, map] = await Promise.all([loadKit('plants/shapes'), new THREE.TextureLoader().loadAsync(walkFile('plants/plants.webp'))]); if (!kit) throw new Error('plants');
-    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; ready = { kit, map }; return ready;
+    const kit = await loadKit('plants/shapes'); if (!kit) throw new Error('plants');
+    const map = picture('plants/plants.webp', (to) => { to.colorSpace = THREE.SRGBColorSpace; to.anisotropy = 4; }, [88, 104, 64], 2); ready = { kit, map }; return ready;
   })().catch(() => { loading = null; return null; });
   return loading;
 }

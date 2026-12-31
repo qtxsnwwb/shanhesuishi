@@ -3,7 +3,7 @@
  *  一件衣服几种人合穿；脸直接用 heads 里现成的，剃过的头皮、留的那块头发按位置画上去，换了新脸也照样能用。形象都是示意。 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { walkFile } from './walk-file';
+import { picture } from './walk-queue';
 import { loadKit, type Kit } from './walk-kit';
 import { dressPerson, MEN, outfitIndex, streetFaces, streetPose, TOWN, WOMEN } from './walk-town';
 import { dresses, menswear, sew } from './walk-town-dress';
@@ -93,14 +93,14 @@ export function roleOf(kind: Folk, luck: number, as?: string): QingRole {
 
 // ---------- 下载 ----------
 export type QingSet = { wardrobe?: Record<string, Figure[]>; bodies: Record<string, Figure>; heads: Record<string, Figure>; gear: Kit; deco: THREE.Texture };
-let deco: Promise<THREE.Texture | null> | null = null;
+let deco: THREE.Texture | null = null;
 const file = (body: string) => (body.includes('/') ? body : `qing/${body}`);
 /** 这一步用得着的衣服、脸和箱子里的东西；缺一样就返回 null，街上退回方块人。戏班的人另要。 */
 /** 所有要用到的衣服和脸，单测拿来查文件在不在。 */
 export const QING_FILES = [...new Set(Object.values(LOOKS).flatMap(({ body, heads }) => [file(body), ...heads.map((name) => `heads/${name}`)]))];
 export async function loadQing(kinds: Folk[], more: QingRole[] = []): Promise<QingSet | null> {
   const roles = [...new Set([...kinds.flatMap((kind) => (CROWD[kind] ?? CROWD.man).map(([role]) => role)), ...more])]; const looks = roles.map((role) => LOOKS[role]);
-  deco ??= new THREE.TextureLoader().loadAsync(walkFile('qing/deco.webp')).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { deco = null; return null; });
+  deco ??= picture('qing/deco.webp', (map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }, [120, 96, 60]);
   // 缺一两件就拿样子最近的顶上，不能因为少一张脸，满街的人都不见了
   const all = async (names: string[], path: (name: string) => string, like: (name: string) => string[]) => { const list = [...new Set(names)]; const got = new Map(await Promise.all(list.map(async (name) => [name, await figure(path(name))] as const))); const stand = (name: string) => got.get(name) ?? like(name).map((one) => got.get(one)).find(Boolean) ?? [...got.values()].find(Boolean); return list.every(stand) ? (Object.fromEntries(list.map((name) => [name, stand(name)!])) as Record<string, Figure>) : null; }; const ladies = new Set(looks.filter(({ female }) => female).flatMap(({ body, heads: faces }) => [body, ...faces])); const near = (name: string) => (ladies.has(name) ? ['qi', 'ao', ...WOMEN] : ['pao', 'duan', ...MEN, 'guard']);
   const fitted = [...new Set(looks.map(look=>look.body).filter(name=>name==='ao' || name==='qi' || name==='ma' || name==='pao' || name==='duan'))];
@@ -115,7 +115,7 @@ export async function loadQing(kinds: Folk[], more: QingRole[] = []): Promise<Qi
   return bodies && heads && gear && map ? { bodies, heads, wardrobe, gear, deco: map } : null;
 }
 /** 收走显卡里的，内存里留着。 */
-export const restQing = () => { void deco?.then((map) => map?.dispose()); };
+export const restQing = () => { deco?.dispose(); };
 
 // ---------- 着色 ----------
 /** 每人一份：gait 步子的相位、走没走、肤色深浅；ways 胳膊摆多大、手是不是拢着、小腿抬多高、头多大；dyeA 主色；dyeB 第二种颜色，最后一格是贴哪一格补子；palm 手的颜色，跟着脸走。

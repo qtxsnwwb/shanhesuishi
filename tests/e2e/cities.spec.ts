@@ -228,7 +228,7 @@ test.describe('都城布局', () => {
     await page.goto('/c/临安/#walk-3'); const walk = page.getByRole('dialog', { name: /^走进.*临安/ });
     const ready = () => page.waitForFunction(() => (window as any).cityWalk?.state().ready, null, { timeout: 40_000 }); await ready();
     const open = walk.locator('.cw-sights'); await expect(open).toContainText('名胜'); await open.click();
-    const panel = walk.getByRole('region', { name: '名胜', exact: true }); await expect(panel).toContainText('去过 0 /');
+    const panel = walk.getByRole('region', { name: '名胜', exact: true }); await expect(panel).toContainText('去过 0 /', { timeout: 15_000 }); // 测试里画面靠处理器硬算，点了要过几秒才出
     await panel.getByRole('button', { name: /^西湖/ }).click(); await expect(panel.getByRole('heading', { level: 3 })).toContainText('西湖');
     // 带路：清单收起，画面里有标，地图上画出路线，不想去了能取消。
     await panel.getByRole('button', { name: '带我走过去' }).click(); await expect(panel).toBeHidden(); await expect(walk.locator('.cw-mark')).toContainText('西湖');

@@ -1,7 +1,7 @@
 /** 枝叶的料子：一张大图上拼着各种小枝条（scripts/walk/tree_pack.py），树、灌木、草、芦苇都用它。
  *  光在这里自己算：叶子两面都受光，背着光时透亮；影子只取一两个点。叶片叠得厉害，每个点都得省着算。 */
 import * as THREE from 'three';
-import { walkFile } from './walk-file';
+import { picture } from './walk-queue';
 import { loadKit, type Kit } from './walk-kit';
 import { AIR, coat } from './walk-skin';
 
@@ -11,9 +11,9 @@ let loading: Promise<Leaf | null> | null = null; let ready: Leaf | null = null;
 /** 只下载一次；没下载成返回 null，下回再试。 */
 export function loadLeaf(): Promise<Leaf | null> {
   loading ??= (async () => {
-    const loader = new THREE.TextureLoader();
-    const one = (file: string, colour: boolean) => loader.loadAsync(walkFile(`trees/${file}`)).then((texture) => { texture.anisotropy = 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; if (file.startsWith('bark')) texture.wrapS = texture.wrapT = THREE.RepeatWrapping; return texture; });
-    const [kit, map, a, b, an, bn] = await Promise.all([loadKit('trees/shapes'), one('leaf.webp', true), one('bark_a.webp', true), one('bark_b.webp', true), one('bark_an.jpg', false), one('bark_bn.jpg', false)]); if (!kit) throw new Error('trees');
+    const kit = await loadKit('trees/shapes'); if (!kit) throw new Error('trees');
+    const one = (file: string, colour: boolean) => picture(`trees/${file}`, (texture) => { texture.anisotropy = 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; if (file.startsWith('bark')) texture.wrapS = texture.wrapT = THREE.RepeatWrapping; }, colour ? [88, 92, 60] : [128, 128, 255], 2);
+    const [map, a, b, an, bn] = [one('leaf.webp', true), one('bark_a.webp', true), one('bark_b.webp', true), one('bark_an.jpg', false), one('bark_bn.jpg', false)];
     ready = { kit, map, bark: [a, b], barkN: [an, bn], cells: kit.extra.cells as Leaf['cells'], size: kit.extra.size as Leaf['size'] }; return ready;
   })().catch(() => { loading = null; return null; });
   return loading;

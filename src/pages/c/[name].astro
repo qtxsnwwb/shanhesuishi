@@ -382,6 +382,10 @@ const enterWord = real ? '走进园里' : '走进城里';
     const manorIn = root.querySelector<HTMLButtonElement>('[data-gongwangfu]');
     manorIn?.addEventListener('click', () => { void walkIn({}, manorIn, 'gongwangfu'); });
 
+    // 鼠标移上去、手指刚碰到，就先把程序取来：点下去少等一两秒。
+    const soon = () => { void import('../../lib/timeline/city-walk').catch(() => { /* 点的时候再取，那时会说没下载成功 */ }); };
+    [enter, over, manorIn].forEach((one) => ['pointerenter', 'touchstart', 'focus'].forEach((kind) => one?.addEventListener(kind, soon, { once: true, passive: true })));
+
     window.addEventListener('hashchange', () => go(fromHash(), { record: false }));
     const direct = () => { if (over && location.hash.startsWith('#hongqiao-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#hongqiao-', '#walk-')).view }, over, 'hongqiao'); return; } if (manorIn && location.hash.startsWith('#gongwangfu-') && !document.querySelector('dialog.cw')) { void walkIn({ view: readHash(location.hash.replace('#gongwangfu-', '#walk-')).view }, manorIn, 'gongwangfu'); return; } if (location.hash.startsWith('#walk-') && !document.querySelector('dialog.cw')) void walkIn({ view: readHash(location.hash, earlyOf(capital)).view }); };
     window.addEventListener('hashchange', direct);

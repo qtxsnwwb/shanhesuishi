@@ -9,9 +9,16 @@ import { gripAt, shaftAt, THICK, type Rowing } from '../../src/lib/timeline/walk
 
 /** 主角各朝的衣服：宽袖、窄袖，男女都有。 */
 const WEAR: Array<[string, 'scholar' | 'lady']> = [...['han', 'jin', 'tang', 'song', 'yuan', 'ming'].flatMap((one): Array<[string, 'scholar' | 'lady']> => [[`people/man-${one}`, 'scholar'], [`people/woman-${one}`, 'lady']]), ['qing/pao', 'scholar'], ['qing/qi', 'lady']];
+import { bumps } from '../../src/lib/timeline/walk-boat';
 import { canvas, moored, rowed } from './walk-boat';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
+
+it('土岸的湖里，船身离岸线一米八以外，不开上泥滩；石岸可以贴着走', () => {
+  type World = Parameters<typeof bumps>[0]; const lake = (silty: boolean) => ({ water: (x: number) => x > 0, wet: (x: number) => x > 0, silty: () => silty, ground: () => 0, above: () => Infinity, bridges: [], blocks: { hits: () => false } }) as unknown as World;
+  /* 岸在 x = 0，船顺着岸 */ expect(bumps(lake(true), 2, 0, 0).n).toBeGreaterThan(0); expect(bumps(lake(true), 2.6, 0, 0).n).toBe(0); expect(bumps(lake(false), 1, 0, 0).n).toBe(0);
+  /* 船头朝岸 */ expect(bumps(lake(true), 3.4, 0, -Math.PI / 2).n).toBeGreaterThan(0); expect(bumps(lake(true), 4.2, 0, -Math.PI / 2).n).toBe(0);
+});
 
 describe('虹桥的小船和摇橹', () => {
   canvas();

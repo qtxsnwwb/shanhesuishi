@@ -10,7 +10,8 @@ import { facadeSkin } from './walk-facade';
 import { FOLK, withFolk } from './walk-shade';
 import { SUNMAP, SUN_PIXEL } from './walk-sunmap';
 import type { Era, Paint } from './walk-parts';
-import { draftScan, due, LANDED, restScan, scanPaints, type Due, type Scan, type Tier } from './walk-scan';
+import { LANDED, picturing } from './walk-queue';
+import { draftScan, due, restScan, scanPaints, type Due, type Scan, type Tier } from './walk-scan';
 
 // ---------- 所有料子共用的光、雾、地图 ----------
 export const AIR = {
@@ -130,10 +131,10 @@ export function draftSkins(small: boolean, tier: Tier | null = null, keep = fals
   return { skins: { earth: all.earth, grass: all.grass, rammed: all.rammed, brick: all.brick, stone: all.stone, plaster: keep ? pair('plaster') : all.lime, tile: keep ? pair('tile') : all.tile, thatch: all.thatch, wood: keep ? pair('wood') : all.wood, bark: all.bark, mat: pair('mat'), ...shared, scan, keep }, landed: Promise.all(wait) };
 }
 /** 等一整套贴图都下好。贴图只下载一次；有一张没下载成就整套不用，下回再试。只要还有贴图陆续下好就接着等；连着 patience 毫秒一张都没来，或者一共等了五分钟（老贴图一分半；patience 更长的按它），才先不用，下载接着进行，下好了再换（city-walk.ts 的 lateSkins）。
- *  按秒一下一下数，不看钟：电脑忙、主线程堵着的工夫不算在里头。 */
+ *  前头的模型还没下完、贴图还没轮到的时候不数。按秒一下一下数，不看钟：电脑忙、主线程堵着的工夫不算在里头。 */
 export function loadSkins(small: boolean, tier: Tier | null = null, keep = false, patience = tier ? 25000 : 12000): Promise<Skins | null> {
   /** 扫描的没下载成，退回老的。 */ const whole = (of: Tier | null) => { const { skins, landed } = draftSkins(small, of, keep); return landed.then(() => skins, () => null); };
-  let tick: ReturnType<typeof setInterval> | undefined; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = setInterval(() => { all += 1000; idle = LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
+  let tick: ReturnType<typeof setInterval> | undefined; const tired = new Promise<null>((done) => { let [all, idle, seen] = [0, 0, LANDED.n]; tick = setInterval(() => { all += 1000; idle = picturing() && LANDED.n === seen ? idle + 1000 : 0; seen = LANDED.n; if (idle >= patience || all >= Math.max(tier ? 300_000 : 90_000, patience)) done(null); }, 1000); });
   return Promise.race([tier ? whole(tier).then((got) => got ?? whole(null)) : whole(null), tired]).finally(() => clearInterval(tick));
 }
 /** 收走显卡里的贴图，图片留着，下次进城不用再下载。 */

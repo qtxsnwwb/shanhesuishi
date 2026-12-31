@@ -1,6 +1,6 @@
 /** Blender 做的人：六个可以选的主角，和街上的行人。衣服随朝代换，脸和发式是各人自己的。
  *  形象都是示意，不对应史书里哪个人。零件由 scripts/walk/blender/people.py、heads.py 做出来，放在 public/walk/people、heads。 */
-import { walkFile } from './walk-file';
+import { picture, pictured } from './walk-queue';
 import { blink, glance } from './walk-expression';
 import { dressPerson, expression, faceIndex, GAZE_NPC, MEN, outfitIndex, streetFaces, streetPose, TOWN, WOMEN } from './walk-town';
 import { dresses, menswear, sew } from './walk-town-dress';
@@ -52,16 +52,17 @@ export async function calm(face: THREE.BufferGeometry, /** 照哪张脸来算：
   const sums = await away({ gather: { list: new Float64Array(near), points: new Float64Array(spots.flatMap(([i]) => [at.getX(i), at.getY(i), at.getZ(i)])) } });
   const [mean, own] = [new THREE.Vector3(), new THREE.Vector3()]; spots.forEach(([i, k], n) => { mean.set(sums[n * 3], sums[n * 3 + 1], sums[n * 3 + 2]).normalize(); mean.y += .26; mean.normalize(); own.set(turn.getX(i), turn.getY(i), turn.getZ(i)).normalize().multiplyScalar(1 - k).addScaledVector(mean, k).normalize(); turn.setXYZ(i, own.x, own.y, own.z); }); turn.needsUpdate = true;
 }
+const colour = (map: THREE.Texture) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; };
 /** 一个人（或一个头）：形状一个文件、颜色一张、凹凸和染色范围一张。只下载一次。 */
 export function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
-    const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(walkFile(`${name}_c.webp`)), loader.loadAsync(walkFile(`${name}_n.webp`))]); if (!kit) throw new Error(name);
+    const kit = await loadKit(name); if (!kit) throw new Error(name); /* 贴图不在这里等：先空着，下好了自己填上 */ const map = picture(`${name}_c.webp`, colour, name.startsWith('heads/') ? [198, 158, 132] : [128, 128, 128]); const relief = picture(`${name}_n.webp`, () => {}, [128, 128, 255]);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
     if (name.startsWith('heads/')) {
       const faces = ['face~mid', 'face~far', 'face'].map((part) => kit.parts[part]).filter(Boolean); await Promise.all(faces.map((one) => calm(one, kit.parts.face ?? kit.parts['face~mid']))); /* 要参考的朝向都在动手改之前抄好了 */
       if (name === 'heads/girl' || name === 'heads/swords') faces.forEach(softenPhiltrum);
     }
-    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return { name, kit, map, relief };
+    return { name, kit, map, relief };
   })().catch(() => { shelf.delete(name); return null; }));
   return shelf.get(name)!;
 }
@@ -88,10 +89,10 @@ export async function heroBody(hero: Hero, dress: Dress) {
   return body && kit?.parts.body ? { ...body, kit, name: 'people/' + style } : body;
 }
 
-let hair: Promise<THREE.Texture | null> | null = null;
-const loadHair = () => { hair ??= new THREE.TextureLoader().loadAsync(walkFile('heads/hair.webp')).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { hair = null; return null; }); return hair; };
+let hair: THREE.Texture | null = null;
+const loadHair = () => (hair ??= picture('heads/hair.webp', colour, [60, 52, 46]));
 /** 收走显卡里的，内存里留着。 */
-export const restPeople = () => { void hair?.then((map) => map?.dispose()); restQing(); return rest(); };
+export const restPeople = () => { hair?.dispose(); restQing(); return rest(); };
 const rest = () => shelf.forEach((one) => { void one.then((got) => { got?.map.dispose(); got?.relief.dispose(); }); });
 const guardOf = (dress: Dress) => (dress === 'han' || dress === 'jin' ? 'guard-han' : dress === 'ming' ? 'guard-ming' : 'guard-tang');
 /** 宫里人穿什么：几朝样子相近的共用一件。 */
@@ -104,7 +105,9 @@ const STAND_IN: Partial<Record<Folk, Folk>> = { farmer: 'porter', elder: 'man', 
 /** 戴帽子的都用同一种梳法。 */
 const HATTED: Folk[] = ['man', 'student', 'official', 'eunuch']; const HELD: Folk[] = ['official', 'eunuch', 'maid', 'consort']; // 手里捧着东西、拢着袖子，走路不甩手
 /** 一座城要用到的人。主角没下载成就返回 null，退回老样子；行人缺了哪种，街上就还用原来的。 */
-export async function loadCast(dress: Dress, id: HeroId, also: Folk[]): Promise<Cast | null> {
+export async function loadCast(dress: Dress, id: HeroId, also: Folk[]): Promise<Cast | null> { const cast = await draftCast(dress, id, also); await pictured(); return cast; }
+/** 模型齐了就给，贴图还在下（进城时用，进去之前再等齐）。 */
+export async function draftCast(dress: Dress, id: HeroId, also: Folk[]): Promise<Cast | null> {
   if (dress === 'qing') return qingCast(id, also);
   const hero = heroOf(id); const [body, head, strands] = await Promise.all([heroBody(hero, dress), figure(`heads/${hero.id}`), loadHair()]); if (!body || !head || !strands) return null;
   const folk: Cast['folk'] = {}; const files: Record<Folk, [string, string[]]> = { man: [`man-${dress}`, MEN], woman: [`woman-${dress}`, WOMEN], porter: ['porter', ['porter', 'npc-m2', 'npc-m6', 'npc-m4']], guard: [guardOf(dress), ['guard', 'npc-m2', 'npc-m6', 'npc-m4']], monk: ['monk', ['monk']], elder: ['elder', ['elder']], farmer: ['farmer', ['porter', 'npc-m3', 'npc-m6', 'npc-m5']], ...courtFiles(dress) };

@@ -3,6 +3,7 @@
  *  分两档：普通档给集成显卡；高画质给独立显卡，贴图更大，近处的砖缝石缝有深浅。
  *  哪些地方用，看 scanned()；别的城想用，把名字加进去就行，画法里没有写死哪一处。 */
 import { walkFile } from './walk-file';
+import { inTurn } from './walk-queue';
 import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
 import type { Era, Paint } from './walk-parts';
@@ -32,12 +33,10 @@ export type Scan = { tier: Tier; noise: THREE.Texture; all: Record<Name, Pair> }
 
 /** 一张贴图：map 当场就有（还是空的，可以先拿去造料子、编画法），图下好了自己填进去；landed 是下好了。 */
 export type Due = { map: THREE.Texture; landed: Promise<unknown> };
-/** 贴图下好了几张：还在一张张来，就接着等（walk-skin.ts 的 loadSkins）。 */
-export const LANDED = { n: 0 };
 /** 一张只下载一次；没下载成就忘掉，下回再试。look 是怎么铺，fix 是下好以后还要怎么改。 */
 export function due(shelf: Map<string, Due>, url: string, look: (map: THREE.Texture) => void, fix?: (map: THREE.Texture) => void): Due {
   const known = shelf.get(url); if (known) return known; const map = new THREE.Texture(); look(map);
-  const landed = new THREE.TextureLoader().loadAsync(url).then((got) => { LANDED.n += 1; map.image = got.image; fix?.(map); map.needsUpdate = true; }); const one = { map, landed }; shelf.set(url, one); landed.catch(() => { shelf.delete(url); }); return one;
+  const landed = inTurn(2, () => new THREE.TextureLoader().loadAsync(url)).then((got) => { map.image = got.image; fix?.(map); map.needsUpdate = true; }); const one = { map, landed }; shelf.set(url, one); landed.catch(() => { shelf.delete(url); }); return one;
 }
 /** 深浅不匀的那张，数由 walk-sums.ts 的 noiseData 算。 */
 function makeNoise(): Due {

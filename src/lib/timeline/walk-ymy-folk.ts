@@ -2,6 +2,7 @@
  *  船、灯照旧由 walk-life.ts 管，这里只换掉街上的行人；衣服用清代北京那一套（walk-people-qing.ts）。都是虚构的人。 */
 import type { Point } from './city-model';
 import type { Life } from './walk-life';
+import { pictured } from './walk-queue';
 import { figure, makeCrowd, type Cast, type Folk } from './walk-people';
 import type { QingRole } from './walk-people-qing';
 import { luckAt } from './walk-props';
@@ -24,7 +25,7 @@ export function ymyLife(base: Life, world: WalkWorld, step: number, cast: Cast |
   let near = 0;
   /** 僧人的衣服、脸另要下载，只有寺里用得着：走近了才去拿，到手以后另起一小批画。 */
   const robed = all.filter(({ role }) => role === 'monk'); let robes: ReturnType<typeof makeCrowd> | null = null; let asked = false; let gone = false;
-  const robe = (me: { x: number; z: number }) => { if (asked || !robed.some((one) => Math.hypot(one.x - me.x, one.z - me.z) < 200)) return; asked = true; void Promise.all([figure('people/monk'), figure('heads/monk')]).then(([body, head]) => { if (!body || !head || gone) return; robes = makeCrowd({ ...cast!, qing: { ...cast!.qing!, bodies: { 'people/monk': body }, heads: { monk: head } } }, 8); robes.group.name = 'monks'; base.group.add(robes.group); crowd.casters.add(robes.casters); drawn = false; }); };
+  const robe = (me: { x: number; z: number }) => { if (asked || !robed.some((one) => Math.hypot(one.x - me.x, one.z - me.z) < 200)) return; asked = true; void Promise.all([figure('people/monk'), figure('heads/monk')]).then(async (got) => { await pictured(); return got; }).then(([body, head]) => { if (!body || !head || gone) return; robes = makeCrowd({ ...cast!, qing: { ...cast!.qing!, bodies: { 'people/monk': body }, heads: { monk: head } } }, 8); robes.group.name = 'monks'; base.group.add(robes.group); crowd.casters.add(robes.casters); drawn = false; }); };
   const walk = (one: One, dt: number, me: { x: number; z: number }) => {
     if (one.pause > 0) { one.pause -= dt; one.moving = false; return; }
     const [gx, gz] = one.route[one.next]; const [dx, dz] = [gx - one.x, gz - one.z]; const left = Math.hypot(dx, dz);
