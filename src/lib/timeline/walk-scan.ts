@@ -2,6 +2,7 @@
  *  和老的程序贴图比，多了三样：每处各有各的粗糙（湿地、磨亮的木头反光不同）；地上几种土按遮罩混着铺；同一张贴图换着位置取两遍，远看不出格子。
  *  分两档：普通档给集成显卡；高画质给独立显卡，贴图更大，近处的砖缝石缝有深浅。
  *  哪些地方用，看 scanned()；别的城想用，把名字加进去就行，画法里没有写死哪一处。 */
+import { walkFile } from './walk-file';
 import { WHOLE_HEAD, WHOLE_VERTEX } from './walk-whole';
 import * as THREE from 'three';
 import type { Era, Paint } from './walk-parts';
@@ -29,27 +30,33 @@ const FINE: Name[] = ['earth', 'loose', 'grass', 'brick', 'stone', 'lime', 'ramm
 type Pair = { d: THREE.Texture; n: THREE.Texture; h?: THREE.Texture };
 export type Scan = { tier: Tier; noise: THREE.Texture; all: Record<Name, Pair> };
 
+/** 一张贴图：map 当场就有（还是空的，可以先拿去造料子、编画法），图下好了自己填进去；landed 是下好了。 */
+export type Due = { map: THREE.Texture; landed: Promise<unknown> };
+/** 贴图下好了几张：还在一张张来，就接着等（walk-skin.ts 的 loadSkins）。 */
+export const LANDED = { n: 0 };
+/** 一张只下载一次；没下载成就忘掉，下回再试。look 是怎么铺，fix 是下好以后还要怎么改。 */
+export function due(shelf: Map<string, Due>, url: string, look: (map: THREE.Texture) => void, fix?: (map: THREE.Texture) => void): Due {
+  const known = shelf.get(url); if (known) return known; const map = new THREE.Texture(); look(map);
+  const landed = new THREE.TextureLoader().loadAsync(url).then((got) => { LANDED.n += 1; map.image = got.image; fix?.(map); map.needsUpdate = true; }); const one = { map, landed }; shelf.set(url, one); landed.catch(() => { shelf.delete(url); }); return one;
+}
 /** 深浅不匀的那张，数由 walk-sums.ts 的 noiseData 算。 */
-async function makeNoise() {
-  const N = 256; const data = await away({ noise: true }) as Uint8Array<ArrayBuffer>;
-  const texture = new THREE.DataTexture(data, N, N); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true; return texture;
+function makeNoise(): Due {
+  const N = 256; const map = new THREE.DataTexture(null, N, N); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true;
+  const landed = away({ noise: true }).then((data) => { map.image = { data: data as Uint8Array<ArrayBuffer>, width: N, height: N }; map.needsUpdate = true; }); landed.catch(() => { noise = null; }); return { map, landed };
 }
 
 /** 手机：图下好以后缩成一半再交给显卡，占的显存只有四分之一，比老贴图（768）还省。 */
 const shrink = (texture: THREE.Texture) => { const from = texture.image as HTMLImageElement; const canvas = document.createElement('canvas'); [canvas.width, canvas.height] = [from.width / 2, from.height / 2]; const pen = canvas.getContext('2d'); if (!pen) return; pen.imageSmoothingQuality = 'high'; pen.drawImage(from, 0, 0, canvas.width, canvas.height); texture.image = canvas; };
-const loading = new Map<Tier, Promise<Scan | null>>(); const files = new Map<string, Promise<THREE.Texture>>();
-/** 一档只下载一次；大图选了高画质才下。有一张没下载成就整套不用。 */
-/** 贴图下好了几张：还在一张张来，就接着等（walk-skin.ts 的 loadSkins）。 */
-export const LANDED = { n: 0 };
-export function loadScan(tier: Tier, small: boolean): Promise<Scan | null> {
-  const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/scan/`; const loader = new THREE.TextureLoader();
-  const one = (file: string, colour: boolean) => { if (!files.has(file)) files.set(file, loader.loadAsync(base + file).then((texture) => { LANDED.n += 1; if (small && tier === 'plain') shrink(texture); texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) texture.colorSpace = THREE.SRGBColorSpace; return texture; })); return files.get(file)!; };
-  const noise = loading.has(tier) ? null! : makeNoise();
-  if (!loading.has(tier)) loading.set(tier, Promise.all(NAMES.map(async (name) => {
+const files = new Map<string, Due>(); let noise: Due | null = null;
+/** 一档只下载一次；大图选了高画质才下。scan 当场就能用来造料子，landed 是整套都下好了；有一张没下载成就整套不用。 */
+export function draftScan(tier: Tier, small: boolean): { scan: Scan; landed: Promise<unknown> } {
+  const wait: Array<Promise<unknown>> = [];
+  const one = (file: string, colour: boolean) => { const { map, landed } = due(files, walkFile(`scan/${file}`), (to) => { to.wrapS = to.wrapT = THREE.RepeatWrapping; to.anisotropy = small ? 2 : tier === 'fine' ? 12 : 4; if (colour) to.colorSpace = THREE.SRGBColorSpace; }, small && tier === 'plain' ? shrink : undefined); wait.push(landed); return map; };
+  noise ??= makeNoise(); wait.push(noise.landed);
+  const all = Object.fromEntries(NAMES.map((name) => {
     const from = tier === 'fine' && FINE.includes(name) ? `fine/${name}` : name; const deep = tier === 'fine' && DEEP.includes(name);
-    const [d, n, h] = await Promise.all([one(`${from}_d.webp`, true), one(`${from}_n.jpg`, false), deep ? one(`fine/${name}_h.webp`, false) : undefined]); return [name, { d, n, h }] as const;
-  })).then(async (pairs) => ({ tier, noise: await noise, all: Object.fromEntries(pairs) as Record<Name, Pair> })).catch(() => { loading.delete(tier); files.clear(); return null; }));
-  return loading.get(tier)!;
+    return [name, { d: one(`${from}_d.webp`, true), n: one(`${from}_n.jpg`, false), h: deep ? one(`fine/${name}_h.webp`, false) : undefined }];
+  })) as Record<Name, Pair>; return { scan: { tier, noise: noise.map, all }, landed: Promise.all(wait) };
 }
 /** 收走显卡里的，图片留着下次用。 */
 export const restScan = (scan: Scan) => { scan.noise.dispose(); Object.values(scan.all).forEach(({ d, n, h }) => { d.dispose(); n.dispose(); h?.dispose(); }); };

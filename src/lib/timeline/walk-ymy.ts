@@ -2,6 +2,7 @@
  *  楼、水池、像在 scripts/walk/blender/marks_yuanmingyuan.py 里建模；这里管铺地、园墙、花木、摆设，以及喷口、人物站在哪。
  *  尺寸依据写在 src/cities/圆明园.json；花木按「圆柏剪成三、五、九层，小圆柏盆栽围着水池，花坛用砖和卵石镶边」来种，位置是示意。 */
 import * as THREE from 'three';
+import { walkFile } from './walk-file';
 import type { City, Point } from './city-model';
 import { enlarge, isReal } from './city-real';
 import { riverPaint } from './walk-river';
@@ -161,8 +162,8 @@ type Pair = { d: THREE.Texture; n: THREE.Texture };
 let bag: Promise<{ marble: Pair; paving: Pair; hedge: Pair } | null> | null = null; let ready: { marble: Pair; paving: Pair; hedge: Pair } | null = null;
 /** 贴图来自扫描的石头和泥地（Poly Haven，CC0），颜色另校，见 scripts/walk/ymy_textures.py。没下载成就用全城共用的料子。 */
 export function loadYmy(small = false) {
-  const loader = new THREE.TextureLoader(); const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/ymy/`;
-  const one = (file: string, colour: boolean) => loader.loadAsync(base + file).then((map) => { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = small ? 2 : 8; if (colour) map.colorSpace = THREE.SRGBColorSpace; return map; });
+  const loader = new THREE.TextureLoader();
+  const one = (file: string, colour: boolean) => loader.loadAsync(walkFile(`ymy/${file}`)).then((map) => { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = small ? 2 : 8; if (colour) map.colorSpace = THREE.SRGBColorSpace; return map; });
   const pair = async (name: string): Promise<Pair> => { const [d, n] = await Promise.all([one(`${name}_d.webp`, true), one(`${name}_n.jpg`, false)]); return { d, n }; };
   bag ??= Promise.all([pair('marble'), pair('paving'), pair('hedge')]).then(([marble, paving, hedge]) => { ready = { marble, paving, hedge }; return ready; }).catch(() => { bag = null; return null; }); return bag;
 }

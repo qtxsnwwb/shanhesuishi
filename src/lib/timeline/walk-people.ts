@@ -1,5 +1,6 @@
 /** Blender 做的人：六个可以选的主角，和街上的行人。衣服随朝代换，脸和发式是各人自己的。
  *  形象都是示意，不对应史书里哪个人。零件由 scripts/walk/blender/people.py、heads.py 做出来，放在 public/walk/people、heads。 */
+import { walkFile } from './walk-file';
 import { blink, glance } from './walk-expression';
 import { dressPerson, expression, faceIndex, GAZE_NPC, MEN, outfitIndex, streetFaces, streetPose, TOWN, WOMEN } from './walk-town';
 import { dresses, menswear, sew } from './walk-town-dress';
@@ -36,7 +37,6 @@ export type Figure = { name: string; kit: Kit; map: THREE.Texture; relief: THREE
 export type Cast = { dress: Dress; hero: Hero; body: Figure; head: Figure; /** 一片片头发共用的贴图。 */ hair: THREE.Texture; folk: Partial<Record<Folk, { body: Figure; outfits?: Figure[]; heads: Figure[]; /** 戴帽子的都用同一种梳法。 */ manes: Figure[]; tint: number }>>; /** 清朝的人另有一套画法。 */ qing?: QingSet };
 export type Folk = 'man' | 'woman' | 'porter' | 'guard' | 'monk' | 'elder' | 'farmer' | Court;
 
-const base = () => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/walk/`;
 const HAT_AT = new THREE.Matrix4().makeTranslation(0, 1.585, -0); const BIGGER = HAT_AT.clone().multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)).multiply(HAT_AT.clone().invert());
 const shelf = new Map<string, Promise<Figure | null>>();
 /** 鼻翼到嘴角那道沟背着太阳，明暗在那里一刀切，斜着看像嘴边脏了一块灰。只把那一片的朝向往周围的平均上靠，明暗过渡就软了；五官的形状、位置一点不动。 */
@@ -55,7 +55,7 @@ export async function calm(face: THREE.BufferGeometry, /** 照哪张脸来算：
 /** 一个人（或一个头）：形状一个文件、颜色一张、凹凸和染色范围一张。只下载一次。 */
 export function figure(name: string): Promise<Figure | null> {
   if (!shelf.has(name)) shelf.set(name, (async () => {
-    const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(`${base()}${name}_c.webp`), loader.loadAsync(`${base()}${name}_n.webp`)]); if (!kit) throw new Error(name);
+    const loader = new THREE.TextureLoader(); const [kit, map, relief] = await Promise.all([loadKit(name), loader.loadAsync(walkFile(`${name}_c.webp`)), loader.loadAsync(walkFile(`${name}_n.webp`))]); if (!kit) throw new Error(name);
     if (name.startsWith('people/man-')) for (const part of ['hat', 'hat~far']) kit.parts[part]?.applyMatrix4(BIGGER); // 头后来放大了一点，帽子跟着放
     if (name.startsWith('heads/')) {
       const faces = ['face~mid', 'face~far', 'face'].map((part) => kit.parts[part]).filter(Boolean); await Promise.all(faces.map((one) => calm(one, kit.parts.face ?? kit.parts['face~mid']))); /* 要参考的朝向都在动手改之前抄好了 */
@@ -89,7 +89,7 @@ export async function heroBody(hero: Hero, dress: Dress) {
 }
 
 let hair: Promise<THREE.Texture | null> | null = null;
-const loadHair = () => { hair ??= new THREE.TextureLoader().loadAsync(`${base()}heads/hair.webp`).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { hair = null; return null; }); return hair; };
+const loadHair = () => { hair ??= new THREE.TextureLoader().loadAsync(walkFile('heads/hair.webp')).then((map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map; }).catch(() => { hair = null; return null; }); return hair; };
 /** 收走显卡里的，内存里留着。 */
 export const restPeople = () => { void hair?.then((map) => map?.dispose()); restQing(); return rest(); };
 const rest = () => shelf.forEach((one) => { void one.then((got) => { got?.map.dispose(); got?.relief.dispose(); }); });
