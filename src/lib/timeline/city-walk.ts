@@ -412,6 +412,7 @@ export function openCityWalk(whole: Pick<Capital, 'name' | 'parts' | 'move'>, st
   function setHour(next: Hour) {
     hour = next; hours.show(HOURS.findIndex(([key]) => key === next)); const look = LOOKS[next]; sky.set(next); fog.color.setHex(look.low); air.color.setHex(look.air); air.groundColor.setHex(look.soil); air.intensity = look.fill; sun.color.setHex(look.sun); sun.intensity = look.power; renderer.toneMappingExposure = look.bright;
     if (skins) { const bright = AIRS[next]; sun.color.setRGB(...bright.sun); sun.intensity = bright.power; renderer.toneMappingExposure = bright.bright; if (baked) lightHour(next, AIR.uSunTint.value); }
+    /* 月光的影子只留三成：灯火和天光本来就会把它冲淡。留足了，城楼的影子横在大路上，边齐、两边一蓝一褐，看着像地面拼坏了 */ sun.shadow.intensity = next === 'night' ? .3 : 1;
     const night = NIGHTS[walk.night[step]]; rule.hidden = next !== 'night'; rule.textContent = night.text; const awake = next !== 'night' || Boolean(night.market); life?.night(look.lamps, look.lamps && awake);
     if (world) (['red', 'shop'] as const).forEach((name) => { (world!.paints[name] as THREE.MeshStandardMaterial).emissiveIntensity = look.glow * (awake ? 1.15 : .3); }); shadowAt.x = 1e9; dirty = true;
   }
